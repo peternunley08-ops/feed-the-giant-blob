@@ -172,6 +172,9 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 				row.Text = if entry
 					then string.format("%d  %d  %s", entry.pops, entry.coins, entry.name)
 					else ""
+				row.TextColor3 = if entry and entry.name == player.Name
+					then Color3.fromRGB(255, 211, 65)
+					else Color3.new(1, 1, 1)
 			end
 			task.wait(Config.LeaderboardPollSeconds)
 		end
