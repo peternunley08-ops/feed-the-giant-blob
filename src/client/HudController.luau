@@ -259,17 +259,33 @@ function HudController.Init()
 	popButton.ZIndex = caption.ZIndex + 1
 	popButton.Visible = false
 	popButton.Parent = meter
+	local isPopHolding = false
 	popButton.Activated:Connect(function()
+		if isPopHolding then
+			return
+		end
 		local body = HudController.FindBlob(player)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local prompt = findAvailablePopPrompt(body and body.Parent, root)
-		if prompt then
-			pcall(function()
-				prompt:InputHoldBegin()
-				prompt:InputHoldEnd()
-			end)
+		if not prompt then
+			return
 		end
+		local began = pcall(function()
+			prompt:InputHoldBegin()
+		end)
+		if not began then
+			return
+		end
+		isPopHolding = true
+		task.delay(prompt.HoldDuration, function()
+			isPopHolding = false
+			if prompt.Parent then
+				pcall(function()
+					prompt:InputHoldEnd()
+				end)
+			end
+		end)
 	end)
 
 	local billboard = Instance.new("BillboardGui")
