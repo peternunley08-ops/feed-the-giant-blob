@@ -301,6 +301,25 @@ local Config = {
 		{ Id = "Starry", Odds = 0.5, PayoutMultiplier = 10 },
 	},
 	LuckyMeterPops = 10,
+
+	-- Blob-dex 2.0 (M12): free discoveries and completion rewards.
+	DexCellRewardSeconds = 120,
+	DexRowRewards = table.freeze({
+		None = "ClassicCap",
+		Sparkly = "GlitterBow",
+		Jelly = "JellyCrown",
+		Frosty = "SnowflakeBeanie",
+		Bubbly = "BubbleHalo",
+		Starry = "StarryTiara",
+	} :: { [string]: string }),
+	DexColRewards = table.freeze({
+		Green = "CloverPatch",
+		Blue = "SplashFountain",
+		Pink = "CandyArch",
+		Gold = "GoldTrophy",
+		Galaxy = "StarLantern",
+		Rainbow = "RainbowGate",
+	} :: { [string]: string }),
 	TierCoinBonus = 0.5,
 	PopSplashShare = 0.05,
 	PopSplashRadius = 80,

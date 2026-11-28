@@ -22,6 +22,9 @@ export type Data = {
 	Mutation: string,
 	LuckyMeter: number,
 	DexCells: { [string]: boolean },
+	DexClaimedRows: { [string]: boolean },
+	DexClaimedCols: { [string]: boolean },
+	Cosmetics: { [string]: boolean },
 	SnackStormEndsAt: number,
 	AutoThrow: boolean,
 	-- M13 Snack Stand
@@ -74,6 +77,9 @@ local TEMPLATE: Data = {
 	Mutation = "None",
 	LuckyMeter = 0,
 	DexCells = { ["1:None"] = true },
+	DexClaimedRows = {},
+	DexClaimedCols = {},
+	Cosmetics = {},
 	SnackStormEndsAt = 0,
 	AutoThrow = false,
 	-- M13 Snack Stand
@@ -160,6 +166,9 @@ end
 local function newStudioProfile(): Profile
 	local data = table.clone(TEMPLATE)
 	data.DexCells = table.clone(TEMPLATE.DexCells)
+	data.DexClaimedRows = table.clone(TEMPLATE.DexClaimedRows)
+	data.DexClaimedCols = table.clone(TEMPLATE.DexClaimedCols)
+	data.Cosmetics = table.clone(TEMPLATE.Cosmetics)
 	data.PurchaseIds = table.clone(TEMPLATE.PurchaseIds)
 	data.TiersUnlocked = table.clone(TEMPLATE.TiersUnlocked)
 	data.Cosmetics = table.clone(TEMPLATE.Cosmetics)
