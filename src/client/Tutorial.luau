@@ -57,7 +57,7 @@ function Tutorial.Init()
 		sizeLimit.MaxSize = Vector2.new(400, 34)
 		sizeLimit.Parent = hint
 		local upgradesArrow = Instance.new("TextLabel")
-		upgradesArrow.AnchorPoint = Vector2.new(0.5, 0.5)
+		upgradesArrow.AnchorPoint = Vector2.new(0.5, 0)
 		upgradesArrow.Position = UDim2.new(0.5, 0, 0, 120)
 		upgradesArrow.Size = UDim2.fromOffset(20, 16)
 		upgradesArrow.BackgroundTransparency = 1
