@@ -321,7 +321,9 @@ function HudController.Init()
 			return
 		end
 		local function updateCoins()
-			coins.Text = "Coins  " .. tostring(cash.Value)
+			local digits = string.format("%.0f", cash.Value)
+			local grouped = digits:reverse():gsub("(%d%d%d)", "%1,")
+			coins.Text = "Coins  " .. grouped:reverse():gsub("^(-?),", "%1")
 		end
 		cash.Changed:Connect(updateCoins)
 		updateCoins()
