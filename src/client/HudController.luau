@@ -48,7 +48,7 @@ local function showDailyButton(gui: ScreenGui, background: Color3)
 	local button = Instance.new("TextButton")
 	button.Name = "DailyButton"
 	button.Position = UDim2.fromOffset(176, 86)
-	button.Size = UDim2.fromOffset(68, 32)
+	button.Size = UDim2.fromOffset(96, 32)
 	button.BackgroundColor3 = background
 	button.BorderSizePixel = 0
 	button.Font = Enum.Font.GothamBold
@@ -58,7 +58,7 @@ local function showDailyButton(gui: ScreenGui, background: Color3)
 	local function updateButton()
 		local streak = player:GetAttribute("DailyStreak")
 		button.Text = "Daily"
-		if typeof(streak) == "number" then
+		if typeof(streak) == "number" and streak == streak and streak % 1 == 0 then
 			local nextDay = streak % #Config.DailyRewards + 1
 			button.Text = string.format("Daily %d", Config.DailyRewards[nextDay])
 		end
