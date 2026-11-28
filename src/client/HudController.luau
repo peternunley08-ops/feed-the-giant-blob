@@ -178,11 +178,14 @@ function HudController.Init()
 	)
 
 	local billboard = Instance.new("BillboardGui")
-	billboard.Size = UDim2.fromOffset(86, 29)
+	billboard.Size = UDim2.fromOffset(128, 29)
 	billboard.MaxDistance = 0
 	billboard.Parent = gui
 	local worldText = HudController.Label(billboard, "")
-	worldText.Size = UDim2.new(1, 0, 0, 23)
+	worldText.Size = UDim2.new(1, -8, 0, 23)
+	worldText.Position = UDim2.fromOffset(4, 0)
+	worldText.TextScaled = false
+	worldText.TextSize = 13
 	worldText.BackgroundColor3 = bar.BackgroundColor3
 	worldText.BackgroundTransparency = 0.1
 	local worldMeter = Instance.new("Frame")
