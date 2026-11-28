@@ -10,9 +10,9 @@
 
 ## First 60 seconds (tutorial finishes in under 30 s)
 1. (0 s) Spawn on your plot facing your small blob. "Click to feed your blob!" (a big THROW button on mobile).
-2. (~5 s) Each hit gives chomp + wobble + "+1". A progress bar fills toward POP.
-3. (~15 s) At 60 coins the arrow points at Upgrades: "Buy Burger: 3x food!"
-4. (~25 s) "Make it HUGE, then POP it! Friends can feed your blob too." Tutorial done and saved. The first pop comes at about 3 min.
+2. (~3 s) Each hit gives chomp + wobble + "+1". The bar fills toward POP: "Keep feeding: 14/20".
+3. (~13 s) After 20 Apples the blob is FULL: "Click POP!" (~25 s) The first POP pays 75 coins.
+4. (~32 s) The arrow points at Upgrades: "Buy Burger in Upgrades!" Then "Friends can feed it too." Tutorial done and saved.
 
 ## MVP scope (7–10 days, 6–7 realistic)
 - 8 plots per server, one blob each, 6 blob tiers, 6 foods, 5 Fast Arm levels.
@@ -27,14 +27,15 @@
 |---|---|---|
 | `StartingCash` | 0 | Apple is free, so the first upgrade comes in about 30 s. |
 | `PlotsPerServer` | 8 | Matches the server size and room for friends. |
-| `Foods` (id, mass, coins, cost) | Apple (1, 1, 0) · Burger (3, 3, 60) · Pizza (8, 8, 600) · Cake (20, 20, 4000) · Rainbow Donut (50, 50, 20000) · Galaxy Sundae (120, 120, 120000) | Each step is about 2.5–3x stronger. The first pop lands around 3 min (Apple 30 s → Burger 100 s → Pizza 50 s). |
+| `Foods` (id, mass, coins, cost) | Apple (1, 1, 0) · Burger (3, 3, 60) · Pizza (8, 8, 600) · Cake (20, 20, 4000) · Rainbow Donut (50, 50, 20000) · Galaxy Sundae (120, 120, 120000) | Each step is about 2.5–3x stronger. The first POP (20 Apples) pays for the Burger; each later tier pays for the next food plus about one arm level. |
 | `ArmCooldowns` / `ArmCosts` | {0.5, 0.42, 0.35, 0.3, 0.25} s / {0, 100, 800, 5000, 30000} | Throw rate goes from 2/s to 4/s. A second upgrade track, never reset. |
 | `BlobTiers` | Green, Blue, Pink, Gold, Galaxy, Rainbow | A collection to chase. Rainbow keeps popping forever in v1. |
-| `PopMassBase` / `PopMassGrowth` | 1500 / 3 | Tier masses: 1.5k, 4.5k, 13.5k, 40.5k, 121.5k, 364.5k, so each pop takes longer. |
+| `PopMassByTier` | 20, 300, 2.5k, 15k, 80k, 400k | The pop ladder. 20 Apples for the first POP (~10 s of throwing), then each pop takes longer; Rainbow repeats. |
 | `TierCoinBonus` | 0.5 | Coin multiplier = 1 + 0.5 × tier, which makes popping feel worth it. |
-| `PopCoinsPerMass` | 0.5 | Pop payout = PopMass × 0.5 × tier multiplier, the big coin moment. |
+| `PopPayoutByTier` | 75, 600, 5k, 30k, 160k, 800k | Fixed coins per POP, the big coin moment. The first pays for the Burger (60). |
+| `PopBarCountMaxTier` | 1 | Tier 1 shows the bar as "14/20"; higher tiers show a percent. |
 | `PopSplashShare` / `PopSplashRadius` | 0.05 / 80 studs | Everyone near a pop gets 5%, so kids crowd around pops. |
-| `BlobBaseSize` / `BlobMaxScale` | 6 studs / 14 | 6 → 84 studs tall at pop: a "skyscraper" next to a 5-stud avatar. |
+| `BlobBaseSize` / `MaxScaleByTier` | 6 studs / 4, 7, 9, 11, 13, 14 | Height when full, per tier: 24 studs for Green (each Apple +15%), up to 84 studs for Rainbow. |
 | `FeedRange` / `AimConeDegrees` | 60 studs / 35 | Server hit check that's generous enough for kids, but no feeding from across the map. |
 | `CooldownTolerance` | 0.05 s | Allows for network jitter in the server cooldown check. |
 | `HelperCoinShare` | 0.5 | Feeding a friend's blob pays you half and gives them the mass. |
@@ -61,7 +62,7 @@ Pop as a rebirth (new blob + multiplier, nothing lost), Blob-dex collection (6 t
 3. A timelapse of a tiny blob growing until it towers over the map, or a blob that finally pops on the last donut.
 
 ## Risks + content-rule check
-- **Lowest technical risk** (no PvP, no character physics). The main risk is a shallow loop, which the pop pacing fixes: tune `PopMassGrowth` first if average session is under 12 min.
+- **Lowest technical risk** (no PvP, no character physics). The main risk is a shallow loop, which the pop pacing fixes: tune `PopMassByTier` first if average session is under 12 min.
 - **Exploits:** the server decides every hit. It checks the cooldown, range and aim cone, and works out mass/coins from the saved food level. The client never sends amounts. Auto-throw is a server loop, not a client one.
 - **Trend dependency:** "Throw Food For Animals" made feeding hot. Our blob is an original character, so we never copy their animals, art or name.
 - **Content:** an original blob (no existing mascots), generic food with no brand logos (no real burger/pizza chains), a cartoon "pop" with confetti and no gross-out gore. No off-platform links, no personal-info prompts.
