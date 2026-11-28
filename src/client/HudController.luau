@@ -52,15 +52,21 @@ local function showDailyButton(gui: ScreenGui, background: Color3)
 	button.BackgroundColor3 = background
 	button.BorderSizePixel = 0
 	button.Font = Enum.Font.GothamBold
-	button.Text = "Daily"
 	button.TextSize = 14
 	button.TextColor3 = Color3.new(1, 1, 1)
 
-	local function updateVisibility()
+	local function updateButton()
+		local streak = player:GetAttribute("DailyStreak")
+		button.Text = "Daily"
+		if typeof(streak) == "number" then
+			local nextDay = streak % #Config.DailyRewards + 1
+			button.Text = string.format("Daily %d", Config.DailyRewards[nextDay])
+		end
 		button.Visible = player:GetAttribute("DailyReady") == true
 	end
-	player:GetAttributeChangedSignal("DailyReady"):Connect(updateVisibility)
-	updateVisibility()
+	player:GetAttributeChangedSignal("DailyReady"):Connect(updateButton)
+	player:GetAttributeChangedSignal("DailyStreak"):Connect(updateButton)
+	updateButton()
 	button.Activated:Connect(function()
 		claim:FireServer()
 	end)
