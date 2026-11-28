@@ -11,6 +11,7 @@ local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Blobs = require(script.Parent.Blobs)
 local LiveOps = require(script.Parent.LiveOps)
+local Weather = require(script.Parent.Weather)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 local RemoteGuard = require(script.Parent.RemoteGuard)
@@ -71,7 +72,9 @@ local function cooldownReady(
 ): boolean
 	local cooldown = Config.ArmCooldowns[data.ArmLevel]
 	local tolerance = if auto then 0 else Config.CooldownTolerance
-	return cooldown ~= nil and now - (lastThrow[player] or -math.huge) + tolerance >= cooldown
+	return cooldown ~= nil
+		and now - (lastThrow[player] or -math.huge) + tolerance
+			>= Weather.EffectiveCooldown(cooldown)
 end
 
 local function validTarget(player: Player, owner: Player, aim: Vector3?, auto: boolean): boolean
@@ -144,22 +147,23 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 		return false
 	end
 
-	local mass = food.Mass
+	local snackStormMult = 1
 	local coins = math.floor(food.Coins * BlobMath.CoinMultiplier(data.Tier))
 	if owner ~= player then
 		coins *= Config.HelperCoinShare
 	elseif data.SnackStormEndsAt > workspace:GetServerTimeNow() then
-		mass *= Config.SnackStormMassMultiplier
+		snackStormMult = Config.SnackStormMassMultiplier
 	end
-	-- A Giant Feast multiplies every throw on the server, on top of a Snack Storm.
-	mass *= LiveOps.MassMultiplier()
-	coins = math.round(coins)
+	local combinedMult = snackStormMult * LiveOps.MassMultiplier() * Weather.MassMultiplier()
+	local mass = food.Mass * math.min(combinedMult, Config.MaxMassMultiplier)
+	coins = math.round(coins * Weather.CoinMultiplier())
 	if doubleCoins then
 		coins *= 2
 	end
 
 	-- Manual and automatic throws share this per-player throttle, including for visuals.
-	lastThrow[player] = math.max(now, (lastThrow[player] or -math.huge) + cooldown)
+	lastThrow[player] =
+		math.max(now, (lastThrow[player] or -math.huge) + Weather.EffectiveCooldown(cooldown))
 	Blobs.AddMass(owner, mass)
 	PlayerData.AddCash(player, coins)
 	foodThrown:FireAllClients(player, owner, food.Id)

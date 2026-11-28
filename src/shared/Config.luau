@@ -1,6 +1,8 @@
 --!strict
 -- Every tunable number lives here. Change values here, not in game code.
 
+local WEATHER_COOLDOWN_MULTIPLIER = 0.7
+
 local Config = {
 	StartingCash = 0,
 	PlotsPerServer = 8,
@@ -41,6 +43,50 @@ local Config = {
 	LeaderboardRetrySeconds = 1,
 	LeaderboardBudgetReserve = 1,
 	LeaderboardShutdownSeconds = 25,
+
+	-- M16: Sky Snacks weather, aligned to UTC.
+	WeatherEverySeconds = 600,
+	WeatherOffsetSeconds = 300,
+	WeatherSeconds = 60,
+	WeatherWarningSeconds = 30,
+	WeatherCooldownFloor = 0.18,
+	WeatherCooldownMultiplier = WEATHER_COOLDOWN_MULTIPLIER,
+	WeatherTypes = table.freeze({
+		table.freeze({
+			Id = "SprinkleShower",
+			Name = "Sprinkle Shower",
+			Chance = 40,
+			MassMultiplier = 2,
+			CoinMultiplier = 1,
+			CooldownMultiplier = 1,
+		}),
+		table.freeze({
+			Id = "SugarBreeze",
+			Name = "Sugar Breeze",
+			Chance = 25,
+			MassMultiplier = 1,
+			CoinMultiplier = 1,
+			CooldownMultiplier = WEATHER_COOLDOWN_MULTIPLIER,
+		}),
+		table.freeze({
+			Id = "GoldenHour",
+			Name = "Golden Hour",
+			Chance = 25,
+			MassMultiplier = 1,
+			CoinMultiplier = 2,
+			CooldownMultiplier = 1,
+		}),
+		table.freeze({
+			Id = "JellyDrizzle",
+			Name = "Jelly Drizzle",
+			Chance = 10,
+			MassMultiplier = 1,
+			CoinMultiplier = 1,
+			CooldownMultiplier = 1,
+		}),
+	}),
+	WeatherScheduleOffsetSeconds = 0,
+	MaxMassMultiplier = 8,
 
 	TutorialReachBlobSeconds = 20,
 	TutorialThrowSeconds = 6,

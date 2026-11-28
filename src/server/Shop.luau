@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
+local Weather = require(script.Parent.Weather)
 
 local Shop = {}
 
@@ -40,6 +41,10 @@ function Shop.Init()
 			local amount = BlobMath.CoinPileAmount(data.Tier, data.FoodLevel, data.ArmLevel)
 			return PlayerData.AddCash(player, amount)
 		end)
+	end
+
+	if products.PartyPopper > 0 then
+		Purchases.RegisterProduct(products.PartyPopper, Weather.TriggerPartyPopper)
 	end
 
 	-- CashChanged also fires when a profile finishes loading.
