@@ -1,6 +1,7 @@
 --!strict
 
 local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -59,11 +60,81 @@ local function sanitizeLuckyMeter(value: any): number
 	return 0
 end
 
-local function ensureDexCells(data: PlayerData.Data): { [string]: boolean }
+local function recordDexDiscovery(
+	owner: Player,
+	data: PlayerData.Data,
+	tier: number,
+	mutationId: string,
+	awardRewards: boolean
+)
 	if typeof(data.DexCells) ~= "table" then
 		data.DexCells = {}
 	end
-	return data.DexCells
+	if typeof(data.DexClaimedRows) ~= "table" then
+		data.DexClaimedRows = {}
+	end
+	if typeof(data.DexClaimedCols) ~= "table" then
+		data.DexClaimedCols = {}
+	end
+	if typeof(data.Cosmetics) ~= "table" then
+		data.Cosmetics = {}
+	end
+
+	local key = MutationMath.DexKey(tier, mutationId)
+	local isNew = data.DexCells[key] ~= true
+	data.DexCells[key] = true
+	local total, row, column = 0, 0, 0
+	for tierIndex in Config.BlobTiers do
+		for _, mutation in Config.Mutations do
+			if data.DexCells[MutationMath.DexKey(tierIndex, mutation.Id)] == true then
+				total += 1
+				if mutation.Id == mutationId then
+					row += 1
+				end
+				if tierIndex == tier then
+					column += 1
+				end
+			end
+		end
+	end
+
+	local rewards = {}
+	local coins = 0
+	if isNew and awardRewards then
+		-- Match CoinPileAmount's per-throw rounding before applying the reward duration.
+		local food = Config.Foods[math.clamp(math.floor(data.FoodLevel), 1, #Config.Foods)]
+		local cooldown =
+			Config.ArmCooldowns[math.clamp(math.floor(data.ArmLevel), 1, #Config.ArmCooldowns)]
+		local incomePerSec = math.floor(food.Coins * BlobMath.CoinMultiplier(data.Tier)) / cooldown
+		local reward = math.max(1, math.floor(incomePerSec * Config.DexCellRewardSeconds))
+		if PlayerData.AddCash(owner, reward) then
+			coins = reward
+		end
+		local tierName = Config.BlobTiers[tier]
+		local hat = Config.DexRowRewards[mutationId]
+		if hat and row == #Config.BlobTiers and not data.DexClaimedRows[mutationId] then
+			data.DexClaimedRows[mutationId] = true
+			data.Cosmetics[hat] = true
+			table.insert(rewards, hat)
+		end
+		local decoration = Config.DexColRewards[tierName]
+		if decoration and column == #Config.Mutations and not data.DexClaimedCols[tierName] then
+			data.DexClaimedCols[tierName] = true
+			data.Cosmetics[decoration] = true
+			table.insert(rewards, decoration)
+		end
+	end
+
+	owner:SetAttribute("DexCellsJson", HttpService:JSONEncode(data.DexCells))
+	owner:SetAttribute("DexRowsJson", HttpService:JSONEncode(data.DexClaimedRows))
+	owner:SetAttribute("DexColsJson", HttpService:JSONEncode(data.DexClaimedCols))
+	owner:SetAttribute("DexUnlockedCount", total)
+	if isNew and awardRewards then
+		owner:SetAttribute("DexNewCellKey", key)
+		owner:SetAttribute("DexNewCellCoins", coins)
+		owner:SetAttribute("DexNewCellReward", table.concat(rewards, " + "))
+		owner:SetAttribute("DexNewCellId", (owner:GetAttribute("DexNewCellId") :: number? or 0) + 1)
+	end
 end
 
 local function applyTierAppearance(blob: Blob, tierName: string)
@@ -169,7 +240,7 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	local nextMutation = MutationMath.Roll(rng, luckyMeter)
 	data.Mutation = nextMutation
 	data.LuckyMeter = if nextMutation == "None" then luckyMeter + 1 else 0
-	ensureDexCells(data)[MutationMath.DexKey(data.Tier, nextMutation)] = true
+	recordDexDiscovery(owner, data, data.Tier, nextMutation, true)
 	if nextMutation == "Starry" then
 		local displayName = if owner.DisplayName == "" then owner.Name else owner.DisplayName
 		starryAnnouncementId += 1
@@ -257,7 +328,7 @@ local function spawnBlob(player: Player, template: Model)
 	data.LuckyMeter = sanitizeLuckyMeter(data.LuckyMeter)
 	local tierName = Config.BlobTiers[data.Tier]
 	data.TiersUnlocked[tierName] = true
-	ensureDexCells(data)[MutationMath.DexKey(data.Tier, data.Mutation)] = true
+	recordDexDiscovery(player, data, data.Tier, data.Mutation, false)
 	applyTierAppearance(blob, tierName)
 	render(player, blob, data)
 	model.Parent = plot.model
@@ -315,7 +386,7 @@ function Blobs.StudioSetMutation(player: Player, mutationId: string, luckyMeter:
 	if luckyMeter ~= nil then
 		data.LuckyMeter = sanitizeLuckyMeter(luckyMeter)
 	end
-	ensureDexCells(data)[MutationMath.DexKey(data.Tier, data.Mutation)] = true
+	recordDexDiscovery(player, data, data.Tier, data.Mutation, false)
 	local blob = blobs[player]
 	if blob then
 		render(player, blob, data)
