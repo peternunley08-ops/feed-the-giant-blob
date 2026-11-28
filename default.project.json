@@ -18,6 +18,13 @@
           "$path": "src/client"
         }
       }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "$ignoreUnknownInstances": true,
+      "Map": {
+        "$path": "assets/Map"
+      }
     }
   }
 }

@@ -1,0 +1,4 @@
+{
+  "ClassName": "Part",
+  "Properties": {"Anchored": true, "CanCollide": true, "Size": [560, 4, 560], "Color": [0.48, 0.86, 0.4], "Material": "Grass", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [0, -2, 0]}
+}

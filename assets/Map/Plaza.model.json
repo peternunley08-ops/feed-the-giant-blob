@@ -1,0 +1,15 @@
+{
+  "ClassName": "Model",
+  "Children": [
+    {
+      "Name": "Floor",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": true, "Size": [1, 72, 72], "Color": [0.99, 0.93, 0.55], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [0, 0.55, 0, 0, -1, 0, 1, 0, 0, 0, 0, 1], "Shape": "Cylinder"}
+    },
+    {
+      "Name": "Ring",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": true, "Size": [1.2, 80, 80], "Color": [1.0, 0.55, 0.35], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [0, 0.35, 0, 0, -1, 0, 1, 0, 0, 0, 0, 1], "Shape": "Cylinder"}
+    }
+  ]
+}

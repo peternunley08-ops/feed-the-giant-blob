@@ -1,0 +1,261 @@
+{
+  "ClassName": "Folder",
+  "Children": [
+    {
+      "Name": "Plot1",
+      "ClassName": "Model",
+      "Properties": {
+        "Tags": ["Plot"],
+        "Attributes": {
+          "Index": {"Float64": 1}
+        }
+      },
+      "Children": [
+        {
+          "Name": "Pad",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [40, 1, 40], "Color": [1.0, 0.38, 0.38], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [140.0, 0.5, 0.0]}
+        },
+        {
+          "Name": "BlobAnchor",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": false, "Size": [6, 0.4, 6], "Color": [1, 1, 1], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0.35, "Position": [140.0, 1.2, 0.0], "Tags": ["BlobAnchor"]}
+        },
+        {
+          "Name": "PopButton",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [5, 3, 5], "Color": [1, 0.95, 0.35], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [128.0, 2.5, 0.0], "Tags": ["PopButton"]}
+        },
+        {
+          "Name": "PlotSpawn",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [8, 0.4, 8], "Color": [0.95, 0.95, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [188.0, 0.3, 0.0], "Tags": ["PlotSpawn"]}
+        }
+      ]
+    },
+    {
+      "Name": "Plot2",
+      "ClassName": "Model",
+      "Properties": {
+        "Tags": ["Plot"],
+        "Attributes": {
+          "Index": {"Float64": 2}
+        }
+      },
+      "Children": [
+        {
+          "Name": "Pad",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [40, 1, 40], "Color": [1.0, 0.58, 0.2], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [98.995, 0.5, 98.995]}
+        },
+        {
+          "Name": "BlobAnchor",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": false, "Size": [6, 0.4, 6], "Color": [1, 1, 1], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0.35, "Position": [98.995, 1.2, 98.995], "Tags": ["BlobAnchor"]}
+        },
+        {
+          "Name": "PopButton",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [5, 3, 5], "Color": [1, 0.95, 0.35], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [90.51, 2.5, 90.51], "Tags": ["PopButton"]}
+        },
+        {
+          "Name": "PlotSpawn",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [8, 0.4, 8], "Color": [0.95, 0.95, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [132.936, 0.3, 132.936], "Tags": ["PlotSpawn"]}
+        }
+      ]
+    },
+    {
+      "Name": "Plot3",
+      "ClassName": "Model",
+      "Properties": {
+        "Tags": ["Plot"],
+        "Attributes": {
+          "Index": {"Float64": 3}
+        }
+      },
+      "Children": [
+        {
+          "Name": "Pad",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [40, 1, 40], "Color": [1.0, 0.86, 0.22], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [0.0, 0.5, 140.0]}
+        },
+        {
+          "Name": "BlobAnchor",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": false, "Size": [6, 0.4, 6], "Color": [1, 1, 1], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0.35, "Position": [0.0, 1.2, 140.0], "Tags": ["BlobAnchor"]}
+        },
+        {
+          "Name": "PopButton",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [5, 3, 5], "Color": [1, 0.95, 0.35], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [0.0, 2.5, 128.0], "Tags": ["PopButton"]}
+        },
+        {
+          "Name": "PlotSpawn",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [8, 0.4, 8], "Color": [0.95, 0.95, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [0.0, 0.3, 188.0], "Tags": ["PlotSpawn"]}
+        }
+      ]
+    },
+    {
+      "Name": "Plot4",
+      "ClassName": "Model",
+      "Properties": {
+        "Tags": ["Plot"],
+        "Attributes": {
+          "Index": {"Float64": 4}
+        }
+      },
+      "Children": [
+        {
+          "Name": "Pad",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [40, 1, 40], "Color": [0.42, 0.88, 0.32], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [-98.995, 0.5, 98.995]}
+        },
+        {
+          "Name": "BlobAnchor",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": false, "Size": [6, 0.4, 6], "Color": [1, 1, 1], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0.35, "Position": [-98.995, 1.2, 98.995], "Tags": ["BlobAnchor"]}
+        },
+        {
+          "Name": "PopButton",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [5, 3, 5], "Color": [1, 0.95, 0.35], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [-90.51, 2.5, 90.51], "Tags": ["PopButton"]}
+        },
+        {
+          "Name": "PlotSpawn",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [8, 0.4, 8], "Color": [0.95, 0.95, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [-132.936, 0.3, 132.936], "Tags": ["PlotSpawn"]}
+        }
+      ]
+    },
+    {
+      "Name": "Plot5",
+      "ClassName": "Model",
+      "Properties": {
+        "Tags": ["Plot"],
+        "Attributes": {
+          "Index": {"Float64": 5}
+        }
+      },
+      "Children": [
+        {
+          "Name": "Pad",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [40, 1, 40], "Color": [0.22, 0.82, 0.82], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [-140.0, 0.5, 0.0]}
+        },
+        {
+          "Name": "BlobAnchor",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": false, "Size": [6, 0.4, 6], "Color": [1, 1, 1], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0.35, "Position": [-140.0, 1.2, 0.0], "Tags": ["BlobAnchor"]}
+        },
+        {
+          "Name": "PopButton",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [5, 3, 5], "Color": [1, 0.95, 0.35], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [-128.0, 2.5, 0.0], "Tags": ["PopButton"]}
+        },
+        {
+          "Name": "PlotSpawn",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [8, 0.4, 8], "Color": [0.95, 0.95, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [-188.0, 0.3, 0.0], "Tags": ["PlotSpawn"]}
+        }
+      ]
+    },
+    {
+      "Name": "Plot6",
+      "ClassName": "Model",
+      "Properties": {
+        "Tags": ["Plot"],
+        "Attributes": {
+          "Index": {"Float64": 6}
+        }
+      },
+      "Children": [
+        {
+          "Name": "Pad",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [40, 1, 40], "Color": [0.28, 0.52, 1.0], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [-98.995, 0.5, -98.995]}
+        },
+        {
+          "Name": "BlobAnchor",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": false, "Size": [6, 0.4, 6], "Color": [1, 1, 1], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0.35, "Position": [-98.995, 1.2, -98.995], "Tags": ["BlobAnchor"]}
+        },
+        {
+          "Name": "PopButton",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [5, 3, 5], "Color": [1, 0.95, 0.35], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [-90.51, 2.5, -90.51], "Tags": ["PopButton"]}
+        },
+        {
+          "Name": "PlotSpawn",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [8, 0.4, 8], "Color": [0.95, 0.95, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [-132.936, 0.3, -132.936], "Tags": ["PlotSpawn"]}
+        }
+      ]
+    },
+    {
+      "Name": "Plot7",
+      "ClassName": "Model",
+      "Properties": {
+        "Tags": ["Plot"],
+        "Attributes": {
+          "Index": {"Float64": 7}
+        }
+      },
+      "Children": [
+        {
+          "Name": "Pad",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [40, 1, 40], "Color": [0.58, 0.38, 1.0], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [-0.0, 0.5, -140.0]}
+        },
+        {
+          "Name": "BlobAnchor",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": false, "Size": [6, 0.4, 6], "Color": [1, 1, 1], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0.35, "Position": [-0.0, 1.2, -140.0], "Tags": ["BlobAnchor"]}
+        },
+        {
+          "Name": "PopButton",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [5, 3, 5], "Color": [1, 0.95, 0.35], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [-0.0, 2.5, -128.0], "Tags": ["PopButton"]}
+        },
+        {
+          "Name": "PlotSpawn",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [8, 0.4, 8], "Color": [0.95, 0.95, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [-0.0, 0.3, -188.0], "Tags": ["PlotSpawn"]}
+        }
+      ]
+    },
+    {
+      "Name": "Plot8",
+      "ClassName": "Model",
+      "Properties": {
+        "Tags": ["Plot"],
+        "Attributes": {
+          "Index": {"Float64": 8}
+        }
+      },
+      "Children": [
+        {
+          "Name": "Pad",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [40, 1, 40], "Color": [1.0, 0.42, 0.72], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [98.995, 0.5, -98.995]}
+        },
+        {
+          "Name": "BlobAnchor",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": false, "Size": [6, 0.4, 6], "Color": [1, 1, 1], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0.35, "Position": [98.995, 1.2, -98.995], "Tags": ["BlobAnchor"]}
+        },
+        {
+          "Name": "PopButton",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [5, 3, 5], "Color": [1, 0.95, 0.35], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [90.51, 2.5, -90.51], "Tags": ["PopButton"]}
+        },
+        {
+          "Name": "PlotSpawn",
+          "ClassName": "Part",
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [8, 0.4, 8], "Color": [0.95, 0.95, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [132.936, 0.3, -132.936], "Tags": ["PlotSpawn"]}
+        }
+      ]
+    }
+  ]
+}
