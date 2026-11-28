@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local SoundFx = require(script.Parent.SoundFx)
 local player = Players.LocalPlayer
 local UpgradeUI = {}
 
@@ -107,6 +108,7 @@ function UpgradeUI.Init()
 			local scale = Instance.new("UIScale")
 			scale.Parent = button
 			local affordable = false
+			local isMaxed = false
 			local function refresh()
 				local nextLevel = (player:GetAttribute(attribute) :: number? or 1) + 1
 				local food = Config.Foods[nextLevel]
@@ -115,6 +117,7 @@ function UpgradeUI.Init()
 					else Config.ArmCosts[nextLevel]
 				local name = if track == "Food" and food then food.Id else "Arm " .. nextLevel
 				affordable = cost ~= nil and cash.Value >= cost
+				isMaxed = cost == nil
 				if cost then
 					local digits = string.format("%.0f", cost)
 					local formattedCost =
@@ -140,6 +143,9 @@ function UpgradeUI.Init()
 				if affordable and os.clock() - lastRequest >= 0.5 then
 					lastRequest = os.clock()
 					remote:FireServer()
+				elseif not affordable and not isMaxed then
+					-- Only a sound: the server still decides every purchase.
+					SoundFx.Play("NoCoins")
 				end
 			end)
 			cash.Changed:Connect(refresh)

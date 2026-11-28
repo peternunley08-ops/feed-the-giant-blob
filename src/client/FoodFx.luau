@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
 local BlobLife = require(script.Parent.BlobLife)
+local SoundFx = require(script.Parent.SoundFx)
 
 local FoodFx = {}
 local styles: { [string]: { color: Color3, size: Vector3, shape: Enum.PartType } } = {
@@ -102,6 +103,11 @@ function FoodFx.Init()
 			return
 		end
 
+		if thrower == Players.LocalPlayer then
+			-- Manual throws whoosh on click; this covers the server's auto-thrower.
+			SoundFx.PlayIfQuiet("Throw", Config.BlobLife.FlightDuration)
+		end
+
 		local food = Instance.new("Part")
 		makeVisual(food)
 		food.Color, food.Size, food.Shape = style.color, style.size, style.shape
@@ -133,7 +139,11 @@ function FoodFx.Init()
 			BlobLife.Flight(blob, food, progress)
 			elapsed += RunService.RenderStepped:Wait()
 		end
-		BlobLife.Land(blob, food, mouth:IsDescendantOf(workspace))
+		local arrived = mouth:IsDescendantOf(workspace)
+		BlobLife.Land(blob, food, arrived)
+		if arrived then
+			SoundFx.Chomp(mouth.Position, owner == Players.LocalPlayer)
+		end
 		food:Destroy()
 	end)
 end

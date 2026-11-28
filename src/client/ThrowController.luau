@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local FoodFx = require(script.Parent.FoodFx)
+local SoundFx = require(script.Parent.SoundFx)
 
 local ThrowController = {}
 local player = Players.LocalPlayer
@@ -239,6 +240,7 @@ function ThrowController.Init()
 		end
 		lastThrow = now
 		remote:FireServer(ownerId, aim.Unit)
+		SoundFx.Play("Throw")
 	end
 
 	RunService.Heartbeat:Connect(function()
