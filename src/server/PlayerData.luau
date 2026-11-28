@@ -23,6 +23,10 @@ export type Data = {
 	DexCells: { [string]: boolean },
 	SnackStormEndsAt: number,
 	AutoThrow: boolean,
+	-- M13 Snack Stand
+	SnackBag: { { Id: string, Uses: number } },
+	SnackBought: { [string]: number },
+	NextPopDouble: boolean,
 	DailyStreak: number,
 	LastDailyClaim: number,
 	-- Daily Streak 2.0 (M5): weekly streak savers, Day 7 mutation flag, and unlocked cosmetics.
@@ -65,6 +69,10 @@ local TEMPLATE: Data = {
 	DexCells = { ["1:None"] = true },
 	SnackStormEndsAt = 0,
 	AutoThrow = false,
+	-- M13 Snack Stand
+	SnackBag = {},
+	SnackBought = {},
+	NextPopDouble = false,
 	DailyStreak = 0,
 	LastDailyClaim = 0,
 	-- Daily Streak 2.0 (M5): players start with a weekly saver; Cosmetics stores unlocked ids.
@@ -126,6 +134,12 @@ local function newStudioProfile(): Profile
 	data.PurchaseIds = table.clone(TEMPLATE.PurchaseIds)
 	data.TiersUnlocked = table.clone(TEMPLATE.TiersUnlocked)
 	data.Cosmetics = table.clone(TEMPLATE.Cosmetics)
+
+	data.SnackBag = {}
+	for index, entry in TEMPLATE.SnackBag do
+		data.SnackBag[index] = table.clone(entry)
+	end
+	data.SnackBought = table.clone(TEMPLATE.SnackBought)
 
 	local active = true
 	local sessionEnd = Instance.new("BindableEvent")

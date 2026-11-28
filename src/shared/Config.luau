@@ -1,6 +1,17 @@
 --!strict
 -- Every tunable number lives here. Change values here, not in game code.
 
+type SnackSpecial = {
+	Id: string,
+	Name: string,
+	Chance: number,
+	Kind: string,
+	Charges: number?,
+	DurationSeconds: number?,
+	Multiplier: number,
+	PriceMultiplier: number,
+}
+
 local Config = {
 	-- Client-only blob animation (src/client/BlobLife.luau). Purely visual.
 	BlobLife = table.freeze({
@@ -357,6 +368,60 @@ local Config = {
 	-- LiveOps (M10). Every weekly publish: bump Version, set LiveOps.ReleasedOn to the
 	-- Pacific date of the publish, and rewrite LiveOps.WhatsNew.
 	Version = "0.10.0",
+	-- M13 Snack Stand
+	SnackStandRestockSeconds = 300,
+	SnackStandSlots = 3,
+	SnackBagMaxSlots = 4,
+	SnackStandMinBaseCost = 20,
+	ScheduleOffsetSeconds = 0,
+	MaxMassMultiplier = 8,
+	SnackSpecials = {
+		table.freeze({
+			Id = "CrunchyCarrot",
+			Name = "Crunchy Carrot",
+			Chance = 40,
+			Kind = "MassCharges",
+			Charges = 25,
+			Multiplier = 2,
+			PriceMultiplier = 2,
+		}),
+		table.freeze({
+			Id = "FizzySoda",
+			Name = "Fizzy Soda",
+			Chance = 25,
+			Kind = "CoinTimer",
+			DurationSeconds = 30,
+			Multiplier = 2,
+			PriceMultiplier = 3,
+		}),
+		table.freeze({
+			Id = "JellyJumbo",
+			Name = "Jelly Jumbo",
+			Chance = 18,
+			Kind = "MassCharges",
+			Charges = 10,
+			Multiplier = 4,
+			PriceMultiplier = 4,
+		}),
+		table.freeze({
+			Id = "CometCupcake",
+			Name = "Comet Cupcake",
+			Chance = 12,
+			Kind = "MassCharges",
+			Charges = 3,
+			Multiplier = 10,
+			PriceMultiplier = 6,
+		}),
+		table.freeze({
+			Id = "StarSprinkles",
+			Name = "Star Sprinkles",
+			Chance = 5,
+			Kind = "NextPopDouble",
+			Charges = 1,
+			Multiplier = 2,
+			PriceMultiplier = 10,
+		}),
+	} :: { SnackSpecial },
 	LiveOps = {
 		-- The sign counts down to the first update slot after this date. If no new build
 		-- ships by then, it says "Update coming soon!" instead of a fake countdown.
@@ -410,6 +475,7 @@ for _, sound in Config.Sounds do
 	table.freeze(sound)
 end
 table.freeze(Config.Sounds)
+table.freeze(Config.SnackSpecials)
 table.freeze(Config.ArmCooldowns)
 table.freeze(Config.ArmCosts)
 table.freeze(Config.BlobTiers)

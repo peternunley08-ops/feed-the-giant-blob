@@ -10,4 +10,6 @@ return table.freeze({
 	FoodThrown = "FoodThrown",
 	AdminFeast = "AdminFeast",
 	Shout = "Shout",
+	BuySnack = "BuySnack",
+	UseSnack = "UseSnack",
 })
