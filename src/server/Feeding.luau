@@ -10,10 +10,11 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Blobs = require(script.Parent.Blobs)
-local Nibblet = require(script.Parent.Nibblet)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 local RemoteGuard = require(script.Parent.RemoteGuard)
+
+local Nibblet = require(script.Parent.Nibblet)
 
 local Feeding = {}
 local foodThrown =
