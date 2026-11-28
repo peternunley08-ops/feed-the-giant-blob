@@ -182,7 +182,7 @@ function Tutorial.Init()
 					.. "/"
 					.. nextFood.Cost
 			end
-			show(buyMessage, 8, function()
+			show(buyMessage, 40, function()
 				return (player:GetAttribute("FoodLevel") :: number? or 1) > foodLevel
 			end)
 			buyHintShowing = false
