@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PopupQueue = require(script.Parent.PopupQueue)
 
 local InvitePrompt = {}
 
@@ -37,17 +38,23 @@ end
 local function hide()
 	showToken += 1
 	panel.Visible = false
+	PopupQueue.Closed("Invite")
 end
 
+-- The button waits its turn in the join popup queue (and is dropped if it waits too long).
 local function show(reason: string)
-	showToken += 1
-	local token = showToken
-	reasonLabel.Text = reason
-	panel.Visible = true
-	task.delay(Config.Invites.ShowSeconds, function()
-		if showToken == token then
-			panel.Visible = false
-		end
+	PopupQueue.Request("Invite", function()
+		showToken += 1
+		local token = showToken
+		reasonLabel.Text = reason
+		panel.Visible = true
+		task.delay(Config.Invites.ShowSeconds, function()
+			if showToken == token then
+				hide()
+			end
+		end)
+	end, function()
+		return panel.Visible
 	end)
 end
 

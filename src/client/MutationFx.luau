@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
+local PopupQueue = require(script.Parent.PopupQueue)
 local Startup = require(script.Parent.Startup)
 
 type BlobState = {
@@ -458,6 +459,12 @@ local function watchBanners()
 	stack.BackgroundTransparency = 1
 	stack.Active = false
 	stack.Parent = gui
+	-- The banners share the top-center spot with the Store, Upgrades and Blob-dex panels,
+	-- so they hide while one of them is open.
+	stack.Visible = not PopupQueue.IsTopPanelOpen()
+	PopupQueue.OnTopPanelChanged(function(open)
+		stack.Visible = not open
+	end)
 
 	local sizeLimit = Instance.new("UISizeConstraint")
 	sizeLimit.MaxSize = Vector2.new(420, 108)

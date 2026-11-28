@@ -461,6 +461,22 @@ local Config = {
 		ReferralRewardIds = { "BuddyBurger", "BuddyCap" },
 	},
 
+	-- Join popup queue: center cards open one at a time, lowest Priority first.
+	PopupQueue = {
+		GapSeconds = 0.4, -- pause between one card closing and the next opening
+		PollSeconds = 0.1, -- how often the queue checks whether it may open the next card
+		Priority = {
+			WelcomeBack = 1,
+			DailyGift = 2,
+			WhatsNew = 3,
+			Invite = 4,
+		},
+		-- A card still waiting after this long is dropped (the moment has passed).
+		StaleSeconds = {
+			Invite = 30,
+		},
+	},
+
 	-- LiveOps (M10). Every weekly publish: bump Version, set LiveOps.ReleasedOn to the
 	-- Pacific date of the publish, and rewrite LiveOps.WhatsNew.
 	Version = "0.10.0",
@@ -728,5 +744,8 @@ for _, list in { Config.Wardrobe.Hats, Config.Wardrobe.Themes } do
 end
 table.freeze(Config.Wardrobe)
 table.freeze(Config.Bonuses)
+table.freeze(Config.PopupQueue.Priority)
+table.freeze(Config.PopupQueue.StaleSeconds)
+table.freeze(Config.PopupQueue)
 
 return table.freeze(Config)

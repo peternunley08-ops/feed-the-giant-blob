@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local PopupQueue = require(script.Parent.PopupQueue)
 local Startup = require(script.Parent.Startup)
 
 local player = Players.LocalPlayer
@@ -394,6 +395,7 @@ local function createToastController(playerGui: Instance): (number, number, bool
 		toastToken += 1
 		card.Visible = false
 		ContextActionService:UnbindAction(CLOSE_ACTION)
+		PopupQueue.Closed("DailyGift")
 	end
 
 	closeButton.Activated:Connect(dismiss)
@@ -559,7 +561,10 @@ function GiftBox.Init()
 			local coins = numberAttribute("DailyLastClaimedCoins")
 			local usedSaver = player:GetAttribute("DailyUsedSaver") == true
 			if day >= 1 then
-				showToast(day, coins, usedSaver)
+				-- The toast waits its turn in the join popup queue.
+				PopupQueue.Request("DailyGift", function()
+					showToast(day, coins, usedSaver)
+				end)
 			end
 		end)
 

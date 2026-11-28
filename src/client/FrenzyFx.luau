@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PopupQueue = require(script.Parent.PopupQueue)
 local player = Players.LocalPlayer
 local FrenzyFx = {}
 local gold = Color3.fromRGB(255, 214, 90)
@@ -268,6 +269,13 @@ function FrenzyFx.Init()
 
 	local lastId = ReplicatedStorage:GetAttribute("TwinPopId")
 	local banner: TextLabel? = nil
+	-- The Twin POP banner shares the top-center spot with the Store, Upgrades and Blob-dex
+	-- panels, so it hides while one of them is open.
+	PopupQueue.OnTopPanelChanged(function(open)
+		if banner then
+			banner.Visible = not open
+		end
+	end)
 	ReplicatedStorage:GetAttributeChangedSignal("TwinPopId"):Connect(function()
 		task.defer(function()
 			local id = ReplicatedStorage:GetAttribute("TwinPopId")
@@ -291,6 +299,7 @@ function FrenzyFx.Init()
 			local limit = Instance.new("UISizeConstraint")
 			limit.MaxSize = Vector2.new(360, 34)
 			limit.Parent = message
+			message.Visible = not PopupQueue.IsTopPanelOpen()
 			message.Parent = gui
 			task.delay(4, function()
 				if banner == message then

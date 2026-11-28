@@ -13,13 +13,20 @@ local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local player = Players.LocalPlayer
 local Tutorial = {}
 local started = false
+-- True once the first-POP steps are over (or skipped), so join cards may open.
+local firstPopStepsOver = false
+
+-- PopupQueue asks this: no join card may open while the first-POP hints are running.
+function Tutorial.BlocksPopups(): boolean
+	return not firstPopStepsOver and player:GetAttribute("TutorialDone") ~= true
+end
 
 function Tutorial.Init()
 	if started then
 		return
 	end
 	started = true
-	task.spawn(function()
+	local function runSteps()
 		local gui =
 			Startup.Wait(Startup.Wait(player, "PlayerGui", "Tutorial"), "BlobHUD", "Tutorial")
 		if not gui then
@@ -214,6 +221,7 @@ function Tutorial.Init()
 			end
 			return "Fill the bar, then POP it!"
 		end, Config.TutorialPopSeconds, popped, 0)
+		firstPopStepsOver = true
 
 		local function boughtFood(): boolean
 			return (player:GetAttribute("FoodLevel") :: number? or 1) > foodLevel
@@ -253,6 +261,13 @@ function Tutorial.Init()
 		if player:GetAttribute("TutorialDone") ~= true then
 			done:FireServer()
 		end
+	end
+	task.spawn(function()
+		local ok, err = pcall(runSteps)
+		if not ok then
+			warn("Tutorial stopped early:", err)
+		end
+		firstPopStepsOver = true
 	end)
 end
 

@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local OfflineMath = require(ReplicatedStorage.Shared.OfflineMath)
+local PopupQueue = require(script.Parent.PopupQueue)
 local Startup = require(script.Parent.Startup)
 
 local player = Players.LocalPlayer
@@ -147,8 +148,9 @@ function WelcomeBack.Init()
 	local function hide()
 		card.frame.Visible = false
 		ContextActionService:UnbindAction(CLOSE_ACTION)
+		PopupQueue.Closed("WelcomeBack")
 	end
-	local function show()
+	local function draw()
 		if numberAttribute("OfflineReportId") <= 0 then
 			return
 		end
@@ -176,6 +178,13 @@ function WelcomeBack.Init()
 			hide()
 			return Enum.ContextActionResult.Sink
 		end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
+	end
+
+	-- The card waits its turn in the join popup queue.
+	local function show()
+		PopupQueue.Request("WelcomeBack", draw, function()
+			return card.frame.Visible
+		end)
 	end
 
 	card.close.Activated:Connect(hide)

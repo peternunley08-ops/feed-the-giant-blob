@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local PopupQueue = require(script.Parent.PopupQueue)
 local Startup = require(script.Parent.Startup)
 
 local WHATS_NEW_CLOSE_ACTION = "LiveOpsWhatsNewClose"
@@ -50,13 +51,7 @@ local function label(parent: Instance, value: string, size: UDim2, position: UDi
 	return result
 end
 
-local cardShown = false
-local function showWhatsNew()
-	if cardShown or player:GetAttribute("WhatsNewVersion") ~= Config.Version then
-		return
-	end
-	cardShown = true
-
+local function drawWhatsNew()
 	local lines = Config.LiveOps.WhatsNew
 	local height = CARD_TOP + #lines * LINE_HEIGHT + CARD_BOTTOM
 	local card = Instance.new("Frame")
@@ -112,6 +107,7 @@ local function showWhatsNew()
 	card.Destroying:Connect(function()
 		closed = true
 		ContextActionService:UnbindAction(WHATS_NEW_CLOSE_ACTION)
+		PopupQueue.Closed("WhatsNew")
 	end)
 	ContextActionService:BindActionAtPriority(WHATS_NEW_CLOSE_ACTION, function(_, inputState)
 		if inputState ~= Enum.UserInputState.Begin then
@@ -121,6 +117,16 @@ local function showWhatsNew()
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
 	close.Activated:Connect(closeCard)
+end
+
+-- The card waits its turn in the join popup queue, and shows once per session.
+local cardShown = false
+local function showWhatsNew()
+	if cardShown or player:GetAttribute("WhatsNewVersion") ~= Config.Version then
+		return
+	end
+	cardShown = true
+	PopupQueue.Request("WhatsNew", drawWhatsNew)
 end
 
 -- Bottom center stays clear of the top HUD bars, shop panels and tutorial hints.
