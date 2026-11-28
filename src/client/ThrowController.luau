@@ -77,11 +77,32 @@ local function addTouchButton(playerGui: PlayerGui, throwAt: (Vector2?) -> ())
 			button.Visible = jump.Visible and size.X > 0 and size.Y > 0
 		end
 
+		local scale = Instance.new("UIScale")
+		scale.Parent = button
+		local pressedInput: InputObject? = nil
+		button.InputBegan:Connect(function(input)
+			if
+				not pressedInput
+				and (
+					input.UserInputType == Enum.UserInputType.Touch
+					or input.UserInputType == Enum.UserInputType.MouseButton1
+				)
+			then
+				pressedInput = input
+				scale.Scale = 0.95
+			end
+		end)
 		button.Activated:Connect(function()
 			throwAt(nil)
 		end)
 		button.Parent = frame
 		local connections = {
+			UserInputService.InputEnded:Connect(function(input)
+				if input == pressedInput then
+					pressedInput = nil
+					scale.Scale = 1
+				end
+			end),
 			frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout),
 			jump:GetPropertyChangedSignal("AbsolutePosition"):Connect(layout),
 			jump:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout),
