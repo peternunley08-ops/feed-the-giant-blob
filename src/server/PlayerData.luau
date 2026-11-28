@@ -3,11 +3,26 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local ProfileStore = require(script.Parent.Packages.ProfileStore)
 
-export type Data = { Cash: number, PurchaseIds: { string } }
+export type Data = {
+	Cash: number,
+	PurchaseIds: { string },
+	Tier: number,
+	Mass: number,
+	FoodLevel: number,
+	ArmLevel: number,
+	Pops: number,
+	TiersUnlocked: { [string]: boolean },
+	SnackStormEndsAt: number,
+	AutoThrow: boolean,
+	DailyStreak: number,
+	LastDailyClaim: number,
+	TutorialDone: boolean,
+}
 type Profile = {
 	Data: Data,
 	IsActive: (self: Profile) -> boolean,
@@ -21,7 +36,23 @@ type Profile = {
 local MAX_SAFE_CASH = 2 ^ 53 - 1
 local LOAD_TIMEOUT_SECONDS = 15
 local LOAD_FAILURE = "Your data couldn't load safely. Please rejoin in a moment."
-local Store = ProfileStore.New("PlayerData", { Cash = Config.StartingCash, PurchaseIds = {} })
+local TEMPLATE: Data = {
+	Cash = Config.StartingCash,
+	PurchaseIds = {},
+	-- Tier, food, and arm levels index the corresponding Config arrays from 1.
+	Tier = 1,
+	Mass = 0,
+	FoodLevel = 1,
+	ArmLevel = 1,
+	Pops = 0,
+	TiersUnlocked = { Green = true },
+	SnackStormEndsAt = 0,
+	AutoThrow = false,
+	DailyStreak = 0,
+	LastDailyClaim = 0,
+	TutorialDone = false,
+}
+local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
 local loading: { [Player]: boolean } = {}
 local cashChanged = Instance.new("BindableEvent")
@@ -61,6 +92,33 @@ function PlayerData.AddCash(player: Player, amount: number): boolean
 	return true
 end
 
+local function newStudioProfile(): Profile
+	local data = table.clone(TEMPLATE)
+	data.PurchaseIds = table.clone(TEMPLATE.PurchaseIds)
+	data.TiersUnlocked = table.clone(TEMPLATE.TiersUnlocked)
+
+	local active = true
+	local sessionEnd = Instance.new("BindableEvent")
+	return {
+		Data = data,
+		IsActive = function()
+			return active
+		end,
+		AddUserId = function() end,
+		Reconcile = function() end,
+		EndSession = function()
+			if active then
+				active = false
+				sessionEnd:Fire()
+				task.defer(function()
+					sessionEnd:Destroy()
+				end)
+			end
+		end,
+		OnSessionEnd = sessionEnd.Event,
+	}
+end
+
 local function loadPlayer(player: Player)
 	if loading[player] or profiles[player] or player.Parent ~= Players then
 		return
@@ -78,10 +136,15 @@ local function loadPlayer(player: Player)
 	loading[player] = nil
 
 	if not success or not profile then
-		if player.Parent == Players then
-			player:Kick(LOAD_FAILURE)
+		if player.Parent ~= Players then
+			return
 		end
-		return
+		if not RunService:IsStudio() then
+			player:Kick(LOAD_FAILURE)
+			return
+		end
+		warn("Studio save session failed. Playing with a temporary profile that will not be saved.")
+		profile = newStudioProfile()
 	end
 
 	profile:AddUserId(player.UserId)

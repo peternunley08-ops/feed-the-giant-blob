@@ -10,6 +10,11 @@
       "Name": "Ring",
       "ClassName": "Part",
       "Properties": {"Anchored": true, "CanCollide": true, "Size": [1.2, 80, 80], "Color": [1.0, 0.55, 0.35], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [0, 0.35, 0, 0, -1, 0, 1, 0, 0, 0, 0, 1], "Shape": "Cylinder"}
+    },
+    {
+      "Name": "PlazaSpawn",
+      "ClassName": "SpawnLocation",
+      "Properties": {"Anchored": true, "CanCollide": false, "Size": [6, 0.2, 6], "Transparency": 1, "CFrame": [0, 1.15, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Enabled": true, "Neutral": true, "Duration": 0, "AllowTeamChangeOnTouch": false}
     }
   ]
 }

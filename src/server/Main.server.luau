@@ -4,33 +4,36 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Config = require(ReplicatedStorage.Shared.Config)
-local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local PlayerData = require(script.Parent.PlayerData)
-local Purchases = require(script.Parent.Purchases)
+local Blobs = require(script.Parent.Blobs)
+local Feeding = require(script.Parent.Feeding)
+local Shop = require(script.Parent.Shop)
+local Rewards = require(script.Parent.Rewards)
+
+-- Initialize receipt handling without registering placeholder products.
+require(script.Parent.Purchases)
+-- Create contract remotes; feature modules will register validated, rate-limited handlers.
 local RemoteGuard = require(script.Parent.RemoteGuard)
 
-local EXAMPLE_PRODUCT_CASH = 100
-
-if PurchaseConfig.Products.ExampleProduct ~= 0 then
-	Purchases.RegisterProduct(
-		PurchaseConfig.Products.ExampleProduct,
-		function(player: Player): boolean
-			return PlayerData.AddCash(player, EXAMPLE_PRODUCT_CASH)
-		end
-	)
-end
-
-RemoteGuard.On(RemoteNames.Ping, 2, function(...: any): boolean
+RemoteGuard.On(RemoteNames.TutorialDone, 1, function(...)
 	return select("#", ...) == 0
-end, function(_player: Player) end)
+end, function(player)
+	local data = PlayerData.Get(player)
+	if data then
+		data.TutorialDone = true
+		player:SetAttribute("TutorialDone", true)
+	end
+end)
 
 local function updateLeaderstats(player: Player)
 	local data = PlayerData.Get(player)
 	if not data then
 		return
 	end
+
+	player:SetAttribute("TutorialDone", data.TutorialDone)
 
 	local leaderstats = player:FindFirstChild("leaderstats")
 	if not leaderstats then
@@ -50,21 +53,21 @@ local function updateLeaderstats(player: Player)
 	end
 end
 
-local function payEveryone()
-	for _, player in Players:GetPlayers() do
-		PlayerData.AddCash(player, Config.CashPerTick)
-	end
-end
-
 PlayerData.CashChanged:Connect(updateLeaderstats)
 for _, player in Players:GetPlayers() do
 	updateLeaderstats(player)
 end
 
--- Starter income loop so a fresh game shows something working on the leaderboard.
-task.spawn(function()
-	while true do
-		task.wait(Config.TickSeconds)
-		payEveryone()
-	end
-end)
+BlobMath.Init()
+Blobs.Init()
+Feeding.Init()
+Shop.Init()
+Rewards.Init()
+
+if workspace:FindFirstChild("Map") then
+	warn("Feed the Giant Blob server started.")
+else
+	warn(
+		"Feed the Giant Blob: Workspace.Map is missing. Disconnect Rojo, connect to localhost:34874, and sync."
+	)
+end
