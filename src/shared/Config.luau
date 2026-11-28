@@ -392,6 +392,7 @@ local Config = {
 	NibbletStartExtraOutward = 10,
 	NibbletStartSide = 16,
 	FeedRange = 60,
+	PopPromptRange = 20,
 	AimConeDegrees = 35,
 	CooldownTolerance = 0.05,
 	-- Living Blob & Yum Combo (M14).
