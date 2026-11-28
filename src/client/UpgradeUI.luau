@@ -99,6 +99,7 @@ function UpgradeUI.Init()
 			button.Size = UDim2.fromScale(0.48, 1)
 			button.TextWrapped = true
 			button.TextSize = 14
+			button.ZIndex = 2
 			button.Parent = panel
 			local scale = Instance.new("UIScale")
 			scale.Parent = button
