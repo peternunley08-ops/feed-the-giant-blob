@@ -18,6 +18,8 @@ local Feeding = {}
 local foodThrown =
 	ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(RemoteNames.FoodThrown) :: RemoteEvent
 local lastThrow: { [Player]: number } = {}
+local combo: { [Player]: number } = {}
+local lastHitAt: { [Player]: number } = {}
 local checkingAutoThrow: { [Player]: boolean } = {}
 local autoThrowRetryAt: { [Player]: number } = {}
 local pendingEnable: { [Player]: {} } = {}
@@ -30,7 +32,23 @@ local function syncAttributes(player: Player)
 		player:SetAttribute("FoodLevel", data.FoodLevel)
 		player:SetAttribute("ArmLevel", data.ArmLevel)
 		player:SetAttribute("AutoThrow", data.AutoThrow)
+		player:SetAttribute("YumCombo", combo[player] or 0)
 	end
+end
+
+local function resetCombo(player: Player)
+	lastHitAt[player] = nil
+	if (combo[player] or 0) ~= 0 or player:GetAttribute("YumCombo") ~= 0 then
+		combo[player] = 0
+		if player.Parent == Players then
+			player:SetAttribute("YumCombo", 0)
+		end
+	end
+end
+
+local function comboWindow(data: PlayerData.Data): number
+	local cooldown = Config.ArmCooldowns[data.ArmLevel] or Config.ArmCooldowns[1]
+	return cooldown * Config.YumComboWindowMultiplier
 end
 
 local function findBlob(owner: Player): (BasePart?, Model?)
@@ -109,14 +127,27 @@ local function validTarget(player: Player, owner: Player, aim: Vector3?, auto: b
 	return true
 end
 
+local function markBlobFed(owner: Player)
+	local mouth = findBlob(owner)
+	local blob = mouth and mouth.Parent
+	if blob and blob:IsA("Model") then
+		blob:SetAttribute("LastFedAt", workspace:GetServerTimeNow())
+	end
+end
+
 local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean): boolean
 	local data = PlayerData.Get(player)
 	if
 		not data
 		or not cooldownReady(player, data, os.clock(), auto)
 		or (auto and not data.AutoThrow)
-		or not validTarget(player, owner, aim, auto)
 	then
+		return false
+	end
+	if not validTarget(player, owner, aim, auto) then
+		if not auto then
+			resetCombo(player)
+		end
 		return false
 	end
 
@@ -132,8 +163,13 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 		or not PlayerData.Get(owner)
 		or not cooldownReady(player, data, now, auto)
 		or (auto and not data.AutoThrow)
-		or not validTarget(player, owner, aim, auto)
 	then
+		return false
+	end
+	if not validTarget(player, owner, aim, auto) then
+		if not auto then
+			resetCombo(player)
+		end
 		return false
 	end
 
@@ -143,7 +179,21 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 		return false
 	end
 
-	local mass = food.Mass
+	local comboMultiplier = 1
+	if not auto then
+		local window = cooldown * Config.YumComboWindowMultiplier
+		local previousHit = lastHitAt[player]
+		local nextCombo = if previousHit and now - previousHit <= window
+			then (combo[player] or 0) + 1
+			else 1
+		combo[player] = nextCombo
+		lastHitAt[player] = now
+		player:SetAttribute("YumCombo", nextCombo)
+		comboMultiplier = 1
+			+ math.min(nextCombo * Config.YumComboMassPerStack, Config.YumComboMaxBonus)
+	end
+
+	local mass = food.Mass * comboMultiplier
 	local coins = math.floor(food.Coins * BlobMath.CoinMultiplier(data.Tier))
 	if owner ~= player then
 		coins *= Config.HelperCoinShare
@@ -158,6 +208,7 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	-- Manual and automatic throws share this per-player throttle, including for visuals.
 	lastThrow[player] = math.max(now, (lastThrow[player] or -math.huge) + cooldown)
 	Blobs.AddMass(owner, mass)
+	markBlobFed(owner)
 	PlayerData.AddCash(player, coins)
 	foodThrown:FireAllClients(player, owner, food.Id)
 	return true
@@ -200,6 +251,7 @@ function Feeding.Init()
 				return
 			end
 		end
+		resetCombo(player)
 	end)
 	RemoteGuard.On(RemoteNames.BuyFood, 2, noArguments, function(player: Player)
 		buyUpgrade(player, "FoodLevel")
@@ -238,6 +290,8 @@ function Feeding.Init()
 	PlayerData.CashChanged:Connect(syncAttributes)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastThrow[player] = nil
+		combo[player] = nil
+		lastHitAt[player] = nil
 		autoThrowRetryAt[player] = nil
 		pendingEnable[player] = nil
 		checkingAutoThrow[player] = nil
@@ -245,6 +299,16 @@ function Feeding.Init()
 	for _, player in Players:GetPlayers() do
 		syncAttributes(player)
 	end
+
+	RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		for player, hitAt in lastHitAt do
+			local data = PlayerData.Get(player)
+			if not data or now - hitAt > comboWindow(data) then
+				resetCombo(player)
+			end
+		end
+	end)
 
 	if autoPass == 0 then
 		return
