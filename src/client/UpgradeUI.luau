@@ -112,7 +112,14 @@ function UpgradeUI.Init()
 					else Config.ArmCosts[nextLevel]
 				local name = if track == "Food" and food then food.Id else "Arm " .. nextLevel
 				affordable = cost ~= nil and cash.Value >= cost
-				button.Text = if cost then name .. "\n" .. cost .. " coins" else track .. " maxed"
+				if cost then
+					local digits = string.format("%.0f", cost)
+					local formattedCost =
+						digits:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^(-?),", "%1")
+					button.Text = name .. "\n" .. formattedCost .. " coins"
+				else
+					button.Text = track .. " maxed"
+				end
 				button.BackgroundColor3 = if affordable then affordableColor else idleColor
 				affordableTracks[track] = affordable
 				refreshToggle()
