@@ -1,7 +1,304 @@
 --!strict
 
-local Blobs = {}
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-function Blobs.Init() end
+local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
+local Config = require(ReplicatedStorage.Shared.Config)
+local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
+local PlayerData = require(script.Parent.PlayerData)
+local Purchases = require(script.Parent.Purchases)
+
+local popsBoard = require(script.Parent.GlobalLeaderboard).New("Pops")
+
+type Plot = {
+	model: Model,
+	anchor: BasePart,
+	button: BasePart,
+	spawn: BasePart,
+}
+type Blob = {
+	plot: Plot,
+	model: Model,
+	body: BasePart,
+	tierHighlight: Highlight?,
+	prompt: ProximityPrompt,
+	baseScale: number,
+	characterAdded: RBXScriptConnection?,
+}
+
+local tierColors = {
+	Blue = Color3.fromRGB(80, 159, 255),
+	Pink = Color3.fromRGB(255, 120, 193),
+	Gold = Color3.fromRGB(255, 204, 62),
+	Galaxy = Color3.fromRGB(113, 70, 203),
+	Rainbow = Color3.fromRGB(124, 236, 230),
+}
+
+local Blobs = {}
+local plots: { [number]: Plot } = {}
+local claimed: { [Plot]: boolean } = {}
+local blobs: { [Player]: Blob } = {}
+
+local function applyTierAppearance(blob: Blob, tierName: string)
+	local color = tierColors[tierName] or blob.body.Color
+	blob.body.Color = color
+
+	local highlight = blob.tierHighlight
+	if tierName == "Gold" or tierName == "Galaxy" or tierName == "Rainbow" then
+		if not highlight then
+			highlight = Instance.new("Highlight")
+			highlight.Name = "TierHighlight"
+			highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+			highlight.Parent = blob.model
+			blob.tierHighlight = highlight
+		end
+		highlight.FillColor = color
+		highlight.OutlineColor = color
+		highlight.FillTransparency = 1
+		highlight.OutlineTransparency = 0
+	elseif highlight then
+		highlight:Destroy()
+		blob.tierHighlight = nil
+	end
+end
+
+local function render(owner: Player, blob: Blob, data: PlayerData.Data)
+	local popMass = BlobMath.PopMass(data.Tier)
+	local scale = BlobMath.Scale(data.Mass, data.Tier)
+	local ready = data.Mass >= popMass
+
+	blob.model:ScaleTo(blob.baseScale * scale)
+	blob.model:SetAttribute("Scale", scale)
+	blob.model:SetAttribute("ReadyToPop", ready)
+	blob.prompt.Enabled = ready
+	owner:SetAttribute("Mass", data.Mass)
+	owner:SetAttribute("PopMass", popMass)
+	owner:SetAttribute("Tier", data.Tier)
+	owner:SetAttribute("Pops", data.Pops)
+end
+
+function Blobs.AddMass(owner: Player, mass: number)
+	local blob = blobs[owner]
+	local data = PlayerData.Get(owner)
+	if not blob or not data or not (mass > 0 and mass < math.huge) then
+		return
+	end
+
+	local cappedMass = math.min(data.Mass + mass, BlobMath.PopMass(data.Tier))
+	if cappedMass ~= data.Mass then
+		data.Mass = cappedMass
+		render(owner, blob, data)
+	end
+end
+
+local function characterRoot(player: Player): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then root else nil
+end
+
+local function pop(owner: Player, blob: Blob, player: Player)
+	if player ~= owner or blobs[owner] ~= blob or not blob.prompt.Enabled then
+		return
+	end
+
+	local data = PlayerData.Get(owner)
+	local root = characterRoot(owner)
+	if not data or not root or data.Mass < BlobMath.PopMass(data.Tier) then
+		return
+	end
+	if
+		(root.Position - blob.plot.button.Position).Magnitude > blob.prompt.MaxActivationDistance
+	then
+		return
+	end
+
+	blob.prompt.Enabled = false
+	local basePayout = BlobMath.PopPayout(data.Tier)
+	local payout = basePayout
+	-- Pass id 0 returns immediately. A real id can yield, so the prompt is already off.
+	if Purchases.OwnsPass(owner, PurchaseConfig.Passes.DoubleCoins) then
+		payout *= 2
+	end
+	if not PlayerData.AddCash(owner, payout) then
+		blob.prompt.Enabled = true
+		return
+	end
+
+	data.Mass = 0
+	data.Pops += 1
+	if owner.Parent == Players then
+		popsBoard:Submit(owner, data.Pops)
+	end
+	data.Tier = math.min(data.Tier + 1, #Config.BlobTiers)
+	local tierName = Config.BlobTiers[data.Tier]
+	data.TiersUnlocked[tierName] = true
+	applyTierAppearance(blob, tierName)
+	render(owner, blob, data)
+
+	local splash = math.floor(basePayout * Config.PopSplashShare)
+	for _, nearby in Players:GetPlayers() do
+		if nearby ~= owner then
+			local nearbyRoot = characterRoot(nearby)
+			if
+				nearbyRoot
+				and (nearbyRoot.Position - blob.plot.anchor.Position).Magnitude
+					<= Config.PopSplashRadius
+			then
+				PlayerData.AddCash(nearby, splash)
+			end
+		end
+	end
+end
+
+local function claimPlot(): Plot?
+	for index = 1, Config.PlotsPerServer do
+		local plot = plots[index]
+		if plot and not claimed[plot] then
+			claimed[plot] = true
+			return plot
+		end
+	end
+	return nil
+end
+
+local function spawnBlob(player: Player, template: Model)
+	local data = PlayerData.Get(player)
+	if not data or blobs[player] or player.Parent ~= Players then
+		return
+	end
+	local plot = claimPlot()
+	if not plot then
+		return
+	end
+
+	local model = template:Clone()
+	local body = model:FindFirstChild("Body")
+	assert(body and body:IsA("BasePart"), "BlobTemplate needs a Body part")
+	local baseScale = model:GetScale() * Config.BlobBaseSize / body.Size.Y
+	model.Name = "Blob"
+	model:SetAttribute("OwnerUserId", player.UserId)
+	local direction = plot.spawn.Position - plot.anchor.Position
+	local facing = Vector3.new(direction.X, 0, direction.Z).Unit
+	-- The template's face points along its local positive Z axis.
+	model:PivotTo(CFrame.lookAlong(plot.anchor.Position, -facing))
+	-- The full-size blob overlaps the pop button.
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CanCollide = false
+		end
+	end
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Pop"
+	prompt.MaxActivationDistance = (plot.spawn.Position - plot.button.Position).Magnitude + 8
+	prompt.RequiresLineOfSight = false
+	prompt.Enabled = false
+	prompt.Parent = plot.button
+
+	local blob: Blob = {
+		plot = plot,
+		model = model,
+		body = body,
+		prompt = prompt,
+		baseScale = baseScale,
+	}
+	blobs[player] = blob
+	prompt.Triggered:Connect(function(triggeringPlayer)
+		pop(player, blob, triggeringPlayer)
+	end)
+
+	data.Tier = math.clamp(math.floor(data.Tier), 1, #Config.BlobTiers)
+	data.Mass = math.clamp(data.Mass, 0, BlobMath.PopMass(data.Tier))
+	local tierName = Config.BlobTiers[data.Tier]
+	data.TiersUnlocked[tierName] = true
+	applyTierAppearance(blob, tierName)
+	render(player, blob, data)
+	model.Parent = plot.model
+
+	local function moveToPlot(character: Model)
+		local root = character:WaitForChild("HumanoidRootPart", 15)
+		if
+			not root
+			or not root:IsA("BasePart")
+			or blobs[player] ~= blob
+			or player.Character ~= character
+		then
+			return
+		end
+		local bounds, size = character:GetBoundingBox()
+		local pivotHeight = character:GetPivot().Position.Y - (bounds.Position.Y - size.Y / 2)
+		local position = plot.spawn.Position + Vector3.yAxis * (plot.spawn.Size.Y / 2 + pivotHeight)
+		local destination = CFrame.lookAlong(position, -facing)
+		character:PivotTo(destination)
+		task.defer(function()
+			if player.Character == character and blobs[player] == blob then
+				character:PivotTo(destination)
+			end
+		end)
+	end
+
+	blob.characterAdded = player.CharacterAdded:Connect(moveToPlot)
+	if player.Character then
+		task.spawn(moveToPlot, player.Character)
+	end
+end
+
+local function findTaggedPart(plot: Model, tag: string): BasePart?
+	for _, part in CollectionService:GetTagged(tag) do
+		if part:IsA("BasePart") and part:IsDescendantOf(plot) then
+			return part
+		end
+	end
+	return nil
+end
+
+function Blobs.Init()
+	local map = workspace:FindFirstChild("Map")
+	local templates = map and map:FindFirstChild("Templates")
+	local template = templates and templates:FindFirstChild("BlobTemplate")
+	if not map or not template or not template:IsA("Model") then
+		warn(
+			"Feed the Giant Blob: Workspace.Map.Templates.BlobTemplate is missing. Connect Rojo to localhost:34874 and sync."
+		)
+		return
+	end
+
+	for _, model in CollectionService:GetTagged("Plot") do
+		if model:IsA("Model") and model:IsDescendantOf(map) then
+			local index = model:GetAttribute("Index")
+			local anchor = findTaggedPart(model, "BlobAnchor")
+			local button = findTaggedPart(model, "PopButton")
+			local spawn = findTaggedPart(model, "PlotSpawn")
+			if typeof(index) == "number" and anchor and button and spawn then
+				plots[index] = { model = model, anchor = anchor, button = button, spawn = spawn }
+			end
+		end
+	end
+
+	Players.PlayerRemoving:Connect(function(player)
+		local blob = blobs[player]
+		if blob then
+			blobs[player] = nil
+			if blob.characterAdded then
+				blob.characterAdded:Disconnect()
+			end
+			blob.prompt:Destroy()
+			blob.model:Destroy()
+			claimed[blob.plot] = nil
+		end
+	end)
+
+	-- PlayerData fires CashChanged once the profile is ready, including on join.
+	PlayerData.CashChanged:Connect(function(player)
+		spawnBlob(player, template)
+	end)
+	for _, player in Players:GetPlayers() do
+		spawnBlob(player, template)
+	end
+end
 
 return table.freeze(Blobs)
