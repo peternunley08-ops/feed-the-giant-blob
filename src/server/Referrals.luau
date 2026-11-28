@@ -1,8 +1,9 @@
 --!strict
 -- Referral reward (M8): a player who joins through a friend's invite is rewarded once.
 -- The server decides from Player:GetJoinData(); the client never asks for it.
--- The reward is saved in PlayerData, so rejoining never pays it again. The Buddy Burger and
--- Buddy Cap ids live in Config.Invites.ReferralRewardIds for a later milestone to hand out.
+-- The reward is saved in PlayerData, so rejoining never pays it again. Every id in
+-- Config.Invites.ReferralRewardIds that is a Wardrobe item (the Buddy Cap) is granted through
+-- Wardrobe.Grant; the Buddy Burger is still waiting for a later milestone.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +11,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local PlayerData = require(script.Parent.PlayerData)
+local Wardrobe = require(script.Parent.Wardrobe)
 
 local Referrals = {}
 
@@ -18,6 +20,15 @@ local Referrals = {}
 local STUDIO_FAKE_ATTRIBUTE = "StudioFakeReferrerId"
 
 local checked: { [Player]: boolean } = {}
+
+-- Gives the Wardrobe items of the referral reward. Safe to repeat: owned items stay owned.
+local function grantItems(player: Player)
+	for _, id in Config.Invites.ReferralRewardIds do
+		if Wardrobe.IsItem(id) then
+			Wardrobe.Grant(player, id)
+		end
+	end
+end
 
 local function referrerFrom(player: Player, joinData: { [string]: any }): number?
 	local referrer = joinData.ReferredByPlayerId
@@ -42,6 +53,7 @@ function Referrals.TryGrant(player: Player, joinData: { [string]: any }): boolea
 	data.ReferralRewarded = true
 	data.ReferredByUserId = referrer
 	player:SetAttribute("ReferralRewarded", true)
+	grantItems(player)
 	print(
 		`Referrals: {player.Name} joined from {referrer}'s invite and earned`,
 		table.concat(Config.Invites.ReferralRewardIds, ", ")
@@ -56,6 +68,10 @@ local function onDataReady(player: Player)
 	end
 	checked[player] = true
 	player:SetAttribute("ReferralRewarded", data.ReferralRewarded)
+	-- Players rewarded before the Buddy Cap existed get it now, once.
+	if data.ReferralRewarded then
+		grantItems(player)
+	end
 
 	local ok, joinData = pcall(player.GetJoinData, player)
 	if ok and typeof(joinData) == "table" then

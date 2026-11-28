@@ -76,10 +76,16 @@ local function wholeIn(value: any, count: number): boolean
 	return typeof(value) == "number" and value % 1 == 0 and value >= 1 and value <= count
 end
 
--- Gives a player a cosmetic for good (for streaks, referrals, events or a purchase).
+-- Gives a player a cosmetic for good (for streaks, referrals, Dex rewards, events or a
+-- purchase). Saved in PlayerData.Cosmetics, so it survives a rejoin. Granting an owned item
+-- again changes nothing. False for an id that isn't a Wardrobe item.
+function Wardrobe.IsItem(id: string): boolean
+	return findItem("Hat", id) ~= nil or findItem("Theme", id) ~= nil
+end
+
 function Wardrobe.Grant(player: Player, id: string): boolean
 	local data = PlayerData.Get(player)
-	if not data or not (findItem("Hat", id) or findItem("Theme", id)) then
+	if not data or not Wardrobe.IsItem(id) then
 		return false
 	end
 	data.Cosmetics[id] = true

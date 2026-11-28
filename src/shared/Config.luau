@@ -457,7 +457,8 @@ local Config = {
 	Invites = {
 		CooldownSeconds = 300, -- the Invite button shows at most once per 5 minutes
 		ShowSeconds = 15, -- it hides by itself after this long
-		-- Saved for later milestones, which turn these ids into real items.
+		-- Ids that are Wardrobe items (BuddyCap) are granted by Referrals; BuddyBurger is
+		-- still saved for a later milestone.
 		ReferralRewardIds = { "BuddyBurger", "BuddyCap" },
 	},
 
@@ -683,6 +684,12 @@ local Config = {
 			{ Id = "PropellerCap", Name = "Propeller Cap" },
 			{ Id = "Flower", Name = "Flower" },
 			{ Id = "PartyHat", Name = "Party Hat" },
+			-- Blob-dex 2.0 row rewards (Config.DexRowRewards); GlitterBow is above.
+			{ Id = "ClassicCap", Name = "Classic Cap" },
+			{ Id = "JellyCrown", Name = "Jelly Crown" },
+			{ Id = "SnowflakeBeanie", Name = "Snowflake Beanie" },
+			{ Id = "BubbleHalo", Name = "Bubble Halo" },
+			{ Id = "StarryTiara", Name = "Starry Tiara" },
 		},
 		-- Robux themes name a PurchaseConfig.Themes key; id 0 there keeps them disabled.
 		Themes = {
@@ -700,6 +707,18 @@ local Config = {
 				Robux = "SunsetTheme",
 				Color = Color3.fromRGB(255, 140, 80),
 			},
+			-- Blob-dex 2.0 column rewards (Config.DexColRewards): a pad tint plus a
+			-- decoration WardrobeFx builds in the back corner of the plot.
+			{ Id = "CloverPatch", Name = "Clover Patch", Color = Color3.fromRGB(120, 200, 110) },
+			{
+				Id = "SplashFountain",
+				Name = "Splash Fountain",
+				Color = Color3.fromRGB(120, 190, 240),
+			},
+			{ Id = "CandyArch", Name = "Candy Arch", Color = Color3.fromRGB(255, 190, 220) },
+			{ Id = "GoldTrophy", Name = "Gold Trophy", Color = Color3.fromRGB(240, 210, 120) },
+			{ Id = "StarLantern", Name = "Star Lantern", Color = Color3.fromRGB(90, 70, 160) },
+			{ Id = "RainbowGate", Name = "Rainbow Gate", Color = Color3.fromRGB(250, 245, 255) },
 		},
 	},
 }

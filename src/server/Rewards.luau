@@ -9,6 +9,7 @@ local DailyMath = require(ReplicatedStorage.Shared.DailyMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local PlayerData = require(script.Parent.PlayerData)
 local RemoteGuard = require(script.Parent.RemoteGuard)
+local Wardrobe = require(script.Parent.Wardrobe)
 
 local SECONDS_PER_DAY = 24 * 60 * 60
 local STREAK_GRACE_SECONDS = 2 * SECONDS_PER_DAY
@@ -143,6 +144,7 @@ local function claimDaily(player: Player)
 			data.Cosmetics = {}
 		end
 		data.Cosmetics[Config.DailyDay7HatId] = true
+		Wardrobe.Grant(player, Config.DailyDay7HatId) -- unlocks it in the open Wardrobe now
 	end
 
 	syncAttributes(player, data, now)

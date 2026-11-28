@@ -17,6 +17,7 @@ local BonusSources = require(script.Parent.BonusSources)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 local SnackStand = require(script.Parent.SnackStand)
+local Wardrobe = require(script.Parent.Wardrobe)
 
 local popsBoard = require(script.Parent.GlobalLeaderboard).New("Pops")
 
@@ -121,13 +122,14 @@ local function recordDexDiscovery(
 		local hat = Config.DexRowRewards[mutationId]
 		if hat and row == #Config.BlobTiers and not data.DexClaimedRows[mutationId] then
 			data.DexClaimedRows[mutationId] = true
-			data.Cosmetics[hat] = true
+			-- Grant saves to Cosmetics and refreshes the Wardrobe at once.
+			Wardrobe.Grant(owner, hat)
 			table.insert(rewards, hat)
 		end
 		local decoration = Config.DexColRewards[tierName]
 		if decoration and column == #Config.Mutations and not data.DexClaimedCols[tierName] then
 			data.DexClaimedCols[tierName] = true
-			data.Cosmetics[decoration] = true
+			Wardrobe.Grant(owner, decoration)
 			table.insert(rewards, decoration)
 		end
 	end

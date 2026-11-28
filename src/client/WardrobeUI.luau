@@ -165,8 +165,15 @@ local function build()
 	close.Position = UDim2.new(1, -8, 0, 8)
 	close.ZIndex = 2
 
-	local body = Instance.new("Frame")
+	-- Scrolls, so the Blob-dex hats and themes fit on small phones.
+	local body = Instance.new("ScrollingFrame")
 	body.BackgroundTransparency = 1
+	body.BorderSizePixel = 0
+	body.CanvasSize = UDim2.new()
+	body.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	body.ScrollingDirection = Enum.ScrollingDirection.Y
+	body.ScrollBarThickness = 4
+	body.Selectable = false
 	body.Position = UDim2.fromOffset(12, 8)
 	body.Size = UDim2.new(1, -24, 1, -16)
 	body.Parent = panel
@@ -194,7 +201,7 @@ local function build()
 	end)
 
 	label(body, "Hats", 20, 6)
-	local hats = itemGrid(body, 7, 4)
+	local hats = itemGrid(body, 7, math.ceil((#Config.Wardrobe.Hats + 1) / 3))
 	local none = button(hats, "No hat", UDim2.new(), PURPLE)
 	none.LayoutOrder = 0
 	none.Activated:Connect(function()
@@ -211,7 +218,7 @@ local function build()
 	end
 
 	label(body, "Plot theme", 20, 8)
-	local themes = itemGrid(body, 9, 2)
+	local themes = itemGrid(body, 9, math.ceil(#Config.Wardrobe.Themes / 3))
 	local themeButtons: { [string]: TextButton } = {}
 	for index, theme in Config.Wardrobe.Themes do
 		local item = theme :: any
@@ -243,6 +250,9 @@ local function build()
 			local has = (item :: any).Free == true or owned[item.Id] == true
 			b.BackgroundColor3 = if themeId == item.Id then GREEN elseif has then PURPLE else GREY
 			b.AutoButtonColor = has
+			if not (item :: any).Robux then
+				b.Text = if has then item.Name else "🔒 " .. item.Name
+			end
 		end
 	end
 	for _, attribute in { "Hat", "Theme", "Cosmetics" } do
