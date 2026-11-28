@@ -47,7 +47,7 @@ local function showDailyButton(gui: ScreenGui, background: Color3)
 
 	local button = Instance.new("TextButton")
 	button.Name = "DailyButton"
-	button.Position = UDim2.fromOffset(176, 48)
+	button.Position = UDim2.fromOffset(176, 86)
 	button.Size = UDim2.fromOffset(68, 32)
 	button.BackgroundColor3 = background
 	button.BorderSizePixel = 0
