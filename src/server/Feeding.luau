@@ -5,12 +5,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Friends = require(script.Parent.Friends)
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Blobs = require(script.Parent.Blobs)
-local Friends = require(script.Parent.Friends)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 local RemoteGuard = require(script.Parent.RemoteGuard)
@@ -179,9 +179,10 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 		return false
 	end
 
-	local multiplier, buddyBonus = updateFrenzy(owner, now, if auto then nil else player)
-	local mass = food.Mass * (if auto then 1 else multiplier)
+	local mass = food.Mass
 	local coins = math.floor(food.Coins * BlobMath.CoinMultiplier(data.Tier))
+	local multiplier, buddyBonus = updateFrenzy(owner, now, if auto then nil else player)
+	coins *= 1 + buddyBonus
 	if owner ~= player then
 		coins *= if Friends.AreFriends(owner, player)
 			then Config.BuddyHelperShare
@@ -189,14 +190,14 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	elseif data.SnackStormEndsAt > workspace:GetServerTimeNow() then
 		mass *= Config.SnackStormMassMultiplier
 	end
-	coins = math.round(coins * (1 + buddyBonus))
+	coins = math.round(coins)
 	if doubleCoins then
 		coins *= 2
 	end
 
 	-- Manual and automatic throws share this per-player throttle, including for visuals.
 	lastThrow[player] = math.max(now, (lastThrow[player] or -math.huge) + cooldown)
-	Blobs.AddMass(owner, mass)
+	Blobs.AddMass(owner, mass * (if auto then 1 else multiplier))
 	PlayerData.AddCash(player, coins)
 	foodThrown:FireAllClients(player, owner, food.Id)
 	return true
@@ -226,6 +227,16 @@ local function noArguments(...: any): boolean
 end
 
 function Feeding.Init()
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local now = os.clock()
+			for owner in frenzyFeeders do
+				updateFrenzy(owner, now, nil)
+			end
+		end
+	end)
+
 	RemoteGuard.On(RemoteNames.Throw, 6, function(ownerUserId: any, aim: any, ...: any)
 		return noArguments(...)
 			and typeof(ownerUserId) == "number"
@@ -291,16 +302,6 @@ function Feeding.Init()
 	for _, player in Players:GetPlayers() do
 		syncAttributes(player)
 	end
-
-	task.spawn(function()
-		while true do
-			task.wait(1)
-			local now = os.clock()
-			for owner in frenzyFeeders do
-				updateFrenzy(owner, now, nil)
-			end
-		end
-	end)
 
 	if autoPass == 0 then
 		return

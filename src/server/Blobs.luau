@@ -42,41 +42,6 @@ local plots: { [number]: Plot } = {}
 local claimed: { [Plot]: boolean } = {}
 local blobs: { [Player]: Blob } = {}
 
-type PopRecord = { at: number, payout: number, twinClaimed: boolean }
-local recentPops: { [Player]: PopRecord } = {}
-local twinPopId = 0
-
-local function awardTwinPop(owner: Player, payout: number)
-	local now = os.clock()
-	local current = { at = now, payout = payout, twinClaimed = false }
-	recentPops[owner] = current
-	local partner: Player? = nil
-	local match: PopRecord? = nil
-	for friend, record in recentPops do
-		if
-			not record.twinClaimed
-			and now - record.at <= Config.TwinPopWindowSeconds
-			and (not match or record.at > match.at)
-			and Friends.AreFriends(owner, friend)
-			and PlayerData.Get(friend)
-		then
-			partner, match = friend, record
-		end
-	end
-	if partner and match then
-		current.twinClaimed = true
-		match.twinClaimed = true
-		PlayerData.AddCash(owner, math.floor(payout * Config.TwinPopBonus))
-		PlayerData.AddCash(partner, math.floor(match.payout * Config.TwinPopBonus))
-		twinPopId += 1
-		ReplicatedStorage:SetAttribute(
-			"TwinPopNames",
-			partner.DisplayName .. " & " .. owner.DisplayName
-		)
-		ReplicatedStorage:SetAttribute("TwinPopId", twinPopId)
-	end
-end
-
 local function applyTierAppearance(blob: Blob, tierName: string)
 	local color = tierColors[tierName] or blob.body.Color
 	blob.body.Color = color
@@ -134,6 +99,41 @@ local function characterRoot(player: Player): BasePart?
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	return if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then root else nil
+end
+
+type PopRecord = { at: number, payout: number, twinClaimed: boolean }
+local recentPops: { [Player]: PopRecord } = {}
+local twinPopId = 0
+
+local function awardTwinPop(owner: Player, payout: number)
+	local now = os.clock()
+	local current = { at = now, payout = payout, twinClaimed = false }
+	recentPops[owner] = current
+	local partner: Player? = nil
+	local match: PopRecord? = nil
+	for friend, record in recentPops do
+		if
+			not record.twinClaimed
+			and now - record.at <= Config.TwinPopWindowSeconds
+			and (not match or record.at > match.at)
+			and Friends.AreFriends(owner, friend)
+			and PlayerData.Get(friend)
+		then
+			partner, match = friend, record
+		end
+	end
+	if partner and match then
+		current.twinClaimed = true
+		match.twinClaimed = true
+		PlayerData.AddCash(owner, math.floor(payout * Config.TwinPopBonus))
+		PlayerData.AddCash(partner, math.floor(match.payout * Config.TwinPopBonus))
+		twinPopId += 1
+		ReplicatedStorage:SetAttribute(
+			"TwinPopNames",
+			partner.DisplayName .. " & " .. owner.DisplayName
+		)
+		ReplicatedStorage:SetAttribute("TwinPopId", twinPopId)
+	end
 end
 
 local function pop(owner: Player, blob: Blob, player: Player)
