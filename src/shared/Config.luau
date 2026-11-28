@@ -48,6 +48,20 @@ local Config = {
 	TutorialBarSeconds = 6,
 	TutorialPopSeconds = 6,
 	TutorialMinHintSeconds = 2,
+
+	-- Preset Blob Shouts (M5.5). Players pick one of these; free text is never sent.
+	Shouts = {
+		Messages = {
+			"Feed me! 🍔",
+			"POP time! 💥",
+			"Nibblet! 👀",
+			"Thanks! 💛",
+			"3, 2, 1…",
+			"Wow! ✨",
+		},
+		CooldownSeconds = 2,
+		ShowSeconds = 3,
+	},
 }
 
 for _, food in Config.Foods do
@@ -58,5 +72,7 @@ table.freeze(Config.ArmCooldowns)
 table.freeze(Config.ArmCosts)
 table.freeze(Config.BlobTiers)
 table.freeze(Config.DailyRewards)
+table.freeze(Config.Shouts.Messages)
+table.freeze(Config.Shouts)
 
 return table.freeze(Config)

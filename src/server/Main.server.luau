@@ -63,6 +63,7 @@ Blobs.Init()
 Feeding.Init()
 Shop.Init()
 Rewards.Init()
+require(script.Parent.Shouts).Init()
 
 if workspace:FindFirstChild("Map") then
 	warn("Feed the Giant Blob server started.")
