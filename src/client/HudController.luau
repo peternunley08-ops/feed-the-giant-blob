@@ -467,6 +467,12 @@ function HudController.Init()
 			worldFill.Size = UDim2.fromScale(progress, 1)
 			if ready ~= wasReady then
 				wasReady = ready
+				fill.BackgroundColor3 = if ready
+					then Color3.fromRGB(255, 211, 65)
+					else Color3.fromRGB(95, 42, 165)
+				worldFill.BackgroundColor3 = if ready
+					then Color3.fromRGB(255, 211, 65)
+					else Color3.fromRGB(183, 130, 255)
 				if ready then
 					pulse:Play()
 				else
