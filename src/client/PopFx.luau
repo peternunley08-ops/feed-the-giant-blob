@@ -110,12 +110,14 @@ function PopFx.Init()
 				local label = Hud.Label(bubble, "+" .. coins .. " Coins")
 				label.BackgroundColor3 = Color3.fromRGB(30, 24, 56)
 				label.BackgroundTransparency = 0.2
+				label.BorderSizePixel = 0
 				label.TextColor3 = gold
 				label.TextStrokeTransparency = 0.2
 				TweenService:Create(bubble, TweenInfo.new(1), {
 					StudsOffsetWorldSpace = bubble.StudsOffsetWorldSpace + Vector3.yAxis * 4,
 				}):Play()
 				TweenService:Create(label, TweenInfo.new(1), {
+					BackgroundTransparency = 1,
 					TextTransparency = 1,
 					TextStrokeTransparency = 1,
 				}):Play()
