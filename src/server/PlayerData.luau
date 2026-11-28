@@ -22,6 +22,7 @@ export type Data = {
 	DailyStreak: number,
 	LastDailyClaim: number,
 	TutorialDone: boolean,
+	LastOnline: number,
 }
 type Profile = {
 	Data: Data,
@@ -51,6 +52,8 @@ local TEMPLATE: Data = {
 	DailyStreak = 0,
 	LastDailyClaim = 0,
 	TutorialDone = false,
+	-- os.time() of the last leave or periodic stamp; 0 means a brand-new profile (no offline fill).
+	LastOnline = 0,
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}

@@ -60,6 +60,7 @@ end
 
 BlobMath.Init()
 Blobs.Init()
+require(script.Parent.OfflineFill).Init()
 Feeding.Init()
 Shop.Init()
 Rewards.Init()
