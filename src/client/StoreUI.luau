@@ -54,7 +54,7 @@ function StoreUI.CreatePanel(name: string, offset: number): ScrollingFrame
 	toggle.Activated:Connect(function()
 		local opening = not panel.Visible
 		for _, sibling in gui:GetChildren() do
-			if sibling:IsA("ScrollingFrame") then
+			if sibling:IsA("ScrollingFrame") or sibling.Name == "UpgradesPanel" then
 				sibling.Visible = false
 			end
 		end

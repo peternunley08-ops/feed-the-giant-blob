@@ -26,6 +26,7 @@ function UpgradeUI.Init()
 	toggle.Parent = gui
 
 	local panel = Instance.new("Frame")
+	panel.Name = "UpgradesPanel"
 	panel.AnchorPoint = Vector2.new(0.5, 0)
 	panel.Position = UDim2.new(0.5, 0, 0, 86)
 	panel.Size = UDim2.new(0.9, 0, 0, 48)
@@ -42,7 +43,15 @@ function UpgradeUI.Init()
 		toggle.BackgroundColor3 = if showCue then affordableColor else idleColor
 	end
 	toggle.Activated:Connect(function()
-		panel.Visible = not panel.Visible
+		local opening = not panel.Visible
+		if opening then
+			for _, sibling in gui:GetChildren() do
+				if sibling:IsA("ScrollingFrame") then
+					sibling.Visible = false
+				end
+			end
+		end
+		panel.Visible = opening
 		refreshToggle()
 	end)
 
