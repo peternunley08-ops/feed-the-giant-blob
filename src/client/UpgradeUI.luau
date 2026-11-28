@@ -2,6 +2,7 @@
 
 local Startup = require(script.Parent.Startup)
 
+local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,7 +16,7 @@ local UpgradeUI = {}
 
 function UpgradeUI.Init()
 	local gui = Startup.Wait(Startup.Wait(player, "PlayerGui", "UpgradeUI"), "BlobHUD", "UpgradeUI")
-	if not gui then
+	if not gui or not gui:IsA("ScreenGui") then
 		return
 	end
 	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "UpgradeUI")
@@ -69,12 +70,40 @@ function UpgradeUI.Init()
 		end
 		wasAffordable = anyAffordable
 	end
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.ButtonB and panel.Visible then
-			panel.Visible = false
+	local closeActionName = "BlobHUD_Close_" .. panel.Name
+	local function closeOnButtonB(
+		_: string,
+		inputState: Enum.UserInputState
+	): Enum.ContextActionResult
+		if
+			inputState ~= Enum.UserInputState.Begin
+			or not panel.Visible
+			or not gui.Enabled
+			or GuiService.MenuIsOpen
+			or UserInputService:GetFocusedTextBox()
+		then
+			return Enum.ContextActionResult.Pass
+		end
+
+		local selected = GuiService.SelectedObject
+		panel.Visible = false
+		if
+			selected
+			and (selected == toggle or selected == panel or selected:IsDescendantOf(panel))
+			and toggle.Visible
+			and toggle.Selectable
+			and toggle.Parent ~= nil
+			and gui.Enabled
+		then
 			GuiService.SelectedObject = toggle
 		end
-	end)
+		return Enum.ContextActionResult.Sink
+	end
+	local function unbindCloseAction()
+		ContextActionService:UnbindAction(closeActionName)
+	end
+	panel.Destroying:Connect(unbindCloseAction)
+
 	toggle.Activated:Connect(function()
 		local opening = not panel.Visible
 		if opening then
@@ -86,7 +115,20 @@ function UpgradeUI.Init()
 		end
 		panel.Visible = opening
 	end)
-	panel:GetPropertyChangedSignal("Visible"):Connect(refreshToggle)
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		refreshToggle()
+		if panel.Visible then
+			ContextActionService:BindActionAtPriority(
+				closeActionName,
+				closeOnButtonB,
+				false,
+				Enum.ContextActionPriority.High.Value,
+				Enum.KeyCode.ButtonB
+			)
+		else
+			unbindCloseAction()
+		end
+	end)
 
 	task.spawn(function()
 		local cash =
