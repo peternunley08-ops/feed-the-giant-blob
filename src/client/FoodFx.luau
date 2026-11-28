@@ -3,9 +3,11 @@
 local Startup = require(script.Parent.Startup)
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
 local FoodFx = {}
@@ -148,6 +150,12 @@ function FoodFx.Init()
 		local food = Instance.new("Part")
 		makeVisual(food)
 		food.Color, food.Size, food.Shape = style.color, style.size, style.shape
+		if thrower == Players.LocalPlayer and thrower == owner then
+			local endsAt = thrower:GetAttribute("SnackStormEndsAt")
+			if typeof(endsAt) == "number" and os.time() < endsAt then
+				food.Size *= Config.SnackStormMassMultiplier
+			end
+		end
 		food.Material = Enum.Material.SmoothPlastic
 		local start = hand.Position
 		local height = math.clamp((mouth.Position - start).Magnitude * 0.25, 2, 12)
