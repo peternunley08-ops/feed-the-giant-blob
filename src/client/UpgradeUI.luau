@@ -92,7 +92,7 @@ function UpgradeUI.Init()
 				local cost = if track == "Food"
 					then food and food.Cost
 					else Config.ArmCosts[nextLevel]
-				local name = if track == "Food" and food then food.Id else "Fast Arm"
+				local name = if track == "Food" and food then food.Id else "Arm " .. nextLevel
 				affordable = cost ~= nil and cash.Value >= cost
 				button.Text = if cost then name .. "\n" .. cost .. " coins" else track .. " maxed"
 				button.BackgroundColor3 = if affordable then affordableColor else idleColor
