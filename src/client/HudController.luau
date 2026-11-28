@@ -196,11 +196,13 @@ function HudController.Init()
 	showPopsLeaderboard(gui, bar.BackgroundColor3)
 	task.spawn(showDailyButton, gui, bar.BackgroundColor3)
 
-	local snackStorm = HudController.Label(gui, "Snack Storm")
+	local snackStorm = HudController.Label(gui, "")
 	snackStorm.Name = "SnackStorm"
 	snackStorm.AnchorPoint = Vector2.new(0, 0)
 	snackStorm.Position = UDim2.fromOffset(8, 48 + 18 * (Config.LeaderboardHudRows + 1))
 	snackStorm.Size = UDim2.fromOffset(96, 16)
+	snackStorm.TextScaled = false
+	snackStorm.TextSize = 12
 	snackStorm.TextXAlignment = Enum.TextXAlignment.Left
 	local snackPadding = Instance.new("UIPadding")
 	snackPadding.PaddingLeft = UDim.new(0, 4)
@@ -358,8 +360,13 @@ function HudController.Init()
 	task.spawn(function()
 		while gui.Parent do
 			local endsAt = player:GetAttribute("SnackStormEndsAt")
-			snackStorm.Visible = typeof(endsAt) == "number"
-				and workspace:GetServerTimeNow() < endsAt
+			local remainingSeconds = if typeof(endsAt) == "number"
+				then math.ceil(endsAt - workspace:GetServerTimeNow())
+				else 0
+			if remainingSeconds > 0 then
+				snackStorm.Text = string.format("Snack %ds", remainingSeconds)
+			end
+			snackStorm.Visible = remainingSeconds > 0
 
 			local body = HudController.FindBlob(player)
 			local character = player.Character
