@@ -24,6 +24,17 @@ local Config = {
 	PopPayoutByTier = { 75, 600, 5000, 30000, 160000, 800000 },
 	-- Tiers up to this one show the bar as "n/goal"; higher tiers show a percent.
 	PopBarCountMaxTier = 1,
+	-- POP Mutations (M11, free only — never sold for Robux or coins).
+	-- Odds sum to 100. After LuckyMeterPops consecutive "None" POPs, the next POP guarantees a mutation.
+	Mutations = {
+		{ Id = "None", Odds = 70, PayoutMultiplier = 1 },
+		{ Id = "Sparkly", Odds = 12, PayoutMultiplier = 1.5 },
+		{ Id = "Jelly", Odds = 8, PayoutMultiplier = 2 },
+		{ Id = "Frosty", Odds = 6, PayoutMultiplier = 2.5 },
+		{ Id = "Bubbly", Odds = 3.5, PayoutMultiplier = 3 },
+		{ Id = "Starry", Odds = 0.5, PayoutMultiplier = 10 },
+	},
+	LuckyMeterPops = 10,
 	TierCoinBonus = 0.5,
 	PopSplashShare = 0.05,
 	PopSplashRadius = 80,
@@ -68,6 +79,10 @@ table.freeze(Config.BlobTiers)
 table.freeze(Config.PopMassByTier)
 table.freeze(Config.MaxScaleByTier)
 table.freeze(Config.PopPayoutByTier)
+for _, mutation in Config.Mutations do
+	table.freeze(mutation)
+end
+table.freeze(Config.Mutations)
 table.freeze(Config.DailyRewards)
 
 return table.freeze(Config)

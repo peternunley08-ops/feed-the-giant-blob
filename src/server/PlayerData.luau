@@ -17,6 +17,10 @@ export type Data = {
 	ArmLevel: number,
 	Pops: number,
 	TiersUnlocked: { [string]: boolean },
+	-- POP Mutations (M11): current blob mutation, pity counter, and unlocked "Tier:Mutation" Dex cells.
+	Mutation: string,
+	LuckyMeter: number,
+	DexCells: { [string]: boolean },
 	SnackStormEndsAt: number,
 	AutoThrow: boolean,
 	DailyStreak: number,
@@ -46,6 +50,10 @@ local TEMPLATE: Data = {
 	ArmLevel = 1,
 	Pops = 0,
 	TiersUnlocked = { Green = true },
+	-- POP Mutations (M11): mutations are free only; DexCells tracks unlocked "Tier:Mutation" keys.
+	Mutation = "None",
+	LuckyMeter = 0,
+	DexCells = { ["1:None"] = true },
 	SnackStormEndsAt = 0,
 	AutoThrow = false,
 	DailyStreak = 0,
@@ -94,6 +102,7 @@ end
 
 local function newStudioProfile(): Profile
 	local data = table.clone(TEMPLATE)
+	data.DexCells = table.clone(TEMPLATE.DexCells)
 	data.PurchaseIds = table.clone(TEMPLATE.PurchaseIds)
 	data.TiersUnlocked = table.clone(TEMPLATE.TiersUnlocked)
 

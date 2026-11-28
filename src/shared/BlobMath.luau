@@ -1,6 +1,7 @@
 --!strict
 
 local Config = require(script.Parent.Config)
+local MutationMath = require(script.Parent.MutationMath)
 
 local tierCount = #Config.BlobTiers
 assert(
@@ -40,8 +41,9 @@ function BlobMath.CoinMultiplier(tier: number): number
 	return 1 + Config.TierCoinBonus * tier
 end
 
-function BlobMath.PopPayout(tier: number): number
-	return Config.PopPayoutByTier[BlobMath.LadderTier(tier)]
+function BlobMath.PopPayout(tier: number, mutationId: string?): number
+	local base = Config.PopPayoutByTier[BlobMath.LadderTier(tier)]
+	return math.floor(base * MutationMath.PayoutMultiplier(mutationId or "None"))
 end
 
 -- Bar text after "POP": "14/20" on the first tiers (easier for kids), "37%" after.
