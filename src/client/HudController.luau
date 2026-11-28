@@ -158,7 +158,7 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 	limit.MaxSize = Vector2.new(160, math.huge)
 	limit.Parent = panel
 
-	local heading = HudController.Label(panel, "Pops  Coins")
+	local heading = HudController.Label(panel, "Pops  Coins  Bangs")
 	heading.Size = UDim2.new(1, -8, 0, 18)
 	heading.Position = UDim2.fromOffset(4, 0)
 	heading.TextXAlignment = Enum.TextXAlignment.Left
@@ -183,10 +183,11 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 
 	task.spawn(function()
 		while gui.Parent do
-			local standings: { { name: string, displayName: string, pops: number, coins: number } } =
+			local standings: { { name: string, displayName: string, pops: number, coins: number, bigBangs: number } } =
 				{}
 			for _, member in Players:GetPlayers() do
 				local pops = member:GetAttribute("Pops")
+				local bigBangs = member:GetAttribute("BigBangs")
 				local stats = member:FindFirstChild("leaderstats")
 				local cash = stats and stats:FindFirstChild("Cash")
 				if typeof(pops) == "number" then
@@ -197,6 +198,7 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 							else member.DisplayName,
 						pops = pops,
 						coins = if cash and cash:IsA("IntValue") then cash.Value else 0,
+						bigBangs = if typeof(bigBangs) == "number" then bigBangs else 0,
 					})
 				end
 			end
@@ -215,9 +217,10 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 				local entry = standings[rank]
 				row.Text = if entry
 					then string.format(
-						"%d  %d  #%d %s",
+						"%d  %d  %d  #%d %s",
 						entry.pops,
 						entry.coins,
+						entry.bigBangs,
 						rank,
 						entry.displayName
 					)
@@ -467,7 +470,8 @@ function HudController.Init()
 			local target = player:GetAttribute("PopMass") :: number? or 1
 			local progress = math.clamp(mass / math.max(target, 1), 0, 1)
 			local tierNow = player:GetAttribute("Tier") :: number? or 1
-			local barLabel = BlobMath.PopLabel(mass, tierNow)
+			local barLabel =
+				BlobMath.PopLabel(mass, tierNow, player:GetAttribute("BigBangs") :: number?)
 			if popButton.Visible then
 				caption.Text = if UserInputService.TouchEnabled
 					then "Tap to POP!"

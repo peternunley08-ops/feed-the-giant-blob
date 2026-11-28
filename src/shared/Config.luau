@@ -538,6 +538,19 @@ local Config = {
 	}),
 	WeatherScheduleOffsetSeconds = 0,
 	-- integration: MaxMassMultiplier = 8 is already defined by the Snack Stand section.
+	-- M20: Big Bang rebirth and shapes
+	BigBangCoinBonus = 0.25,
+	BigBangMassGrowth = 1.4,
+	BigBangShapes = table.freeze({ "Round", "Star", "Cube", "Heart", "Cloud", "Bean" }),
+	BigBangRateLimit = 0.1,
+	SelectShapeRateLimit = 2,
+	BigBangShrinkSeconds = 0.65,
+	BigBangDotScale = 0.08,
+	BigBangFlashLeadSeconds = 0.1,
+	BigBangBlinkDelaySeconds = 0.25,
+	BigBangBlinkSeconds = 0.13,
+	BigBangFlashSeconds = 0.4,
+	BigBangBannerSeconds = 2.5,
 }
 
 for _, food in Config.Foods do

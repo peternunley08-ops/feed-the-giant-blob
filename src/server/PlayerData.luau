@@ -1,6 +1,7 @@
 --!strict
 -- Profiles and cash changes stay on the server; ProfileStore handles saving and shutdown.
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -39,6 +40,10 @@ export type Data = {
 	ReferralRewarded: boolean,
 	LastSeenVersion: string,
 	LastOnline: number,
+	BigBangs: number,
+	RainbowPops: number,
+	Shapes: { [string]: boolean },
+	Shape: string,
 }
 type Profile = {
 	Data: Data,
@@ -46,6 +51,7 @@ type Profile = {
 	AddUserId: (self: Profile, userId: number) -> (),
 	Reconcile: (self: Profile) -> (),
 	EndSession: (self: Profile) -> (),
+	Save: (self: Profile) -> (),
 	OnSessionEnd: { Connect: (self: any, callback: () -> ()) -> any },
 }
 
@@ -87,6 +93,10 @@ local TEMPLATE: Data = {
 	LastSeenVersion = "",
 	-- os.time() of the last leave or periodic stamp; 0 means a brand-new profile (no offline fill).
 	LastOnline = 0,
+	BigBangs = 0,
+	RainbowPops = 0,
+	Shapes = { Round = true },
+	Shape = "Round",
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
@@ -102,6 +112,13 @@ end
 function PlayerData.Get(player: Player): Data?
 	local profile = profiles[player]
 	return if profile and profile:IsActive() then profile.Data else nil
+end
+
+function PlayerData.Save(player: Player)
+	local profile = profiles[player]
+	if profile and profile:IsActive() then
+		profile:Save()
+	end
 end
 
 -- Negative whole amounts spend cash, provided the balance stays nonnegative.
@@ -128,6 +145,14 @@ function PlayerData.AddCash(player: Player, amount: number): boolean
 	return true
 end
 
+function PlayerData.SyncBigBang(player: Player, data: Data)
+	player:SetAttribute("BigBangs", data.BigBangs)
+	player:SetAttribute("RainbowPops", data.RainbowPops)
+	player:SetAttribute("Shape", data.Shape)
+	local ok, encoded = pcall(HttpService.JSONEncode, HttpService, data.Shapes)
+	player:SetAttribute("ShapesJson", if ok then encoded else nil)
+end
+
 local function newStudioProfile(): Profile
 	local data = table.clone(TEMPLATE)
 	data.DexCells = table.clone(TEMPLATE.DexCells)
@@ -140,6 +165,7 @@ local function newStudioProfile(): Profile
 		data.SnackBag[index] = table.clone(entry)
 	end
 	data.SnackBought = table.clone(TEMPLATE.SnackBought)
+	data.Shapes = table.clone(TEMPLATE.Shapes)
 
 	local active = true
 	local sessionEnd = Instance.new("BindableEvent")
@@ -150,6 +176,7 @@ local function newStudioProfile(): Profile
 		end,
 		AddUserId = function() end,
 		Reconcile = function() end,
+		Save = function() end,
 		EndSession = function()
 			if active then
 				active = false
@@ -193,6 +220,19 @@ local function loadPlayer(player: Player)
 
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
+	local data = profile.Data
+	local owned = { Round = true } :: { [string]: boolean }
+	if typeof(data.Shapes) == "table" then
+		for _, shape in Config.BigBangShapes do
+			if data.Shapes[shape] == true then
+				owned[shape] = true
+			end
+		end
+	end
+	data.Shapes = owned
+	if typeof(data.Shape) ~= "string" or not owned[data.Shape] then
+		data.Shape = "Round"
+	end
 	if not validCash(profile.Data.Cash) then
 		profile:EndSession()
 		if player.Parent == Players then
@@ -212,6 +252,7 @@ local function loadPlayer(player: Player)
 
 	if player.Parent == Players and profile:IsActive() then
 		profiles[player] = profile
+		PlayerData.SyncBigBang(player, data)
 		cashChanged:Fire(player)
 	else
 		profile:EndSession()

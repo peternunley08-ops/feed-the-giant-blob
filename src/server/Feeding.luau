@@ -144,6 +144,9 @@ local function validTarget(
 	aim: Vector3?,
 	auto: boolean
 ): (boolean, Model?)
+	if Blobs.IsRebirthing(player) or Blobs.IsRebirthing(owner) then
+		return false, nil
+	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -279,7 +282,9 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	mass = if snackMassMult > Config.MaxMassMultiplier
 		then food.Mass * snackMassMult
 		else math.min(mass * snackMassMult, food.Mass * Config.MaxMassMultiplier)
-	coins = math.round(coins * Weather.CoinMultiplier()) * snackCoinMult
+	coins = math.round(
+		coins * Weather.CoinMultiplier() * BlobMath.BigBangCoinMultiplier(data.BigBangs)
+	) * snackCoinMult
 	if doubleCoins then
 		coins *= 2
 	end
@@ -300,7 +305,7 @@ end
 
 local function buyUpgrade(player: Player, field: "FoodLevel" | "ArmLevel")
 	local data = PlayerData.Get(player)
-	if not data then
+	if not data or Blobs.IsRebirthing(player) then
 		return
 	end
 

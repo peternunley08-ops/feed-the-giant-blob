@@ -189,7 +189,8 @@ function Tutorial.Init()
 			function(): string
 				local mass = player:GetAttribute("Mass") :: number? or 0
 				local tier = player:GetAttribute("Tier") :: number? or 1
-				return "Chomp! Keep feeding: " .. BlobMath.PopLabel(mass, tier)
+				return "Chomp! Keep feeding: "
+					.. BlobMath.PopLabel(mass, tier, player:GetAttribute("BigBangs") :: number?)
 			end,
 			Config.TutorialBarSeconds,
 			function()

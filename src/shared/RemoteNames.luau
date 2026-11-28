@@ -12,4 +12,6 @@ return table.freeze({
 	Shout = "Shout",
 	BuySnack = "BuySnack",
 	UseSnack = "UseSnack",
+	BigBang = "BigBang",
+	SelectShape = "SelectShape",
 })
