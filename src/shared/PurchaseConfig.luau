@@ -1,12 +1,14 @@
 --!strict
--- Replace these placeholders with IDs from this experience before registering or prompting.
+-- Zero disables an entry: skip it when registering products or showing purchase prompts.
 
 local PurchaseConfig = {
 	Products = table.freeze({
-		ExampleProduct = 0,
+		SnackStorm = 0,
+		CoinPile = 0,
 	}),
 	Passes = table.freeze({
-		ExamplePass = 0,
+		DoubleCoins = 0,
+		AutoThrower = 0,
 	}),
 }
 

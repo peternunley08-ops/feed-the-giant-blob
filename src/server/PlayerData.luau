@@ -21,7 +21,22 @@ type Profile = {
 local MAX_SAFE_CASH = 2 ^ 53 - 1
 local LOAD_TIMEOUT_SECONDS = 15
 local LOAD_FAILURE = "Your data couldn't load safely. Please rejoin in a moment."
-local Store = ProfileStore.New("PlayerData", { Cash = Config.StartingCash, PurchaseIds = {} })
+local Store = ProfileStore.New("PlayerData", {
+	Cash = Config.StartingCash,
+	PurchaseIds = {},
+	-- Tier, food, and arm levels index the corresponding Config arrays from 1.
+	Tier = 1,
+	Mass = 0,
+	FoodLevel = 1,
+	ArmLevel = 1,
+	Pops = 0,
+	TiersUnlocked = { Green = true },
+	SnackStormEndsAt = 0,
+	AutoThrow = false,
+	DailyStreak = 0,
+	LastDailyClaim = 0,
+	TutorialDone = false,
+})
 local profiles: { [Player]: Profile } = {}
 local loading: { [Player]: boolean } = {}
 local cashChanged = Instance.new("BindableEvent")

@@ -1,5 +1,11 @@
 --!strict
 
 return table.freeze({
-	Ping = "Ping",
+	Throw = "Throw",
+	BuyFood = "BuyFood",
+	BuyArm = "BuyArm",
+	SetAutoThrow = "SetAutoThrow",
+	ClaimDaily = "ClaimDaily",
+	TutorialDone = "TutorialDone",
+	FoodThrown = "FoodThrown",
 })
