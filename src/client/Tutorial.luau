@@ -60,7 +60,9 @@ function Tutorial.Init()
 		upgradesArrow.AnchorPoint = Vector2.new(0.5, 0)
 		upgradesArrow.Position = UDim2.new(0.5, 0, 0, 120)
 		upgradesArrow.Size = UDim2.fromOffset(20, 16)
-		upgradesArrow.BackgroundTransparency = 1
+		upgradesArrow.BackgroundColor3 = hint.BackgroundColor3
+		upgradesArrow.BackgroundTransparency = 0
+		upgradesArrow.BorderSizePixel = 0
 		upgradesArrow.Text = utf8.char(0x25B2)
 		upgradesArrow.TextColor3 = Color3.new(1, 1, 1)
 		upgradesArrow.Font = Enum.Font.GothamBold
