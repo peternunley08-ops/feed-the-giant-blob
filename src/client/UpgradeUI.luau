@@ -77,8 +77,8 @@ function UpgradeUI.Init()
 			end
 		end
 		panel.Visible = opening
-		refreshToggle()
 	end)
+	panel:GetPropertyChangedSignal("Visible"):Connect(refreshToggle)
 
 	task.spawn(function()
 		local cash =
