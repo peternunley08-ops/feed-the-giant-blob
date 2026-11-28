@@ -1,7 +1,93 @@
 --!strict
 
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local player = Players.LocalPlayer
 local UpgradeUI = {}
 
-function UpgradeUI.Init() end
+function UpgradeUI.Init()
+	local gui = player:WaitForChild("PlayerGui"):WaitForChild("BlobHUD")
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local toggle = Instance.new("TextButton")
+	toggle.AnchorPoint = Vector2.new(0.5, 0)
+	toggle.Position = UDim2.new(0.5, 0, 0, 48)
+	toggle.Size = UDim2.fromOffset(116, 32)
+	toggle.BackgroundColor3 = Color3.fromRGB(56, 44, 87)
+	toggle.TextColor3 = Color3.new(1, 1, 1)
+	toggle.Font = Enum.Font.GothamBold
+	toggle.TextSize = 16
+	toggle.Text = "Upgrades"
+	toggle.Parent = gui
+
+	local panel = Instance.new("Frame")
+	panel.AnchorPoint = Vector2.new(0.5, 0)
+	panel.Position = UDim2.new(0.5, 0, 0, 86)
+	panel.Size = UDim2.new(0.9, 0, 0, 48)
+	panel.BackgroundTransparency = 1
+	panel.Visible = false
+	panel.Parent = gui
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(400, 48)
+	limit.Parent = panel
+	toggle.Activated:Connect(function()
+		panel.Visible = not panel.Visible
+		toggle.Text = if panel.Visible then "Close upgrades" else "Upgrades"
+	end)
+
+	task.spawn(function()
+		local cash = player:WaitForChild("leaderstats"):WaitForChild("Cash") :: IntValue
+		for index, track in { "Food", "Arm" } do
+			local attribute = track .. "Level"
+			local remote = remotes:WaitForChild(
+				if track == "Food" then RemoteNames.BuyFood else RemoteNames.BuyArm
+			) :: RemoteEvent
+			local button = toggle:Clone()
+			button.AnchorPoint = Vector2.new(0.5, 0.5)
+			button.Position = UDim2.fromScale(index * 0.5 - 0.25, 0.5)
+			button.Size = UDim2.fromScale(0.48, 1)
+			button.TextWrapped = true
+			button.TextSize = 14
+			button.Parent = panel
+			local scale = Instance.new("UIScale")
+			scale.Parent = button
+			local affordable = false
+			local function refresh()
+				local nextLevel = (player:GetAttribute(attribute) :: number? or 1) + 1
+				local food = Config.Foods[nextLevel]
+				local cost = if track == "Food"
+					then food and food.Cost
+					else Config.ArmCosts[nextLevel]
+				local name = if track == "Food" and food then food.Id else "Fast Arm"
+				affordable = cost ~= nil and cash.Value >= cost
+				button.Text = if cost then name .. "\n" .. cost .. " coins" else track .. " maxed"
+				button.BackgroundColor3 = if affordable
+					then Color3.fromRGB(95, 42, 165)
+					else toggle.BackgroundColor3
+			end
+			local release = TweenService:Create(
+				scale,
+				TweenInfo.new(0.16, Enum.EasingStyle.Back),
+				{ Scale = 1 }
+			)
+			local lastRequest = -math.huge
+			button.Activated:Connect(function()
+				release:Cancel()
+				scale.Scale = 0.87
+				release:Play()
+				if affordable and os.clock() - lastRequest >= 0.5 then
+					lastRequest = os.clock()
+					remote:FireServer()
+				end
+			end)
+			cash.Changed:Connect(refresh)
+			player:GetAttributeChangedSignal(attribute):Connect(refresh)
+			refresh()
+		end
+	end)
+end
 
 return table.freeze(UpgradeUI)
