@@ -275,6 +275,8 @@ function HudController.Init()
 	caption.AnchorPoint = Vector2.new(0.5, 0.5)
 	caption.Position = UDim2.fromScale(0.5, 0.5)
 	caption.Size = UDim2.fromScale(0.85, 0.64)
+	caption.TextStrokeColor3 = Color3.fromRGB(30, 24, 56)
+	caption.TextStrokeTransparency = 1
 	local pulseScale = Instance.new("UIScale")
 	pulseScale.Parent = caption
 	local pulse = TweenService:Create(
@@ -445,6 +447,7 @@ function HudController.Init()
 				caption.Text = if ready then "READY TO POP!" else "POP  " .. percent
 			end
 			caption.TextColor3 = if ready then Color3.fromRGB(255, 211, 65) else Color3.new(1, 1, 1)
+			caption.TextStrokeTransparency = if ready then 0 else 1
 			fill.Size = UDim2.fromScale(progress, 1)
 			billboard.Adornee = body
 			if body then
