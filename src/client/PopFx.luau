@@ -184,7 +184,7 @@ function PopFx.Init()
 				math.tan(vertical) * camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y)
 			)
 			local distance = body.Size.Y
-				* 0.65
+				* 0.8
 				/ math.tan(math.max(0.1, math.min(vertical, horizontal)))
 			view = view:Lerp(
 				CFrame.new(body.Position - view.LookVector * distance) * view.Rotation,
