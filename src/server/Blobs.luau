@@ -128,9 +128,12 @@ local function awardTwinPop(owner: Player, payout: number)
 		PlayerData.AddCash(owner, math.floor(payout * Config.TwinPopBonus))
 		PlayerData.AddCash(partner, math.floor(match.payout * Config.TwinPopBonus))
 		twinPopId += 1
+		local partnerName = if partner.DisplayName == "" then partner.Name else partner.DisplayName
+		local ownerName = if owner.DisplayName == "" then owner.Name else owner.DisplayName
+		ReplicatedStorage:SetAttribute("TwinPopNames", partnerName .. " & " .. ownerName)
 		ReplicatedStorage:SetAttribute(
-			"TwinPopNames",
-			partner.DisplayName .. " & " .. owner.DisplayName
+			"TwinPopUserIds",
+			string.format("%d,%d", partner.UserId, owner.UserId)
 		)
 		ReplicatedStorage:SetAttribute("TwinPopId", twinPopId)
 	end

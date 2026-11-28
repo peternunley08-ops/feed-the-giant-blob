@@ -36,6 +36,10 @@ local function style(label: TextLabel)
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 15
 	limit.Parent = label
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 6)
+	padding.PaddingRight = UDim.new(0, 6)
+	padding.Parent = label
 end
 
 local function watch(blob: Model, body: BasePart): () -> ()
@@ -124,7 +128,7 @@ local function watch(blob: Model, body: BasePart): () -> ()
 			part.CFrame = CFrame.lookAt(center + offset, center)
 			part.Size = Vector3.new(2 * radius * math.tan(step / 2), 0.15, 0.22)
 		end
-		tag.StudsOffsetWorldSpace = Vector3.yAxis * (body.Size.Y * 0.55 + 1)
+		tag.StudsOffsetWorldSpace = Vector3.yAxis * (body.Size.Y / 2 + 4.8)
 		label.Text =
 			string.format("FRENZY x%g!", tonumber(blob:GetAttribute("FrenzyMultiplier")) or 1)
 		refreshPortraits()
@@ -176,9 +180,9 @@ function FrenzyFx.Init()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	local chip = Instance.new("TextLabel")
-	chip.Position = UDim2.new(1, -8, 0, 53)
+	chip.Position = UDim2.new(1, -8, 0, 124)
 	chip.AnchorPoint = Vector2.new(1, 0)
-	chip.Size = UDim2.fromOffset(188, 25)
+	chip.Size = UDim2.fromOffset(172, 25)
 	style(chip)
 	chip.Parent = gui
 
@@ -304,17 +308,28 @@ function FrenzyFx.Init()
 				end
 			end)
 
+			local popperIds: { [number]: boolean } = {}
+			local rawIds = ReplicatedStorage:GetAttribute("TwinPopUserIds")
+			if typeof(rawIds) == "string" then
+				for _, part in string.split(rawIds, ",") do
+					local uid = tonumber(part)
+					if uid then
+						popperIds[uid] = true
+					end
+				end
+			end
 			for plot in plots do
 				local blob = plot:FindFirstChild("Blob")
+				local ownerId = blob and blob:GetAttribute("OwnerUserId")
 				if
 					blob
 					and blob:IsA("Model")
-					and blob:GetAttribute("OwnerUserId") == player.UserId
+					and typeof(ownerId) == "number"
+					and popperIds[ownerId]
 				then
 					local center = blob:GetPivot().Position + Vector3.yAxis * 4
 					confetti(center - Vector3.xAxis * 4)
 					confetti(center + Vector3.xAxis * 4)
-					break
 				end
 			end
 		end)

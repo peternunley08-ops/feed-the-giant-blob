@@ -49,7 +49,7 @@ local function joined(player: Player)
 	refresh()
 	for otherId, other in online do
 		local otherRow = friends[otherId]
-		if other ~= player then
+		if other ~= player and otherRow then
 			task.spawn(function()
 				local ok, result = pcall(function()
 					return player:IsFriendsWith(otherId)
