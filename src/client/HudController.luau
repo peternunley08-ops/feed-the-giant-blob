@@ -75,7 +75,7 @@ function HudController.Init()
 
 	local billboard = Instance.new("BillboardGui")
 	billboard.Size = UDim2.fromOffset(86, 23)
-	billboard.MaxDistance = 150
+	billboard.MaxDistance = 0
 	billboard.Parent = gui
 	local worldText = HudController.Label(billboard, "")
 	worldText.BackgroundColor3 = bar.BackgroundColor3

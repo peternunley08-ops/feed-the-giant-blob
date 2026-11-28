@@ -16,7 +16,7 @@ local random = Random.new()
 local gold = Color3.fromRGB(255, 211, 65)
 local PopFx = {}
 
-local function burst(center: Vector3)
+local function burst(center: Vector3, height: number)
 	for index = 0, 42 do
 		local coin = index > 26
 		local flash = index == 0
@@ -34,6 +34,7 @@ local function burst(center: Vector3)
 			else Enum.PartType.Block
 		piece.Size = if coin then Vector3.new(0.2, 1.2, 1.2) else Vector3.new(0.6, 0.25, 1)
 		local spread = Vector3.new(random:NextNumber(-18, 18), 0, random:NextNumber(-18, 18))
+		local coinLanding = Vector3.new(center.X, math.max(1, center.Y - 12), center.Z) + spread
 		piece.Position = if coin
 			then center + spread + Vector3.yAxis * random:NextNumber(10, 24)
 			else center
@@ -50,14 +51,14 @@ local function burst(center: Vector3)
 				CFrame = CFrame.new(
 					if flash
 						then center
-						elseif coin then center + spread - Vector3.yAxis * 12
+						elseif coin then coinLanding
 						else center + spread + Vector3.yAxis * random:NextNumber(2, 14)
 				) * CFrame.Angles(
 					random:NextNumber(0, 6),
 					random:NextNumber(0, 6),
 					random:NextNumber(0, 6)
 				),
-				Size = if flash then Vector3.one * 22 else piece.Size,
+				Size = if flash then Vector3.one * math.max(22, height * 0.5) else piece.Size,
 				Transparency = 1,
 			}
 		):Play()
@@ -110,9 +111,23 @@ function PopFx.Init()
 	local freezeUntil = 0
 	local framingOffset = Vector3.zero
 	local localBody: BasePart? = nil
+	local readyBlobs: { [Player]: { center: Vector3, height: number } } = {}
+	local readyCamera: CFrame? = nil
 	task.spawn(function()
 		while gui.Parent do
-			localBody = Hud.FindBlob(player)
+			for _, owner in Players:GetPlayers() do
+				local body = Hud.FindBlob(owner)
+				if owner == player then
+					localBody = body
+				end
+				local blob = body and body.Parent
+				if body and blob and blob:GetAttribute("ReadyToPop") == true then
+					local snapshot = readyBlobs[owner]
+					if not snapshot or body.Size.Y >= snapshot.height then
+						readyBlobs[owner] = { center = body.Position, height = body.Size.Y }
+					end
+				end
+			end
 			task.wait(0.1)
 		end
 	end)
@@ -154,7 +169,12 @@ function PopFx.Init()
 		local offset = view.Position - camera.CFrame.Position
 		framingOffset = framingOffset:Lerp(offset, 1 - math.exp(-10 * dt))
 
-		camera.CFrame += framingOffset
+		local framed = camera.CFrame + framingOffset
+		camera.CFrame = framed + Vector3.yAxis * math.max(0, 2 - framed.Position.Y)
+		local snapshot = readyBlobs[player]
+		if body and snapshot and body.Size.Y >= snapshot.height then
+			readyCamera = camera.CFrame
+		end
 	end)
 
 	local connections: { [Player]: RBXScriptConnection } = {}
@@ -169,23 +189,32 @@ function PopFx.Init()
 			if not increased then
 				return
 			end
-			local body = Hud.FindBlob(owner)
-			if not body then
-				return
+			local snapshot = readyBlobs[owner]
+			readyBlobs[owner] = nil
+			if not snapshot then
+				local body = Hud.FindBlob(owner)
+				if not body then
+					return
+				end
+				snapshot = { center = body.Position, height = body.Size.Y }
 			end
-			local center = body.Position
 			if owner == player then
 				local camera = workspace.CurrentCamera
-				frozen = if camera then camera.CFrame else nil
+				frozen = readyCamera or (if camera then camera.CFrame else nil)
+				if frozen then
+					frozen += Vector3.yAxis * math.max(0, 2 - frozen.Position.Y)
+				end
+				readyCamera = nil
 				freezeUntil = os.clock() + 0.1
-				task.delay(0.1, burst, center)
+				task.delay(0.1, burst, snapshot.center, snapshot.height)
 			else
-				burst(center)
+				burst(snapshot.center, snapshot.height)
 			end
 		end)
 	end
 	Players.PlayerAdded:Connect(watch)
 	Players.PlayerRemoving:Connect(function(owner)
+		readyBlobs[owner] = nil
 		local connection = connections[owner]
 		if connection then
 			connection:Disconnect()

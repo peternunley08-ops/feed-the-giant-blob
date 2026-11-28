@@ -12,11 +12,13 @@ local UpgradeUI = {}
 function UpgradeUI.Init()
 	local gui = player:WaitForChild("PlayerGui"):WaitForChild("BlobHUD")
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local idleColor = Color3.fromRGB(56, 44, 87)
+	local affordableColor = Color3.fromRGB(95, 42, 165)
 	local toggle = Instance.new("TextButton")
 	toggle.AnchorPoint = Vector2.new(0.5, 0)
 	toggle.Position = UDim2.new(0.5, 0, 0, 48)
 	toggle.Size = UDim2.fromOffset(116, 32)
-	toggle.BackgroundColor3 = Color3.fromRGB(56, 44, 87)
+	toggle.BackgroundColor3 = idleColor
 	toggle.TextColor3 = Color3.new(1, 1, 1)
 	toggle.Font = Enum.Font.GothamBold
 	toggle.TextSize = 16
@@ -33,9 +35,15 @@ function UpgradeUI.Init()
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(400, 48)
 	limit.Parent = panel
+	local affordableTracks: { [string]: boolean } = {}
+	local function refreshToggle()
+		local showCue = not panel.Visible and (affordableTracks.Food or affordableTracks.Arm)
+		toggle.Text = if panel.Visible then "Close" elseif showCue then "Upgrades!" else "Upgrades"
+		toggle.BackgroundColor3 = if showCue then affordableColor else idleColor
+	end
 	toggle.Activated:Connect(function()
 		panel.Visible = not panel.Visible
-		toggle.Text = if panel.Visible then "Close upgrades" else "Upgrades"
+		refreshToggle()
 	end)
 
 	task.spawn(function()
@@ -64,9 +72,9 @@ function UpgradeUI.Init()
 				local name = if track == "Food" and food then food.Id else "Fast Arm"
 				affordable = cost ~= nil and cash.Value >= cost
 				button.Text = if cost then name .. "\n" .. cost .. " coins" else track .. " maxed"
-				button.BackgroundColor3 = if affordable
-					then Color3.fromRGB(95, 42, 165)
-					else toggle.BackgroundColor3
+				button.BackgroundColor3 = if affordable then affordableColor else idleColor
+				affordableTracks[track] = affordable
+				refreshToggle()
 			end
 			local release = TweenService:Create(
 				scale,
