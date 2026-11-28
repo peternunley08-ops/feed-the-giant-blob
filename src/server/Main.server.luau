@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local PlayerData = require(script.Parent.PlayerData)
 local Blobs = require(script.Parent.Blobs)
@@ -14,13 +15,25 @@ local Rewards = require(script.Parent.Rewards)
 -- Initialize receipt handling without registering placeholder products.
 require(script.Parent.Purchases)
 -- Create contract remotes; feature modules will register validated, rate-limited handlers.
-require(script.Parent.RemoteGuard)
+local RemoteGuard = require(script.Parent.RemoteGuard)
+
+RemoteGuard.On(RemoteNames.TutorialDone, 1, function(...)
+	return select("#", ...) == 0
+end, function(player)
+	local data = PlayerData.Get(player)
+	if data then
+		data.TutorialDone = true
+		player:SetAttribute("TutorialDone", true)
+	end
+end)
 
 local function updateLeaderstats(player: Player)
 	local data = PlayerData.Get(player)
 	if not data then
 		return
 	end
+
+	player:SetAttribute("TutorialDone", data.TutorialDone)
 
 	local leaderstats = player:FindFirstChild("leaderstats")
 	if not leaderstats then
@@ -50,3 +63,11 @@ Blobs.Init()
 Feeding.Init()
 Shop.Init()
 Rewards.Init()
+
+if workspace:FindFirstChild("Map") then
+	warn("Feed the Giant Blob server started.")
+else
+	warn(
+		"Feed the Giant Blob: Workspace.Map is missing. Disconnect Rojo, connect to localhost:34874, and sync."
+	)
+end

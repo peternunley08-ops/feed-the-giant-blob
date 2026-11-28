@@ -17,6 +17,7 @@ local function updateDailyState(player: Player, data: PlayerData.Data, now: numb
 		data.DailyStreak = 0
 	end
 	local ready = data.LastDailyClaim == 0 or elapsed >= SECONDS_PER_DAY
+	player:SetAttribute("DailyStreak", data.DailyStreak)
 	player:SetAttribute("DailyReady", ready)
 	return ready
 end
@@ -31,6 +32,7 @@ local function claimDaily(player: Player)
 	if PlayerData.AddCash(player, Config.DailyRewards[streak]) then
 		data.DailyStreak = streak
 		data.LastDailyClaim = now
+		player:SetAttribute("DailyStreak", data.DailyStreak)
 		player:SetAttribute("DailyReady", false)
 	end
 end

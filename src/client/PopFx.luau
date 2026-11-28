@@ -1,5 +1,7 @@
 --!strict
 
+local Startup = require(script.Parent.Startup)
+
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +19,7 @@ local gold = Color3.fromRGB(255, 211, 65)
 local PopFx = {}
 
 local function burst(center: Vector3, height: number)
+	local scale = math.clamp(height / 6, 1, 3)
 	for index = 0, 42 do
 		local coin = index > 26
 		local flash = index == 0
@@ -33,10 +36,15 @@ local function burst(center: Vector3, height: number)
 			elseif coin then Enum.PartType.Cylinder
 			else Enum.PartType.Block
 		piece.Size = if coin then Vector3.new(0.2, 1.2, 1.2) else Vector3.new(0.6, 0.25, 1)
+		if not flash then
+			piece.Size *= scale
+		end
 		local spread = Vector3.new(random:NextNumber(-18, 18), 0, random:NextNumber(-18, 18))
-		local coinLanding = Vector3.new(center.X, math.max(1, center.Y - 12), center.Z) + spread
+			* scale
+		local coinLanding = Vector3.new(center.X, math.max(1, center.Y - 12 * scale), center.Z)
+			+ spread
 		piece.Position = if coin
-			then center + spread + Vector3.yAxis * random:NextNumber(10, 24)
+			then center + spread + Vector3.yAxis * random:NextNumber(10, 24) * scale
 			else center
 		piece.Parent = workspace
 		local duration = if flash then 0.27 else random:NextNumber(0.55, 1.25)
@@ -52,7 +60,7 @@ local function burst(center: Vector3, height: number)
 					if flash
 						then center
 						elseif coin then coinLanding
-						else center + spread + Vector3.yAxis * random:NextNumber(2, 14)
+						else center + spread + Vector3.yAxis * random:NextNumber(2, 14) * scale
 				) * CFrame.Angles(
 					random:NextNumber(0, 6),
 					random:NextNumber(0, 6),
@@ -67,9 +75,18 @@ local function burst(center: Vector3, height: number)
 end
 
 function PopFx.Init()
-	local gui = player:WaitForChild("PlayerGui"):WaitForChild("BlobHUD")
-	local remotes = ReplicatedStorage:WaitForChild("Remotes")
-	local thrown = remotes:WaitForChild(RemoteNames.FoodThrown) :: RemoteEvent
+	local gui = Startup.Wait(Startup.Wait(player, "PlayerGui", "PopFx"), "BlobHUD", "PopFx")
+	if not gui then
+		return
+	end
+	local thrown = Startup.Wait(
+		Startup.Wait(ReplicatedStorage, "Remotes", "PopFx"),
+		RemoteNames.FoodThrown,
+		"PopFx"
+	)
+	if not thrown or not thrown:IsA("RemoteEvent") then
+		return
+	end
 	thrown.OnClientEvent:Connect(function(thrower: Player, owner: Player, foodId: string)
 		if thrower ~= player then
 			return
@@ -86,22 +103,31 @@ function PopFx.Init()
 				local coins =
 					math.round(if owner == player then base else base * Config.HelperCoinShare)
 				local bubble = Instance.new("BillboardGui")
-				bubble.Adornee = body
+				local mouth = body.Parent and body.Parent:FindFirstChild("Mouth")
+				local adornee = if mouth and mouth:IsA("BasePart") then mouth else body
+				bubble.Adornee = adornee
 				bubble.AlwaysOnTop = true
 				bubble.Size = UDim2.fromOffset(100, 34)
-				bubble.StudsOffsetWorldSpace = Vector3.yAxis * (body.Size.Y / 2 + 4)
+				local camera = workspace.CurrentCamera
+				local right = if camera then camera.CFrame.RightVector else Vector3.xAxis
+				bubble.StudsOffsetWorldSpace = right * random:NextNumber(-2, 2)
+					+ Vector3.yAxis * (adornee.Size.Y / 2 + 2)
 				bubble.Parent = gui
 				local label = Hud.Label(bubble, "+" .. coins .. " Coins")
+				label.BackgroundColor3 = Color3.fromRGB(30, 24, 56)
+				label.BackgroundTransparency = 0.2
+				label.BorderSizePixel = 0
 				label.TextColor3 = gold
 				label.TextStrokeTransparency = 0.2
-				TweenService:Create(bubble, TweenInfo.new(0.65), {
+				TweenService:Create(bubble, TweenInfo.new(1), {
 					StudsOffsetWorldSpace = bubble.StudsOffsetWorldSpace + Vector3.yAxis * 4,
 				}):Play()
-				TweenService:Create(label, TweenInfo.new(0.65), {
+				TweenService:Create(label, TweenInfo.new(1), {
+					BackgroundTransparency = 1,
 					TextTransparency = 1,
 					TextStrokeTransparency = 1,
 				}):Play()
-				Debris:AddItem(bubble, 0.65)
+				Debris:AddItem(bubble, 1)
 				break
 			end
 		end
@@ -158,7 +184,7 @@ function PopFx.Init()
 				math.tan(vertical) * camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y)
 			)
 			local distance = body.Size.Y
-				* 0.65
+				* 0.8
 				/ math.tan(math.max(0.1, math.min(vertical, horizontal)))
 			view = view:Lerp(
 				CFrame.new(body.Position - view.LookVector * distance) * view.Rotation,

@@ -147,7 +147,7 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	local coins = math.floor(food.Coins * BlobMath.CoinMultiplier(data.Tier))
 	if owner ~= player then
 		coins *= Config.HelperCoinShare
-	elseif data.SnackStormEndsAt > os.time() then
+	elseif data.SnackStormEndsAt > workspace:GetServerTimeNow() then
 		mass *= Config.SnackStormMassMultiplier
 	end
 	coins = math.round(coins)
