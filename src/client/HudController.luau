@@ -290,6 +290,7 @@ function HudController.Init()
 
 	local billboard = Instance.new("BillboardGui")
 	billboard.Size = UDim2.fromOffset(128, 29)
+	billboard.AlwaysOnTop = true
 	billboard.MaxDistance = 0
 	billboard.Parent = gui
 	local worldText = HudController.Label(billboard, "")
