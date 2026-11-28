@@ -27,6 +27,19 @@ function HudController.FindBlob(owner: Player): BasePart?
 	return nil
 end
 
+local function findPlotPopButton(blob: Instance?): BasePart?
+	local plot = blob and blob.Parent
+	if not plot then
+		return nil
+	end
+	for _, button in CollectionService:GetTagged("PopButton") do
+		if button:IsA("BasePart") and button:IsDescendantOf(plot) then
+			return button
+		end
+	end
+	return nil
+end
+
 local function findAvailablePopPrompt(blob: Instance?, root: Instance?): ProximityPrompt?
 	if not blob or blob:GetAttribute("ReadyToPop") ~= true then
 		return nil
@@ -334,10 +347,24 @@ function HudController.Init()
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			local camera = workspace.CurrentCamera
 			local mouth = body and body.Parent and body.Parent:FindFirstChild("Mouth")
+			local blob = body and body.Parent
+			local ready = blob ~= nil and blob:GetAttribute("ReadyToPop") == true
+			popButton.Visible = findAvailablePopPrompt(blob, root) ~= nil
+
 			local aimPart = if mouth and mouth:IsA("BasePart") then mouth else body
-			if aimPart and root and root:IsA("BasePart") and camera then
-				local offset = aimPart.Position - root.Position
-				plotMarker.Visible = offset.Magnitude > Config.FeedRange
+			local pointPart: BasePart? = aimPart
+			if ready then
+				pointPart = findPlotPopButton(blob)
+			end
+			if pointPart and root and root:IsA("BasePart") and camera then
+				local offset = pointPart.Position - root.Position
+				if ready then
+					plotMarker.Visible = not popButton.Visible
+					plotMarker.Text = "POP"
+				else
+					plotMarker.Visible = offset.Magnitude > Config.FeedRange
+					plotMarker.Text = "Your plot"
+				end
 				if plotMarker.Visible then
 					local right = camera.CFrame.RightVector
 					local forward = Vector3.new(right.Z, 0, -right.X)
@@ -347,10 +374,6 @@ function HudController.Init()
 			else
 				plotMarker.Visible = false
 			end
-
-			local blob = body and body.Parent
-			local ready = blob ~= nil and blob:GetAttribute("ReadyToPop") == true
-			popButton.Visible = findAvailablePopPrompt(blob, root) ~= nil
 			local mass = player:GetAttribute("Mass") :: number? or 0
 			local target = player:GetAttribute("PopMass") :: number? or 1
 			local progress = math.clamp(mass / math.max(target, 1), 0, 1)
