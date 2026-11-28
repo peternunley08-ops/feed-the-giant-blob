@@ -175,7 +175,8 @@ local function showAdminButton()
 	local button = Instance.new("TextButton")
 	button.Name = "AdminFeast"
 	button.AnchorPoint = Vector2.new(0, 0.5)
-	button.Position = UDim2.new(0, 8, 0.5, 0)
+	-- integration: below the left column (Wardrobe, Shouts, Visit) so it never covers Shouts.
+	button.Position = UDim2.new(0, 8, 0.5, 84)
 	button.Size = UDim2.fromOffset(120, 36)
 	button.BackgroundColor3 = DARK
 	button.Font = Enum.Font.FredokaOne
