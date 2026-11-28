@@ -90,15 +90,21 @@ local function showDailyButton(gui: ScreenGui, background: Color3)
 	button.BackgroundColor3 = background
 	button.BorderSizePixel = 0
 	button.Font = Enum.Font.GothamBold
-	button.TextSize = 14
+	button.TextScaled = true
 	button.TextColor3 = Color3.new(1, 1, 1)
+
+	local textSizeConstraint = Instance.new("UITextSizeConstraint")
+	textSizeConstraint.MaxTextSize = 14
+	textSizeConstraint.Parent = button
 
 	local function updateButton()
 		local streak = player:GetAttribute("DailyStreak")
 		button.Text = "Daily"
 		if typeof(streak) == "number" and streak == streak and streak % 1 == 0 then
 			local nextDay = streak % #Config.DailyRewards + 1
-			button.Text = string.format("Daily %d", Config.DailyRewards[nextDay])
+			local reward = string.format("%d", Config.DailyRewards[nextDay])
+			local groupedReward = reward:reverse():gsub("(%d%d%d)", "%1,"):gsub(",$", "")
+			button.Text = "Daily " .. groupedReward:reverse()
 		end
 		button.Visible = player:GetAttribute("DailyReady") == true
 	end
