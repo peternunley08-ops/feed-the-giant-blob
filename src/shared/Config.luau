@@ -24,6 +24,7 @@ local Config = {
 	BlobBaseSize = 6,
 	BlobMaxScale = 14,
 	FeedRange = 60,
+	PopPromptRange = 20,
 	AimConeDegrees = 35,
 	CooldownTolerance = 0.05,
 	HelperCoinShare = 0.5,

@@ -110,9 +110,7 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	if not data or not root or data.Mass < BlobMath.PopMass(data.Tier) then
 		return
 	end
-	if
-		(root.Position - blob.plot.button.Position).Magnitude > blob.prompt.MaxActivationDistance
-	then
+	if (root.Position - blob.plot.spawn.Position).Magnitude > blob.prompt.MaxActivationDistance then
 		return
 	end
 
@@ -194,10 +192,11 @@ local function spawnBlob(player: Player, template: Model)
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Pop"
-	prompt.MaxActivationDistance = (plot.spawn.Position - plot.button.Position).Magnitude + 8
+	-- The prompt sits on the spawn pad, in front of the blob, so a giant blob can never bury it.
+	prompt.MaxActivationDistance = Config.PopPromptRange
 	prompt.RequiresLineOfSight = false
 	prompt.Enabled = false
-	prompt.Parent = plot.button
+	prompt.Parent = plot.spawn
 
 	local blob: Blob = {
 		plot = plot,
