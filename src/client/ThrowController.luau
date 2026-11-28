@@ -1,7 +1,149 @@
 --!strict
 
-local ThrowController = {}
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
-function ThrowController.Init() end
+local Config = require(ReplicatedStorage.Shared.Config)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local FoodFx = require(script.Parent.FoodFx)
+
+local ThrowController = {}
+local player = Players.LocalPlayer
+local lastThrow = -math.huge
+
+local function addTouchButton(playerGui: PlayerGui, throwAt: (Vector2?) -> ())
+	local function attach(jump: Instance)
+		local frame = jump.Parent
+		local screen = frame and frame.Parent
+		if
+			jump.Name ~= "JumpButton"
+			or not jump:IsA("GuiButton")
+			or not frame
+			or not frame:IsA("GuiObject")
+			or not screen
+			or screen.Name ~= "TouchGui"
+			or frame:FindFirstChild("ThrowButton")
+		then
+			return
+		end
+
+		local button = Instance.new("TextButton")
+		button.Name = "ThrowButton"
+		button.AnchorPoint = Vector2.new(1, 0.5)
+		button.BackgroundColor3 = Color3.fromRGB(39, 108, 64)
+		button.TextColor3 = Color3.new(1, 1, 1)
+		button.Font = Enum.Font.GothamBold
+		button.Text = "THROW"
+		button.TextScaled = true
+		button.ZIndex = jump.ZIndex
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.28, 0)
+		corner.Parent = button
+		local padding = Instance.new("UIPadding")
+		padding.PaddingLeft = UDim.new(0.08, 0)
+		padding.PaddingRight = UDim.new(0.08, 0)
+		padding.Parent = button
+
+		local function layout()
+			local area = frame.AbsoluteSize
+			if area.X <= 0 or area.Y <= 0 then
+				button.Visible = false
+				return
+			end
+			local size = jump.AbsoluteSize
+			local offset = jump.AbsolutePosition - frame.AbsolutePosition
+			button.Size = UDim2.fromScale(size.X / area.X, size.Y / area.Y)
+			button.Position = UDim2.fromScale(
+				(offset.X - size.X * 0.12) / area.X,
+				(offset.Y + size.Y * 0.5) / area.Y
+			)
+			button.Visible = jump.Visible and size.X > 0 and size.Y > 0
+		end
+
+		button.Activated:Connect(function()
+			throwAt(nil)
+		end)
+		button.Parent = frame
+		local connections = {
+			frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout),
+			jump:GetPropertyChangedSignal("AbsolutePosition"):Connect(layout),
+			jump:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout),
+			jump:GetPropertyChangedSignal("Visible"):Connect(layout),
+		}
+		jump.Destroying:Connect(function()
+			for _, connection in connections do
+				connection:Disconnect()
+			end
+			button:Destroy()
+		end)
+		layout()
+	end
+
+	playerGui.DescendantAdded:Connect(attach)
+	for _, descendant in playerGui:GetDescendants() do
+		attach(descendant)
+	end
+end
+
+function ThrowController.Init()
+	local remote =
+		ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(RemoteNames.Throw) :: RemoteEvent
+
+	local function throwAt(point: Vector2?)
+		local level = player:GetAttribute("ArmLevel")
+		local cooldown = Config.ArmCooldowns[if typeof(level) == "number" then level else 1]
+		local now = os.clock()
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not cooldown or now - lastThrow < cooldown or not root or not root:IsA("BasePart") then
+			return
+		end
+
+		local ownerId = player.UserId
+		local camera = workspace.CurrentCamera
+		if camera then
+			local position = point or camera.ViewportSize / 2
+			local ray = camera:ViewportPointToRay(position.X, position.Y)
+			local params = RaycastParams.new()
+			params.FilterDescendantsInstances = { root.Parent :: Model }
+			local hit = workspace:Raycast(
+				ray.Origin,
+				ray.Direction * (Config.FeedRange + (ray.Origin - root.Position).Magnitude),
+				params
+			)
+			local blob = hit and hit.Instance:FindFirstAncestor("Blob")
+			local targetId = blob and blob:GetAttribute("OwnerUserId")
+			if typeof(targetId) == "number" and FoodFx.FindBlob(targetId) == blob then
+				ownerId = targetId
+			end
+		end
+
+		local _, mouth = FoodFx.FindBlob(ownerId)
+		if not mouth then
+			return
+		end
+		local aim = mouth.Position - root.Position
+		if aim.Magnitude == 0 then
+			return
+		end
+		lastThrow = now
+		remote:FireServer(ownerId, aim.Unit)
+	end
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.UserInputType == Enum.UserInputType.MouseButton1 then
+			throwAt(UserInputService:GetMouseLocation())
+		end
+	end)
+	UserInputService.TouchTap:Connect(function(positions, processed)
+		if not processed and #positions == 1 then
+			throwAt(positions[1])
+		end
+	end)
+	if UserInputService.TouchEnabled then
+		addTouchButton(player:WaitForChild("PlayerGui") :: PlayerGui, throwAt)
+	end
+end
 
 return table.freeze(ThrowController)
