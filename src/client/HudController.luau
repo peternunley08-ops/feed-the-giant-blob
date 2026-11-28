@@ -171,10 +171,24 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 			table.sort(standings, function(a, b)
 				return a.pops > b.pops or (a.pops == b.pops and a.name < b.name)
 			end)
+			local playerRank = 0
+			for rank, entry in standings do
+				if entry.name == player.Name then
+					playerRank = rank
+					break
+				end
+			end
 			for index, row in rows do
-				local entry = standings[index]
+				local rank = if index == #rows and playerRank > #rows then playerRank else index
+				local entry = standings[rank]
 				row.Text = if entry
-					then string.format("%d  %d  %s", entry.pops, entry.coins, entry.displayName)
+					then string.format(
+						"%d  %d  #%d %s",
+						entry.pops,
+						entry.coins,
+						rank,
+						entry.displayName
+					)
 					else ""
 				row.TextColor3 = if entry and entry.name == player.Name
 					then Color3.fromRGB(255, 211, 65)
