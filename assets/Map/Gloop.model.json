@@ -1,0 +1,92 @@
+{
+  "ClassName": "Model",
+  "Properties": {
+    "Attributes": {
+      "Sleeping": {"Bool": true}
+    }
+  },
+  "Children": [
+    {
+      "Name": "Body",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": false, "CanQuery": false, "CastShadow": true, "Size": [54, 60, 54], "Color": [0.56, 0.36, 0.95], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [0, 31.05, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]},
+      "Children": [
+        {
+          "Name": "Mesh",
+          "ClassName": "SpecialMesh",
+          "Properties": {"MeshType": "Sphere", "Scale": [1, 1, 1]}
+        }
+      ]
+    },
+    {
+      "Name": "Collider",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": true, "Transparency": 1, "CastShadow": false, "Size": [30, 44, 44], "CFrame": [0, 16.05, 0, 0, -1, 0, 1, 0, 0, 0, 0, 1], "Shape": "Cylinder"}
+    },
+    {
+      "Name": "Belly",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": false, "CanQuery": false, "Size": [36, 22, 6], "Color": [0.74, 0.6, 1.0], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [0, 16, 22, 1, 0, 0, 0, 1, 0, 0, 0, 1]},
+      "Children": [
+        {
+          "Name": "Mesh",
+          "ClassName": "SpecialMesh",
+          "Properties": {"MeshType": "Sphere", "Scale": [1, 1, 1]}
+        }
+      ]
+    },
+    {
+      "Name": "LeftEye",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": false, "CanQuery": false, "Size": [9, 1.2, 1.2], "Color": [0.15, 0.08, 0.25], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [-9, 42, 23.8, 0.966, 0.259, 0, -0.259, 0.966, 0, 0, 0, 1]}
+    },
+    {
+      "Name": "RightEye",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": false, "CanQuery": false, "Size": [9, 1.2, 1.2], "Color": [0.15, 0.08, 0.25], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [9, 42, 23.8, 0.966, -0.259, 0, 0.259, 0.966, 0, 0, 0, 1]}
+    },
+    {
+      "Name": "LeftCheek",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": false, "CanQuery": false, "Size": [7, 4, 1], "Color": [1.0, 0.55, 0.75], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0.2, "CFrame": [-15, 37, 22.0, 1, 0, 0, 0, 1, 0, 0, 0, 1]},
+      "Children": [
+        {"Name": "Mesh", "ClassName": "SpecialMesh", "Properties": {"MeshType": "Sphere", "Scale": [1, 1, 1]}}
+      ]
+    },
+    {
+      "Name": "RightCheek",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": false, "CanQuery": false, "Size": [7, 4, 1], "Color": [1.0, 0.55, 0.75], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0.2, "CFrame": [15, 37, 22.0, 1, 0, 0, 0, 1, 0, 0, 0, 1]},
+      "Children": [
+        {"Name": "Mesh", "ClassName": "SpecialMesh", "Properties": {"MeshType": "Sphere", "Scale": [1, 1, 1]}}
+      ]
+    },
+    {
+      "Name": "Mouth",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": false, "CanQuery": false, "Size": [6, 3, 1], "Color": [0.3, 0.1, 0.3], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [0, 34, 26.3, 1, 0, 0, 0, 1, 0, 0, 0, 1]},
+      "Children": [
+        {"Name": "Mesh", "ClassName": "SpecialMesh", "Properties": {"MeshType": "Sphere", "Scale": [1, 1, 1]}}
+      ]
+    },
+    {
+      "Name": "Zzz",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": false, "CanQuery": false, "Transparency": 1, "CastShadow": false, "Size": [1, 1, 1], "CFrame": [14, 64, 10, 1, 0, 0, 0, 1, 0, 0, 0, 1]},
+      "Children": [
+        {
+          "Name": "SnoreGui",
+          "ClassName": "BillboardGui",
+          "Properties": {"Size": {"UDim2": [[10, 0], [6, 0]]}, "LightInfluence": 0, "MaxDistance": 400},
+          "Children": [
+            {
+              "Name": "Label",
+              "ClassName": "TextLabel",
+              "Properties": {"Size": {"UDim2": [[1, 0], [1, 0]]}, "BackgroundTransparency": 1, "Text": "Z z z", "TextScaled": true, "TextColor3": [1, 1, 1], "TextStrokeTransparency": 0.2, "TextStrokeColor3": [0.3, 0.15, 0.5], "Font": "FredokaOne"}
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
