@@ -110,7 +110,9 @@ local function newStudioProfile(): Profile
 			if active then
 				active = false
 				sessionEnd:Fire()
-				sessionEnd:Destroy()
+				task.defer(function()
+					sessionEnd:Destroy()
+				end)
 			end
 		end,
 		OnSessionEnd = sessionEnd.Event,
@@ -141,6 +143,7 @@ local function loadPlayer(player: Player)
 			player:Kick(LOAD_FAILURE)
 			return
 		end
+		warn("Studio save session failed. Playing with a temporary profile that will not be saved.")
 		profile = newStudioProfile()
 	end
 
