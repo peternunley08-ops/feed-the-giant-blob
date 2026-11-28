@@ -13,7 +13,7 @@ type BlobState = {
 	blob: Model,
 	body: BasePart,
 	baseColor: Color3,
-	applying: boolean,
+	appliedColor: Color3?,
 }
 
 local FX_TAG_ATTR = "MutationFx"
@@ -84,13 +84,17 @@ end
 
 local function applyMutationVisual(state: BlobState, mutationId: string)
 	local body = state.body
-	state.applying = true
+	-- Capture any server-driven color change (e.g. tier-up) before computing mutation color.
+	if state.appliedColor == nil or body.Color ~= state.appliedColor then
+		state.baseColor = body.Color
+	end
+
 	clearMutationFx(body)
 	body.Material = Enum.Material.SmoothPlastic
 	body.Transparency = 0
 	body.Reflectance = 0
-	body.Color = state.baseColor
 
+	local targetColor = state.baseColor
 	if mutationId == "Sparkly" then
 		addSparkles(body, "SparklySparkles", Color3.fromRGB(255, 240, 140))
 		addLight(body, "SparklyLight", Color3.fromRGB(255, 238, 150), 1.2, 14)
@@ -133,7 +137,7 @@ local function applyMutationVisual(state: BlobState, mutationId: string)
 		tagFx(sheen, "JellySheen", body)
 	elseif mutationId == "Frosty" then
 		body.Material = Enum.Material.Ice
-		body.Color = state.baseColor:Lerp(FROSTY_TINT, 0.55)
+		targetColor = state.baseColor:Lerp(FROSTY_TINT, 0.55)
 		addLight(body, "FrostyLight", Color3.fromRGB(150, 225, 255), 1.4, 16)
 		local snow = Instance.new("ParticleEmitter")
 		snow.Color = ColorSequence.new({
@@ -183,7 +187,7 @@ local function applyMutationVisual(state: BlobState, mutationId: string)
 		tagFx(bubbles, "BubblyBubbles", body)
 	elseif mutationId == "Starry" then
 		body.Material = Enum.Material.Neon
-		body.Color = STARRY_COLOR
+		targetColor = STARRY_COLOR
 		addLight(body, "StarryLight", Color3.fromRGB(190, 155, 255), 2.2, 22)
 		addSparkles(body, "StarrySparkles", Color3.fromRGB(255, 230, 120))
 		local stars = Instance.new("ParticleEmitter")
@@ -206,7 +210,11 @@ local function applyMutationVisual(state: BlobState, mutationId: string)
 		tagFx(stars, "StarryStars", body)
 	end
 
-	state.applying = false
+	if body.Color ~= targetColor then
+		state.appliedColor = targetColor
+		body.Color = targetColor
+	end
+	state.appliedColor = body.Color
 end
 
 local function createBanner(
@@ -336,7 +344,7 @@ local function watchBlobs()
 				blob = blob,
 				body = body,
 				baseColor = body.Color,
-				applying = false,
+				appliedColor = nil,
 			}
 			applyMutationVisual(state, readMutation())
 			table.insert(
@@ -348,10 +356,12 @@ local function watchBlobs()
 			table.insert(
 				connections,
 				body:GetPropertyChangedSignal("Color"):Connect(function()
-					if not state.applying then
-						state.baseColor = body.Color
-						applyMutationVisual(state, readMutation())
+					if state.appliedColor ~= nil and body.Color == state.appliedColor then
+						return
 					end
+					state.baseColor = body.Color
+					state.appliedColor = body.Color
+					applyMutationVisual(state, readMutation())
 				end)
 			)
 		end
@@ -435,7 +445,7 @@ local function watchBanners()
 	local stack = Instance.new("Frame")
 	stack.Name = "BannerStack"
 	stack.AnchorPoint = Vector2.new(0.5, 0)
-	stack.Position = UDim2.new(0.5, 0, 0, 14)
+	stack.Position = UDim2.new(0.5, 0, 0, 86)
 	stack.Size = UDim2.new(0.9, 0, 0, 108)
 	stack.BackgroundTransparency = 1
 	stack.Active = false
@@ -492,15 +502,20 @@ local function watchBanners()
 			return
 		end
 		lastStarryId = currentId
-		local nameAttr = ReplicatedStorage:GetAttribute("StarryAnnouncementPlayer")
-		local winner = if typeof(nameAttr) == "string" and nameAttr ~= ""
-			then nameAttr
-			else "Someone"
-		local oddsText = formatOdds(MutationMath.Get("Starry").Odds)
-		showStarry(
-			string.format("%s's blob is STARRY! (%s)", winner, oddsText),
-			BANNER_COLORS.Starry
-		)
+		task.defer(function()
+			if readStarryId() ~= currentId then
+				return
+			end
+			local nameAttr = ReplicatedStorage:GetAttribute("StarryAnnouncementPlayer")
+			local winner = if typeof(nameAttr) == "string" and nameAttr ~= ""
+				then nameAttr
+				else "Someone"
+			local oddsText = formatOdds(MutationMath.Get("Starry").Odds)
+			showStarry(
+				string.format("%s's blob is STARRY! (%s)", winner, oddsText),
+				BANNER_COLORS.Starry
+			)
+		end)
 	end)
 end
 
