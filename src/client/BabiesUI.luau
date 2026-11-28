@@ -1,0 +1,428 @@
+--!strict
+
+local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local Startup = require(script.Parent.Startup)
+
+type Egg = { Id: string, HatchAt: number }
+type Visual = { Part: Part, Button: TextButton, Base: CFrame }
+
+local BabiesUI = {}
+local ink = Color3.fromRGB(32, 28, 54)
+local tile = Color3.fromRGB(58, 48, 87)
+local white = Color3.new(1, 1, 1)
+local mint = Color3.fromRGB(144, 255, 199)
+local colors = {
+	Common = Color3.fromRGB(227, 220, 245),
+	Uncommon = mint,
+	Rare = Color3.fromRGB(137, 213, 255),
+	Epic = Color3.fromRGB(227, 166, 255),
+	Legendary = Color3.fromRGB(255, 219, 120),
+}
+
+local function round(parent: GuiObject)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = parent
+end
+
+local function row(
+	parent: Instance,
+	caption: string,
+	height: number,
+	clickable: boolean?
+): TextLabel | TextButton
+	local item = if clickable then Instance.new("TextButton") else Instance.new("TextLabel")
+	item.Size = UDim2.new(1, 0, 0, height)
+	item.BackgroundColor3 = tile
+	item.TextColor3 = white
+	item.Font = Enum.Font.GothamBold
+	item.TextSize = 14
+	item.TextWrapped = true
+	item.Text = caption
+	round(item)
+	item.Parent = parent
+	return item
+end
+
+local function list(parent: GuiObject)
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 6)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = parent
+end
+
+local function section(parent: GuiObject, order: number): Frame
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.fromScale(1, 0)
+	frame.AutomaticSize = Enum.AutomaticSize.Y
+	frame.BackgroundTransparency = 1
+	frame.LayoutOrder = order
+	frame.Parent = parent
+	return frame
+end
+
+local function clear(parent: GuiObject)
+	for _, child in parent:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+end
+
+local function decode(player: Player, attribute: string): { any }
+	local raw = player:GetAttribute(attribute)
+	if typeof(raw) == "string" then
+		local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
+		if ok and type(data) == "table" then
+			return data
+		end
+	end
+	return {}
+end
+
+local function stats(rarity: typeof(Config.BabyRarities[1])): string
+	return ("%g%% mass every %gs\n+%g%% POP payout"):format(
+		rarity.MassShare * 100,
+		rarity.IntervalSeconds,
+		rarity.PopPayoutBonus * 100
+	)
+end
+
+local function findPad(player: Player): (BasePart?, BasePart?)
+	for _, plot in CollectionService:GetTagged("Plot") do
+		local blob = plot:FindFirstChild("Blob")
+		local pad = plot:FindFirstChild("Pad")
+		local spawn = plot:FindFirstChild("PlotSpawn")
+		if
+			blob
+			and blob:GetAttribute("OwnerUserId") == player.UserId
+			and pad
+			and pad:IsA("BasePart")
+			and spawn
+			and spawn:IsA("BasePart")
+		then
+			return pad, spawn
+		end
+	end
+	return nil, nil
+end
+
+function BabiesUI.Init()
+	local player = Players.LocalPlayer
+	local playerGui = Startup.Wait(player, "PlayerGui", "BabiesUI")
+	local remote = Startup.Wait(
+		Startup.Wait(ReplicatedStorage, "Remotes", "BabiesUI"),
+		RemoteNames.HatchEgg,
+		"BabiesUI"
+	)
+	if not playerGui or not remote or not remote:IsA("RemoteEvent") then
+		return
+	end
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "BabiesUI"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 20
+	gui.Parent = playerGui
+	local toggle = row(gui, "Babies", 34, true) :: TextButton
+	toggle.Position = UDim2.new(1, -90, 0, 124)
+	toggle.Size = UDim2.fromOffset(82, 34)
+
+	local panel = Instance.new("ScrollingFrame")
+	panel.AnchorPoint = Vector2.new(0.5, 0)
+	panel.Position = UDim2.new(0.5, 0, 0, 164)
+	panel.Size = UDim2.new(1, -24, 0.46, 0)
+	panel.BackgroundColor3 = ink
+	panel.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	panel.CanvasSize = UDim2.new()
+	panel.ScrollBarThickness = 5
+	panel.Visible = false
+	panel.Parent = gui
+	round(panel)
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(420, 420)
+	limit.Parent = panel
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 8)
+	padding.PaddingBottom = UDim.new(0, 8)
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingRight = UDim.new(0, 12)
+	padding.Parent = panel
+	list(panel)
+	toggle.Activated:Connect(function()
+		panel.Visible = not panel.Visible
+	end)
+	UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.ButtonB then
+			panel.Visible = false
+		end
+	end)
+
+	local odds = {}
+	for _, rarity in Config.BabyRarities do
+		table.insert(odds, ("%s %g%%"):format(rarity.Id, rarity.Odds))
+	end
+	row(
+		panel,
+		("Babies Dex\nFree every %gth POP!\n%s"):format(
+			Config.EggEveryPops,
+			table.concat(odds, " · ")
+		),
+		76
+	)
+	local pending = section(panel, 1)
+	local collection = section(panel, 2)
+	list(pending)
+	list(collection)
+	local function refreshCollection()
+		clear(collection)
+		local counts: { [string]: number } = {}
+		for _, baby in decode(player, "BabiesJson") do
+			counts[baby.BabyId] = (counts[baby.BabyId] or 0) + 1
+		end
+		for order, rarity in Config.BabyRarities do
+			local group = section(collection, order)
+			list(group)
+			row(group, rarity.Id, 26).TextColor3 = colors[rarity.Id]
+			local grid = section(group, 1)
+			grid.AutomaticSize = Enum.AutomaticSize.None
+			grid.Size = UDim2.new(1, 0, 0, math.ceil(#rarity.Babies / 2) * 74 - 6)
+			local layout = Instance.new("UIGridLayout")
+			layout.CellSize = UDim2.new(0.5, -3, 0, 68)
+			layout.CellPadding = UDim2.fromOffset(6, 6)
+			layout.FillDirectionMaxCells = 2
+			layout.SortOrder = Enum.SortOrder.LayoutOrder
+			layout.Parent = grid
+			for index, name in rarity.Babies do
+				local count = counts[name]
+				local card = row(
+					grid,
+					if count
+						then ("%s ×%d\n%s"):format(name, count, stats(rarity))
+						else "●\nUndiscovered",
+					68
+				)
+				card.LayoutOrder = index
+				card.TextColor3 = if count then colors[rarity.Id] else Color3.fromRGB(155, 147, 174)
+			end
+		end
+	end
+
+	local eggs: { Egg } = {}
+	local buttons: { TextButton } = {}
+	local visuals: { Visual } = {}
+	local currentPad: BasePart? = nil
+	local sentAt = -math.huge
+	local function hatch(id: string)
+		local now = workspace:GetServerTimeNow()
+		if now - sentAt < 1 then
+			return
+		end
+		for index, egg in decode(player, "EggsJson") do
+			if egg.Id == id and now >= egg.HatchAt then
+				sentAt = now
+				remote:FireServer(index)
+				return
+			end
+		end
+	end
+
+	local function place(pad: BasePart?, spawn: BasePart?)
+		for _, visual in visuals do
+			visual.Part:Destroy()
+		end
+		table.clear(visuals)
+		currentPad = pad
+		if not pad or not spawn then
+			return
+		end
+		local delta = spawn.Position - pad.Position
+		local facing = CFrame.lookAlong(pad.Position, Vector3.new(delta.X, 0, delta.Z))
+		for index, egg in eggs do
+			local base = facing
+				* CFrame.new((index - (#eggs + 1) / 2) * 2.7, pad.Size.Y / 2 + 1, -14)
+			local part = Instance.new("Part")
+			part.Name = "BabyEgg"
+			part.Shape = Enum.PartType.Ball
+			part.Size = Vector3.new(1.55, 2, 1.55)
+			part.Color = Color3.fromRGB(223, 179, 255)
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanTouch = false
+			part.CanQuery = false
+			part.CFrame = base
+			part.Parent = pad
+			local overhead = Instance.new("BillboardGui")
+			overhead.ResetOnSpawn = false
+			overhead.Active = true
+			overhead.Adornee = part
+			overhead.Size = UDim2.fromOffset(106, 46)
+			overhead.StudsOffsetWorldSpace = Vector3.new(0, 1.9 + index % 2 * 1.3, 0)
+			overhead.MaxDistance = 28
+			overhead.Parent = playerGui
+			part.Destroying:Connect(function()
+				overhead:Destroy()
+			end)
+			local button = row(overhead, "", 46, true) :: TextButton
+			button.Activated:Connect(function()
+				hatch(egg.Id)
+			end)
+			visuals[index] = { Part = part, Button = button, Base = base }
+		end
+	end
+
+	local function update()
+		local now = workspace:GetServerTimeNow()
+		for index, egg in eggs do
+			local left = math.max(0, math.ceil(egg.HatchAt - now))
+			local ready = left == 0
+			local countdown = ("Hatching %d:%02d"):format(left // 60, left % 60)
+			local button = buttons[index]
+			button.Text = ("Egg %d · %s"):format(index, if ready then "Hatch!" else countdown)
+			button.Interactable = ready
+			button.TextColor3 = if ready then mint else white
+			local visual = visuals[index]
+			if visual then
+				visual.Button.Text = if ready then "READY!\nTap to Hatch!" else countdown
+				visual.Button.Interactable = ready
+				visual.Button.TextColor3 = button.TextColor3
+				visual.Part.Material = if ready
+					then Enum.Material.Neon
+					else Enum.Material.SmoothPlastic
+			end
+		end
+	end
+
+	local function refreshEggs()
+		eggs = decode(player, "EggsJson")
+		clear(pending)
+		table.clear(buttons)
+		row(pending, ("Pending Eggs · %d/%d"):format(#eggs, Config.MaxPendingEggs), 26)
+		for index, egg in eggs do
+			local button = row(pending, "", 56, true) :: TextButton
+			button.LayoutOrder = index
+			button.Activated:Connect(function()
+				hatch(egg.Id)
+			end)
+			buttons[index] = button
+		end
+		place(findPad(player))
+		update()
+	end
+
+	local reveal: TextLabel? = nil
+	local lastEvent = player:GetAttribute("LastHatchedEventId")
+	player:GetAttributeChangedSignal("LastHatchedEventId"):Connect(function()
+		local event = player:GetAttribute("LastHatchedEventId")
+		task.defer(function()
+			if
+				event == nil
+				or event == lastEvent
+				or event ~= player:GetAttribute("LastHatchedEventId")
+			then
+				return
+			end
+			lastEvent = event
+			local baby = player:GetAttribute("LastHatchedBabyId")
+			local rarityId = player:GetAttribute("LastHatchedRarity")
+			if typeof(baby) ~= "string" then
+				return
+			end
+			for _, rarity in Config.BabyRarities do
+				if rarity.Id ~= rarityId or not table.find(rarity.Babies, baby) then
+					continue
+				end
+				if reveal then
+					reveal:Destroy()
+				end
+				local card = row(gui, "╱╲╱\nEgg cracking…", 90) :: TextLabel
+				reveal = card
+				card.AnchorPoint = Vector2.new(0.5, 0)
+				card.Position = UDim2.new(0.5, 0, 0, 164)
+				card.Size = UDim2.new(1, -40, 0, 90)
+				card.ZIndex = 5
+				local cap = Instance.new("UISizeConstraint")
+				cap.MaxSize = Vector2.new(340, 90)
+				cap.Parent = card
+				card.Rotation = -6
+				TweenService
+					:Create(card, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Rotation = 0 })
+					:Play()
+				task.delay(0.25, function()
+					if reveal == card then
+						card.Text = ("✦ New Baby! %s (%s) ✦\n%s"):format(
+							baby,
+							rarity.Id,
+							stats(rarity)
+						)
+						card.BackgroundColor3 = white
+						card.TextColor3 = ink
+						for index = 1, 8 do
+							local sparkle = row(card, "✦", 20) :: TextLabel
+							sparkle.Size = UDim2.fromOffset(20, 20)
+							sparkle.AnchorPoint = Vector2.new(0.5, 0.5)
+							sparkle.Position = UDim2.fromScale(0.5, 0.5)
+							sparkle.BackgroundTransparency = 1
+							sparkle.TextColor3 = colors[rarity.Id]
+							sparkle.ZIndex = card.ZIndex + 1
+							local angle = index * math.pi / 4
+							TweenService:Create(sparkle, TweenInfo.new(0.7), {
+								Position = UDim2.fromScale(
+									0.5 + math.cos(angle) * 0.48,
+									0.5 + math.sin(angle) * 0.64
+								),
+								TextTransparency = 1,
+							}):Play()
+						end
+						TweenService
+							:Create(
+								card,
+								TweenInfo.new(0.45),
+								{ BackgroundColor3 = colors[rarity.Id] }
+							)
+							:Play()
+					end
+				end)
+				task.delay(3.5, function()
+					if reveal == card then
+						reveal = nil
+						card:Destroy()
+					end
+				end)
+				break
+			end
+		end)
+	end)
+
+	player:GetAttributeChangedSignal("EggsJson"):Connect(refreshEggs)
+	player:GetAttributeChangedSignal("BabiesJson"):Connect(refreshCollection)
+	refreshEggs()
+	refreshCollection()
+	local lastSecond = -1
+	RunService.Heartbeat:Connect(function()
+		local now = workspace:GetServerTimeNow()
+		local second = math.floor(now)
+		if second ~= lastSecond then
+			lastSecond = second
+			local pad, spawn = findPad(player)
+			if pad ~= currentPad then
+				place(pad, spawn)
+			end
+			update()
+		end
+		for index, visual in visuals do
+			visual.Part.CFrame = visual.Base * CFrame.Angles(0, 0, math.sin(now * 3 + index) * 0.09)
+		end
+	end)
+end
+
+return table.freeze(BabiesUI)
