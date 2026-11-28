@@ -444,6 +444,7 @@ function HudController.Init()
 			else
 				caption.Text = if ready then "READY TO POP!" else "POP  " .. percent
 			end
+			caption.TextColor3 = if ready then Color3.fromRGB(255, 211, 65) else Color3.new(1, 1, 1)
 			fill.Size = UDim2.fromScale(progress, 1)
 			billboard.Adornee = body
 			if body then
