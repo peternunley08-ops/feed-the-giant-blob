@@ -27,9 +27,12 @@ local function addCooldownBar(playerGui: PlayerGui)
 	screen.ResetOnSpawn = false
 
 	local track = Instance.new("Frame")
-	track.AnchorPoint = Vector2.new(0.5, 1)
-	track.Position = UDim2.new(0.5, 0, 1, -20)
-	track.Size = UDim2.fromOffset(96, 6)
+	track.AnchorPoint = Vector2.new(0.5, 0)
+	track.Position = UDim2.new(0.5, 0, 0, 43)
+	track.Size = UDim2.new(0.92, 0, 0, 4)
+	local trackLimit = Instance.new("UISizeConstraint")
+	trackLimit.MaxSize = Vector2.new(400, 4)
+	trackLimit.Parent = track
 	track.BackgroundColor3 = Color3.fromRGB(24, 45, 31)
 	track.BorderSizePixel = 0
 	track.Visible = false
