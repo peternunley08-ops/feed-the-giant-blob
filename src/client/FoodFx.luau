@@ -87,6 +87,13 @@ local function chomp(blob: Model)
 		end
 	end
 
+	local highlight = blob:FindFirstChild("TierHighlight")
+	local highlightEnabled: boolean? = nil
+	if next(copies) and highlight and highlight:IsA("Highlight") then
+		highlightEnabled = highlight.Enabled
+		highlight.Enabled = false
+	end
+
 	local elapsed = 0
 	while elapsed < 0.23 and blob:IsDescendantOf(workspace) do
 		local progress = elapsed / 0.23
@@ -111,6 +118,9 @@ local function chomp(blob: Model)
 	for source, visual in copies do
 		source.LocalTransparencyModifier = visual.transparency
 		visual.part:Destroy()
+	end
+	if highlightEnabled ~= nil and highlight and highlight:IsA("Highlight") then
+		highlight.Enabled = highlightEnabled
 	end
 	reacting[blob] = nil
 end
