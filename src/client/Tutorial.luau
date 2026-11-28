@@ -56,13 +56,27 @@ function Tutorial.Init()
 		local sizeLimit = Instance.new("UISizeConstraint")
 		sizeLimit.MaxSize = Vector2.new(400, 34)
 		sizeLimit.Parent = hint
+		local upgradesArrow = Instance.new("TextLabel")
+		upgradesArrow.AnchorPoint = Vector2.new(0.5, 0.5)
+		upgradesArrow.Position = UDim2.new(0.5, 0, 0, 120)
+		upgradesArrow.Size = UDim2.fromOffset(20, 16)
+		upgradesArrow.BackgroundTransparency = 1
+		upgradesArrow.Text = utf8.char(0x25B2)
+		upgradesArrow.TextColor3 = Color3.new(1, 1, 1)
+		upgradesArrow.Font = Enum.Font.GothamBold
+		upgradesArrow.TextSize = 14
+		upgradesArrow.Visible = false
+		local buyHintShowing = false
 		local function refreshVisibility()
-			hint.Visible = player:GetAttribute("TutorialDone") ~= true
+			local isDone = player:GetAttribute("TutorialDone") == true
+			hint.Visible = not isDone
+			upgradesArrow.Visible = buyHintShowing and not isDone
 		end
 		local visibilityConnection =
 			player:GetAttributeChangedSignal("TutorialDone"):Connect(refreshVisibility)
 		refreshVisibility()
 		hint.Parent = gui
+		upgradesArrow.Parent = gui
 
 		local fed = false
 		local connection = thrown.OnClientEvent:Connect(function(thrower: Player, owner: Player)
@@ -98,9 +112,13 @@ function Tutorial.Init()
 		)
 		connection:Disconnect()
 		if food then
+			buyHintShowing = true
+			refreshVisibility()
 			show("Buy " .. food.Id .. " (" .. food.Cost .. " coins) in Upgrades.", 8, function()
 				return (player:GetAttribute("FoodLevel") :: number? or 1) > foodLevel
 			end)
+			buyHintShowing = false
+			refreshVisibility()
 		end
 		show("Chomp! The bar fills toward POP.", 6, function()
 			local goal = player:GetAttribute("PopMass") :: number?
@@ -111,6 +129,7 @@ function Tutorial.Init()
 		end)
 		visibilityConnection:Disconnect()
 		hint:Destroy()
+		upgradesArrow:Destroy()
 		if player:GetAttribute("TutorialDone") ~= true then
 			done:FireServer()
 		end
