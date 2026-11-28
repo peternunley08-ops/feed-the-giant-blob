@@ -40,8 +40,8 @@ end
 local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 	local panel = Instance.new("Frame")
 	panel.Name = "PopsLeaderboard"
-	panel.AnchorPoint = Vector2.new(1, 0)
-	panel.Position = UDim2.new(1, -8, 0, 48)
+	panel.AnchorPoint = Vector2.new(0, 0)
+	panel.Position = UDim2.fromOffset(8, 48)
 	panel.Size = UDim2.new(0.28, 0, 0, 18 * (Config.LeaderboardHudRows + 1))
 	panel.BackgroundColor3 = background
 	panel.BorderSizePixel = 0
@@ -51,7 +51,9 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 	limit.Parent = panel
 
 	local heading = HudController.Label(panel, "Pops  Coins")
-	heading.Size = UDim2.new(1, 0, 0, 18)
+	heading.Size = UDim2.new(1, -8, 0, 18)
+	heading.Position = UDim2.fromOffset(4, 0)
+	heading.TextXAlignment = Enum.TextXAlignment.Left
 	heading.TextScaled = false
 	heading.TextSize = 12
 
