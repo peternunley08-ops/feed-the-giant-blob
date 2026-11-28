@@ -6,6 +6,9 @@
 local HudController = require(script.Parent.HudController)
 HudController.Init()
 
+local SoundFx = require(script.Parent.SoundFx)
+SoundFx.Init()
+
 local ThrowController = require(script.Parent.ThrowController)
 local BlobLife = require(script.Parent.BlobLife)
 local FoodFx = require(script.Parent.FoodFx)
