@@ -19,6 +19,7 @@ local gold = Color3.fromRGB(255, 211, 65)
 local PopFx = {}
 
 local function burst(center: Vector3, height: number)
+	local scale = math.clamp(height / 6, 1, 3)
 	for index = 0, 42 do
 		local coin = index > 26
 		local flash = index == 0
@@ -35,7 +36,11 @@ local function burst(center: Vector3, height: number)
 			elseif coin then Enum.PartType.Cylinder
 			else Enum.PartType.Block
 		piece.Size = if coin then Vector3.new(0.2, 1.2, 1.2) else Vector3.new(0.6, 0.25, 1)
+		if not flash then
+			piece.Size *= scale
+		end
 		local spread = Vector3.new(random:NextNumber(-18, 18), 0, random:NextNumber(-18, 18))
+			* scale
 		local coinLanding = Vector3.new(center.X, math.max(1, center.Y - 12), center.Z) + spread
 		piece.Position = if coin
 			then center + spread + Vector3.yAxis * random:NextNumber(10, 24)
