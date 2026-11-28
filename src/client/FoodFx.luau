@@ -185,7 +185,7 @@ function FoodFx.Init()
 				food.Size *= Config.SnackStormMassMultiplier
 			end
 		end
-		food.Material = Enum.Material.SmoothPlastic
+		food.Material = Enum.Material.Neon
 		local start = hand.Position
 		local height: number? = nil
 		local elapsed = 0
