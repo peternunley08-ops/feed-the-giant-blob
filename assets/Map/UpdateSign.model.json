@@ -1,0 +1,20 @@
+{
+  "ClassName": "Model",
+  "Children": [
+    {
+      "Name": "Board",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": true, "Size": [16, 6, 0.6], "Color": [1.0, 0.55, 0.35], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [-9.18, 7.05, -22.17, -0.9239, 0, -0.3827, 0, 1, 0, 0.3827, 0, -0.9239]}
+    },
+    {
+      "Name": "PostLeft",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": true, "Size": [0.8, 9, 0.8], "Color": [1.0, 1.0, 1.0], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [-15.92, 5.55, -20.14, -0.9239, 0, -0.3827, 0, 1, 0, 0.3827, 0, -0.9239]}
+    },
+    {
+      "Name": "PostRight",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": true, "Size": [0.8, 9, 0.8], "Color": [1.0, 1.0, 1.0], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [-2.98, 5.55, -25.50, -0.9239, 0, -0.3827, 0, 1, 0, 0.3827, 0, -0.9239]}
+    }
+  ]
+}
