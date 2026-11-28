@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Friends = require(script.Parent.Friends)
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
@@ -67,6 +68,45 @@ local function findBlob(owner: Player): (BasePart?, Model?)
 		end
 	end
 	return nil, nil
+end
+
+local frenzyFeeders: { [Player]: { [Player]: number } } = {}
+
+local function updateFrenzy(owner: Player, now: number, thrower: Player?): (number, number)
+	local feeders = frenzyFeeders[owner] or {}
+	if thrower then
+		feeders[thrower] = now
+		frenzyFeeders[owner] = feeders
+	end
+	local feederIds: { number } = {}
+	local friendCount = 0
+	for feeder, lastAt in feeders do
+		if now - lastAt > Config.FrenzyWindowSeconds then
+			feeders[feeder] = nil
+		else
+			table.insert(feederIds, feeder.UserId)
+			if Friends.AreFriends(owner, feeder) then
+				friendCount += 1
+			end
+		end
+	end
+	local count = #feederIds
+	if count == 0 then
+		frenzyFeeders[owner] = nil
+	end
+	local multipliers = Config.FrenzyMultipliers
+	local multiplier = multipliers[math.clamp(count, 1, #multipliers)]
+	local bonus = math.min(friendCount * Config.BuddyCoinBonus, Config.BuddyCoinBonusMax)
+	local mouth = findBlob(owner)
+	local blob = mouth and mouth.Parent
+	if blob then
+		table.sort(feederIds)
+		blob:SetAttribute("FrenzyFeederIds", table.concat(feederIds, ","))
+		blob:SetAttribute("BuddyBonusPercent", math.round(bonus * 100))
+		blob:SetAttribute("FrenzyMultiplier", multiplier)
+		blob:SetAttribute("FrenzyFeeders", count)
+	end
+	return multiplier, bonus
 end
 
 local function onPlot(character: Model, root: BasePart, plot: Model): boolean
@@ -197,8 +237,12 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 
 	local mass = food.Mass * comboMultiplier
 	local coins = math.floor(food.Coins * BlobMath.CoinMultiplier(data.Tier))
+	local multiplier, buddyBonus = updateFrenzy(owner, now, if auto then nil else player)
+	coins *= 1 + buddyBonus
 	if owner ~= player then
-		coins *= Config.HelperCoinShare
+		coins *= if Friends.AreFriends(owner, player)
+			then Config.BuddyHelperShare
+			else Config.HelperCoinShare
 	elseif data.SnackStormEndsAt > workspace:GetServerTimeNow() then
 		mass *= Config.SnackStormMassMultiplier
 	end
@@ -212,6 +256,10 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	coins = math.round(coins) * snackCoinMult
 	if doubleCoins then
 		coins *= 2
+	end
+
+	if not auto then
+		mass *= multiplier
 	end
 
 	-- Manual and automatic throws share this per-player throttle, including for visuals.
@@ -247,6 +295,16 @@ local function noArguments(...: any): boolean
 end
 
 function Feeding.Init()
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local now = os.clock()
+			for owner in frenzyFeeders do
+				updateFrenzy(owner, now, nil)
+			end
+		end
+	end)
+
 	RemoteGuard.On(RemoteNames.Throw, 6, function(ownerUserId: any, aim: any, ...: any)
 		return noArguments(...)
 			and typeof(ownerUserId) == "number"
@@ -298,6 +356,13 @@ function Feeding.Init()
 
 	PlayerData.CashChanged:Connect(syncAttributes)
 	Players.PlayerRemoving:Connect(function(player: Player)
+		frenzyFeeders[player] = nil
+		for owner, feeders in frenzyFeeders do
+			if feeders[player] then
+				feeders[player] = nil
+				updateFrenzy(owner, os.clock(), nil)
+			end
+		end
 		lastThrow[player] = nil
 		combo[player] = nil
 		lastHitAt[player] = nil

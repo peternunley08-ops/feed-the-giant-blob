@@ -61,6 +61,7 @@ for _, player in Players:GetPlayers() do
 end
 
 BlobMath.Init()
+require(script.Parent.Friends).Init()
 Blobs.Init()
 require(script.Parent.OfflineFill).Init()
 Feeding.Init()
