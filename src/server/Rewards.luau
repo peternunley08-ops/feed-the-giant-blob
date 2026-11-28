@@ -40,16 +40,25 @@ function Rewards.Init()
 		return select("#", ...) == 0
 	end, claimDaily)
 
+	local function refresh(player: Player)
+		local data = PlayerData.Get(player)
+		if data then
+			updateDailyState(player, data, os.time())
+		end
+	end
+
+	-- CashChanged fires when the profile is ready, so DailyReady is not nil for a second.
+	PlayerData.CashChanged:Connect(refresh)
+	for _, player in Players:GetPlayers() do
+		refresh(player)
+	end
+
 	task.spawn(function()
 		while true do
-			local now = os.time()
-			for _, player in Players:GetPlayers() do
-				local data = PlayerData.Get(player)
-				if data then
-					updateDailyState(player, data, now)
-				end
-			end
 			task.wait(1)
+			for _, player in Players:GetPlayers() do
+				refresh(player)
+			end
 		end
 	end)
 end
