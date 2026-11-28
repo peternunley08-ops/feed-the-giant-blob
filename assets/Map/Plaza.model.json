@@ -14,7 +14,26 @@
     {
       "Name": "PlazaSpawn",
       "ClassName": "SpawnLocation",
-      "Properties": {"Anchored": true, "CanCollide": false, "Size": [6, 0.2, 6], "Transparency": 1, "CFrame": [0, 1.15, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Enabled": true, "Neutral": true, "Duration": 0, "AllowTeamChangeOnTouch": false}
+      "Properties": {"Anchored": true, "CanCollide": false, "Size": [6, 0.2, 6], "Transparency": 1, "CFrame": [0, 1.15, 31, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Enabled": true, "Neutral": true, "Duration": 0, "AllowTeamChangeOnTouch": false}
+    },
+    {
+      "Name": "WakeSign",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": false, "CanQuery": false, "CanTouch": false, "Transparency": 1, "CastShadow": false, "Size": [1, 1, 1], "CFrame": [0, 72, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]},
+      "Children": [
+        {
+          "Name": "WakeGui",
+          "ClassName": "BillboardGui",
+          "Properties": {"Size": {"UDim2": [[40, 0], [9, 0]]}, "LightInfluence": 0, "MaxDistance": 600},
+          "Children": [
+            {
+              "Name": "Label",
+              "ClassName": "TextLabel",
+              "Properties": {"Size": {"UDim2": [[1, 0], [1, 0]]}, "BackgroundTransparency": 1, "Text": "The Great Gloop wakes at :20!", "TextScaled": true, "TextColor3": [1, 0.95, 0.4], "TextStrokeTransparency": 0, "TextStrokeColor3": [0.25, 0.1, 0.4], "Font": "FredokaOne"}
+            }
+          ]
+        }
+      ]
     }
   ]
 }
