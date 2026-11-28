@@ -1,0 +1,5 @@
+# Keep LF on every OS so StyLua checks pass on Windows checkouts too.
+* text=auto eol=lf
+*.rbxm binary
+*.rbxl binary
+*.png binary

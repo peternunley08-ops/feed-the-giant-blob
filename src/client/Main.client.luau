@@ -1,0 +1,4 @@
+--!strict
+-- Client entry point: UI, input, effects, sounds.
+-- The client never changes money or items. It asks the server through RemoteEvents,
+-- and the server decides.

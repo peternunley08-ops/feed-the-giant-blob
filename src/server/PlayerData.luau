@@ -1,0 +1,129 @@
+--!strict
+-- Profiles and cash changes stay on the server; ProfileStore handles saving and shutdown.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local ProfileStore = require(script.Parent.Packages.ProfileStore)
+
+export type Data = { Cash: number, PurchaseIds: { string } }
+type Profile = {
+	Data: Data,
+	IsActive: (self: Profile) -> boolean,
+	AddUserId: (self: Profile, userId: number) -> (),
+	Reconcile: (self: Profile) -> (),
+	EndSession: (self: Profile) -> (),
+	OnSessionEnd: { Connect: (self: any, callback: () -> ()) -> any },
+}
+
+-- Integers above this lose precision in Luau; this is a numeric limit, not an economy cap.
+local MAX_SAFE_CASH = 2 ^ 53 - 1
+local LOAD_TIMEOUT_SECONDS = 15
+local LOAD_FAILURE = "Your data couldn't load safely. Please rejoin in a moment."
+local Store = ProfileStore.New("PlayerData", { Cash = Config.StartingCash, PurchaseIds = {} })
+local profiles: { [Player]: Profile } = {}
+local loading: { [Player]: boolean } = {}
+local cashChanged = Instance.new("BindableEvent")
+
+local PlayerData = { CashChanged = cashChanged.Event }
+
+local function validCash(value: number): boolean
+	return typeof(value) == "number" and value >= 0 and value <= MAX_SAFE_CASH and value % 1 == 0
+end
+
+function PlayerData.Get(player: Player): Data?
+	local profile = profiles[player]
+	return if profile and profile:IsActive() then profile.Data else nil
+end
+
+-- Negative whole amounts spend cash, provided the balance stays nonnegative.
+function PlayerData.AddCash(player: Player, amount: number): boolean
+	local data = PlayerData.Get(player)
+	if
+		not data
+		or typeof(amount) ~= "number"
+		or amount ~= amount
+		or math.abs(amount) > MAX_SAFE_CASH
+	then
+		return false
+	end
+	if amount % 1 ~= 0 or not validCash(data.Cash) then
+		return false
+	end
+	-- Check before adding so rounding cannot hide an overflow.
+	if amount < -data.Cash or amount > MAX_SAFE_CASH - data.Cash then
+		return false
+	end
+
+	data.Cash += amount
+	cashChanged:Fire(player)
+	return true
+end
+
+local function loadPlayer(player: Player)
+	if loading[player] or profiles[player] or player.Parent ~= Players then
+		return
+	end
+	loading[player] = true
+	local loadDeadline = os.clock() + LOAD_TIMEOUT_SECONDS
+	-- Providing Cancel replaces ProfileStore's built-in timeout.
+	local success, profile = pcall(function()
+		return Store:StartSessionAsync(tostring(player.UserId), {
+			Cancel = function()
+				return player.Parent ~= Players or os.clock() >= loadDeadline
+			end,
+		})
+	end)
+	loading[player] = nil
+
+	if not success or not profile then
+		if player.Parent == Players then
+			player:Kick(LOAD_FAILURE)
+		end
+		return
+	end
+
+	profile:AddUserId(player.UserId)
+	profile:Reconcile()
+	if not validCash(profile.Data.Cash) then
+		profile:EndSession()
+		if player.Parent == Players then
+			player:Kick(LOAD_FAILURE)
+		end
+		return
+	end
+
+	profile.OnSessionEnd:Connect(function()
+		if profiles[player] == profile then
+			profiles[player] = nil
+			if player.Parent == Players then
+				player:Kick("Your data session ended. Please rejoin to keep playing safely.")
+			end
+		end
+	end)
+
+	if player.Parent == Players and profile:IsActive() then
+		profiles[player] = profile
+		cashChanged:Fire(player)
+	else
+		profile:EndSession()
+		if player.Parent == Players then
+			player:Kick(LOAD_FAILURE)
+		end
+	end
+end
+
+Players.PlayerRemoving:Connect(function(player: Player)
+	local profile = profiles[player]
+	profiles[player] = nil
+	if profile then
+		profile:EndSession()
+	end
+end)
+Players.PlayerAdded:Connect(loadPlayer)
+for _, player in Players:GetPlayers() do
+	task.spawn(loadPlayer, player)
+end
+
+return table.freeze(PlayerData)
