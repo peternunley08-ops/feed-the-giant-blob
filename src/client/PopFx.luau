@@ -41,9 +41,10 @@ local function burst(center: Vector3, height: number)
 		end
 		local spread = Vector3.new(random:NextNumber(-18, 18), 0, random:NextNumber(-18, 18))
 			* scale
-		local coinLanding = Vector3.new(center.X, math.max(1, center.Y - 12), center.Z) + spread
+		local coinLanding = Vector3.new(center.X, math.max(1, center.Y - 12 * scale), center.Z)
+			+ spread
 		piece.Position = if coin
-			then center + spread + Vector3.yAxis * random:NextNumber(10, 24)
+			then center + spread + Vector3.yAxis * random:NextNumber(10, 24) * scale
 			else center
 		piece.Parent = workspace
 		local duration = if flash then 0.27 else random:NextNumber(0.55, 1.25)
@@ -59,7 +60,7 @@ local function burst(center: Vector3, height: number)
 					if flash
 						then center
 						elseif coin then coinLanding
-						else center + spread + Vector3.yAxis * random:NextNumber(2, 14)
+						else center + spread + Vector3.yAxis * random:NextNumber(2, 14) * scale
 				) * CFrame.Angles(
 					random:NextNumber(0, 6),
 					random:NextNumber(0, 6),
