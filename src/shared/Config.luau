@@ -605,7 +605,19 @@ local Config = {
 		}),
 	}),
 	WeatherScheduleOffsetSeconds = 0,
-	-- integration: MaxMassMultiplier = 8 is already defined by the Snack Stand section.
+	-- Central bonus caps (issue #72). Rules and math: src/shared/Bonuses.luau.
+	-- Temporary buffs (Feast, Snack Storm, weather, Snack Stand items, Frenzy, Best Buddies)
+	-- ADD their percentages. Progression (Big Bang, mutation, babies) and the Yum Combo
+	-- multiply. Paid passes (Double Coins) multiply last. Each total is capped here.
+	Bonuses = {
+		-- Typical big stack: combo x1.5 x (1 + Storm 2 + Feast 1 + weather 1 + Jelly 3
+		-- + Frenzy 1) = x13.5. Comet Cupcake + full combo = 1.5 x 10 = x15.
+		GrowthCap = 15,
+		-- (1 + Buddies 0.3 + Golden Hour 1 + Fizzy Soda 1) x 4 Big Bangs 2.0 x Double 2 = x13.2.
+		CoinsCap = 16,
+		-- Starry 10 x 2 Big Bangs 1.5 x Double 2 x (1 + Sprinkles 1) = x60.
+		PopCap = 60,
+	},
 	-- M20: Big Bang rebirth and shapes
 	BigBangCoinBonus = 0.25,
 	BigBangMassGrowth = 1.4,
@@ -716,5 +728,6 @@ for _, list in { Config.Wardrobe.Hats, Config.Wardrobe.Themes } do
 	table.freeze(list)
 end
 table.freeze(Config.Wardrobe)
+table.freeze(Config.Bonuses)
 
 return table.freeze(Config)
