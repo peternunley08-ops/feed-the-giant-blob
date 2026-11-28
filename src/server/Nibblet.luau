@@ -11,6 +11,9 @@ local PlayerData = require(script.Parent.PlayerData)
 
 type Visit = {
 	model: Model,
+	plot: Model,
+	anchor: BasePart,
+	spawn: BasePart,
 	body: BasePart,
 	start: Vector3,
 	target: Vector3,
@@ -76,13 +79,7 @@ local function puff(
 	return part
 end
 
-local function spawnVisit(
-	owner: Player,
-	plot: Model,
-	anchor: BasePart,
-	spawn: BasePart,
-	now: number
-)
+local function visitPath(plot: Model, anchor: BasePart, spawn: BasePart): (Vector3, Vector3)
 	local towardSpawn = (spawn.Position - anchor.Position) * Vector3.new(1, 0, 1)
 	local spawnDistance = towardSpawn.Magnitude
 	local outward = if spawnDistance > 0 then towardSpawn.Unit else Vector3.xAxis
@@ -92,22 +89,24 @@ local function spawnVisit(
 	local blobRadius = if blobBody and blobBody:IsA("BasePart")
 		then math.max(blobBody.Size.X, blobBody.Size.Z) * 0.5
 		else Config.BlobBaseSize * 0.5
-	local maxOutward = math.max(
-		Config.NibbletMinTargetOutward,
-		(if spawnDistance > 0 then spawnDistance else Config.FeedRange) - 4
-	)
-	local targetOutward = math.clamp(
-		blobRadius + Config.NibbletFrontClearance,
-		Config.NibbletMinTargetOutward,
-		maxOutward
-	)
-	local startOutward = math.min(
-		targetOutward + Config.NibbletStartExtraOutward,
-		if spawnDistance > 0 then spawnDistance else Config.FeedRange
-	)
+	local targetOutward =
+		math.max(blobRadius + Config.NibbletFrontClearance, Config.NibbletMinTargetOutward)
+	local startOutward = targetOutward + Config.NibbletStartExtraOutward
 	local center = anchor.Position + Vector3.yAxis * 1.25
 	local start = center + outward * startOutward + side * Config.NibbletStartSide
 	local target = center + outward * targetOutward + side * Config.NibbletTargetSide
+
+	return start, target
+end
+
+local function spawnVisit(
+	owner: Player,
+	plot: Model,
+	anchor: BasePart,
+	spawn: BasePart,
+	now: number
+)
+	local start, target = visitPath(plot, anchor, spawn)
 
 	local model = Instance.new("Model")
 	model.Name = "Nibblet"
@@ -139,6 +138,9 @@ local function spawnVisit(
 	model:SetAttribute("Shooed", false)
 	visits[owner] = {
 		model = model,
+		plot = plot,
+		anchor = anchor,
+		spawn = spawn,
 		body = body,
 		start = start,
 		target = target,
@@ -163,8 +165,7 @@ function Nibblet.FindHitTarget(
 	origin: Vector3,
 	direction: Vector3,
 	maxRange: number,
-	blobDistance: number?,
-	blobDot: number?
+	blobDistance: number?
 ): Model?
 	local closest: Model? = nil
 	local closestDepth = math.huge
@@ -174,14 +175,13 @@ function Nibblet.FindHitTarget(
 		local distance = offset.Magnitude
 		local depth = offset:Dot(ray)
 		local closerThanBlob = blobDistance == nil or depth < blobDistance
-		local moreAlignedThanBlob = blobDot ~= nil and distance > 0 and (depth / distance) > blobDot
 		if
 			not visit.shooedAt
 			and distance > 0
 			and distance <= maxRange
 			and depth > 0
 			and depth < closestDepth
-			and (closerThanBlob or moreAlignedThanBlob)
+			and closerThanBlob
 			and (offset - ray * depth).Magnitude <= Config.NibbletHitRadius
 		then
 			closest = visit.model
@@ -285,6 +285,9 @@ function Nibblet.Init()
 	RunService.Heartbeat:Connect(function()
 		local now = os.clock()
 		for owner, visit in visits do
+			if not visit.shooedAt then
+				visit.start, visit.target = visitPath(visit.plot, visit.anchor, visit.spawn)
+			end
 			if visit.shooedAt then
 				local progress =
 					math.clamp((now - visit.shooedAt) / Config.NibbletEscapeSeconds, 0, 1)
@@ -304,6 +307,7 @@ function Nibblet.Init()
 					finishVisit(owner, visit, now)
 				end
 			elseif visit.nibblingSince then
+				visit.model:PivotTo(CFrame.lookAlong(visit.target, visit.target - visit.start))
 				if now - visit.nibblingSince >= Config.NibbletMaxStaySeconds then
 					finishVisit(owner, visit, now)
 				end

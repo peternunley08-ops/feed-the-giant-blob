@@ -217,8 +217,8 @@ function ThrowController.Init()
 			local nibblets = CollectionService:GetTagged("Nibblet")
 			if #nibblets > 0 then
 				local nibbletParams = RaycastParams.new()
-				nibbletParams.FilterType = Enum.RaycastFilterType.Include
-				nibbletParams.FilterDescendantsInstances = nibblets
+				nibbletParams.FilterType = Enum.RaycastFilterType.Exclude
+				nibbletParams.FilterDescendantsInstances = { character }
 				local nibbletHit =
 					workspace:Raycast(ray.Origin, ray.Direction * rayLength, nibbletParams)
 				local nibblet = nibbletHit and nibbletHit.Instance:FindFirstAncestor("Nibblet")
