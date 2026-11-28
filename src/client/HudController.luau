@@ -418,9 +418,11 @@ function HudController.Init()
 				if ready then
 					plotMarker.Visible = not popButton.Visible
 					plotMarker.Text = "POP"
+					plotMarker.TextColor3 = Color3.fromRGB(255, 211, 65)
 				else
 					plotMarker.Visible = offset.Magnitude > Config.FeedRange
 					plotMarker.Text = "Your plot"
+					plotMarker.TextColor3 = Color3.new(1, 1, 1)
 				end
 				if plotMarker.Visible then
 					local right = camera.CFrame.RightVector
