@@ -47,7 +47,7 @@ end
 -- Bar text after "POP": "14/20" on the first tiers (easier for kids), "37%" after.
 function BlobMath.PopLabel(mass: number, tier: number): string
 	local goal = BlobMath.PopMass(tier)
-	local shown = math.clamp(math.floor(mass), 0, goal)
+	local shown = if mass ~= mass then 0 else math.clamp(math.floor(mass), 0, goal)
 	if BlobMath.LadderTier(tier) <= Config.PopBarCountMaxTier then
 		return tostring(shown) .. "/" .. tostring(goal)
 	end

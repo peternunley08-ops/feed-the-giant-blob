@@ -461,9 +461,9 @@ function HudController.Init()
 				tierAnnouncementEndsAt = now + 1.5
 			end
 			lastPops = pops
-			local tier = player:GetAttribute("Tier")
-			local tierName = if now < tierAnnouncementEndsAt and typeof(tier) == "number"
-				then Config.BlobTiers[tier]
+			local tierName = if now < tierAnnouncementEndsAt
+					and typeof(tierNow) == "number"
+				then Config.BlobTiers[tierNow]
 				else nil
 			worldText.Text = tierName or caption.Text
 			worldText.TextColor3 = if ready and tierName == nil

@@ -132,27 +132,37 @@ function Tutorial.Init()
 		local foodLevel = player:GetAttribute("FoodLevel") :: number? or 1
 		local food = Config.Foods[foodLevel + 1]
 		local pops = player:GetAttribute("Pops") :: number? or 0
+		-- Shows one step. A step whose goal is already met is skipped. Once the goal is met
+		-- the hint is latched: it stops re-rendering (so it never shows an older instruction)
+		-- and the step ends after minSeconds.
 		local function show(
 			message: string | () -> string,
 			seconds: number,
-			advanced: () -> boolean
+			advanced: () -> boolean,
+			minSeconds: number?
 		)
-			if player:GetAttribute("TutorialDone") == true then
+			if player:GetAttribute("TutorialDone") == true or advanced() then
 				return
 			end
+			local holdSeconds = minSeconds or Config.TutorialMinHintSeconds
 			local function render()
 				hint.Text = if type(message) == "function" then message() else message
 			end
 			render()
 			hint.Parent = gui
 			local start = os.clock()
+			local latched = false
 			repeat
 				task.wait(0.1)
-				render()
+				local reached = advanced()
+				if not latched then
+					render()
+				end
+				latched = latched or reached
 				local elapsed = os.clock() - start
 			until player:GetAttribute("TutorialDone") == true
 				or elapsed >= seconds
-				or (elapsed >= Config.TutorialMinHintSeconds and advanced())
+				or (latched and elapsed >= holdSeconds)
 		end
 
 		local throwHint = "Click to throw food at your blob!"
@@ -187,16 +197,28 @@ function Tutorial.Init()
 				return full() or popped()
 			end
 		)
+		-- POP is the plot button's ProximityPrompt (gamepad: its default X button) or the
+		-- tappable POP bar.
+		local popHint = "It's FULL! Click POP!"
+		if UserInputService.TouchEnabled then
+			popHint = "It's FULL! Tap POP!"
+		elseif UserInputService.GamepadEnabled and not UserInputService.MouseEnabled then
+			popHint = "It's FULL! Press X to POP!"
+		end
+		-- Watches Pops, so a POP mid-hint counts, and ends the step at once (no min hold).
 		show(function(): string
-			if full() then
-				return if UserInputService.TouchEnabled
-					then "It's FULL! Tap POP!"
-					else "It's FULL! Click POP!"
+			if popped() then
+				return "POP! Nice!"
+			elseif full() then
+				return popHint
 			end
 			return "Fill the bar, then POP it!"
-		end, Config.TutorialPopSeconds, popped)
+		end, Config.TutorialPopSeconds, popped, 0)
 
-		if food then
+		local function boughtFood(): boolean
+			return (player:GetAttribute("FoodLevel") :: number? or 1) > foodLevel
+		end
+		if food and not boughtFood() then
 			buyHintShowing = true
 			refreshVisibility()
 			local nextFood = food
@@ -214,19 +236,13 @@ function Tutorial.Init()
 					.. "/"
 					.. nextFood.Cost
 			end
-			show(buyMessage, Config.TutorialBuySeconds, function()
-				return (player:GetAttribute("FoodLevel") :: number? or 1) > foodLevel
-			end)
+			show(buyMessage, Config.TutorialBuySeconds, boughtFood)
 			buyHintShowing = false
 			refreshVisibility()
 		end
-		show(
-			"Bigger food, bigger blob! Friends can feed it too.",
-			Config.TutorialFriendsSeconds,
-			function()
-				return false
-			end
-		)
+		show("Friends can feed your blob too!", Config.TutorialFriendsSeconds, function()
+			return false
+		end)
 		visibilityConnection:Disconnect()
 		panelAddedConnection:Disconnect()
 		if panelConnection then

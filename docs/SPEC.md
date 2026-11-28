@@ -8,11 +8,11 @@
 - **30 seconds:** Click/tap to throw food → the blob chomps and gets visibly bigger → +coins on every hit → buy better food (Apple → Burger → Pizza…) → throw faster.
 - **10 minutes:** Grow the blob to skyscraper size → press POP → confetti + coin rain → a new rarer blob (Green → Blue → Pink → Gold → Galaxy → Rainbow) with a higher coin multiplier → friends throw at your blob to help.
 
-## First 60 seconds (tutorial finishes in under 30 s)
+## First 60 seconds (tutorial finishes in about 35 s)
 1. (0 s) Spawn on your plot facing your small blob. "Click to feed your blob!" (a big THROW button on mobile).
 2. (~3 s) Each hit gives chomp + wobble + "+1". The bar fills toward POP: "Keep feeding: 14/20".
 3. (~13 s) After 20 Apples the blob is FULL: "Click POP!" (~25 s) The first POP pays 75 coins.
-4. (~32 s) The arrow points at Upgrades: "Buy Burger in Upgrades!" Then "Friends can feed it too." Tutorial done and saved.
+4. (~32 s) The arrow points at Upgrades: "Buy Burger in Upgrades!" Then "Friends can feed your blob too!" Tutorial done and saved.
 
 ## MVP scope (7–10 days, 6–7 realistic)
 - 8 plots per server, one blob each, 6 blob tiers, 6 foods, 5 Fast Arm levels.
