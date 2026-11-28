@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Blobs = require(script.Parent.Blobs)
+local Nibblet = require(script.Parent.Nibblet)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 local RemoteGuard = require(script.Parent.RemoteGuard)
@@ -73,7 +74,12 @@ local function cooldownReady(
 	return cooldown ~= nil and now - (lastThrow[player] or -math.huge) + tolerance >= cooldown
 end
 
-local function validTarget(player: Player, owner: Player, aim: Vector3?, auto: boolean): boolean
+local function validTarget(
+	player: Player,
+	owner: Player,
+	aim: Vector3?,
+	auto: boolean
+): (boolean, Model?)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -87,26 +93,29 @@ local function validTarget(player: Player, owner: Player, aim: Vector3?, auto: b
 		or not mouth
 		or not plot
 	then
-		return false
+		return false, nil
 	end
 	if
 		auto
 		and Config.AutoThrowRequiresOnPlot
 		and (humanoid.FloorMaterial == Enum.Material.Air or not onPlot(character, root, plot))
 	then
-		return false
+		return false, nil
 	end
 
 	local offset = mouth.Position - root.Position
 	local distance = offset.Magnitude
-	if not (distance <= Config.FeedRange and distance > 0) then
-		return false
+	local blobValid = distance <= Config.FeedRange
+		and distance > 0
+		and (not aim or aim.Unit:Dot(offset.Unit) >= aimThreshold)
+	if aim and not auto then
+		local blobDepth = if blobValid then offset:Dot(aim.Unit) else nil
+		local nibblet = Nibblet.FindHitTarget(root.Position, aim, Config.FeedRange, blobDepth)
+		if nibblet then
+			return true, nibblet
+		end
 	end
-	if aim and not (aim.Unit:Dot(offset.Unit) >= aimThreshold) then
-		return false
-	end
-
-	return true
+	return blobValid, nil
 end
 
 local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean): boolean
@@ -125,6 +134,7 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	local doubleCoins = doublePass ~= 0 and Purchases.OwnsPass(player, doublePass)
 	data = PlayerData.Get(player)
 	local now = os.clock()
+	local targetValid, nibblet = validTarget(player, owner, aim, auto)
 	if
 		player.Parent ~= Players
 		or owner.Parent ~= Players
@@ -132,7 +142,7 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 		or not PlayerData.Get(owner)
 		or not cooldownReady(player, data, now, auto)
 		or (auto and not data.AutoThrow)
-		or not validTarget(player, owner, aim, auto)
+		or not targetValid
 	then
 		return false
 	end
@@ -140,6 +150,14 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	local food = Config.Foods[data.FoodLevel]
 	local cooldown = Config.ArmCooldowns[data.ArmLevel]
 	if not food or not cooldown then
+		return false
+	end
+
+	if nibblet then
+		if Nibblet.OnHit(player, nibblet) then
+			lastThrow[player] = math.max(now, (lastThrow[player] or -math.huge) + cooldown)
+			return true
+		end
 		return false
 	end
 
@@ -157,7 +175,7 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 
 	-- Manual and automatic throws share this per-player throttle, including for visuals.
 	lastThrow[player] = math.max(now, (lastThrow[player] or -math.huge) + cooldown)
-	Blobs.AddMass(owner, mass)
+	Blobs.AddMass(owner, mass * Nibblet.GrowthMultiplier(owner))
 	PlayerData.AddCash(player, coins)
 	foodThrown:FireAllClients(player, owner, food.Id)
 	return true

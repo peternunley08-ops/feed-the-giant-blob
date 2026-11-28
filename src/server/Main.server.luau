@@ -9,6 +9,7 @@ local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local PlayerData = require(script.Parent.PlayerData)
 local Blobs = require(script.Parent.Blobs)
 local Feeding = require(script.Parent.Feeding)
+local Nibblet = require(script.Parent.Nibblet)
 local Shop = require(script.Parent.Shop)
 local Rewards = require(script.Parent.Rewards)
 
@@ -61,6 +62,7 @@ end
 BlobMath.Init()
 Blobs.Init()
 Feeding.Init()
+Nibblet.Init()
 Shop.Init()
 Rewards.Init()
 
