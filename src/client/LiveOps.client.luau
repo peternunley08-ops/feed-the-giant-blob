@@ -3,6 +3,7 @@
 -- The server decides who sees the card, who is an admin and when a Feast runs; this script
 -- only draws what the server's attributes say.
 
+local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -11,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Startup = require(script.Parent.Startup)
 
+local WHATS_NEW_CLOSE_ACTION = "LiveOpsWhatsNewClose"
 local CARD_WIDTH = 380
 local CARD_TOP = 60
 local CARD_BOTTOM = 64
@@ -98,28 +100,56 @@ local function showWhatsNew()
 	close.Text = "Got it!"
 	close.Parent = card
 	round(close, 12)
-	close.Activated:Connect(function()
+	local closed = false
+	local function closeCard()
+		if closed then
+			return
+		end
+		closed = true
+		ContextActionService:UnbindAction(WHATS_NEW_CLOSE_ACTION)
 		card:Destroy()
+	end
+	card.Destroying:Connect(function()
+		closed = true
+		ContextActionService:UnbindAction(WHATS_NEW_CLOSE_ACTION)
 	end)
+	ContextActionService:BindActionAtPriority(WHATS_NEW_CLOSE_ACTION, function(_, inputState)
+		if inputState ~= Enum.UserInputState.Begin then
+			return Enum.ContextActionResult.Pass
+		end
+		closeCard()
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
+	close.Activated:Connect(closeCard)
 end
 
 -- Bottom center stays clear of the top HUD bars, shop panels and tutorial hints.
-local banner = label(gui, "", UDim2.fromOffset(340, 44), UDim2.new(0.5, 0, 1, -96))
+local banner = label(gui, "", UDim2.new(0.9, 0, 0, 44), UDim2.new(0.5, 0, 1, -96))
 banner.Name = "FeastBanner"
 banner.AnchorPoint = Vector2.new(0.5, 1)
 banner.BackgroundTransparency = 0.1
 banner.BackgroundColor3 = ORANGE
 banner.Visible = false
 round(banner, 12)
+local bannerLimit = Instance.new("UISizeConstraint")
+bannerLimit.MaxSize = Vector2.new(340, 44)
+bannerLimit.Parent = banner
 
+local lastBannerSeconds = -1
 local function renderBanner()
 	local endsAt = ReplicatedStorage:GetAttribute("FeastEndsAt")
 	local left = if typeof(endsAt) == "number" then endsAt - workspace:GetServerTimeNow() else 0
-	banner.Visible = left > 0
-	if left <= 0 then
+	if left <= 0 or left ~= left or left == math.huge then
+		banner.Visible = false
+		lastBannerSeconds = -1
 		return
 	end
+	banner.Visible = true
 	local whole = math.ceil(left)
+	if whole == lastBannerSeconds then
+		return
+	end
+	lastBannerSeconds = whole
 	local value = ("GIANT FEAST! %dx growth %d:%02d"):format(
 		Config.LiveOps.FeastMassMultiplier,
 		whole // 60,

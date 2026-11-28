@@ -112,7 +112,9 @@ local function subscribe()
 			return
 		end
 		warn(("[LiveOps] Feast subscribe failed (attempt %d): %s"):format(attempt, tostring(err)))
-		task.wait(settings.MessagingRetrySeconds * attempt)
+		if attempt < settings.MessagingRetryAttempts then
+			task.wait(settings.MessagingRetrySeconds * attempt)
+		end
 	end
 	warn("[LiveOps] Not subscribed; admin Feasts from other servers won't reach this one.")
 end
@@ -151,7 +153,7 @@ local function onProfileReady(player: Player)
 	if Schedule.CompareVersions(Config.Version, data.LastSeenVersion) > 0 then
 		-- Marked seen when sent, so the card shows once per version, even after a rejoin.
 		data.LastSeenVersion = Config.Version
-		if data.TutorialDone or settings.ShowWhatsNewToNewPlayers then
+		if data.TutorialDone or (RunService:IsStudio() and settings.ShowWhatsNewToNewPlayers) then
 			player:SetAttribute("WhatsNewVersion", Config.Version)
 		end
 	end

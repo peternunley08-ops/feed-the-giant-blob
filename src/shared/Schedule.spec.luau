@@ -95,6 +95,7 @@ local CASES: { { name: string, run: () -> () } } = {
 			eq(Schedule.FormatCountdown(0), nil, "zero")
 			eq(Schedule.FormatCountdown(-30), nil, "never negative")
 			eq(Schedule.FormatCountdown(0 / 0), nil, "NaN")
+			eq(Schedule.FormatCountdown(math.huge), nil, "infinity")
 		end,
 	},
 	{

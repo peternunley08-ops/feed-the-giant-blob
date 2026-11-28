@@ -138,7 +138,7 @@ end
 
 -- "2d 4h 12m 5s", dropping leading zero units. Returns nil once the time has passed.
 function Schedule.FormatCountdown(seconds: number): string?
-	if seconds ~= seconds or seconds <= 0 then
+	if seconds ~= seconds or seconds <= 0 or seconds == math.huge then
 		return nil
 	end
 	local whole = math.ceil(seconds)

@@ -64,6 +64,8 @@ local function setText(label: TextLabel, text: string)
 	end
 end
 
+local lastWhole: number? = nil
+local lastFeasting: boolean? = nil
 local function render()
 	-- The board can stream in and out, so look it up again whenever it is missing.
 	local adornee = gui.Adornee
@@ -73,12 +75,24 @@ local function render()
 
 	local now = workspace:GetServerTimeNow()
 	local nextAt = ReplicatedStorage:GetAttribute("NextUpdateAt")
-	local left = if typeof(nextAt) == "number" then Schedule.FormatCountdown(nextAt - now) else nil
-	setText(countdown, if left then "Next update in " .. left else COMING_SOON)
+	local rawLeft = if typeof(nextAt) == "number" then nextAt - now else 0
+	local whole = if rawLeft == rawLeft
+			and rawLeft > 0
+			and rawLeft < math.huge
+		then math.ceil(rawLeft)
+		else 0
+	if whole ~= lastWhole then
+		lastWhole = whole
+		local left = if whole > 0 then Schedule.FormatCountdown(whole) else nil
+		setText(countdown, if left then "Next update in " .. left else COMING_SOON)
+	end
 
 	local feastEnds = ReplicatedStorage:GetAttribute("FeastEndsAt")
 	local feasting = typeof(feastEnds) == "number" and feastEnds > now
-	setText(footer, if feasting then feastNow else feastSchedule)
+	if feasting ~= lastFeasting then
+		lastFeasting = feasting
+		setText(footer, if feasting then feastNow else feastSchedule)
+	end
 end
 
 gui.Parent = player:WaitForChild("PlayerGui")
