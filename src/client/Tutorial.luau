@@ -1,7 +1,91 @@
 --!strict
 
-local Tutorial = {}
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
-function Tutorial.Init() end
+local Config = require(ReplicatedStorage.Shared.Config)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local player = Players.LocalPlayer
+local Tutorial = {}
+local started = false
+
+function Tutorial.Init()
+	if started then
+		return
+	end
+	started = true
+	task.spawn(function()
+		local gui = player:WaitForChild("PlayerGui"):WaitForChild("BlobHUD")
+		local remotes = ReplicatedStorage:WaitForChild("Remotes")
+		local done = remotes:WaitForChild(RemoteNames.TutorialDone) :: RemoteEvent
+		local thrown = remotes:WaitForChild(RemoteNames.FoodThrown) :: RemoteEvent
+		player:WaitForChild("leaderstats"):WaitForChild("Cash")
+		if player:GetAttribute("TutorialDone") == true then
+			return
+		end
+
+		local hint = Instance.new("TextLabel")
+		hint.AnchorPoint = Vector2.new(0.5, 0)
+		hint.Position = UDim2.new(0.5, 0, 0, 137)
+		hint.Size = UDim2.new(0.94, 0, 0, 34)
+		hint.BackgroundColor3 = Color3.fromRGB(56, 44, 87)
+		hint.TextColor3 = Color3.new(1, 1, 1)
+		hint.Font = Enum.Font.GothamBold
+		hint.TextSize = 15
+		hint.TextScaled = true
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = 15
+		limit.Parent = hint
+		hint.Parent = gui
+
+		local fed = false
+		local connection = thrown.OnClientEvent:Connect(function(thrower: Player, owner: Player)
+			if thrower == player and owner == player then
+				fed = true
+			end
+		end)
+		local foodLevel = player:GetAttribute("FoodLevel") :: number? or 1
+		local food = Config.Foods[foodLevel + 1]
+		local pops = player:GetAttribute("Pops") :: number? or 0
+		local function show(message: string, seconds: number, advanced: () -> boolean)
+			hint.Text = message
+			local start = os.clock()
+			repeat
+				task.wait(0.1)
+				local elapsed = os.clock() - start
+			until player:GetAttribute("TutorialDone") == true
+				or elapsed >= seconds
+				or (elapsed >= 2 and advanced())
+		end
+
+		show(
+			if UserInputService.TouchEnabled
+				then "Tap THROW to feed your blob!"
+				else "Click your blob to feed it!",
+			6,
+			function()
+				return fed
+			end
+		)
+		connection:Disconnect()
+		if food then
+			show("Buy " .. food.Id .. " in Upgrades at " .. food.Cost .. " coins.", 8, function()
+				return (player:GetAttribute("FoodLevel") :: number? or 1) > foodLevel
+			end)
+		end
+		show("Keep feeding until you see READY TO POP!", 6, function()
+			local goal = player:GetAttribute("PopMass") :: number?
+			return goal ~= nil and (player:GetAttribute("Mass") :: number? or 0) >= goal
+		end)
+		show("When ready, use POP by your blob!", 6, function()
+			return (player:GetAttribute("Pops") :: number? or 0) > pops
+		end)
+		hint:Destroy()
+		if player:GetAttribute("TutorialDone") ~= true then
+			done:FireServer()
+		end
+	end)
+end
 
 return table.freeze(Tutorial)
