@@ -110,8 +110,11 @@ local function validTarget(
 		and distance > 0
 		and (not aim or aim.Unit:Dot(offset.Unit) >= aimThreshold)
 	if aim and not auto then
-		local blobDepth = if blobValid then offset:Dot(aim.Unit) else nil
-		local nibblet = Nibblet.FindHitTarget(root.Position, aim, Config.FeedRange, blobDepth)
+		local aimUnit = aim.Unit
+		local blobDepth = if blobValid then offset:Dot(aimUnit) else nil
+		local blobDot = if blobValid then aimUnit:Dot(offset.Unit) else nil
+		local nibblet =
+			Nibblet.FindHitTarget(root.Position, aimUnit, Config.FeedRange, blobDepth, blobDot)
 		if nibblet then
 			return true, nibblet
 		end

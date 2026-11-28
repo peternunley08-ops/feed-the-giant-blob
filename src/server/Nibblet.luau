@@ -26,6 +26,7 @@ local visits: { [Player]: Visit } = {}
 local dueAt: { [Player]: number } = {}
 local random = Random.new()
 local studioInterval: number? = nil
+local initialized = false
 
 local function schedule(owner: Player, now: number)
 	dueAt[owner] = now
@@ -83,11 +84,30 @@ local function spawnVisit(
 	now: number
 )
 	local towardSpawn = (spawn.Position - anchor.Position) * Vector3.new(1, 0, 1)
-	local outward = if towardSpawn.Magnitude > 0 then towardSpawn.Unit else Vector3.xAxis
+	local spawnDistance = towardSpawn.Magnitude
+	local outward = if spawnDistance > 0 then towardSpawn.Unit else Vector3.xAxis
 	local side = outward:Cross(Vector3.yAxis)
+	local blob = plot:FindFirstChild("Blob")
+	local blobBody = blob and blob:FindFirstChild("Body")
+	local blobRadius = if blobBody and blobBody:IsA("BasePart")
+		then math.max(blobBody.Size.X, blobBody.Size.Z) * 0.5
+		else Config.BlobBaseSize * 0.5
+	local maxOutward = math.max(
+		Config.NibbletMinTargetOutward,
+		(if spawnDistance > 0 then spawnDistance else Config.FeedRange) - 4
+	)
+	local targetOutward = math.clamp(
+		blobRadius + Config.NibbletFrontClearance,
+		Config.NibbletMinTargetOutward,
+		maxOutward
+	)
+	local startOutward = math.min(
+		targetOutward + Config.NibbletStartExtraOutward,
+		if spawnDistance > 0 then spawnDistance else Config.FeedRange
+	)
 	local center = anchor.Position + Vector3.yAxis * 1.25
-	local start = center + outward * 17 + side * 16
-	local target = center + outward * 7 + side * 4
+	local start = center + outward * startOutward + side * Config.NibbletStartSide
+	local target = center + outward * targetOutward + side * Config.NibbletTargetSide
 
 	local model = Instance.new("Model")
 	model.Name = "Nibblet"
@@ -143,19 +163,25 @@ function Nibblet.FindHitTarget(
 	origin: Vector3,
 	direction: Vector3,
 	maxRange: number,
-	blobDistance: number?
+	blobDistance: number?,
+	blobDot: number?
 ): Model?
 	local closest: Model? = nil
-	local closestDepth = blobDistance or math.huge
+	local closestDepth = math.huge
 	local ray = direction.Unit
 	for _, visit in visits do
 		local offset = visit.body.Position - origin
+		local distance = offset.Magnitude
 		local depth = offset:Dot(ray)
+		local closerThanBlob = blobDistance == nil or depth < blobDistance
+		local moreAlignedThanBlob = blobDot ~= nil and distance > 0 and (depth / distance) > blobDot
 		if
 			not visit.shooedAt
-			and offset.Magnitude <= maxRange
+			and distance > 0
+			and distance <= maxRange
 			and depth > 0
 			and depth < closestDepth
+			and (closerThanBlob or moreAlignedThanBlob)
 			and (offset - ray * depth).Magnitude <= Config.NibbletHitRadius
 		then
 			closest = visit.model
@@ -183,20 +209,25 @@ function Nibblet.OnHit(thrower: Player, model: Model): boolean
 		for hitter in visit.hitters do
 			local data = if hitter.Parent == Players then PlayerData.Get(hitter) else nil
 			if data then
-				local food = Config.Foods[data.FoodLevel]
-				local cooldown = Config.ArmCooldowns[data.ArmLevel]
-				local coinsPerThrow = math.floor(food.Coins * BlobMath.CoinMultiplier(data.Tier))
-				local reward = math.max(
-					1,
-					math.floor(coinsPerThrow / cooldown * Config.NibbletCrumbBagSeconds)
-				)
-				if PlayerData.AddCash(hitter, reward) then
-					hitter:SetAttribute("NibbletCrumbCoins", reward)
-					local shooId = hitter:GetAttribute("NibbletShooId")
-					hitter:SetAttribute(
-						"NibbletShooId",
-						(if typeof(shooId) == "number" then shooId else 0) + 1
+				local foodLevel = math.clamp(data.FoodLevel, 1, #Config.Foods)
+				local armLevel = math.clamp(data.ArmLevel, 1, #Config.ArmCooldowns)
+				local food = Config.Foods[foodLevel]
+				local cooldown = Config.ArmCooldowns[armLevel]
+				if food and cooldown and cooldown > 0 then
+					local coinsPerThrow =
+						math.floor(food.Coins * BlobMath.CoinMultiplier(data.Tier))
+					local reward = math.max(
+						1,
+						math.floor(coinsPerThrow / cooldown * Config.NibbletCrumbBagSeconds)
 					)
+					if PlayerData.AddCash(hitter, reward) then
+						hitter:SetAttribute("NibbletCrumbCoins", reward)
+						local shooId = hitter:GetAttribute("NibbletShooId")
+						hitter:SetAttribute(
+							"NibbletShooId",
+							(if typeof(shooId) == "number" then shooId else 0) + 1
+						)
+					end
 				end
 			end
 		end
@@ -207,7 +238,9 @@ end
 local function finishVisit(owner: Player, visit: Visit, now: number)
 	visits[owner] = nil
 	visit.model:Destroy()
-	schedule(owner, now)
+	if owner.Parent == Players then
+		schedule(owner, now)
+	end
 end
 
 function Nibblet.StudioSpawnNow(player: Player): boolean
@@ -234,6 +267,10 @@ function Nibblet.StudioSetInterval(seconds: number)
 end
 
 function Nibblet.Init()
+	if initialized then
+		return
+	end
+	initialized = true
 	Players.PlayerRemoving:Connect(function(owner)
 		local visit = visits[owner]
 		if visit then
@@ -249,7 +286,8 @@ function Nibblet.Init()
 		local now = os.clock()
 		for owner, visit in visits do
 			if visit.shooedAt then
-				local progress = math.clamp((now - visit.shooedAt) / 0.8, 0, 1)
+				local progress =
+					math.clamp((now - visit.shooedAt) / Config.NibbletEscapeSeconds, 0, 1)
 				local escape = (visit.start - visit.target).Unit
 				local position = visit.model:GetPivot().Position
 				-- Start the roll at the current point on the path.
@@ -257,7 +295,7 @@ function Nibblet.Init()
 				if typeof(walked) == "number" then
 					position = visit.start:Lerp(visit.target, walked)
 				end
-				position += escape * (progress * 6)
+				position += escape * (progress * Config.NibbletEscapeStuds)
 				visit.model:PivotTo(
 					CFrame.lookAlong(position, escape)
 						* CFrame.Angles(-progress * 2 * math.pi, 0, 0)
@@ -314,7 +352,7 @@ function Nibblet.Init()
 					end
 				end
 			end
-			task.wait(0.25)
+			task.wait(Config.NibbletPollSeconds)
 		end
 	end)
 end

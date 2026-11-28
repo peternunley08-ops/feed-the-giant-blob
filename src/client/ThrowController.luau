@@ -2,6 +2,7 @@
 
 local Startup = require(script.Parent.Startup)
 
+local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -212,31 +213,38 @@ function ThrowController.Init()
 		if camera then
 			local position = point or camera.ViewportSize / 2
 			local ray = camera:ViewportPointToRay(position.X, position.Y)
-			local params = RaycastParams.new()
-			params.FilterDescendantsInstances = { root.Parent :: Model }
-			local hit = workspace:Raycast(
-				ray.Origin,
-				ray.Direction * (Config.FeedRange + (ray.Origin - root.Position).Magnitude),
-				params
-			)
-			local nibblet = hit and hit.Instance:FindFirstAncestor("Nibblet")
-			if
-				nibblet
-				and nibblet:IsA("Model")
-				and nibblet:HasTag("Nibblet")
-				and not nibblet:GetAttribute("Shooed")
-			then
-				local body = nibblet:FindFirstChild("Body")
-				local visitorOwnerId = nibblet:GetAttribute("OwnerUserId")
-				if body and body:IsA("BasePart") and typeof(visitorOwnerId) == "number" then
-					nibbletBody = body
-					ownerId = visitorOwnerId
+			local rayLength = Config.FeedRange + (ray.Origin - root.Position).Magnitude
+			local nibblets = CollectionService:GetTagged("Nibblet")
+			if #nibblets > 0 then
+				local nibbletParams = RaycastParams.new()
+				nibbletParams.FilterType = Enum.RaycastFilterType.Include
+				nibbletParams.FilterDescendantsInstances = nibblets
+				local nibbletHit =
+					workspace:Raycast(ray.Origin, ray.Direction * rayLength, nibbletParams)
+				local nibblet = nibbletHit and nibbletHit.Instance:FindFirstAncestor("Nibblet")
+				if
+					nibblet
+					and nibblet:IsA("Model")
+					and nibblet:HasTag("Nibblet")
+					and not nibblet:GetAttribute("Shooed")
+				then
+					local body = nibblet:FindFirstChild("Body")
+					local visitorOwnerId = nibblet:GetAttribute("OwnerUserId")
+					if body and body:IsA("BasePart") and typeof(visitorOwnerId) == "number" then
+						nibbletBody = body
+						ownerId = visitorOwnerId
+					end
 				end
 			end
-			local blob = hit and hit.Instance:FindFirstAncestor("Blob")
-			local targetId = blob and blob:GetAttribute("OwnerUserId")
-			if typeof(targetId) == "number" and FoodFx.FindBlob(targetId) == blob then
-				ownerId = targetId
+			if not nibbletBody then
+				local params = RaycastParams.new()
+				params.FilterDescendantsInstances = { root.Parent :: Model }
+				local hit = workspace:Raycast(ray.Origin, ray.Direction * rayLength, params)
+				local blob = hit and hit.Instance:FindFirstAncestor("Blob")
+				local targetId = blob and blob:GetAttribute("OwnerUserId")
+				if typeof(targetId) == "number" and FoodFx.FindBlob(targetId) == blob then
+					ownerId = targetId
+				end
 			end
 		end
 

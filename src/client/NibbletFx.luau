@@ -26,17 +26,25 @@ function NibbletFx.Init(lifetime: Instance)
 	local playerGui = player:WaitForChild("PlayerGui")
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "NibbletAlerts"
+	screen.DisplayOrder = 6
 	screen.ResetOnSpawn = false
 	screen.Parent = playerGui
 
 	local banner = label(screen)
 	banner.AnchorPoint = Vector2.new(0.5, 0)
-	banner.Position = UDim2.new(0.5, 0, 0, 86)
+	banner.Position = UDim2.new(0.5, 0, 0, 208)
 	banner.Size = UDim2.new(1, -24, 0, 34)
 	banner.Visible = false
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(336, 34)
 	limit.Parent = banner
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingRight = UDim.new(0, 8)
+	padding.Parent = banner
+	local textLimit = Instance.new("UITextSizeConstraint")
+	textLimit.MaxTextSize = 15
+	textLimit.Parent = banner
 	local bannerId = 0
 	local function show(message: string, seconds: number)
 		bannerId += 1
@@ -68,11 +76,12 @@ function NibbletFx.Init(lifetime: Instance)
 		local billboard = Instance.new("BillboardGui")
 		billboard.Name = "NibbletStatus"
 		billboard.AlwaysOnTop = true
+		billboard.ResetOnSpawn = false
 		billboard.Size = UDim2.fromOffset(176, 46)
 		billboard.StudsOffsetWorldSpace = Vector3.yAxis * 3.5
 		billboard.MaxDistance = Config.FeedRange + 15
 		billboard.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-		billboard.Parent = playerGui
+		billboard.Parent = screen
 
 		local trackBar = Instance.new("Frame")
 		trackBar.Size = UDim2.fromScale(1, 1)
@@ -92,7 +101,27 @@ function NibbletFx.Init(lifetime: Instance)
 
 		local alerted = false
 		local sparkled = false
+		local lastHits = 0
 		local sparkle: ParticleEmitter? = nil
+		local function ensureSparkle(body: BasePart): ParticleEmitter
+			if sparkle and sparkle.Parent == body then
+				return sparkle
+			end
+			if sparkle then
+				sparkle:Destroy()
+			end
+			local burst = Instance.new("ParticleEmitter")
+			burst.Enabled = false
+			burst.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			burst.Color =
+				ColorSequence.new(Color3.fromRGB(255, 218, 125), Color3.fromRGB(211, 163, 255))
+			burst.Lifetime = NumberRange.new(0.35, 0.7)
+			burst.Speed = NumberRange.new(4, 8)
+			burst.SpreadAngle = Vector2.new(180, 180)
+			burst.Parent = body
+			sparkle = burst
+			return burst
+		end
 		local function update()
 			local body = instance:FindFirstChild("Body")
 			if not body or not body:IsA("BasePart") then
@@ -100,28 +129,21 @@ function NibbletFx.Init(lifetime: Instance)
 			end
 			billboard.Adornee = body
 			local state = instance:GetAttribute("State")
-			local hits = instance:GetAttribute("Hits") or 0
+			local rawHits = instance:GetAttribute("Hits")
+			local hits = if typeof(rawHits) == "number" then rawHits else 0
 			local maximum = instance:GetAttribute("MaxHits") or Config.NibbletHitsToShoo
 			local progress = instance:GetAttribute("Progress")
 			fill.Size = UDim2.fromScale(if typeof(progress) == "number" then progress else 0, 0.14)
 			fill.Visible = state == "Walking"
+			if hits > lastHits and state ~= "Shooed" then
+				ensureSparkle(body):Emit(8)
+			end
+			lastHits = hits
 			if state == "Shooed" then
 				status.Text = "Hee hee!"
 				if not sparkled then
 					sparkled = true
-					local burst = Instance.new("ParticleEmitter")
-					burst.Enabled = false
-					burst.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-					burst.Color = ColorSequence.new(
-						Color3.fromRGB(255, 218, 125),
-						Color3.fromRGB(211, 163, 255)
-					)
-					burst.Lifetime = NumberRange.new(0.35, 0.7)
-					burst.Speed = NumberRange.new(4, 8)
-					burst.SpreadAngle = Vector2.new(180, 180)
-					burst.Parent = body
-					sparkle = burst
-					burst:Emit(24)
+					ensureSparkle(body):Emit(24)
 				end
 			else
 				local message = if state == "Nibbling" then "Nibbling! (1/2 speed)" else "Yum!"
@@ -135,7 +157,7 @@ function NibbletFx.Init(lifetime: Instance)
 				alerted = true
 				show(
 					string.format("A Nibblet is sneaking up! Hit it %dx!", Config.NibbletHitsToShoo),
-					4
+					Config.NibbletAlertSeconds
 				)
 			end
 		end
@@ -162,14 +184,27 @@ function NibbletFx.Init(lifetime: Instance)
 		update()
 	end
 
+	local initialShooId = player:GetAttribute("NibbletShooId")
+	local lastShooId = if typeof(initialShooId) == "number" then initialShooId else 0
 	local connections = {
 		CollectionService:GetInstanceAddedSignal("Nibblet"):Connect(track),
 		CollectionService:GetInstanceRemovedSignal("Nibblet"):Connect(untrack),
 		player:GetAttributeChangedSignal("NibbletShooId"):Connect(function()
+			local shooId = player:GetAttribute("NibbletShooId")
+			if typeof(shooId) ~= "number" or shooId <= lastShooId then
+				return
+			end
+			lastShooId = shooId
 			task.defer(function()
+				if not screen.Parent or shooId ~= player:GetAttribute("NibbletShooId") then
+					return
+				end
 				local coins = player:GetAttribute("NibbletCrumbCoins")
-				if screen.Parent and typeof(coins) == "number" then
-					show(string.format("Nibblet shooed! +%d Crumb Bag!", coins), 3.5)
+				if typeof(coins) == "number" then
+					show(
+						string.format("Nibblet shooed! +%d Crumb Bag!", coins),
+						Config.NibbletRewardBannerSeconds
+					)
 				end
 			end)
 		end),
