@@ -1,5 +1,6 @@
 --!strict
 
+local HudController = require(script.Parent.HudController)
 local Startup = require(script.Parent.Startup)
 
 local Players = game:GetService("Players")
@@ -36,6 +37,21 @@ function Tutorial.Init()
 			Startup.Wait(Startup.Wait(player, "leaderstats", "Tutorial"), "Cash", "Tutorial")
 		if not cash or not cash:IsA("IntValue") then
 			return
+		end
+		local deadline = os.clock() + 20
+		while os.clock() < deadline and player:GetAttribute("TutorialDone") ~= true do
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local body = HudController.FindBlob(player)
+			if root and root:IsA("BasePart") and body then
+				local blob = body.Parent
+				local mouth = blob and blob:FindFirstChild("Mouth")
+				local target = if mouth and mouth:IsA("BasePart") then mouth else body
+				if (target.Position - root.Position).Magnitude <= Config.FeedRange then
+					break
+				end
+			end
+			task.wait(0.1)
 		end
 		if player:GetAttribute("TutorialDone") == true then
 			return
