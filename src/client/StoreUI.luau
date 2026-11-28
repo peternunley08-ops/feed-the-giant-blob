@@ -139,6 +139,8 @@ function StoreUI.Init()
 	if not panel then
 		return
 	end
+	-- Keep gamepad B from being eaten by ScrollingFrame back-navigation.
+	panel.Selectable = false
 	for index, offer in
 		{
 			{ name = "2x Coins", id = passes.DoubleCoins, pass = true },
