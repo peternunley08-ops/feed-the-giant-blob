@@ -53,10 +53,18 @@ function UpgradeUI.Init()
 	limit.MaxSize = Vector2.new(400, 48)
 	limit.Parent = panel
 	local affordableTracks: { [string]: boolean } = {}
+	local wasAffordable = false
 	local function refreshToggle()
-		local showCue = not panel.Visible and (affordableTracks.Food or affordableTracks.Arm)
+		local anyAffordable = affordableTracks.Food == true or affordableTracks.Arm == true
+		local showCue = not panel.Visible and anyAffordable
 		toggle.Text = if panel.Visible then "Close" elseif showCue then "Upgrades!" else "Upgrades"
 		toggle.BackgroundColor3 = if showCue then affordableColor else idleColor
+		if anyAffordable and not wasAffordable and not panel.Visible then
+			pulse:Cancel()
+			toggleScale.Scale = 1
+			pulse:Play()
+		end
+		wasAffordable = anyAffordable
 	end
 	toggle.Activated:Connect(function()
 		local opening = not panel.Visible
@@ -104,11 +112,6 @@ function UpgradeUI.Init()
 				affordable = cost ~= nil and cash.Value >= cost
 				button.Text = if cost then name .. "\n" .. cost .. " coins" else track .. " maxed"
 				button.BackgroundColor3 = if affordable then affordableColor else idleColor
-				if track == "Food" and affordable and not affordableTracks.Food then
-					pulse:Cancel()
-					toggleScale.Scale = 1
-					pulse:Play()
-				end
 				affordableTracks[track] = affordable
 				refreshToggle()
 			end
