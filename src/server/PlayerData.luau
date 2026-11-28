@@ -21,6 +21,11 @@ export type Data = {
 	AutoThrow: boolean,
 	DailyStreak: number,
 	LastDailyClaim: number,
+	-- Daily Streak 2.0 (M5): weekly streak savers, Day 7 mutation flag, and unlocked cosmetics.
+	StreakSavers: number,
+	StreakSaverWeek: number,
+	GuaranteedMutation: boolean,
+	Cosmetics: { [string]: boolean },
 	TutorialDone: boolean,
 }
 type Profile = {
@@ -50,6 +55,11 @@ local TEMPLATE: Data = {
 	AutoThrow = false,
 	DailyStreak = 0,
 	LastDailyClaim = 0,
+	-- Daily Streak 2.0 (M5): players start with a weekly saver; Cosmetics stores unlocked ids.
+	StreakSavers = Config.DailyWeeklySavers,
+	StreakSaverWeek = 0,
+	GuaranteedMutation = false,
+	Cosmetics = {},
 	TutorialDone = false,
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
@@ -96,6 +106,7 @@ local function newStudioProfile(): Profile
 	local data = table.clone(TEMPLATE)
 	data.PurchaseIds = table.clone(TEMPLATE.PurchaseIds)
 	data.TiersUnlocked = table.clone(TEMPLATE.TiersUnlocked)
+	data.Cosmetics = table.clone(TEMPLATE.Cosmetics)
 
 	local active = true
 	local sessionEnd = Instance.new("BindableEvent")

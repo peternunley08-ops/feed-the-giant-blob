@@ -36,6 +36,10 @@ local Config = {
 	SnackStormMassMultiplier = 3,
 	CoinPileIncomeSeconds = 300,
 	AutoThrowRequiresOnPlot = true,
+	-- Daily Streak 2.0 (M5): tier-scaling payout baseline, weekly streak savers, and Day 7 hat id.
+	DailyScaleBasePayout = 600,
+	DailyWeeklySavers = 1,
+	DailyDay7HatId = "StreakStar",
 	DailyRewards = { 100, 250, 500, 1000, 2000, 4000, 8000 },
 
 	LeaderboardHudRows = 3,
