@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
 local player = Players.LocalPlayer
 local HudController = {}
@@ -35,6 +36,35 @@ function HudController.Label(parent: Instance, text: string): TextLabel
 	label.Text = text
 	label.Parent = parent
 	return label
+end
+
+local function showDailyButton(gui: ScreenGui, background: Color3)
+	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "HudController")
+	local claim = Startup.Wait(remotes, RemoteNames.ClaimDaily, "HudController")
+	if not claim or not claim:IsA("RemoteEvent") then
+		return
+	end
+
+	local button = Instance.new("TextButton")
+	button.Name = "DailyButton"
+	button.Position = UDim2.fromOffset(8, 54 + 18 * (Config.LeaderboardHudRows + 1))
+	button.Size = UDim2.fromOffset(68, 32)
+	button.BackgroundColor3 = background
+	button.BorderSizePixel = 0
+	button.Font = Enum.Font.GothamBold
+	button.Text = "Daily"
+	button.TextSize = 14
+	button.TextColor3 = Color3.new(1, 1, 1)
+
+	local function updateVisibility()
+		button.Visible = player:GetAttribute("DailyReady") == true
+	end
+	player:GetAttributeChangedSignal("DailyReady"):Connect(updateVisibility)
+	updateVisibility()
+	button.Activated:Connect(function()
+		claim:FireServer()
+	end)
+	button.Parent = gui
 end
 
 local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
@@ -120,6 +150,7 @@ function HudController.Init()
 	limit.Parent = bar
 
 	showPopsLeaderboard(gui, bar.BackgroundColor3)
+	task.spawn(showDailyButton, gui, bar.BackgroundColor3)
 
 	local coins = HudController.Label(bar, "Coins  ...")
 	coins.Size = UDim2.fromScale(0.37, 0.62)
