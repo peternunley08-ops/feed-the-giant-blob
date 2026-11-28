@@ -474,6 +474,51 @@ local Config = {
 		CooldownSeconds = 2,
 		ShowSeconds = 3,
 	},
+	-- M16: Sky Snacks weather, aligned to UTC.
+	WeatherEverySeconds = 600,
+	WeatherOffsetSeconds = 300,
+	WeatherSeconds = 60,
+	WeatherWarningSeconds = 30,
+	WeatherSyncSeconds = 0.5,
+	WeatherPartyToastSeconds = 4,
+	WeatherCooldownFloor = 0.18,
+	WeatherCooldownMultiplier = 0.7,
+	WeatherTypes = table.freeze({
+		table.freeze({
+			Id = "SprinkleShower",
+			Name = "Sprinkle Shower",
+			Chance = 40,
+			MassMultiplier = 2,
+			CoinMultiplier = 1,
+			CooldownMultiplier = 1,
+		}),
+		table.freeze({
+			Id = "SugarBreeze",
+			Name = "Sugar Breeze",
+			Chance = 25,
+			MassMultiplier = 1,
+			CoinMultiplier = 1,
+			CooldownMultiplier = 0.7,
+		}),
+		table.freeze({
+			Id = "GoldenHour",
+			Name = "Golden Hour",
+			Chance = 25,
+			MassMultiplier = 1,
+			CoinMultiplier = 2,
+			CooldownMultiplier = 1,
+		}),
+		table.freeze({
+			Id = "JellyDrizzle",
+			Name = "Jelly Drizzle",
+			Chance = 10,
+			MassMultiplier = 1,
+			CoinMultiplier = 1,
+			CooldownMultiplier = 1,
+		}),
+	}),
+	WeatherScheduleOffsetSeconds = 0,
+	-- integration: MaxMassMultiplier = 8 is already defined by the Snack Stand section.
 }
 
 for _, food in Config.Foods do

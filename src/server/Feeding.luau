@@ -12,6 +12,7 @@ local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Blobs = require(script.Parent.Blobs)
 local LiveOps = require(script.Parent.LiveOps)
+local Weather = require(script.Parent.Weather)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 local RemoteGuard = require(script.Parent.RemoteGuard)
@@ -130,7 +131,9 @@ local function cooldownReady(
 ): boolean
 	local cooldown = Config.ArmCooldowns[data.ArmLevel]
 	local tolerance = if auto then 0 else Config.CooldownTolerance
-	return cooldown ~= nil and now - (lastThrow[player] or -math.huge) + tolerance >= cooldown
+	return cooldown ~= nil
+		and now - (lastThrow[player] or -math.huge) + tolerance
+			>= Weather.EffectiveCooldown(cooldown)
 end
 
 local function validTarget(player: Player, owner: Player, aim: Vector3?, auto: boolean): boolean
@@ -235,7 +238,7 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 			+ math.min(nextCombo * Config.YumComboMassPerStack, Config.YumComboMaxBonus)
 	end
 
-	local mass = food.Mass * comboMultiplier
+	local snackStormMult = 1
 	local coins = math.floor(food.Coins * BlobMath.CoinMultiplier(data.Tier))
 	local multiplier, buddyBonus = updateFrenzy(owner, now, if auto then nil else player)
 	coins *= 1 + buddyBonus
@@ -244,16 +247,18 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 			then Config.BuddyHelperShare
 			else Config.HelperCoinShare
 	elseif data.SnackStormEndsAt > workspace:GetServerTimeNow() then
-		mass *= Config.SnackStormMassMultiplier
+		snackStormMult = Config.SnackStormMassMultiplier
 	end
-	-- A Giant Feast multiplies every throw on the server, on top of a Snack Storm.
-	mass *= LiveOps.MassMultiplier()
+	-- integration: Snack Storm, Giant Feast and Sky Snacks weather stack with the Yum Combo;
+	-- the Snack Stand step and the MaxMassMultiplier cap then apply to the total.
+	local combinedMult = snackStormMult * LiveOps.MassMultiplier() * Weather.MassMultiplier()
+	local mass = food.Mass * comboMultiplier * combinedMult
 	local snackMassMult, snackCoinMult = SnackStand.ConsumeThrowMultipliers(player, auto)
 	-- The Comet Cupcake is a fixed burst, independent of ongoing multipliers.
 	mass = if snackMassMult > Config.MaxMassMultiplier
 		then food.Mass * snackMassMult
 		else math.min(mass * snackMassMult, food.Mass * Config.MaxMassMultiplier)
-	coins = math.round(coins) * snackCoinMult
+	coins = math.round(coins * Weather.CoinMultiplier()) * snackCoinMult
 	if doubleCoins then
 		coins *= 2
 	end
@@ -263,7 +268,8 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	end
 
 	-- Manual and automatic throws share this per-player throttle, including for visuals.
-	lastThrow[player] = math.max(now, (lastThrow[player] or -math.huge) + cooldown)
+	lastThrow[player] =
+		math.max(now, (lastThrow[player] or -math.huge) + Weather.EffectiveCooldown(cooldown))
 	Blobs.AddMass(owner, mass)
 	markBlobFed(owner)
 	PlayerData.AddCash(player, coins)

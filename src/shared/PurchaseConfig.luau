@@ -5,6 +5,7 @@ local PurchaseConfig = {
 	Products = table.freeze({
 		SnackStorm = 0,
 		CoinPile = 0,
+		PartyPopper = 0,
 	}),
 	Passes = table.freeze({
 		DoubleCoins = 0,
