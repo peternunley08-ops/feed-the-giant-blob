@@ -4,6 +4,7 @@ local HttpService = game:GetService("HttpService")
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -28,6 +29,7 @@ type Blob = {
 	baseScale: number,
 	baseColor: Color3,
 	characterAdded: RBXScriptConnection?,
+	rebirthing: boolean?,
 }
 
 local tierColors = {
@@ -92,7 +94,7 @@ end
 function Blobs.AddMass(owner: Player, mass: number)
 	local blob = blobs[owner]
 	local data = PlayerData.Get(owner)
-	if not blob or not data or not (mass > 0 and mass < math.huge) then
+	if not blob or blob.rebirthing or not data or not (mass > 0 and mass < math.huge) then
 		return
 	end
 
@@ -134,7 +136,7 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	if Purchases.OwnsPass(owner, PurchaseConfig.Passes.DoubleCoins) then
 		payout *= 2
 	end
-	if blobs[owner] ~= blob or PlayerData.Get(owner) ~= data then
+	if blobs[owner] ~= blob or blob.rebirthing or PlayerData.Get(owner) ~= data then
 		return
 	end
 	if not PlayerData.AddCash(owner, payout) then
@@ -286,15 +288,75 @@ local function removeBlob(player: Player, blob: Blob)
 	blob.model:Destroy()
 end
 
-function Blobs.CanRespawn(player: Player): boolean
-	return blobs[player] ~= nil
+function Blobs.IsRebirthing(player: Player): boolean
+	local blob = blobs[player]
+	return blob ~= nil and blob.rebirthing == true
+end
+
+function Blobs.BeginBigBang(player: Player): boolean
+	local blob = blobs[player]
+	if not blob or not blobTemplate or blob.rebirthing or player.Parent ~= Players then
+		return false
+	end
+	blob.rebirthing = true
+	blob.prompt.Enabled = false
+	blob.model:SetAttribute("ReadyToPop", false)
+	return true
 end
 
 function Blobs.RespawnAfterBigBang(player: Player)
 	local blob, template = blobs[player], blobTemplate
-	if blob and template then
-		removeBlob(player, blob)
-		spawnBlob(player, template, blob.plot)
+	if not blob or not blob.rebirthing or not template then
+		return
+	end
+
+	local initialScale = blob.model:GetScale()
+	local dotScale = math.min(initialScale, blob.baseScale * Config.BigBangDotScale)
+	local elapsed = 0
+	while elapsed < Config.BigBangShrinkSeconds do
+		elapsed += RunService.Heartbeat:Wait()
+		if blobs[player] ~= blob then
+			return
+		end
+		local progress = math.min(elapsed / Config.BigBangShrinkSeconds, 1)
+		blob.model:ScaleTo(initialScale + (dotScale - initialScale) * progress)
+	end
+
+	player:SetAttribute("LastBigBangShape", player:GetAttribute("Shape"))
+	player:SetAttribute(
+		"BigBangEventId",
+		(player:GetAttribute("BigBangEventId") :: number? or 0) + 1
+	)
+	task.wait(Config.BigBangFlashLeadSeconds)
+	if blobs[player] ~= blob or player.Parent ~= Players then
+		return
+	end
+
+	removeBlob(player, blob)
+	spawnBlob(player, template, blob.plot)
+	local newborn = blobs[player]
+	if not newborn then
+		claimed[blob.plot] = nil
+		return
+	end
+
+	task.wait(Config.BigBangBlinkDelaySeconds)
+	if blobs[player] ~= newborn then
+		return
+	end
+	local eyes: { [BasePart]: number } = {}
+	for _, name in { "EyeLeft", "EyeRight", "PupilLeft", "PupilRight" } do
+		local eye = newborn.model:FindFirstChild(name)
+		if eye and eye:IsA("BasePart") then
+			eyes[eye] = eye.Transparency
+			eye.Transparency = 1
+		end
+	end
+	task.wait(Config.BigBangBlinkSeconds)
+	if blobs[player] == newborn then
+		for eye, transparency in eyes do
+			eye.Transparency = transparency
+		end
 	end
 end
 

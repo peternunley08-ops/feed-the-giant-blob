@@ -296,6 +296,7 @@ local function watchBlobs()
 		end
 		local blob = instance
 		local connections: { RBXScriptConnection } = {}
+		local bodyConnections: { RBXScriptConnection } = {}
 		local body: BasePart? = nil
 		local belly: BasePart? = nil
 		local visual: Folder? = nil
@@ -362,22 +363,36 @@ local function watchBlobs()
 
 		local function bindParts()
 			local foundBody = blob:FindFirstChild("Body")
-			if not body and foundBody and foundBody:IsA("BasePart") then
-				body = foundBody
-				for _, property in { "Size", "CFrame", "Color", "Material" } do
-					table.insert(
-						connections,
-						foundBody:GetPropertyChangedSignal(property):Connect(update)
-					)
+			local nextBody = if foundBody and foundBody:IsA("BasePart") then foundBody else nil
+			local foundBelly = blob:FindFirstChild("Belly")
+			local nextBelly = if foundBelly and foundBelly:IsA("BasePart") then foundBelly else nil
+			if body ~= nextBody or belly ~= nextBelly then
+				clear()
+				belly = nextBelly
+			end
+			if body ~= nextBody then
+				for _, connection in bodyConnections do
+					connection:Disconnect()
+				end
+				table.clear(bodyConnections)
+				body = nextBody
+				if nextBody then
+					for _, property in { "Size", "CFrame", "Color", "Material" } do
+						table.insert(
+							bodyConnections,
+							nextBody:GetPropertyChangedSignal(property):Connect(update)
+						)
+					end
 				end
 			end
-			local foundBelly = blob:FindFirstChild("Belly")
-			belly = if foundBelly and foundBelly:IsA("BasePart") then foundBelly else nil
 			update()
 		end
 
 		watched[blob] = function()
 			clear()
+			for _, connection in bodyConnections do
+				connection:Disconnect()
+			end
 			for _, connection in connections do
 				connection:Disconnect()
 			end
@@ -385,6 +400,7 @@ local function watchBlobs()
 		end
 		table.insert(connections, blob:GetAttributeChangedSignal("Shape"):Connect(update))
 		table.insert(connections, blob.ChildAdded:Connect(bindParts))
+		table.insert(connections, blob.ChildRemoved:Connect(bindParts))
 		bindParts()
 	end
 

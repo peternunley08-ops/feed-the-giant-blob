@@ -74,6 +74,9 @@ local function cooldownReady(
 end
 
 local function validTarget(player: Player, owner: Player, aim: Vector3?, auto: boolean): boolean
+	if Blobs.IsRebirthing(player) or Blobs.IsRebirthing(owner) then
+		return false
+	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -165,7 +168,7 @@ end
 
 local function buyUpgrade(player: Player, field: "FoodLevel" | "ArmLevel")
 	local data = PlayerData.Get(player)
-	if not data then
+	if not data or Blobs.IsRebirthing(player) then
 		return
 	end
 

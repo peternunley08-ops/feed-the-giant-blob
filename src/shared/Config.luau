@@ -63,6 +63,11 @@ local Config = {
 	BigBangShapes = table.freeze({ "Round", "Star", "Cube", "Heart", "Cloud", "Bean" }),
 	BigBangRateLimit = 0.1,
 	SelectShapeRateLimit = 2,
+	BigBangShrinkSeconds = 0.65,
+	BigBangDotScale = 0.08,
+	BigBangFlashLeadSeconds = 0.1,
+	BigBangBlinkDelaySeconds = 0.25,
+	BigBangBlinkSeconds = 0.13,
 	BigBangFlashSeconds = 0.4,
 	BigBangBannerSeconds = 2.5,
 }

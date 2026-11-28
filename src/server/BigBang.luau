@@ -14,7 +14,7 @@ local BigBang = {}
 
 local function rebirth(player: Player)
 	local data = PlayerData.Get(player)
-	if not data or data.RainbowPops < 1 or not Blobs.CanRespawn(player) then
+	if not data or data.RainbowPops < 1 or not Blobs.BeginBigBang(player) then
 		return
 	end
 
@@ -32,15 +32,10 @@ local function rebirth(player: Player)
 		data.Shape = newShape
 	end
 
-	Blobs.RespawnAfterBigBang(player)
 	PlayerData.SyncBigBang(player, data)
 	PlayerData.AddCash(player, 0)
 	PlayerData.Save(player)
-	player:SetAttribute("LastBigBangShape", data.Shape)
-	player:SetAttribute(
-		"BigBangEventId",
-		(player:GetAttribute("BigBangEventId") :: number? or 0) + 1
-	)
+	Blobs.RespawnAfterBigBang(player)
 end
 
 function BigBang.Init()
@@ -51,7 +46,12 @@ function BigBang.Init()
 		return select("#", ...) == 1 and typeof((...)) == "string"
 	end, function(player, shape: string)
 		local data = PlayerData.Get(player)
-		if data and table.find(Config.BigBangShapes, shape) and data.Shapes[shape] == true then
+		if
+			data
+			and not Blobs.IsRebirthing(player)
+			and table.find(Config.BigBangShapes, shape)
+			and data.Shapes[shape] == true
+		then
 			data.Shape = shape
 			PlayerData.SyncBigBang(player, data)
 			Blobs.SetShape(player, shape)
