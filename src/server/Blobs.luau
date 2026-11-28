@@ -232,7 +232,13 @@ local function spawnBlob(player: Player, template: Model)
 		local bounds, size = character:GetBoundingBox()
 		local pivotHeight = character:GetPivot().Position.Y - (bounds.Position.Y - size.Y / 2)
 		local position = plot.spawn.Position + Vector3.yAxis * (plot.spawn.Size.Y / 2 + pivotHeight)
-		character:PivotTo(CFrame.lookAlong(position, -facing))
+		local destination = CFrame.lookAlong(position, -facing)
+		character:PivotTo(destination)
+		task.defer(function()
+			if player.Character == character and blobs[player] == blob then
+				character:PivotTo(destination)
+			end
+		end)
 	end
 
 	blob.characterAdded = player.CharacterAdded:Connect(moveToPlot)
