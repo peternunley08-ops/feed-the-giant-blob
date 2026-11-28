@@ -90,7 +90,7 @@ function Tutorial.Init()
 		show(
 			if UserInputService.TouchEnabled
 				then "Tap THROW to feed your blob!"
-				else "Click THROW to feed your blob!",
+				else "Click to throw food at your blob!",
 			6,
 			function()
 				return fed
@@ -98,20 +98,14 @@ function Tutorial.Init()
 		)
 		connection:Disconnect()
 		if food then
-			show("Chomp! The bar fills toward POP.", 8, function()
+			show("Buy " .. food.Id .. " (" .. food.Cost .. " coins) in Upgrades.", 8, function()
 				return (player:GetAttribute("FoodLevel") :: number? or 1) > foodLevel
 			end)
 		end
-		show(
-			"Buy "
-				.. (if food then food.Id .. " (" .. food.Cost .. " coins)" else "the next food")
-				.. " in Upgrades.",
-			6,
-			function()
-				local goal = player:GetAttribute("PopMass") :: number?
-				return goal ~= nil and (player:GetAttribute("Mass") :: number? or 0) >= goal
-			end
-		)
+		show("Chomp! The bar fills toward POP.", 6, function()
+			local goal = player:GetAttribute("PopMass") :: number?
+			return goal ~= nil and (player:GetAttribute("Mass") :: number? or 0) >= goal
+		end)
 		show("Make it huge, then POP! Friends can feed it too.", 6, function()
 			return (player:GetAttribute("Pops") :: number? or 0) > pops
 		end)
