@@ -2,17 +2,38 @@
 
 local Config = require(script.Parent.Config)
 
+local tierCount = #Config.BlobTiers
+assert(
+	#Config.PopMassByTier == tierCount
+		and #Config.MaxScaleByTier == tierCount
+		and #Config.PopPayoutByTier == tierCount,
+	"PopMassByTier, MaxScaleByTier and PopPayoutByTier need one entry per BlobTiers entry"
+)
+
 local BlobMath = {}
 
 function BlobMath.Init() end
 
+-- Turns any saved or replicated tier into a valid ladder index (1..tierCount).
+-- The last tier repeats, so a tier past the end reads the last entry.
+function BlobMath.LadderTier(tier: number): number
+	if tier ~= tier then
+		return 1
+	end
+	return math.clamp(math.floor(tier), 1, tierCount)
+end
+
 function BlobMath.PopMass(tier: number): number
-	return Config.PopMassBase * Config.PopMassGrowth ^ (tier - 1)
+	return Config.PopMassByTier[BlobMath.LadderTier(tier)]
+end
+
+function BlobMath.MaxScale(tier: number): number
+	return Config.MaxScaleByTier[BlobMath.LadderTier(tier)]
 end
 
 function BlobMath.Scale(mass: number, tier: number): number
 	local progress = math.clamp(mass / BlobMath.PopMass(tier), 0, 1)
-	return 1 + progress * (Config.BlobMaxScale - 1)
+	return 1 + progress * (BlobMath.MaxScale(tier) - 1)
 end
 
 function BlobMath.CoinMultiplier(tier: number): number
@@ -20,9 +41,17 @@ function BlobMath.CoinMultiplier(tier: number): number
 end
 
 function BlobMath.PopPayout(tier: number): number
-	return math.floor(
-		BlobMath.PopMass(tier) * Config.PopCoinsPerMass * BlobMath.CoinMultiplier(tier)
-	)
+	return Config.PopPayoutByTier[BlobMath.LadderTier(tier)]
+end
+
+-- Bar text after "POP": "14/20" on the first tiers (easier for kids), "37%" after.
+function BlobMath.PopLabel(mass: number, tier: number): string
+	local goal = BlobMath.PopMass(tier)
+	local shown = if mass ~= mass then 0 else math.clamp(math.floor(mass), 0, goal)
+	if BlobMath.LadderTier(tier) <= Config.PopBarCountMaxTier then
+		return tostring(shown) .. "/" .. tostring(goal)
+	end
+	return tostring(math.floor(shown / goal * 100)) .. "%"
 end
 
 function BlobMath.CoinPileAmount(tier: number, foodLevel: number, armLevel: number): number

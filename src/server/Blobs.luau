@@ -211,7 +211,7 @@ local function spawnBlob(player: Player, template: Model)
 		pop(player, blob, triggeringPlayer)
 	end)
 
-	data.Tier = math.clamp(math.floor(data.Tier), 1, #Config.BlobTiers)
+	data.Tier = BlobMath.LadderTier(data.Tier)
 	data.Mass = math.clamp(data.Mass, 0, BlobMath.PopMass(data.Tier))
 	local tierName = Config.BlobTiers[data.Tier]
 	data.TiersUnlocked[tierName] = true

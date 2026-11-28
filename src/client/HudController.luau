@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
@@ -438,13 +439,14 @@ function HudController.Init()
 			local mass = player:GetAttribute("Mass") :: number? or 0
 			local target = player:GetAttribute("PopMass") :: number? or 1
 			local progress = math.clamp(mass / math.max(target, 1), 0, 1)
-			local percent = tostring(math.floor(progress * 100)) .. "%"
+			local tierNow = player:GetAttribute("Tier") :: number? or 1
+			local barLabel = BlobMath.PopLabel(mass, tierNow)
 			if popButton.Visible then
 				caption.Text = if UserInputService.TouchEnabled
 					then "Tap to POP!"
 					else "Click to POP!"
 			else
-				caption.Text = if ready then "READY TO POP!" else "POP  " .. percent
+				caption.Text = if ready then "READY TO POP!" else "POP  " .. barLabel
 			end
 			caption.TextColor3 = if ready then Color3.fromRGB(255, 211, 65) else Color3.new(1, 1, 1)
 			caption.TextStrokeTransparency = if ready then 0 else 1
@@ -459,9 +461,9 @@ function HudController.Init()
 				tierAnnouncementEndsAt = now + 1.5
 			end
 			lastPops = pops
-			local tier = player:GetAttribute("Tier")
-			local tierName = if now < tierAnnouncementEndsAt and typeof(tier) == "number"
-				then Config.BlobTiers[tier]
+			local tierName = if now < tierAnnouncementEndsAt
+					and typeof(tierNow) == "number"
+				then Config.BlobTiers[tierNow]
 				else nil
 			worldText.Text = tierName or caption.Text
 			worldText.TextColor3 = if ready and tierName == nil
