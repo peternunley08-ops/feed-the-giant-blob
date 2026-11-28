@@ -42,4 +42,13 @@ local Config = {
 	LeaderboardShutdownSeconds = 25,
 }
 
+for _, food in Config.Foods do
+	table.freeze(food)
+end
+table.freeze(Config.Foods)
+table.freeze(Config.ArmCooldowns)
+table.freeze(Config.ArmCosts)
+table.freeze(Config.BlobTiers)
+table.freeze(Config.DailyRewards)
+
 return table.freeze(Config)

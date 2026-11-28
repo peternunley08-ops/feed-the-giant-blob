@@ -7,7 +7,21 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local ProfileStore = require(script.Parent.Packages.ProfileStore)
 
-export type Data = { Cash: number, PurchaseIds: { string } }
+export type Data = {
+	Cash: number,
+	PurchaseIds: { string },
+	Tier: number,
+	Mass: number,
+	FoodLevel: number,
+	ArmLevel: number,
+	Pops: number,
+	TiersUnlocked: { [string]: boolean },
+	SnackStormEndsAt: number,
+	AutoThrow: boolean,
+	DailyStreak: number,
+	LastDailyClaim: number,
+	TutorialDone: boolean,
+}
 type Profile = {
 	Data: Data,
 	IsActive: (self: Profile) -> boolean,
