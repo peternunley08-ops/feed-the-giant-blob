@@ -1,0 +1,203 @@
+--!strict
+--[[
+BonusSources: the list of every growth, coin and POP bonus in the game (issue #72).
+
+Each source becomes a named Bonuses entry here. Feeding.throw and Blobs.pop pass the entries
+to Bonuses, which applies the stacking rules and caps. This module also publishes a read-only
+summary of each player's standing boosts in the "BoostsJson" attribute for the HUD chip.
+
+Adding a new bonus: add it here with the right stack ("add" for temporary buffs, "multiply" for
+progression, Bonuses.AddPass for paid passes) and nowhere else.
+]]
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
+local Bonuses = require(ReplicatedStorage.Shared.Bonuses)
+local Config = require(ReplicatedStorage.Shared.Config)
+local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
+local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
+local Babies = require(script.Parent.Babies)
+local LiveOps = require(script.Parent.LiveOps)
+local PlayerData = require(script.Parent.PlayerData)
+local Purchases = require(script.Parent.Purchases)
+local SnackStand = require(script.Parent.SnackStand)
+local Weather = require(script.Parent.Weather)
+
+local PUBLISH_SECONDS = 0.5
+local DOUBLE_COINS = "Double Coins"
+
+local BonusSources = {}
+
+export type ThrowContext = {
+	-- The thrower is feeding their own blob (Snack Storm only counts there).
+	isOwner: boolean,
+	-- Yum Combo multiplier (1 for auto throws).
+	combo: number,
+	-- Feeding Frenzy multiplier (1 for auto throws).
+	frenzy: number,
+	-- Best Buddies coin bonus as a fraction (0.1 = +10%).
+	buddyBonus: number,
+	doubleCoins: boolean,
+	-- Snack Stand multipliers for this throw (Feeding has already used the charge).
+	snackMass: number,
+	snackMassName: string?,
+	snackCoins: number,
+	-- The Nibblet slow-down on the blob being fed (1 when there is none).
+	nibblet: number,
+}
+
+local function addStorm(list: { Bonuses.Entry }, data: PlayerData.Data)
+	if data.SnackStormEndsAt > workspace:GetServerTimeNow() then
+		Bonuses.Add(
+			list,
+			"growth",
+			"Snack Storm",
+			Config.SnackStormMassMultiplier,
+			"add",
+			data.SnackStormEndsAt
+		)
+	end
+end
+
+-- Server-wide buffs: the Giant Feast and the current weather.
+local function addWorld(list: { Bonuses.Entry })
+	Bonuses.Add(list, "growth", "Giant Feast", LiveOps.MassMultiplier(), "add")
+	local weather = Weather.Current()
+	if weather then
+		Bonuses.Add(list, "growth", weather.Name, Weather.MassMultiplier(), "add")
+		Bonuses.Add(list, "coins", weather.Name, Weather.CoinMultiplier(), "add")
+	end
+end
+
+local function addBigBang(list: { Bonuses.Entry }, data: PlayerData.Data, kinds: { Bonuses.Kind })
+	local mult = BlobMath.BigBangCoinMultiplier(data.BigBangs)
+	for _, kind in kinds do
+		Bonuses.Add(list, kind, "Big Bang", mult, "multiply")
+	end
+end
+
+local function addDoubleCoins(list: { Bonuses.Entry }, owns: boolean, kinds: { Bonuses.Kind })
+	if owns then
+		for _, kind in kinds do
+			Bonuses.AddPass(list, kind, DOUBLE_COINS, 2)
+		end
+	end
+end
+
+local function addPopProgression(list: { Bonuses.Entry }, player: Player, mutation: string)
+	if mutation ~= "None" then
+		Bonuses.Add(
+			list,
+			"pop",
+			mutation .. " blob",
+			MutationMath.PayoutMultiplier(mutation),
+			"multiply"
+		)
+	end
+	Bonuses.Add(list, "pop", "Baby Helpers", 1 + Babies.PopBonus(player), "multiply")
+end
+
+-- Every bonus for one throw. `data` is the thrower's.
+function BonusSources.Throw(data: PlayerData.Data, context: ThrowContext): { Bonuses.Entry }
+	local list: { Bonuses.Entry } = {}
+	Bonuses.Add(list, "growth", "Yum Combo", context.combo, "multiply")
+	Bonuses.Add(list, "growth", "Feeding Frenzy", context.frenzy, "add")
+	if context.isOwner then
+		addStorm(list, data)
+	end
+	addWorld(list)
+	Bonuses.Add(list, "growth", context.snackMassName or "Snack", context.snackMass, "add")
+	Bonuses.Add(list, "growth", "Nibblet", context.nibblet, "multiply")
+
+	Bonuses.Add(list, "coins", "Best Buddies", 1 + context.buddyBonus, "add")
+	Bonuses.Add(list, "coins", SnackStand.SodaName(), context.snackCoins, "add")
+	addBigBang(list, data, { "coins" })
+	addDoubleCoins(list, context.doubleCoins, { "coins" })
+	return list
+end
+
+-- Every bonus for `owner`'s POP. `sprinkles` is the Star Sprinkles multiplier (1 when unused).
+function BonusSources.Pop(
+	owner: Player,
+	data: PlayerData.Data,
+	mutation: string,
+	doubleCoins: boolean,
+	sprinkles: number
+): { Bonuses.Entry }
+	local list: { Bonuses.Entry } = {}
+	addPopProgression(list, owner, mutation)
+	addBigBang(list, data, { "pop" })
+	addDoubleCoins(list, doubleCoins, { "pop" })
+	Bonuses.Add(list, "pop", SnackStand.SprinklesName(), sprinkles, "add")
+	return list
+end
+
+-- The boosts a player has right now on their own blob, for the HUD chip. Moment-to-moment
+-- bonuses (Yum Combo, Frenzy, Best Buddies) have their own HUD and are left out here.
+function BonusSources.Standing(
+	player: Player,
+	data: PlayerData.Data,
+	doubleCoins: boolean
+): { Bonuses.Entry }
+	local list: { Bonuses.Entry } = {}
+	addStorm(list, data)
+	addWorld(list)
+	local snackMass, snackCoins, snackName = SnackStand.PeekThrowMultipliers(player)
+	Bonuses.Add(list, "growth", snackName or "Snack", snackMass, "add")
+	Bonuses.Add(list, "coins", SnackStand.SodaName(), snackCoins, "add")
+	local mutation = if MutationMath.IsValid(data.Mutation) then data.Mutation else "None"
+	addPopProgression(list, player, mutation)
+	addBigBang(list, data, { "coins", "pop" })
+	addDoubleCoins(list, doubleCoins, { "coins", "pop" })
+	Bonuses.Add(
+		list,
+		"pop",
+		SnackStand.SprinklesName(),
+		SnackStand.PeekPopMultiplier(player),
+		"add"
+	)
+	return list
+end
+
+local published: { [Player]: string } = {}
+local checking: { [Player]: boolean } = {}
+
+local function publish(player: Player)
+	local data = PlayerData.Get(player)
+	if not data or checking[player] then
+		return
+	end
+	-- OwnsPass can yield on its first call; its cache answers every later call at once.
+	checking[player] = true
+	local doubleCoins = Purchases.OwnsPass(player, PurchaseConfig.Passes.DoubleCoins)
+	checking[player] = nil
+	if player.Parent ~= Players or PlayerData.Get(player) ~= data then
+		return
+	end
+	local summary = Bonuses.Summarize(BonusSources.Standing(player, data, doubleCoins))
+	local json = HttpService:JSONEncode(summary)
+	if published[player] ~= json then
+		published[player] = json
+		player:SetAttribute("BoostsJson", json)
+	end
+end
+
+function BonusSources.Init()
+	Players.PlayerRemoving:Connect(function(player)
+		published[player] = nil
+		checking[player] = nil
+	end)
+	task.spawn(function()
+		while true do
+			for _, player in Players:GetPlayers() do
+				task.spawn(publish, player)
+			end
+			task.wait(PUBLISH_SECONDS)
+		end
+	end)
+end
+
+return table.freeze(BonusSources)

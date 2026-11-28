@@ -470,7 +470,6 @@ local Config = {
 	SnackBagMaxSlots = 4,
 	SnackStandMinBaseCost = 20,
 	ScheduleOffsetSeconds = 0,
-	MaxMassMultiplier = 8,
 	SnackSpecials = {
 		table.freeze({
 			Id = "CrunchyCarrot",

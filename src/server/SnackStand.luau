@@ -162,11 +162,40 @@ local function useSnack(player: Player, bagIndex: number)
 	syncEffects(player, data)
 end
 
-function SnackStand.ConsumeThrowMultipliers(player: Player, isAuto: boolean): (number, number)
+local function specialName(id: string): string
+	local special = SnackStandMath.GetSpecial(id)
+	return if special then special.Name else id
+end
+
+-- The Snack Stand boosts the next manual throw would get, without using a charge.
+-- Returns the mass multiplier, the coin multiplier and the mass snack's name. Bonuses
+-- adds them to the other buffs (see BonusSources).
+function SnackStand.PeekThrowMultipliers(player: Player): (number, number, string?)
+	local coinMultiplier = if now() < (sodaEndsAt[player] or 0) then soda.Multiplier else 1
+	local buff = active[player]
+	if not buff then
+		return 1, coinMultiplier, nil
+	end
+	return buff.Multiplier, coinMultiplier, specialName(buff.Id)
+end
+
+function SnackStand.SodaName(): string
+	return soda.Name
+end
+
+function SnackStand.SprinklesName(): string
+	return sprinkles.Name
+end
+
+-- Like PeekThrowMultipliers, and uses one mass charge for a manual throw.
+function SnackStand.ConsumeThrowMultipliers(
+	player: Player,
+	isAuto: boolean
+): (number, number, string?)
 	local coinMultiplier = if now() < (sodaEndsAt[player] or 0) then soda.Multiplier else 1
 	local buff = active[player]
 	if isAuto or not buff then
-		return 1, coinMultiplier
+		return 1, coinMultiplier, nil
 	end
 	buff.Remaining -= 1
 	if buff.Remaining == 0 then
@@ -176,7 +205,7 @@ function SnackStand.ConsumeThrowMultipliers(player: Player, isAuto: boolean): (n
 	if data then
 		syncEffects(player, data)
 	end
-	return buff.Multiplier, coinMultiplier
+	return buff.Multiplier, coinMultiplier, specialName(buff.Id)
 end
 
 function SnackStand.PeekPopMultiplier(player: Player): number

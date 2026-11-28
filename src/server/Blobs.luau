@@ -7,11 +7,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
+local Bonuses = require(ReplicatedStorage.Shared.Bonuses)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local Friends = require(script.Parent.Friends)
 local Babies = require(script.Parent.Babies)
+local BonusSources = require(script.Parent.BonusSources)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 local SnackStand = require(script.Parent.SnackStand)
@@ -217,13 +219,14 @@ local function characterRoot(player: Player): BasePart?
 	return if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then root else nil
 end
 
-type PopRecord = { at: number, payout: number, twinClaimed: boolean }
+-- twinBonus: the coins this POP adds to a Twin POP (Bonuses.TwinPop).
+type PopRecord = { at: number, twinBonus: number, twinClaimed: boolean }
 local recentPops: { [Player]: PopRecord } = {}
 local twinPopId = 0
 
-local function awardTwinPop(owner: Player, payout: number)
+local function awardTwinPop(owner: Player, twinBonus: number)
 	local now = os.clock()
-	local current = { at = now, payout = payout, twinClaimed = false }
+	local current = { at = now, twinBonus = twinBonus, twinClaimed = false }
 	recentPops[owner] = current
 	local partner: Player? = nil
 	local match: PopRecord? = nil
@@ -241,8 +244,8 @@ local function awardTwinPop(owner: Player, payout: number)
 	if partner and match then
 		current.twinClaimed = true
 		match.twinClaimed = true
-		PlayerData.AddCash(owner, math.floor(payout * Config.TwinPopBonus))
-		PlayerData.AddCash(partner, math.floor(match.payout * Config.TwinPopBonus))
+		PlayerData.AddCash(owner, twinBonus)
+		PlayerData.AddCash(partner, match.twinBonus)
 		twinPopId += 1
 		local partnerName = if partner.DisplayName == "" then partner.Name else partner.DisplayName
 		local ownerName = if owner.DisplayName == "" then owner.Name else owner.DisplayName
@@ -272,27 +275,30 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	blob.prompt.Enabled = false
 	local currentMutation = sanitizeMutation(data.Mutation)
 	local basePayout = BlobMath.PopPayout(data.Tier, currentMutation)
-	local bigBangs = data.BigBangs
-	-- integration: Big Bang coin bonus and the equipped Baby Helper POP bonus stack.
-	local payout = math.floor(
-		basePayout * BlobMath.BigBangCoinMultiplier(bigBangs) * (1 + Babies.PopBonus(owner))
-	)
 	-- Pass id 0 returns immediately. A real id can yield, so the prompt is already off.
-	if Purchases.OwnsPass(owner, PurchaseConfig.Passes.DoubleCoins) then
-		payout *= 2
-	end
+	local doubleCoins = Purchases.OwnsPass(owner, PurchaseConfig.Passes.DoubleCoins)
 	if blobs[owner] ~= blob or blob.rebirthing or PlayerData.Get(owner) ~= data then
 		return
 	end
-	-- Read the buff after the yielding pass lookup and consume only after payment.
-	payout *= SnackStand.PeekPopMultiplier(owner)
+	-- Mutation, Big Bang, baby helpers, Double Coins and Star Sprinkles are combined and
+	-- capped in Bonuses. Read the Sprinkles after the yielding pass lookup and use them
+	-- only after payment.
+	local tierPayout = BlobMath.PopPayout(data.Tier, nil)
+	local bonuses = BonusSources.Pop(
+		owner,
+		data,
+		currentMutation,
+		doubleCoins,
+		SnackStand.PeekPopMultiplier(owner)
+	)
+	local payout = Bonuses.ApplyPop(tierPayout, bonuses)
 	if not PlayerData.AddCash(owner, payout) then
 		blob.prompt.Enabled = true
 		return
 	end
 
 	SnackStand.ConsumePopMultiplier(owner)
-	awardTwinPop(owner, payout)
+	awardTwinPop(owner, Bonuses.TwinPop(tierPayout, bonuses))
 	data.Mass = 0
 	data.Pops += 1
 	if data.Tier >= #Config.BlobTiers then

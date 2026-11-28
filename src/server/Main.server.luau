@@ -79,6 +79,8 @@ require(script.Parent.Referrals).Init()
 LiveOps.Init()
 require(script.Parent.Shouts).Init()
 SnackStand.Init()
+-- After SnackStand, Weather and LiveOps: publishes each player's BoostsJson for the HUD.
+require(script.Parent.BonusSources).Init()
 require(script.Parent.Wardrobe).Init()
 
 if workspace:FindFirstChild("Map") then

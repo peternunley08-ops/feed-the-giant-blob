@@ -41,7 +41,7 @@ function LiveOps.IsFeast(): boolean
 	return now() < feastEndsAt
 end
 
--- Feeding multiplies every throw's mass by this; it stacks with a player's Snack Storm.
+-- The Feast growth boost. BonusSources adds it to the other temporary buffs (Bonuses rule 1).
 function LiveOps.MassMultiplier(): number
 	return if LiveOps.IsFeast() then settings.FeastMassMultiplier else 1
 end
