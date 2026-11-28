@@ -256,8 +256,13 @@ function ThrowController.Init()
 	end)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if processed then
+			return
+		end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			throwAt(UserInputService:GetMouseLocation())
+		elseif input.KeyCode == Enum.KeyCode.ButtonR2 then
+			throwAt(nil)
 		end
 	end)
 	UserInputService.TouchTap:Connect(function(positions, processed)

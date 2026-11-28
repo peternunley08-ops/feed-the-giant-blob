@@ -159,6 +159,8 @@ function Tutorial.Init()
 			throwHint = if UserInputService.MouseEnabled
 				then "Click your blob or tap THROW!"
 				else "Tap THROW to feed your blob!"
+		elseif UserInputService.GamepadEnabled and not UserInputService.MouseEnabled then
+			throwHint = "Press R2 to throw food at your blob!"
 		end
 		show(throwHint, Config.TutorialThrowSeconds, function()
 			return fed
