@@ -76,6 +76,187 @@ local Config = {
 		SparkleSize = 0.48,
 		SparkleSpread = 180,
 	}),
+	-- Client-only sound (src/client/SoundFx.luau). Every ID is Roblox licensed partner
+	-- audio from docs/research/2026-11-28-sound-ids.md (ProSoundEffects / APMOfficial).
+	-- Id: asset id. Volume: 0-10. PlaybackSpeed: base pitch. Jitter: random pitch +/- share.
+	-- MaxConcurrent: pool size, so rapid events never stack. MinInterval: seconds between plays.
+	-- World: 3D at the blob, else 2D. StopAfter: fade out after this many seconds.
+	Sounds = {
+		-- Alternatives: 9126229255 Whoosh By Fast Airy, 9119900791 Synth Whoosh Cartoonish 1,
+		-- 9119198140 Slide Whistle 4 (silly arc).
+		Throw = {
+			Id = 9119740811, -- Swoosh Pack High End 22 (0.7 s, short enough for rapid throws)
+			Volume = 0.45,
+			PlaybackSpeed = 1.1,
+			Jitter = 0.12,
+			MaxConcurrent = 3,
+			Group = "SFX",
+		},
+		-- Alternatives: 9119216679 Sloppy Eating 9, 9113861674 Comic Slurp 6 (cuter),
+		-- 9114171855 Drinking Gulping 2, 9114624133 Goblin Gobble 1.
+		Chomp = {
+			Id = 9114574294, -- Giant Bug Chomps 3, sped up so it sounds cute, not gross
+			Volume = 0.7,
+			PlaybackSpeed = 1.3,
+			Jitter = 0.1,
+			MaxConcurrent = 4,
+			Group = "SFX",
+			World = true,
+		},
+		-- Alternatives: 9113854528 Comic Boinks 6, 9113864076 Comic Tube Doink 1,
+		-- 9112752910 Bubble Wobble Comic Bloops 4.
+		Boing = {
+			Id = 9113854411, -- Comic Boinks 2 (the squish on the chomp jiggle)
+			Volume = 0.4,
+			PlaybackSpeed = 1,
+			Jitter = 0.15,
+			MaxConcurrent = 2,
+			MinInterval = 0.2,
+			Group = "SFX",
+			World = true,
+		},
+		-- Alternatives: 9126076030 Synth Sparkle Tone Burst Pin, 9116163687 Key Dings 11.
+		CoinDing = {
+			Id = 9126073001, -- Synth Sparkle Tone High Pitch Bell Tone Ding
+			Volume = 0.3,
+			PlaybackSpeed = 1,
+			Jitter = 0.08,
+			MaxConcurrent = 2,
+			MinInterval = 0.12,
+			Group = "SFX",
+		},
+		-- Alternatives: 9113849651 Coin Throws 3, 9113849583 Coin Throws 2.
+		CoinShower = {
+			Id = 9113849445, -- Coins Or Keys Jingle 5
+			Volume = 0.8,
+			PlaybackSpeed = 1,
+			Jitter = 0.05,
+			MaxConcurrent = 2,
+			Group = "SFX",
+			World = true,
+		},
+		-- Alternatives: 9119816710 Synth Power Up Wind Ups Rise 2, 9125805781 Rising Whoosh,
+		-- 9113436640 Big Suck Deep Groaning Build Up (growing rumble).
+		Riser = {
+			Id = 9117297453, -- Phasey Synth Power Up High Pitched Rise 2 (looped)
+			Volume = 0.35,
+			PlaybackSpeed = 0.8, -- pitch at the start of the riser; see SoundMix.RiserTopSpeed
+			MaxConcurrent = 1,
+			Group = "SFX",
+			World = true,
+		},
+		PopBalloon = {
+			Id = 9113263647, -- Balloon Pop 4
+			Volume = 0.95, -- layered with Splat, Cheer and CoinShower, so keep it under 1
+			PlaybackSpeed = 0.9,
+			Jitter = 0.05,
+			MaxConcurrent = 2,
+			Group = "SFX",
+			World = true,
+		},
+		-- Alternative: 9113663566 Cake Wet Splats 4.
+		PopSplat = {
+			Id = 9120628323, -- Web Shoot Big Juicy Splat Impact 7
+			Volume = 0.9,
+			PlaybackSpeed = 1,
+			Jitter = 0.05,
+			MaxConcurrent = 2,
+			Group = "SFX",
+			World = true,
+		},
+		PopCheer = {
+			Id = 9112766176, -- Crowd Cheer And Applause 1 (41 s, so it fades after ~3 s)
+			Volume = 0.55,
+			PlaybackSpeed = 1,
+			MaxConcurrent = 2,
+			StopAfter = 3,
+			Group = "SFX",
+			World = true,
+		},
+		-- Alternatives: 1837762472 Victory Dance (sting a), 9040172806 Small Discoveries (sting b).
+		TierFanfare = {
+			Id = 9114898840, -- Kazoo Fanfare 9
+			Volume = 0.8,
+			PlaybackSpeed = 1,
+			MaxConcurrent = 1,
+			Group = "SFX",
+			World = true,
+		},
+		-- Alternative: 9116394545 Magic Glows Soft Clusters Of Chiming Hits 1.
+		TierSparkle = {
+			Id = 9116395089, -- Magic Glows Soft Clusters Of Chiming Hits 4
+			Volume = 0.6,
+			PlaybackSpeed = 1,
+			MaxConcurrent = 1,
+			Group = "SFX",
+			World = true,
+		},
+		-- Alternatives: 9119717523 Switch Click Toggle 2, 9113649171 Button Click And Ring 1.
+		Click = {
+			Id = 9119717529, -- Switch Click On Or Off Toggle Button 1
+			Volume = 0.5,
+			PlaybackSpeed = 1,
+			Jitter = 0.06,
+			MaxConcurrent = 2,
+			MinInterval = 0.05,
+			Group = "UI",
+		},
+		-- Alternatives: 9113728756 Cash Register 5, 9117887138 Power Up Sweeteners 3.
+		Upgrade = {
+			Id = 9113728049, -- Cash Register 2
+			Volume = 0.6,
+			PlaybackSpeed = 1,
+			MaxConcurrent = 1,
+			Group = "UI",
+		},
+		-- Alternatives: 1837715911 Bouncy Block (sting), 9119447936 Sparkle Bell Wind Chimes 1.
+		Daily = {
+			Id = 9040172794, -- Small Discoveries (sting a)
+			Volume = 0.7,
+			PlaybackSpeed = 1,
+			MaxConcurrent = 1,
+			Group = "UI",
+		},
+		-- Alternatives: 9113864448 Comic Tube Doink 6, 9114381603 Fat Beeps Deep Bubble 1,
+		-- 9125745977 Plastic Bump Bonking, 9113085764 Alarm Buzzer 5 (harsher).
+		NoCoins = {
+			Id = 9113496956, -- Body Hit Comic 1 (a soft bonk)
+			Volume = 0.5,
+			PlaybackSpeed = 1.1,
+			Jitter = 0.05,
+			MaxConcurrent = 1,
+			MinInterval = 0.25,
+			Group = "UI",
+		},
+	},
+	SoundMix = table.freeze({
+		RollOffMin = 25, -- studs at full volume (about one plot)
+		RollOffMax = 140, -- studs where a world sound goes silent
+		OtherBlobVolume = 0.45, -- world sounds from other players' blobs
+		RiserStarts = 0.75, -- share of PopMass where the riser fades in
+		RiserTopSpeed = 1.35, -- riser pitch when the blob is full
+		RiserFade = 3, -- how fast the riser volume follows (per second)
+		TierDelay = 0.45, -- seconds after the POP before the tier fanfare
+		FadeSeconds = 0.6, -- fade for sounds with StopAfter
+		SfxVolume = 1,
+		UiVolume = 0.8,
+	}),
+	Music = table.freeze({
+		-- All APMOfficial. Played in order from a random start, crossfading between tracks.
+		Tracks = table.freeze({
+			9047837288, -- Playful Promenade (144 s)
+			9045344810, -- Bouncy Vision (154 s)
+			1842414898, -- Happy-Go-Lively (~119 s)
+			1841647421, -- Cartoon Capers (~269 s)
+			1835924107, -- Happy Circus (~182 s)
+			9047876673, -- Happy Adventure (~71 s)
+		}),
+		Volume = 0.25,
+		CrossfadeSeconds = 4,
+		DuckVolume = 0.35, -- share of music volume left during the POP
+		DuckSeconds = 2.5,
+		DuckFade = 6, -- how fast the duck moves (per second)
+	}),
 	StartingCash = 0,
 	PlotsPerServer = 8,
 	Foods = {
@@ -191,6 +372,10 @@ for _, food in Config.Foods do
 	table.freeze(food)
 end
 table.freeze(Config.Foods)
+for _, sound in Config.Sounds do
+	table.freeze(sound)
+end
+table.freeze(Config.Sounds)
 table.freeze(Config.ArmCooldowns)
 table.freeze(Config.ArmCosts)
 table.freeze(Config.BlobTiers)

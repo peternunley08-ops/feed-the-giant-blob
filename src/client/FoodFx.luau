@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
 local BlobLife = require(script.Parent.BlobLife)
+local SoundFx = require(script.Parent.SoundFx)
 
 local FoodFx = {}
 -- Candy-bright procedural snacks, about 1 stud across at scale 1. Each is built once,
@@ -350,6 +351,16 @@ function FoodFx.Init()
 			return
 		end
 
+		if thrower == Players.LocalPlayer then
+			-- Manual throws whoosh on click; this covers the server's auto-thrower.
+			-- The quiet window stays shorter than the arm cooldown so fast arms
+			-- still whoosh on every auto-throw.
+			local level = thrower:GetAttribute("ArmLevel")
+			local cooldown = Config.ArmCooldowns[if typeof(level) == "number" then level else 1]
+				or Config.ArmCooldowns[1]
+			SoundFx.PlayIfQuiet("Throw", math.min(Config.BlobLife.FlightDuration, cooldown * 0.8))
+		end
+
 		local food = template:Clone()
 		local root = food.PrimaryPart :: Part
 		local scale = 1
@@ -391,7 +402,11 @@ function FoodFx.Init()
 			BlobLife.Flight(blob, root, progress)
 			elapsed += RunService.RenderStepped:Wait()
 		end
-		BlobLife.Land(blob, root, mouth:IsDescendantOf(workspace))
+		local arrived = mouth:IsDescendantOf(workspace)
+		BlobLife.Land(blob, root, arrived)
+		if arrived then
+			SoundFx.Chomp(mouth.Position, owner == Players.LocalPlayer)
+		end
 		food:Destroy()
 	end)
 end

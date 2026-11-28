@@ -12,13 +12,15 @@ local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Hud = require(script.Parent.HudController)
+local SoundFx = require(script.Parent.SoundFx)
 
 local player = Players.LocalPlayer
 local random = Random.new()
 local gold = Color3.fromRGB(255, 211, 65)
 local PopFx = {}
 
-local function burst(center: Vector3, height: number)
+local function burst(center: Vector3, height: number, isMine: boolean)
+	SoundFx.Pop(center, isMine)
 	local scale = math.clamp(height / 6, 1, 3)
 	for index = 0, 42 do
 		local coin = index > 26
@@ -128,6 +130,7 @@ function PopFx.Init()
 					TextStrokeTransparency = 1,
 				}):Play()
 				Debris:AddItem(bubble, 1)
+				SoundFx.Play("CoinDing")
 				break
 			end
 		end
@@ -232,9 +235,9 @@ function PopFx.Init()
 				end
 				readyCamera = nil
 				freezeUntil = os.clock() + 0.1
-				task.delay(0.1, burst, snapshot.center, snapshot.height)
+				task.delay(0.1, burst, snapshot.center, snapshot.height, true)
 			else
-				burst(snapshot.center, snapshot.height)
+				burst(snapshot.center, snapshot.height, false)
 			end
 		end)
 	end

@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local FoodFx = require(script.Parent.FoodFx)
+local SoundFx = require(script.Parent.SoundFx)
 
 local ThrowController = {}
 local player = Players.LocalPlayer
@@ -239,6 +240,10 @@ function ThrowController.Init()
 		end
 		lastThrow = now
 		remote:FireServer(ownerId, aim.Unit)
+		-- The server drops throws from out of range, so stay quiet for those.
+		if aim.Magnitude <= Config.FeedRange then
+			SoundFx.Play("Throw")
+		end
 	end
 
 	RunService.Heartbeat:Connect(function()
