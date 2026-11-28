@@ -172,11 +172,16 @@ local function setFree(sign: Sign, free: boolean)
 end
 
 local function updateStats(sign: Sign, owner: Player)
+	-- A Wardrobe name (two preset words chosen in M23) replaces the display name on the sign.
+	local blobName = owner:GetAttribute("BlobName")
+	local named = typeof(blobName) == "string" and blobName ~= ""
+	sign.nameLabel.Text = if named then blobName :: string else owner.DisplayName
 	local pops = owner:GetAttribute("Pops")
 	local tier = owner:GetAttribute("Tier")
 	sign.popsLabel.Text = `Pops: {if typeof(pops) == "number" then pops else 0}`
 	local tierName = if typeof(tier) == "number" then Config.BlobTiers[tier] else nil
-	sign.tierLabel.Text = `{tierName or Config.BlobTiers[1]} Blob`
+	local tierText = `{tierName or Config.BlobTiers[1]} Blob`
+	sign.tierLabel.Text = if named then `{tierText} · {owner.DisplayName}` else tierText
 end
 
 local function refresh(sign: Sign)
@@ -202,9 +207,8 @@ local function refresh(sign: Sign)
 	end
 
 	setFree(sign, false)
-	sign.nameLabel.Text = owner.DisplayName
 	updateStats(sign, owner)
-	for _, attribute in { "Pops", "Tier" } do
+	for _, attribute in { "Pops", "Tier", "BlobName" } do
 		table.insert(
 			sign.ownerConnections,
 			owner:GetAttributeChangedSignal(attribute):Connect(function()

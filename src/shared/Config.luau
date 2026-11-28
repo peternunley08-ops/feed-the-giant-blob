@@ -48,6 +48,63 @@ local Config = {
 	TutorialBarSeconds = 6,
 	TutorialPopSeconds = 6,
 	TutorialMinHintSeconds = 2,
+
+	-- Blob Wardrobe (M23). Names are built from these preset words only; no free text ever.
+	NamePrefixes = {
+		"Sir",
+		"Little",
+		"Captain",
+		"Princess",
+		"Big",
+		"Baby",
+		"Professor",
+		"Chef",
+		"Sunny",
+		"Bouncy",
+	},
+	NameSuffixes = {
+		"Wobble",
+		"Gloop",
+		"Jiggles",
+		"Puddin",
+		"Squish",
+		"Bloop",
+		"Mochi",
+		"Sprinkle",
+		"Noodle",
+		"Puff",
+	},
+	Wardrobe = {
+		-- Free items are owned by everyone. Others are granted by other systems via Wardrobe.Grant.
+		Hats = {
+			{ Id = "Sprout", Name = "Sprout", Free = true },
+			{ Id = "StreakStar", Name = "Streak Star" },
+			{ Id = "BuddyCap", Name = "Buddy Cap" },
+			{ Id = "GlitterBow", Name = "Glitter Bow" },
+			{ Id = "Crown", Name = "Crown" },
+			{ Id = "ChefHat", Name = "Chef Hat" },
+			{ Id = "PropellerCap", Name = "Propeller Cap" },
+			{ Id = "Flower", Name = "Flower" },
+			{ Id = "PartyHat", Name = "Party Hat" },
+		},
+		-- Robux themes name a PurchaseConfig.Themes key; id 0 there keeps them disabled.
+		Themes = {
+			{ Id = "Classic", Name = "Classic", Free = true },
+			{ Id = "Candy", Name = "Candy", Free = true, Color = Color3.fromRGB(255, 170, 210) },
+			{
+				Id = "Galaxy",
+				Name = "Galaxy",
+				Robux = "GalaxyTheme",
+				Color = Color3.fromRGB(70, 45, 130),
+			},
+			{
+				Id = "Sunset",
+				Name = "Sunset",
+				Robux = "SunsetTheme",
+				Color = Color3.fromRGB(255, 140, 80),
+			},
+		},
+	},
 }
 
 for _, food in Config.Foods do
@@ -58,5 +115,14 @@ table.freeze(Config.ArmCooldowns)
 table.freeze(Config.ArmCosts)
 table.freeze(Config.BlobTiers)
 table.freeze(Config.DailyRewards)
+table.freeze(Config.NamePrefixes)
+table.freeze(Config.NameSuffixes)
+for _, list in { Config.Wardrobe.Hats, Config.Wardrobe.Themes } do
+	for _, item in list do
+		table.freeze(item)
+	end
+	table.freeze(list)
+end
+table.freeze(Config.Wardrobe)
 
 return table.freeze(Config)

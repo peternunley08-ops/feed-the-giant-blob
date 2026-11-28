@@ -22,6 +22,8 @@ export type Data = {
 	DailyStreak: number,
 	LastDailyClaim: number,
 	TutorialDone: boolean,
+	Cosmetics: { [string]: boolean },
+	Equipped: { Hat: string, Theme: string, NamePrefix: number, NameSuffix: number },
 }
 type Profile = {
 	Data: Data,
@@ -51,6 +53,9 @@ local TEMPLATE: Data = {
 	DailyStreak = 0,
 	LastDailyClaim = 0,
 	TutorialDone = false,
+	-- Blob Wardrobe: owned non-free cosmetics, and what is worn. Name indexes 0 mean "no name yet".
+	Cosmetics = {},
+	Equipped = { Hat = "", Theme = "Classic", NamePrefix = 0, NameSuffix = 0 },
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
@@ -96,6 +101,8 @@ local function newStudioProfile(): Profile
 	local data = table.clone(TEMPLATE)
 	data.PurchaseIds = table.clone(TEMPLATE.PurchaseIds)
 	data.TiersUnlocked = table.clone(TEMPLATE.TiersUnlocked)
+	data.Cosmetics = table.clone(TEMPLATE.Cosmetics)
+	data.Equipped = table.clone(TEMPLATE.Equipped)
 
 	local active = true
 	local sessionEnd = Instance.new("BindableEvent")
