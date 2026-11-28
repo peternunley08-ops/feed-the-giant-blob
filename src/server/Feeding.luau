@@ -19,6 +19,9 @@ local foodThrown =
 	ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(RemoteNames.FoodThrown) :: RemoteEvent
 local lastThrow: { [Player]: number } = {}
 local checkingAutoThrow: { [Player]: boolean } = {}
+local autoThrowRetryAt: { [Player]: number } = {}
+local pendingEnable: { [Player]: {} } = {}
+local autoPass = PurchaseConfig.Passes.AutoThrower
 local aimThreshold = math.cos(math.rad(Config.AimConeDegrees))
 
 local function syncAttributes(player: Player)
@@ -47,22 +50,16 @@ local function findBlob(owner: Player): (BasePart?, Model?)
 end
 
 local function onPlot(character: Model, root: BasePart, plot: Model): boolean
-	local pad = plot:FindFirstChild("Pad")
-	if not pad or not pad:IsA("BasePart") then
-		return false
-	end
-
 	local bounds, size = character:GetBoundingBox()
 	local bottom = bounds.Position.Y - size.Y / 2
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = { character }
 	params.RespectCanCollide = true
-	local result = workspace:Raycast(
-		root.Position,
-		Vector3.yAxis * (bottom - root.Position.Y - pad.Size.Y),
-		params
-	)
-	return result ~= nil and result.Instance == pad
+	local result =
+		workspace:Raycast(root.Position, Vector3.yAxis * (bottom - root.Position.Y - 1), params)
+	return result ~= nil
+		and result.Instance:IsA("BasePart")
+		and result.Instance:IsDescendantOf(plot)
 end
 
 local function cooldownReady(
@@ -76,36 +73,13 @@ local function cooldownReady(
 	return cooldown ~= nil and now - (lastThrow[player] or -math.huge) + tolerance >= cooldown
 end
 
-local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean)
-	local data = PlayerData.Get(player)
-	if not data or not cooldownReady(player, data, os.clock(), auto) then
-		return
-	end
-
-	-- An uncached pass lookup can yield. Read gameplay state again before awarding anything.
-	local doubleCoins = Purchases.OwnsPass(player, PurchaseConfig.Passes.DoubleCoins)
-	data = PlayerData.Get(player)
-	local now = os.clock()
-	if
-		player.Parent ~= Players
-		or owner.Parent ~= Players
-		or not data
-		or not PlayerData.Get(owner)
-	then
-		return
-	end
-	if not cooldownReady(player, data, now, auto) or (auto and not data.AutoThrow) then
-		return
-	end
-
-	local food = Config.Foods[data.FoodLevel]
+local function validTarget(player: Player, owner: Player, aim: Vector3?, auto: boolean): boolean
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local mouth, plot = findBlob(owner)
 	if
-		not food
-		or not character
+		not character
 		or not root
 		or not root:IsA("BasePart")
 		or not humanoid
@@ -113,23 +87,60 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 		or not mouth
 		or not plot
 	then
-		return
+		return false
 	end
 	if
 		auto
 		and Config.AutoThrowRequiresOnPlot
 		and (humanoid.FloorMaterial == Enum.Material.Air or not onPlot(character, root, plot))
 	then
-		return
+		return false
 	end
 
 	local offset = mouth.Position - root.Position
 	local distance = offset.Magnitude
 	if not (distance <= Config.FeedRange and distance > 0) then
-		return
+		return false
 	end
 	if aim and not (aim.Unit:Dot(offset.Unit) >= aimThreshold) then
-		return
+		return false
+	end
+
+	return true
+end
+
+local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean): boolean
+	local data = PlayerData.Get(player)
+	if
+		not data
+		or not cooldownReady(player, data, os.clock(), auto)
+		or (auto and not data.AutoThrow)
+		or not validTarget(player, owner, aim, auto)
+	then
+		return false
+	end
+
+	-- An uncached lookup can yield, so validate again before committing the throw.
+	local doublePass = PurchaseConfig.Passes.DoubleCoins
+	local doubleCoins = doublePass ~= 0 and Purchases.OwnsPass(player, doublePass)
+	data = PlayerData.Get(player)
+	local now = os.clock()
+	if
+		player.Parent ~= Players
+		or owner.Parent ~= Players
+		or not data
+		or not PlayerData.Get(owner)
+		or not cooldownReady(player, data, now, auto)
+		or (auto and not data.AutoThrow)
+		or not validTarget(player, owner, aim, auto)
+	then
+		return false
+	end
+
+	local food = Config.Foods[data.FoodLevel]
+	local cooldown = Config.ArmCooldowns[data.ArmLevel]
+	if not food or not cooldown then
+		return false
 	end
 
 	local mass = food.Mass
@@ -145,10 +156,11 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	end
 
 	-- Manual and automatic throws share this per-player throttle, including for visuals.
-	lastThrow[player] = now
+	lastThrow[player] = math.max(now, (lastThrow[player] or -math.huge) + cooldown)
 	Blobs.AddMass(owner, mass)
 	PlayerData.AddCash(player, coins)
 	foodThrown:FireAllClients(player, owner, food.Id)
+	return true
 end
 
 local function buyUpgrade(player: Player, field: "FoodLevel" | "ArmLevel")
@@ -157,11 +169,15 @@ local function buyUpgrade(player: Player, field: "FoodLevel" | "ArmLevel")
 		return
 	end
 
-	local nextLevel = data[field] + 1
+	local nextLevel = (if field == "FoodLevel" then data.FoodLevel else data.ArmLevel) + 1
 	local food = Config.Foods[nextLevel]
 	local cost = if field == "FoodLevel" then (food and food.Cost) else Config.ArmCosts[nextLevel]
 	if cost and data.Cash >= cost and PlayerData.AddCash(player, -cost) then
-		data[field] = nextLevel
+		if field == "FoodLevel" then
+			data.FoodLevel = nextLevel
+		else
+			data.ArmLevel = nextLevel
+		end
 		player:SetAttribute(field, nextLevel)
 	end
 end
@@ -194,6 +210,24 @@ function Feeding.Init()
 	RemoteGuard.On(RemoteNames.SetAutoThrow, 1, function(enabled: any, ...: any)
 		return typeof(enabled) == "boolean" and noArguments(...)
 	end, function(player: Player, enabled: boolean)
+		-- A disable request invalidates any enable lookup still in progress.
+		if enabled then
+			if autoPass == 0 or pendingEnable[player] then
+				return
+			end
+			local request = {}
+			pendingEnable[player] = request
+			local ownsPass = Purchases.OwnsPass(player, autoPass)
+			if pendingEnable[player] ~= request then
+				return
+			end
+			pendingEnable[player] = nil
+			if not ownsPass then
+				return
+			end
+		else
+			pendingEnable[player] = nil
+		end
 		local data = PlayerData.Get(player)
 		if data then
 			data.AutoThrow = enabled
@@ -204,13 +238,14 @@ function Feeding.Init()
 	PlayerData.CashChanged:Connect(syncAttributes)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastThrow[player] = nil
+		autoThrowRetryAt[player] = nil
+		pendingEnable[player] = nil
 		checkingAutoThrow[player] = nil
 	end)
 	for _, player in Players:GetPlayers() do
 		syncAttributes(player)
 	end
 
-	local autoPass = PurchaseConfig.Passes.AutoThrower
 	if autoPass == 0 then
 		return
 	end
@@ -223,14 +258,23 @@ function Feeding.Init()
 				data
 				and data.AutoThrow
 				and not checkingAutoThrow[player]
+				and now >= (autoThrowRetryAt[player] or 0)
 				and cooldownReady(player, data, now, true)
+				and validTarget(player, player, nil, true)
 			then
 				checkingAutoThrow[player] = true
 				task.spawn(function()
-					if Purchases.OwnsPass(player, autoPass) then
-						throw(player, player, nil, true)
-					end
+					local ok, result = pcall(function()
+						return Purchases.OwnsPass(player, autoPass)
+							and throw(player, player, nil, true)
+					end)
 					checkingAutoThrow[player] = nil
+					if player.Parent == Players and (not ok or not result) then
+						autoThrowRetryAt[player] = os.clock() + 1
+					end
+					if not ok then
+						warn(result)
+					end
 				end)
 			end
 		end
