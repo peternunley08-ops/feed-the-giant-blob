@@ -39,6 +39,9 @@ function BlobDex.Init()
 		local tier = player:GetAttribute("Tier") :: number? or 1
 		for index, name in Config.BlobTiers do
 			local isUnlocked = if unlocked then unlocked[name] == true else index <= tier
+			rows[index].TextColor3 = if isUnlocked
+				then Color3.fromRGB(255, 255, 255)
+				else Color3.fromRGB(160, 160, 170)
 			rows[index].Text = name .. (if isUnlocked then " - Unlocked" else " - Locked")
 		end
 	end
