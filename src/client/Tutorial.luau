@@ -38,21 +38,6 @@ function Tutorial.Init()
 		if not cash or not cash:IsA("IntValue") then
 			return
 		end
-		local deadline = os.clock() + 20
-		while os.clock() < deadline and player:GetAttribute("TutorialDone") ~= true do
-			local character = player.Character
-			local root = character and character:FindFirstChild("HumanoidRootPart")
-			local body = HudController.FindBlob(player)
-			if root and root:IsA("BasePart") and body then
-				local blob = body.Parent
-				local mouth = blob and blob:FindFirstChild("Mouth")
-				local target = if mouth and mouth:IsA("BasePart") then mouth else body
-				if (target.Position - root.Position).Magnitude <= Config.FeedRange then
-					break
-				end
-			end
-			task.wait(0.1)
-		end
 		if player:GetAttribute("TutorialDone") == true then
 			return
 		end
@@ -116,7 +101,25 @@ function Tutorial.Init()
 			refreshVisibility()
 		end)
 		refreshVisibility()
-		hint.Parent = gui
+		local deadline = os.clock() + 20
+		while os.clock() < deadline and player:GetAttribute("TutorialDone") ~= true do
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local body = HudController.FindBlob(player)
+			if root and root:IsA("BasePart") and body then
+				local blob = body.Parent
+				local mouth = blob and blob:FindFirstChild("Mouth")
+				local target = if mouth and mouth:IsA("BasePart") then mouth else body
+				if (target.Position - root.Position).Magnitude <= Config.FeedRange then
+					break
+				end
+			end
+			if hint.Parent == nil then
+				hint.Text = "Heading to your blob!"
+				hint.Parent = gui
+			end
+			task.wait(0.1)
+		end
 		upgradesArrow.Parent = gui
 
 		local fed = false
@@ -133,6 +136,7 @@ function Tutorial.Init()
 				return
 			end
 			hint.Text = message
+			hint.Parent = gui
 			local start = os.clock()
 			repeat
 				task.wait(0.1)
