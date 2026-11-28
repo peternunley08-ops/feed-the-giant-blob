@@ -123,7 +123,7 @@ function StoreUI.Init()
 		local ok, owns = pcall(function()
 			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passes.AutoThrower)
 		end)
-		if ok and owns then
+		if not ok or owns then
 			toggle.Visible = true
 		end
 	end)

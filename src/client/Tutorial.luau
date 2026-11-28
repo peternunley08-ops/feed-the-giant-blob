@@ -37,6 +37,15 @@ function Tutorial.Init()
 		local limit = Instance.new("UITextSizeConstraint")
 		limit.MaxTextSize = 15
 		limit.Parent = hint
+		local sizeLimit = Instance.new("UISizeConstraint")
+		sizeLimit.MaxSize = Vector2.new(400, 34)
+		sizeLimit.Parent = hint
+		local function refreshVisibility()
+			hint.Visible = player:GetAttribute("TutorialDone") ~= true
+		end
+		local visibilityConnection =
+			player:GetAttributeChangedSignal("TutorialDone"):Connect(refreshVisibility)
+		refreshVisibility()
 		hint.Parent = gui
 
 		local fed = false
@@ -49,6 +58,9 @@ function Tutorial.Init()
 		local food = Config.Foods[foodLevel + 1]
 		local pops = player:GetAttribute("Pops") :: number? or 0
 		local function show(message: string, seconds: number, advanced: () -> boolean)
+			if player:GetAttribute("TutorialDone") == true then
+				return
+			end
 			hint.Text = message
 			local start = os.clock()
 			repeat
@@ -81,6 +93,7 @@ function Tutorial.Init()
 		show("When ready, use POP by your blob!", 6, function()
 			return (player:GetAttribute("Pops") :: number? or 0) > pops
 		end)
+		visibilityConnection:Disconnect()
 		hint:Destroy()
 		if player:GetAttribute("TutorialDone") ~= true then
 			done:FireServer()
