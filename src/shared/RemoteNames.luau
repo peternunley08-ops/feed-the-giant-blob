@@ -9,4 +9,5 @@ return table.freeze({
 	TutorialDone = "TutorialDone",
 	FoodThrown = "FoodThrown",
 	AdminFeast = "AdminFeast",
+	Shout = "Shout",
 })

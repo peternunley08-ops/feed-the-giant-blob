@@ -171,6 +171,20 @@ local Config = {
 			"Check back each Saturday for new foods, blobs and events.",
 		},
 	},
+
+	-- Preset Blob Shouts (M5.5). Players pick one of these; free text is never sent.
+	Shouts = {
+		Messages = {
+			"Feed me! 🍔",
+			"POP time! 💥",
+			"Nibblet! 👀",
+			"Thanks! 💛",
+			"3, 2, 1…",
+			"Wow! ✨",
+		},
+		CooldownSeconds = 2,
+		ShowSeconds = 3,
+	},
 }
 
 for _, food in Config.Foods do
@@ -192,5 +206,7 @@ table.freeze(Config.LiveOps.FeastStart)
 table.freeze(Config.LiveOps.AdminUserIds)
 table.freeze(Config.LiveOps.WhatsNew)
 table.freeze(Config.LiveOps)
+table.freeze(Config.Shouts.Messages)
+table.freeze(Config.Shouts)
 
 return table.freeze(Config)
