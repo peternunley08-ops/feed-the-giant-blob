@@ -75,5 +75,6 @@ player.CharacterAdded:Connect(faceBlobOnSpawn)
 if player.Character then
 	task.spawn(faceBlobOnSpawn, player.Character)
 end
+require(script.Parent.InvitePrompt).Init()
 
 warn("Feed the Giant Blob client started.")

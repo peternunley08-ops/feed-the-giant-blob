@@ -22,6 +22,8 @@ export type Data = {
 	DailyStreak: number,
 	LastDailyClaim: number,
 	TutorialDone: boolean,
+	ReferredByUserId: number,
+	ReferralRewarded: boolean,
 }
 type Profile = {
 	Data: Data,
@@ -51,6 +53,9 @@ local TEMPLATE: Data = {
 	DailyStreak = 0,
 	LastDailyClaim = 0,
 	TutorialDone = false,
+	-- Set once by Referrals when this player first joins through a friend's invite.
+	ReferredByUserId = 0,
+	ReferralRewarded = false,
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}

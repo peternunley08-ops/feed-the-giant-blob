@@ -130,6 +130,14 @@ local Config = {
 	TutorialBuySeconds = 20,
 	TutorialFriendsSeconds = 4,
 	TutorialMinHintSeconds = 2,
+
+	-- Invites (M8): when the Invite button shows, and the one-time referral reward.
+	Invites = {
+		CooldownSeconds = 300, -- the Invite button shows at most once per 5 minutes
+		ShowSeconds = 15, -- it hides by itself after this long
+		-- Saved for later milestones, which turn these ids into real items.
+		ReferralRewardIds = { "BuddyBurger", "BuddyCap" },
+	},
 }
 
 for _, food in Config.Foods do
@@ -143,5 +151,7 @@ table.freeze(Config.PopMassByTier)
 table.freeze(Config.MaxScaleByTier)
 table.freeze(Config.PopPayoutByTier)
 table.freeze(Config.DailyRewards)
+table.freeze(Config.Invites.ReferralRewardIds)
+table.freeze(Config.Invites)
 
 return table.freeze(Config)

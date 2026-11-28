@@ -1,0 +1,205 @@
+--!strict
+-- Invite button (M8). It pops up at three happy moments, at most once per cooldown:
+--   1. right after a POP, 2. after claiming the daily reward, 3. after unlocking a new food.
+-- Moments only count after your first POP, so the button never interrupts the first minutes.
+-- Tapping it opens Roblox's own invite dialog. No chat, no links, no personal info.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SocialService = game:GetService("SocialService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local InvitePrompt = {}
+
+local player = Players.LocalPlayer
+local lastShown = -math.huge
+local showToken = 0
+
+local gui: ScreenGui
+local panel: Frame
+local reasonLabel: TextLabel
+local card: Frame
+
+local function styleText(label: TextLabel | TextButton, color: Color3)
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = color
+	label.TextStrokeTransparency = 0.6
+end
+
+local function corner(parent: Instance, radius: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = parent
+end
+
+local function hide()
+	showToken += 1
+	panel.Visible = false
+end
+
+local function show(reason: string)
+	showToken += 1
+	local token = showToken
+	reasonLabel.Text = reason
+	panel.Visible = true
+	task.delay(Config.Invites.ShowSeconds, function()
+		if showToken == token then
+			panel.Visible = false
+		end
+	end)
+end
+
+local function moment(reason: string)
+	local pops = player:GetAttribute("Pops")
+	if typeof(pops) ~= "number" or pops < 1 then
+		return
+	end
+	local now = os.clock()
+	if now - lastShown < Config.Invites.CooldownSeconds then
+		return
+	end
+	lastShown = now
+	show(reason)
+end
+
+local function openInviteDialog()
+	hide()
+	task.spawn(function()
+		local ok, canSend = pcall(SocialService.CanSendGameInviteAsync, SocialService, player)
+		if ok and canSend then
+			local prompted, err = pcall(SocialService.PromptGameInvite, SocialService, player)
+			if not prompted then
+				warn("InvitePrompt: couldn't open the invite dialog:", err)
+			end
+		else
+			warn("InvitePrompt: invites aren't available for this account right now.")
+		end
+	end)
+end
+
+local function build()
+	gui = Instance.new("ScreenGui")
+	gui.Name = "InvitePrompt"
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	panel = Instance.new("Frame")
+	panel.Name = "Panel"
+	panel.AnchorPoint = Vector2.new(1, 0.5)
+	panel.Position = UDim2.new(1, -16, 0.55, 0)
+	panel.Size = UDim2.fromOffset(230, 120)
+	panel.BackgroundColor3 = Color3.fromRGB(70, 40, 110)
+	panel.BackgroundTransparency = 0.1
+	panel.Visible = false
+	panel.Parent = gui
+	corner(panel, 14)
+
+	reasonLabel = Instance.new("TextLabel")
+	reasonLabel.Name = "Reason"
+	reasonLabel.BackgroundTransparency = 1
+	reasonLabel.Position = UDim2.fromOffset(10, 8)
+	reasonLabel.Size = UDim2.new(1, -20, 0, 34)
+	styleText(reasonLabel, Color3.new(1, 1, 1))
+	reasonLabel.Parent = panel
+
+	local invite = Instance.new("TextButton")
+	invite.Name = "InviteButton"
+	invite.Text = "Invite a friend!"
+	invite.Position = UDim2.fromOffset(10, 50)
+	invite.Size = UDim2.new(1, -64, 0, 56)
+	invite.BackgroundColor3 = Color3.fromRGB(90, 200, 90)
+	styleText(invite, Color3.new(1, 1, 1))
+	invite.Parent = panel
+	corner(invite, 12)
+	invite.Activated:Connect(openInviteDialog)
+
+	local help = Instance.new("TextButton")
+	help.Name = "PartyRoomHelp"
+	help.Text = "?"
+	help.AnchorPoint = Vector2.new(1, 0)
+	help.Position = UDim2.new(1, -10, 0, 50)
+	help.Size = UDim2.fromOffset(44, 56)
+	help.BackgroundColor3 = Color3.fromRGB(255, 200, 70)
+	styleText(help, Color3.fromRGB(70, 40, 110))
+	help.Parent = panel
+	corner(help, 12)
+
+	card = Instance.new("Frame")
+	card.Name = "PartyRoomCard"
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.Size = UDim2.fromOffset(340, 230)
+	card.BackgroundColor3 = Color3.fromRGB(255, 248, 230)
+	card.Visible = false
+	card.Parent = gui
+	corner(card, 16)
+
+	local title = Instance.new("TextLabel")
+	title.BackgroundTransparency = 1
+	title.Position = UDim2.fromOffset(16, 10)
+	title.Size = UDim2.new(1, -32, 0, 40)
+	title.Text = "Party Room"
+	styleText(title, Color3.fromRGB(70, 40, 110))
+	title.Parent = card
+
+	local body = Instance.new("TextLabel")
+	body.BackgroundTransparency = 1
+	body.Position = UDim2.fromOffset(16, 54)
+	body.Size = UDim2.new(1, -32, 0, 110)
+	body.TextWrapped = true
+	body.TextYAlignment = Enum.TextYAlignment.Top
+	body.Text = "Invite a friend and they join this server with you. "
+		.. "Throw food at a friend's blob: you earn coins and their blob grows faster. "
+		.. "A friend who joins from your invite gets a Buddy reward!"
+	styleText(body, Color3.fromRGB(60, 50, 70))
+	body.TextStrokeTransparency = 1
+	body.Parent = card
+
+	local close = Instance.new("TextButton")
+	close.Name = "Close"
+	close.Text = "Got it"
+	close.AnchorPoint = Vector2.new(0.5, 1)
+	close.Position = UDim2.new(0.5, 0, 1, -12)
+	close.Size = UDim2.fromOffset(140, 44)
+	close.BackgroundColor3 = Color3.fromRGB(90, 200, 90)
+	styleText(close, Color3.new(1, 1, 1))
+	close.Parent = card
+	corner(close, 12)
+
+	help.Activated:Connect(function()
+		card.Visible = true
+	end)
+	close.Activated:Connect(function()
+		card.Visible = false
+	end)
+end
+
+-- Calls onRise when a whole-number player attribute goes up. The first value is a baseline.
+local function onRise(attribute: string, onRiseCallback: () -> ())
+	local last = player:GetAttribute(attribute)
+	player:GetAttributeChangedSignal(attribute):Connect(function()
+		local value = player:GetAttribute(attribute)
+		if typeof(value) == "number" and typeof(last) == "number" and value > last then
+			onRiseCallback()
+		end
+		last = value
+	end)
+end
+
+function InvitePrompt.Init()
+	build()
+	onRise("Pops", function()
+		moment("What a POP! Show a friend?")
+	end)
+	onRise("DailyStreak", function()
+		moment("Daily reward! Play with a friend?")
+	end)
+	onRise("FoodLevel", function()
+		moment("New food! Feed blobs together?")
+	end)
+end
+
+return table.freeze(InvitePrompt)
