@@ -187,13 +187,20 @@ function FoodFx.Init()
 		end
 		food.Material = Enum.Material.SmoothPlastic
 		local start = hand.Position
-		local height = math.clamp((mouth.Position - start).Magnitude * 0.25, 2, 12)
+		local height: number? = nil
 		local elapsed = 0
 		food.Position = start
 		food.Parent = workspace
 		while elapsed < 0.38 and mouth:IsDescendantOf(workspace) do
+			local ok, mouthPosition = pcall(function()
+				return mouth.Position
+			end)
+			if not ok then
+				break
+			end
+			height = height or math.clamp((mouthPosition - start).Magnitude * 0.25, 2, 12)
 			local progress = elapsed / 0.38
-			local position = start:Lerp(mouth.Position, progress)
+			local position = start:Lerp(mouthPosition, progress)
 				+ Vector3.yAxis * (4 * height * progress * (1 - progress))
 			food.CFrame = CFrame.new(position) * CFrame.Angles(progress * 8, progress * 5, 0)
 			elapsed += RunService.RenderStepped:Wait()
