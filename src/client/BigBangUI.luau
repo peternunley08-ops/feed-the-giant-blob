@@ -148,11 +148,11 @@ local function createHud()
 	done.Activated:Connect(close)
 	bang.Activated:Connect(function()
 		local nextBang = count("BigBangs") + 1
-		gain.Text = string.format(
-			"+1 Stardust = +%g%% coins forever\nNext shape: %s",
-			Config.BigBangCoinBonus * 100,
-			BlobMath.ShapeForBigBang(nextBang)
-		)
+		gain.Text =
+			string.format("+1 Stardust = +%g%% coins forever", Config.BigBangCoinBonus * 100)
+		if nextBang < #Config.BigBangShapes then
+			gain.Text ..= "\nNext shape: " .. BlobMath.ShapeForBigBang(nextBang)
+		end
 		if nextBang == 1 then
 			gain.Text ..= "\nUnlocks the 4th Baby slot"
 		end

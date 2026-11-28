@@ -34,6 +34,7 @@ type Profile = {
 	AddUserId: (self: Profile, userId: number) -> (),
 	Reconcile: (self: Profile) -> (),
 	EndSession: (self: Profile) -> (),
+	Save: (self: Profile) -> (),
 	OnSessionEnd: { Connect: (self: any, callback: () -> ()) -> any },
 }
 
@@ -75,6 +76,13 @@ end
 function PlayerData.Get(player: Player): Data?
 	local profile = profiles[player]
 	return if profile and profile:IsActive() then profile.Data else nil
+end
+
+function PlayerData.Save(player: Player)
+	local profile = profiles[player]
+	if profile and profile:IsActive() then
+		profile:Save()
+	end
 end
 
 -- Negative whole amounts spend cash, provided the balance stays nonnegative.
@@ -124,6 +132,7 @@ local function newStudioProfile(): Profile
 		end,
 		AddUserId = function() end,
 		Reconcile = function() end,
+		Save = function() end,
 		EndSession = function()
 			if active then
 				active = false

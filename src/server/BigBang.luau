@@ -27,13 +27,16 @@ local function rebirth(player: Player)
 	data.Mass = 0
 	data.BigBangs += 1
 	local newShape = BlobMath.ShapeForBigBang(data.BigBangs)
-	data.Shapes[newShape] = true
-	data.Shape = newShape
+	if not data.Shapes[newShape] then
+		data.Shapes[newShape] = true
+		data.Shape = newShape
+	end
 
 	Blobs.RespawnAfterBigBang(player)
 	PlayerData.SyncBigBang(player, data)
 	PlayerData.AddCash(player, 0)
-	player:SetAttribute("LastBigBangShape", newShape)
+	PlayerData.Save(player)
+	player:SetAttribute("LastBigBangShape", data.Shape)
 	player:SetAttribute(
 		"BigBangEventId",
 		(player:GetAttribute("BigBangEventId") :: number? or 0) + 1
