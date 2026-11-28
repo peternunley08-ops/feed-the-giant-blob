@@ -757,6 +757,57 @@ local Config = {
 		-- Starry 10 x 2 Big Bangs 1.5 x Double 2 x (1 + Sprinkles 1) = x60.
 		PopCap = 60,
 	},
+	-- Surprise drops (issue #78): free gifts that fall on your plot while the bar fills.
+	-- They are free, random rewards, so the odds below are shown in the in-game info panel.
+	SurpriseDrops = {
+		-- A new drop every MinSeconds to MaxSeconds while you stand on your own plot.
+		MinSeconds = 20,
+		MaxSeconds = 40,
+		MaxPerPlot = 2,
+		-- A drop despawns this long after it lands, and starts to blink at FadeSeconds.
+		LifetimeSeconds = 20,
+		FadeSeconds = 15,
+		FallSeconds = 1.8,
+		FallHeight = 45,
+		-- Walk-in grabs: the character's root must be this close to the drop.
+		TouchRange = 8,
+		-- Tap or click grabs: the character's root must be this close to the drop.
+		TapRange = 28,
+		HitboxSize = 4,
+		-- Landing spot: kept away from the pad edge, the blob, the POP pad, the spawn pad and
+		-- other drops (all in studs).
+		EdgeMargin = 3,
+		BlobClearance = 4,
+		PadClearance = 5,
+		DropSpacing = 7,
+		SpotTries = 30,
+		PollSeconds = 0.25,
+		-- Kinds and their weights (out of 100, so each weight is its percent chance).
+		Kinds = {
+			{ Id = "SnackPile", Name = "Snack Pile", Weight = 45 },
+			{ Id = "CoinBag", Name = "Coin Bag", Weight = 35 },
+			{ Id = "GiftBox", Name = "Gift Box", Weight = 17 },
+			{ Id = "GoldenSnack", Name = "Golden Snack", Weight = 3 },
+		},
+		-- A Snack Pile adds this share of the current POP mass (0.06 = 6% of the bar).
+		SnackMassShare = 0.06,
+		-- A Coin Bag pays this many seconds of your normal throwing income, through Bonuses.
+		CoinIncomeSeconds = 25,
+		-- A Gift Box opens into a Snack Pile or a Coin Bag at this many times the value.
+		GiftMultiplier = 2.5,
+		GiftSnackWeight = 50,
+		GiftCoinWeight = 50,
+		-- Golden Snack: a temporary "Yum!" growth buff (adds +100% growth, see Bonuses).
+		YumName = "Yum!",
+		YumGrowthMultiplier = 2,
+		YumSeconds = 30,
+		-- Client sounds (names in Config.Sounds).
+		SnackSound = "Chomp",
+		CoinSound = "CoinShower",
+		GiftSound = "PopBalloon",
+		GoldenSound = "TierSparkle",
+		LandSound = "Boing",
+	},
 	-- M20: Big Bang rebirth and shapes
 	BigBangCoinBonus = 0.25,
 	BigBangMassGrowth = 1.4,
@@ -886,6 +937,11 @@ for _, list in { Config.Wardrobe.Hats, Config.Wardrobe.Themes } do
 end
 table.freeze(Config.Wardrobe)
 table.freeze(Config.Bonuses)
+for _, kind in Config.SurpriseDrops.Kinds do
+	table.freeze(kind)
+end
+table.freeze(Config.SurpriseDrops.Kinds)
+table.freeze(Config.SurpriseDrops)
 table.freeze(Config.PopupQueue.Priority)
 table.freeze(Config.PopupQueue.StaleSeconds)
 table.freeze(Config.PopupQueue)

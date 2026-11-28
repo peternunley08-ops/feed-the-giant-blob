@@ -273,6 +273,7 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	local snackMass, snackCoins, snackName = SnackStand.ConsumeThrowMultipliers(player, auto)
 	-- Every growth and coin bonus is combined (and capped) in one place: Bonuses.
 	local bonuses = BonusSources.Throw(data, {
+		thrower = player,
 		isOwner = isOwner,
 		combo = comboMultiplier,
 		frenzy = if auto then 1 else frenzyMultiplier,

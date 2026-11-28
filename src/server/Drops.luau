@@ -1,0 +1,376 @@
+--!strict
+--[[
+Drops: Surprise drops that fall on your plot while the bar fills (issue #78).
+
+The server owns everything that matters: when a drop falls, where it lands, what it holds
+and who may grab it. Each drop is an invisible, anchored hitbox tagged "SurpriseDrop" on the
+owner's plot; clients draw the parachute, bounce, bob and sparkle around it (DropsFx).
+
+Grabbing: walk into it (Touched, then a distance check against the character's root) or tap
+it (the GrabDrop remote, rate-limited by RemoteGuard, with its own distance check). The plot
+owner can grab, and so can a friend standing on the owner's plot; then both get the reward.
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
+local Bonuses = require(ReplicatedStorage.Shared.Bonuses)
+local Config = require(ReplicatedStorage.Shared.Config)
+local DropMath = require(ReplicatedStorage.Shared.DropMath)
+local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
+local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local Blobs = require(script.Parent.Blobs)
+local BonusSources = require(script.Parent.BonusSources)
+local Friends = require(script.Parent.Friends)
+local PlayerData = require(script.Parent.PlayerData)
+local Purchases = require(script.Parent.Purchases)
+local RemoteGuard = require(script.Parent.RemoteGuard)
+
+type Drop = {
+	id: number,
+	owner: Player,
+	pad: BasePart,
+	hitbox: Part?,
+	position: Vector3,
+	kind: string,
+	-- What a Gift Box holds ("SnackPile" or "CoinBag"); rolled when it spawns.
+	inner: string?,
+	landsAt: number,
+	expiresAt: number,
+	grabbed: boolean,
+}
+
+local TAG = "SurpriseDrop"
+-- How far above the pad a character may be and still count as standing on it (jumps).
+local STAND_HEIGHT = 14
+
+local settings = Config.SurpriseDrops
+local Drops = {}
+local random = Random.new()
+local drops: { [number]: Drop } = {}
+local dueAt: { [Player]: number } = {}
+local lastId = 0
+local initialized = false
+
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local dropGrabbed = remotes:WaitForChild(RemoteNames.DropGrabbed) :: RemoteEvent
+local dropReward = remotes:WaitForChild(RemoteNames.DropReward) :: RemoteEvent
+
+local function serverNow(): number
+	return workspace:GetServerTimeNow()
+end
+
+local function nextDelay(): number
+	return random:NextNumber(settings.MinSeconds, settings.MaxSeconds)
+end
+
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then root else nil
+end
+
+local function padOf(plot: Model): BasePart?
+	local pad = plot:FindFirstChild("Pad")
+	return if pad and pad:IsA("BasePart") then pad else nil
+end
+
+-- True when `position` is over the pad and not far above it.
+local function isOnPad(pad: BasePart, position: Vector3): boolean
+	local localPoint = pad.CFrame:PointToObjectSpace(position)
+	local half = pad.Size / 2
+	return math.abs(localPoint.X) <= half.X
+		and math.abs(localPoint.Z) <= half.Z
+		and localPoint.Y >= -half.Y
+		and localPoint.Y <= half.Y + STAND_HEIGHT
+end
+
+local function countFor(owner: Player): number
+	local count = 0
+	for _, drop in drops do
+		if drop.owner == owner then
+			count += 1
+		end
+	end
+	return count
+end
+
+local function blocker(pad: BasePart, position: Vector3, radius: number): DropMath.Blocker
+	local localPoint = pad.CFrame:PointToObjectSpace(position)
+	return { x = localPoint.X, z = localPoint.Z, radius = radius }
+end
+
+local function footprint(part: BasePart): number
+	return math.max(part.Size.X, part.Size.Z) * 0.5
+end
+
+local function blockersFor(owner: Player, info: Blobs.PlotInfo, pad: BasePart): { DropMath.Blocker }
+	local list = {
+		blocker(pad, info.anchor.Position, info.blobRadius + settings.BlobClearance),
+		blocker(pad, info.button.Position, footprint(info.button) + settings.PadClearance),
+		blocker(pad, info.spawn.Position, footprint(info.spawn) + settings.PadClearance),
+	}
+	for _, drop in drops do
+		if drop.owner == owner then
+			table.insert(list, blocker(pad, drop.position, settings.DropSpacing))
+		end
+	end
+	return list
+end
+
+local function removeDrop(drop: Drop)
+	if drops[drop.id] == drop then
+		drops[drop.id] = nil
+	end
+	if drop.hitbox then
+		drop.hitbox:Destroy()
+	end
+end
+
+-- The friend must be standing on the owner's plot; the owner just needs to be in range.
+local function mayGrab(player: Player, drop: Drop): boolean
+	if player == drop.owner then
+		return true
+	end
+	local root = rootOf(player)
+	return root ~= nil
+		and drop.owner.Parent == Players
+		and Friends.AreFriends(drop.owner, player)
+		and isOnPad(drop.pad, root.Position)
+end
+
+local function coinReward(recipient: Player, multiplier: number): number?
+	local data = PlayerData.Get(recipient)
+	if not data then
+		return nil
+	end
+	local food = Config.Foods[math.clamp(math.floor(data.FoodLevel), 1, #Config.Foods)]
+	local cooldown =
+		Config.ArmCooldowns[math.clamp(math.floor(data.ArmLevel), 1, #Config.ArmCooldowns)]
+	if not food or not cooldown then
+		return nil
+	end
+	local coinsPerThrow = math.floor(food.Coins * BlobMath.CoinMultiplier(data.Tier))
+	local base = DropMath.CoinBase(coinsPerThrow, cooldown, multiplier)
+	-- OwnsPass can yield, so check the player and their data again afterwards.
+	local doublePass = PurchaseConfig.Passes.DoubleCoins
+	local doubleCoins = doublePass ~= 0 and Purchases.OwnsPass(recipient, doublePass)
+	if recipient.Parent ~= Players or PlayerData.Get(recipient) ~= data then
+		return nil
+	end
+	local coins = Bonuses.ApplyCoins(base, 1, BonusSources.DropCoins(data, doubleCoins))
+	return if PlayerData.AddCash(recipient, coins) then coins else nil
+end
+
+local function snackReward(recipient: Player, multiplier: number): number?
+	local data = PlayerData.Get(recipient)
+	if not data then
+		return nil
+	end
+	local popMass = BlobMath.PopMass(data.Tier, data.BigBangs)
+	Blobs.AddMass(recipient, DropMath.SnackMass(popMass, multiplier))
+	return math.round(settings.SnackMassShare * multiplier * 100)
+end
+
+-- Gives one player the drop's reward and tells their client what they got.
+local function giveReward(recipient: Player, drop: Drop)
+	local isGift = drop.kind == "GiftBox"
+	local kind = if isGift then drop.inner or "SnackPile" else drop.kind
+	local multiplier = if isGift then settings.GiftMultiplier else 1
+	local text: string? = nil
+	if kind == "CoinBag" then
+		local coins = coinReward(recipient, multiplier)
+		text = if coins then "+" .. MegaPopMath.Commas(coins) .. " coins" else nil
+	elseif kind == "SnackPile" then
+		local percent = snackReward(recipient, multiplier)
+		text = if percent then "+" .. percent .. "% fuller!" else nil
+	elseif kind == "GoldenSnack" then
+		BonusSources.GrantYum(recipient, settings.YumSeconds)
+		text = string.format(
+			"%s +%d%% growth for %ds",
+			settings.YumName,
+			math.round((settings.YumGrowthMultiplier - 1) * 100),
+			settings.YumSeconds
+		)
+	end
+	if text and recipient.Parent == Players then
+		dropReward:FireClient(recipient, drop.position, text, kind, isGift)
+	end
+end
+
+local function grab(player: Player, drop: Drop?, range: number)
+	if not drop or drop.grabbed or drops[drop.id] ~= drop or serverNow() < drop.landsAt then
+		return
+	end
+	local root = rootOf(player)
+	if not root or (root.Position - drop.position).Magnitude > range then
+		return
+	end
+	if not mayGrab(player, drop) then
+		return
+	end
+	-- One grab per drop: mark it before any reward code can yield.
+	drop.grabbed = true
+	removeDrop(drop)
+	dropGrabbed:FireAllClients(drop.id, drop.position, drop.kind, drop.inner or "")
+	task.spawn(giveReward, player, drop)
+	if player ~= drop.owner and drop.owner.Parent == Players then
+		task.spawn(giveReward, drop.owner, drop)
+	end
+end
+
+local function makeHitbox(drop: Drop, plot: Model): Part
+	local hitbox = Instance.new("Part")
+	hitbox.Name = "SurpriseDrop"
+	hitbox.Size = Vector3.one * settings.HitboxSize
+	hitbox.CFrame = CFrame.new(drop.position)
+	hitbox.Transparency = 1
+	hitbox.Anchored = true
+	hitbox.CanCollide = false
+	hitbox.CanQuery = false
+	hitbox.CanTouch = true
+	hitbox.CastShadow = false
+	hitbox:SetAttribute("DropId", drop.id)
+	hitbox:SetAttribute("Kind", drop.kind)
+	hitbox:SetAttribute("OwnerUserId", drop.owner.UserId)
+	hitbox:SetAttribute("LandsAt", drop.landsAt)
+	hitbox:SetAttribute("ExpiresAt", drop.expiresAt)
+	hitbox.Touched:Connect(function(hit: BasePart)
+		local character = hit:FindFirstAncestorOfClass("Model")
+		local player = character and Players:GetPlayerFromCharacter(character)
+		if player then
+			grab(player, drops[drop.id], settings.TouchRange)
+		end
+	end)
+	CollectionService:AddTag(hitbox, TAG)
+	hitbox.Parent = plot
+	return hitbox
+end
+
+-- Drops one on the owner's plot. Returns false when there is no free spot.
+local function spawnDrop(owner: Player, info: Blobs.PlotInfo, pad: BasePart): boolean
+	local x, z = DropMath.PickSpot(function()
+		return random:NextNumber()
+	end, pad.Size.X / 2, pad.Size.Z / 2, settings.EdgeMargin, blockersFor(owner, info, pad))
+	if not x or not z then
+		return false
+	end
+	local position =
+		pad.CFrame:PointToWorldSpace(Vector3.new(x, pad.Size.Y / 2 + settings.HitboxSize / 2, z))
+	local kind = DropMath.KindForRoll(random:NextNumber())
+	local now = serverNow()
+	lastId += 1
+	local drop: Drop = {
+		id = lastId,
+		owner = owner,
+		pad = pad,
+		hitbox = nil,
+		position = position,
+		kind = kind,
+		inner = if kind == "GiftBox" then DropMath.GiftForRoll(random:NextNumber()) else nil,
+		landsAt = now + settings.FallSeconds,
+		expiresAt = now + settings.FallSeconds + settings.LifetimeSeconds,
+		grabbed = false,
+	}
+	drops[drop.id] = drop
+	drop.hitbox = makeHitbox(drop, info.model)
+	return true
+end
+
+-- Works out whether `owner` gets a drop now. Drops wait for the tutorial's first POP, a
+-- blob that is not full and the owner standing on their own plot.
+local function tick(owner: Player, now: number)
+	local data = PlayerData.Get(owner)
+	local info = Blobs.PlotOf(owner)
+	local pad = if info then padOf(info.model) else nil
+	if not data or not info or not pad then
+		dueAt[owner] = nil
+		return
+	end
+	local root = rootOf(owner)
+	if
+		data.Pops < 1
+		or data.Mass >= BlobMath.PopMass(data.Tier, data.BigBangs)
+		or not root
+		or not isOnPad(pad, root.Position)
+	then
+		return
+	end
+	local due = dueAt[owner]
+	if not due then
+		dueAt[owner] = now + nextDelay()
+	elseif now >= due and countFor(owner) < settings.MaxPerPlot then
+		spawnDrop(owner, info, pad)
+		dueAt[owner] = now + nextDelay()
+	end
+end
+
+local function sweep(now: number)
+	for _, drop in drops do
+		local hitbox = drop.hitbox
+		if
+			now >= drop.expiresAt
+			or drop.owner.Parent ~= Players
+			or not hitbox
+			or not hitbox.Parent
+			or not Blobs.PlotOf(drop.owner)
+		then
+			removeDrop(drop)
+		end
+	end
+end
+
+-- Studio only: drop one on `player`'s plot right away (skips the timer and the checks).
+function Drops.StudioDropNow(player: Player): boolean
+	local info = Blobs.PlotOf(player)
+	local pad = if info then padOf(info.model) else nil
+	if not RunService:IsStudio() or not info or not pad then
+		return false
+	end
+	return spawnDrop(player, info, pad)
+end
+
+function Drops.Init()
+	if initialized then
+		return
+	end
+	initialized = true
+
+	RemoteGuard.On(RemoteNames.GrabDrop, 4, function(...)
+		local id = ...
+		return select("#", ...) == 1
+			and typeof(id) == "number"
+			and id == id
+			and id % 1 == 0
+			and id > 0
+	end, function(player: Player, id: number)
+		grab(player, drops[id], settings.TapRange)
+	end)
+
+	Players.PlayerRemoving:Connect(function(player)
+		dueAt[player] = nil
+		for _, drop in drops do
+			if drop.owner == player then
+				removeDrop(drop)
+			end
+		end
+	end)
+
+	task.spawn(function()
+		while true do
+			local now = serverNow()
+			sweep(now)
+			for _, owner in Players:GetPlayers() do
+				tick(owner, now)
+			end
+			task.wait(settings.PollSeconds)
+		end
+	end)
+end
+
+return table.freeze(Drops)

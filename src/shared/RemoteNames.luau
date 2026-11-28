@@ -18,4 +18,7 @@ return table.freeze({
 	SelectShape = "SelectShape",
 	SetName = "SetName",
 	EquipCosmetic = "EquipCosmetic",
+	GrabDrop = "GrabDrop",
+	DropGrabbed = "DropGrabbed",
+	DropReward = "DropReward",
 })

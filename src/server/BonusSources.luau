@@ -32,6 +32,8 @@ local DOUBLE_COINS = "Double Coins"
 local BonusSources = {}
 
 export type ThrowContext = {
+	-- The player throwing (their Golden Snack "Yum!" buff counts on any blob they feed).
+	thrower: Player,
 	-- The thrower is feeding their own blob (Snack Storm only counts there).
 	isOwner: boolean,
 	-- Yum Combo multiplier (1 for auto throws).
@@ -48,6 +50,25 @@ export type ThrowContext = {
 	-- The Nibblet slow-down on the blob being fed (1 when there is none).
 	nibblet: number,
 }
+
+-- Golden Snack "Yum!" buffs from Surprise drops (issue #78): player -> end time.
+local yumEndsAt: { [Player]: number } = {}
+
+local function addYum(list: { Bonuses.Entry }, player: Player)
+	local endsAt = yumEndsAt[player]
+	if endsAt and endsAt > workspace:GetServerTimeNow() then
+		local settings = Config.SurpriseDrops
+		Bonuses.Add(list, "growth", settings.YumName, settings.YumGrowthMultiplier, "add", endsAt)
+	end
+end
+
+-- Starts (or refreshes) a temporary "Yum!" growth buff. Server only: called by Drops.
+function BonusSources.GrantYum(player: Player, seconds: number)
+	if seconds > 0 and seconds < math.huge then
+		local endsAt = workspace:GetServerTimeNow() + seconds
+		yumEndsAt[player] = math.max(yumEndsAt[player] or 0, endsAt)
+	end
+end
 
 local function addStorm(list: { Bonuses.Entry }, data: PlayerData.Data)
 	if data.SnackStormEndsAt > workspace:GetServerTimeNow() then
@@ -100,6 +121,14 @@ local function addPopProgression(list: { Bonuses.Entry }, player: Player, mutati
 	Bonuses.Add(list, "pop", "Baby Helpers", 1 + Babies.PopBonus(player), "multiply")
 end
 
+-- The coin bonuses for a free Coin Bag: progression and passes, like a POP.
+function BonusSources.DropCoins(data: PlayerData.Data, doubleCoins: boolean): { Bonuses.Entry }
+	local list: { Bonuses.Entry } = {}
+	addBigBang(list, data, { "coins" })
+	addDoubleCoins(list, doubleCoins, { "coins" })
+	return list
+end
+
 -- Every bonus for one throw. `data` is the thrower's.
 function BonusSources.Throw(data: PlayerData.Data, context: ThrowContext): { Bonuses.Entry }
 	local list: { Bonuses.Entry } = {}
@@ -108,6 +137,7 @@ function BonusSources.Throw(data: PlayerData.Data, context: ThrowContext): { Bon
 	if context.isOwner then
 		addStorm(list, data)
 	end
+	addYum(list, context.thrower)
 	addWorld(list)
 	Bonuses.Add(list, "growth", context.snackMassName or "Snack", context.snackMass, "add")
 	Bonuses.Add(list, "growth", "Nibblet", context.nibblet, "multiply")
@@ -144,6 +174,7 @@ function BonusSources.Standing(
 ): { Bonuses.Entry }
 	local list: { Bonuses.Entry } = {}
 	addStorm(list, data)
+	addYum(list, player)
 	addWorld(list)
 	local snackMass, snackCoins, snackName = SnackStand.PeekThrowMultipliers(player)
 	Bonuses.Add(list, "growth", snackName or "Snack", snackMass, "add")
@@ -189,6 +220,7 @@ function BonusSources.Init()
 	Players.PlayerRemoving:Connect(function(player)
 		published[player] = nil
 		checking[player] = nil
+		yumEndsAt[player] = nil
 	end)
 	task.spawn(function()
 		while true do

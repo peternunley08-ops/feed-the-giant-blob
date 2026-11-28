@@ -450,6 +450,31 @@ local function spawnBlob(player: Player, template: Model, previousPlot: Plot?)
 	end
 end
 
+export type PlotInfo = {
+	model: Model,
+	anchor: BasePart,
+	button: BasePart,
+	spawn: BasePart,
+	-- The blob's current radius in studs (it grows as it fills).
+	blobRadius: number,
+}
+
+-- The owner's plot parts and blob size, or nil while they have no blob (or are rebirthing).
+function Blobs.PlotOf(owner: Player): PlotInfo?
+	local blob = blobs[owner]
+	if not blob or blob.rebirthing or not blob.model.Parent then
+		return nil
+	end
+	local plot = blob.plot
+	return {
+		model = plot.model,
+		anchor = plot.anchor,
+		button = plot.button,
+		spawn = plot.spawn,
+		blobRadius = math.max(blob.body.Size.X, blob.body.Size.Z) * 0.5,
+	}
+end
+
 function Blobs.SetShape(player: Player, shape: string)
 	local blob = blobs[player]
 	if blob then
