@@ -108,6 +108,8 @@ function PopFx.Init()
 					+ Vector3.yAxis * (adornee.Size.Y / 2 + 2)
 				bubble.Parent = gui
 				local label = Hud.Label(bubble, "+" .. coins .. " Coins")
+				label.BackgroundColor3 = Color3.fromRGB(30, 24, 56)
+				label.BackgroundTransparency = 0.2
 				label.TextColor3 = gold
 				label.TextStrokeTransparency = 0.2
 				TweenService:Create(bubble, TweenInfo.new(1), {
