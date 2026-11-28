@@ -220,7 +220,7 @@ local function spawnBlob(player: Player, template: Model)
 	model.Parent = plot.model
 
 	local function moveToPlot(character: Model)
-		local root = character:WaitForChild("HumanoidRootPart", 5)
+		local root = character:WaitForChild("HumanoidRootPart", 15)
 		if
 			not root
 			or not root:IsA("BasePart")
