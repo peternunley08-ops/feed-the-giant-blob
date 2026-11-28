@@ -268,6 +268,129 @@ local Config = {
 		DuckSeconds = 2.5,
 		DuckFade = 6, -- how fast the duck moves (per second)
 	}),
+	-- Mega POP (src/client/MegaPop.luau + MegaPopPieces.luau, math in shared/MegaPopMath.luau).
+	-- Client-only and purely cosmetic: the server already paid the coins before any of this runs.
+	-- "Size scale" is the popped blob's height / SizeUnit, clamped to 1..MaxSizeScale.
+	MegaPop = table.freeze({
+		-- Wind-up: the blob swells, shakes and flashes white before it bursts.
+		WindUpSeconds = 0.35,
+		WindUpInflate = 0.15, -- share the blob grows during the wind-up
+		WindUpTremor = 4, -- tremble strength (BlobLife fullness is 1 when full)
+		WindUpFlash = 0.85, -- how white the body gets at the very end (0-1)
+		FlashColor = Color3.fromRGB(255, 255, 255),
+		-- Size and tier scaling
+		SizeUnit = 6, -- studs of blob height for size scale 1
+		MaxSizeScale = 4,
+		TierBoost = 0.12, -- extra effect per tier above 1 (Rainbow = +60%)
+		-- Piece counts at size scale 1, tier 1, for your own POP. Counts grow with
+		-- sqrt(size scale) x tier boost; piece size grows with size scale.
+		Confetti = 50,
+		Coins = 24,
+		Goo = 12,
+		RingSegments = 18, -- shockwave ring pieces (fixed, not scaled)
+		OtherRingSegments = 10,
+		-- Budgets. One POP never makes more than its cap, and every POP on screen together
+		-- never makes more than MaxLivePieces (8 players: 1 x 150 + 7 x 30 = 360).
+		MaxPartsPerPop = 150,
+		OtherShare = 0.2, -- other players' POPs get this share of the counts and the cap
+		MaxLivePieces = 360,
+		FarDistance = 260, -- studs from the camera; farther POPs skip the burst
+		-- Motion (studs, studs/s, seconds)
+		ConfettiSpeed = NumberRange.new(26, 52),
+		ConfettiSpread = 26,
+		ConfettiGravity = 55,
+		ConfettiDrag = 1.6,
+		ConfettiLife = NumberRange.new(1.4, 2.2),
+		ConfettiSize = Vector3.new(0.7, 0.12, 1.1),
+		CoinSpeed = NumberRange.new(38, 64),
+		CoinSpread = 18,
+		CoinGravity = 95,
+		CoinLife = NumberRange.new(1.1, 1.6),
+		CoinSize = Vector3.new(0.22, 1.4, 1.4),
+		CoinColor = Color3.fromRGB(255, 211, 65),
+		GooSpeed = NumberRange.new(14, 30),
+		GooSpread = 34,
+		GooGravity = 100,
+		GooBounce = 0.45, -- share of speed kept per bounce
+		GooLife = NumberRange.new(1.5, 2.1),
+		GooSize = NumberRange.new(0.9, 1.8),
+		FadeShare = 0.3, -- last share of each piece's life spent fading out
+		FlashSeconds = 0.28,
+		RingSeconds = 0.65,
+		RingRadius = 2.2, -- final ring radius in blob heights
+		RingThickness = 0.5,
+		RingColor = Color3.fromRGB(255, 248, 214),
+		-- Camera shake (translation only, so it never fights the camera or POP Cam)
+		ShakeEnabled = true, -- accessibility switch; reduced motion also turns it off
+		ShakeSeconds = 0.45,
+		ShakeFrequency = 26,
+		MineShake = 1.1, -- studs for your own POP at size scale 1
+		NearShake = 0.35, -- studs for another POP right next to you
+		NearDistance = 90, -- other POPs farther than this do not shake
+		MaxShake = 2,
+		PopCamShake = 0.5, -- share of the shake while POP Cam is swinging
+		-- Payoff text
+		TextSeconds = 1.8,
+		TextRise = 9, -- studs the text flies up
+		TextSize = Vector2.new(460, 150), -- pixels for your POP; others use OtherTextScale
+		OtherTextScale = 0.55,
+		TextColor = Color3.fromRGB(255, 211, 65),
+		TierTextColor = Color3.fromRGB(255, 255, 255),
+		-- Sound
+		MineVolume = 1.5, -- POP layers on your own POP
+		BoomSpeed = 0.62, -- a low, slowed copy of the balloon pop under your POP
+		BoomVolume = 0.9,
+		RiserPeakVolume = 1.6, -- riser loudness at the top of the wind-up (x its Volume)
+		RiserPeakSpeed = 1.55,
+		RiserPeakFade = 18,
+		DuckVolume = 0.2, -- music share left during your POP (Music.DuckVolume is the default)
+		DuckSeconds = 3,
+		-- Confetti colors per tier (Config.BlobTiers order)
+		TierPalettes = table.freeze({
+			table.freeze({
+				Color3.fromRGB(120, 220, 90),
+				Color3.fromRGB(200, 245, 110),
+				Color3.fromRGB(255, 236, 120),
+			}),
+			table.freeze({
+				Color3.fromRGB(80, 159, 255),
+				Color3.fromRGB(130, 220, 255),
+				Color3.fromRGB(240, 250, 255),
+			}),
+			table.freeze({
+				Color3.fromRGB(255, 120, 193),
+				Color3.fromRGB(255, 190, 225),
+				Color3.fromRGB(255, 240, 150),
+			}),
+			table.freeze({
+				Color3.fromRGB(255, 204, 62),
+				Color3.fromRGB(255, 240, 160),
+				Color3.fromRGB(255, 160, 40),
+			}),
+			table.freeze({
+				Color3.fromRGB(113, 70, 203),
+				Color3.fromRGB(60, 40, 140),
+				Color3.fromRGB(190, 160, 255),
+				Color3.fromRGB(255, 255, 255),
+			}),
+			table.freeze({
+				Color3.fromRGB(255, 90, 90),
+				Color3.fromRGB(255, 180, 60),
+				Color3.fromRGB(255, 240, 90),
+				Color3.fromRGB(90, 220, 120),
+				Color3.fromRGB(80, 170, 255),
+				Color3.fromRGB(190, 110, 255),
+			}),
+		}),
+		-- Mutation POPs: text color and label (same colors as the MutationFx banners)
+		Mutations = table.freeze({
+			Sparkly = table.freeze({ Color = Color3.fromRGB(245, 184, 36), Label = "SPARKLY POP!" }),
+			Jelly = table.freeze({ Color = Color3.fromRGB(78, 205, 196), Label = "JELLY POP!" }),
+			Frosty = table.freeze({ Color = Color3.fromRGB(92, 188, 255), Label = "FROSTY POP!" }),
+			Bubbly = table.freeze({ Color = Color3.fromRGB(238, 122, 206), Label = "BUBBLY POP!" }),
+			Starry = table.freeze({ Color = Color3.fromRGB(150, 120, 255), Label = "STARRY POP!!" }),
+		}),
+	}),
 	StartingCash = 0,
 	PlotsPerServer = 8,
 	Foods = {
