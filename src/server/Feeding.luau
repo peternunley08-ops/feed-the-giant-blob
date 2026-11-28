@@ -241,8 +241,10 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 
 	if nibblet then
 		if Nibblet.OnHit(player, nibblet) then
-			lastThrow[player] =
-				math.max(now, (lastThrow[player] or -math.huge) + Weather.EffectiveCooldown(cooldown))
+			lastThrow[player] = math.max(
+				now,
+				(lastThrow[player] or -math.huge) + Weather.EffectiveCooldown(cooldown)
+			)
 			return true
 		end
 		return false
