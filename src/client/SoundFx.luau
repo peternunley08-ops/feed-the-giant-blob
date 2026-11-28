@@ -40,7 +40,8 @@ local random = Random.new()
 local SoundFx = {}
 local pools: { [string]: Pool } = {}
 local groups: { [string]: SoundGroup } = {}
-local timed: { [Voice]: boolean } = {}
+local timed: { [Voice]: true? } = {}
+local started = false
 
 local function assetId(id: number): string
 	return "rbxassetid://" .. id
@@ -139,8 +140,13 @@ function SoundFx.Play(name: string, at: Vector3?, volumeScale: number?)
 		local camera = workspace.CurrentCamera
 		voice.anchor.WorldPosition = at or (if camera then camera.Focus.Position else Vector3.zero)
 	end
-	voice.stopAt = if event.StopAfter then now + event.StopAfter else nil
-	timed[voice] = if voice.stopAt then true else nil
+	if event.StopAfter then
+		voice.stopAt = now + event.StopAfter
+		timed[voice] = true
+	else
+		voice.stopAt = nil
+		timed[voice] = nil
+	end
 	voice.sound.TimePosition = 0
 	voice.sound:Play()
 end
@@ -216,7 +222,7 @@ local function updateRiser(now: number, dt: number)
 		and typeof(popMass) == "number"
 		and popMass > 0
 		and body
-		and body.Parent
+		and body:IsDescendantOf(workspace)
 	then
 		local ratio = mass / popMass
 		active = ratio >= Mix.RiserStarts and now >= riserMutedUntil
@@ -279,7 +285,10 @@ end
 local function updateMusic(now: number, dt: number)
 	local duckTarget = if now < duckUntil then Music.DuckVolume else 1
 	duck += (duckTarget - duck) * (1 - math.exp(-Music.DuckFade * dt))
-	groups.Music.Volume = duck
+	local musicGroup = groups.Music
+	if musicGroup then
+		musicGroup.Volume = duck
+	end
 	if not musicOn then
 		return
 	end
@@ -344,7 +353,8 @@ local function addMusicButton(gui: Instance)
 	button.Name = "MusicButton"
 	button.AnchorPoint = Vector2.new(1, 0)
 	button.Position = UDim2.new(1, -8, 0, 86)
-	button.Size = UDim2.fromOffset(96, 32)
+	-- 76 wide so it clears the Daily button (ends at x = 272) on a 360 px phone.
+	button.Size = UDim2.fromOffset(76, 32)
 	button.BackgroundColor3 = Color3.fromRGB(56, 44, 87)
 	button.BorderSizePixel = 0
 	button.Font = Enum.Font.GothamBold
@@ -353,6 +363,10 @@ local function addMusicButton(gui: Instance)
 	local textSizeConstraint = Instance.new("UITextSizeConstraint")
 	textSizeConstraint.MaxTextSize = 14
 	textSizeConstraint.Parent = button
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 4)
+	padding.PaddingRight = UDim.new(0, 4)
+	padding.Parent = button
 	local function refresh()
 		button.Text = if musicOn then "Music: On" else "Music: Off"
 	end
@@ -439,6 +453,10 @@ local function watchLocalRewards()
 end
 
 function SoundFx.Init()
+	if started then
+		return
+	end
+	started = true
 	makeGroup("SFX", Mix.SfxVolume)
 	makeGroup("UI", Mix.UiVolume)
 	makeGroup("Music", 1)

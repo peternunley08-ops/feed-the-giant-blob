@@ -147,7 +147,7 @@ local Config = {
 		},
 		PopBalloon = {
 			Id = 9113263647, -- Balloon Pop 4
-			Volume = 1.2,
+			Volume = 0.95, -- layered with Splat, Cheer and CoinShower, so keep it under 1
 			PlaybackSpeed = 0.9,
 			Jitter = 0.05,
 			MaxConcurrent = 2,

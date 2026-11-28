@@ -240,7 +240,10 @@ function ThrowController.Init()
 		end
 		lastThrow = now
 		remote:FireServer(ownerId, aim.Unit)
-		SoundFx.Play("Throw")
+		-- The server drops throws from out of range, so stay quiet for those.
+		if aim.Magnitude <= Config.FeedRange then
+			SoundFx.Play("Throw")
+		end
 	end
 
 	RunService.Heartbeat:Connect(function()

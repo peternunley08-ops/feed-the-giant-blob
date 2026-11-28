@@ -105,7 +105,12 @@ function FoodFx.Init()
 
 		if thrower == Players.LocalPlayer then
 			-- Manual throws whoosh on click; this covers the server's auto-thrower.
-			SoundFx.PlayIfQuiet("Throw", Config.BlobLife.FlightDuration)
+			-- The quiet window stays shorter than the arm cooldown so fast arms
+			-- still whoosh on every auto-throw.
+			local level = thrower:GetAttribute("ArmLevel")
+			local cooldown = Config.ArmCooldowns[if typeof(level) == "number" then level else 1]
+				or Config.ArmCooldowns[1]
+			SoundFx.PlayIfQuiet("Throw", math.min(Config.BlobLife.FlightDuration, cooldown * 0.8))
 		end
 
 		local food = Instance.new("Part")
