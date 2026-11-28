@@ -151,7 +151,8 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 
 	task.spawn(function()
 		while gui.Parent do
-			local standings: { { name: string, pops: number, coins: number } } = {}
+			local standings: { { name: string, displayName: string, pops: number, coins: number } } =
+				{}
 			for _, member in Players:GetPlayers() do
 				local pops = member:GetAttribute("Pops")
 				local stats = member:FindFirstChild("leaderstats")
@@ -159,6 +160,9 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 				if typeof(pops) == "number" then
 					table.insert(standings, {
 						name = member.Name,
+						displayName = if member.DisplayName == ""
+							then member.Name
+							else member.DisplayName,
 						pops = pops,
 						coins = if cash and cash:IsA("IntValue") then cash.Value else 0,
 					})
@@ -170,7 +174,7 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 			for index, row in rows do
 				local entry = standings[index]
 				row.Text = if entry
-					then string.format("%d  %d  %s", entry.pops, entry.coins, entry.name)
+					then string.format("%d  %d  %s", entry.pops, entry.coins, entry.displayName)
 					else ""
 				row.TextColor3 = if entry and entry.name == player.Name
 					then Color3.fromRGB(255, 211, 65)
