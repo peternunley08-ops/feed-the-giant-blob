@@ -69,13 +69,36 @@ function Tutorial.Init()
 		upgradesArrow.TextSize = 14
 		upgradesArrow.Visible = false
 		local buyHintShowing = false
+		local function isUpgradesPanelOpen(): boolean
+			local panel = gui:FindFirstChild("UpgradesPanel")
+			return panel ~= nil and panel:IsA("GuiObject") and panel.Visible
+		end
 		local function refreshVisibility()
 			local isDone = player:GetAttribute("TutorialDone") == true
 			hint.Visible = not isDone
-			upgradesArrow.Visible = buyHintShowing and not isDone
+			upgradesArrow.Visible = buyHintShowing and not isDone and not isUpgradesPanelOpen()
 		end
 		local visibilityConnection =
 			player:GetAttributeChangedSignal("TutorialDone"):Connect(refreshVisibility)
+		local panelConnection: RBXScriptConnection? = nil
+		local function watchPanel(panel: Instance)
+			if
+				panelConnection ~= nil
+				or panel.Name ~= "UpgradesPanel"
+				or not panel:IsA("GuiObject")
+			then
+				return
+			end
+			panelConnection = panel:GetPropertyChangedSignal("Visible"):Connect(refreshVisibility)
+		end
+		local existingPanel = gui:FindFirstChild("UpgradesPanel")
+		if existingPanel then
+			watchPanel(existingPanel)
+		end
+		local panelAddedConnection = gui.ChildAdded:Connect(function(child: Instance)
+			watchPanel(child)
+			refreshVisibility()
+		end)
 		refreshVisibility()
 		hint.Parent = gui
 		upgradesArrow.Parent = gui
@@ -130,6 +153,10 @@ function Tutorial.Init()
 			return (player:GetAttribute("Pops") :: number? or 0) > pops
 		end)
 		visibilityConnection:Disconnect()
+		panelAddedConnection:Disconnect()
+		if panelConnection then
+			panelConnection:Disconnect()
+		end
 		hint:Destroy()
 		upgradesArrow:Destroy()
 		if player:GetAttribute("TutorialDone") ~= true then
