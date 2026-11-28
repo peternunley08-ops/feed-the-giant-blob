@@ -131,15 +131,23 @@ function Tutorial.Init()
 		local foodLevel = player:GetAttribute("FoodLevel") :: number? or 1
 		local food = Config.Foods[foodLevel + 1]
 		local pops = player:GetAttribute("Pops") :: number? or 0
-		local function show(message: string, seconds: number, advanced: () -> boolean)
+		local function show(
+			message: string | () -> string,
+			seconds: number,
+			advanced: () -> boolean
+		)
 			if player:GetAttribute("TutorialDone") == true then
 				return
 			end
-			hint.Text = message
+			local function render()
+				hint.Text = if type(message) == "function" then message() else message
+			end
+			render()
 			hint.Parent = gui
 			local start = os.clock()
 			repeat
 				task.wait(0.1)
+				render()
 				local elapsed = os.clock() - start
 			until player:GetAttribute("TutorialDone") == true
 				or elapsed >= seconds
@@ -159,7 +167,22 @@ function Tutorial.Init()
 		if food then
 			buyHintShowing = true
 			refreshVisibility()
-			show("Buy " .. food.Id .. " (" .. food.Cost .. " coins) in Upgrades.", 8, function()
+			local nextFood = food
+			local coins = cash :: IntValue
+			local function buyMessage(): string
+				if coins.Value >= nextFood.Cost then
+					return "Buy " .. nextFood.Id .. " in Upgrades!"
+				end
+				return "Earn "
+					.. nextFood.Cost
+					.. " coins for "
+					.. nextFood.Id
+					.. ": "
+					.. coins.Value
+					.. "/"
+					.. nextFood.Cost
+			end
+			show(buyMessage, 8, function()
 				return (player:GetAttribute("FoodLevel") :: number? or 1) > foodLevel
 			end)
 			buyHintShowing = false
