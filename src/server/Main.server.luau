@@ -63,7 +63,7 @@ BlobMath.Init()
 Blobs.Init()
 Feeding.Init()
 Shop.Init()
-Babies.Init()
+Babies.Init(Blobs.AddMass)
 Rewards.Init()
 
 if workspace:FindFirstChild("Map") then

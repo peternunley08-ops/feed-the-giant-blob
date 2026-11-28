@@ -179,8 +179,47 @@ function BabiesUI.Init()
 		),
 		76
 	)
-	local pending = section(panel, 1)
-	local collection = section(panel, 2)
+	local equipRemote = Startup.Wait(
+		Startup.Wait(ReplicatedStorage, "Remotes", "BabiesUI"),
+		RemoteNames.EquipBaby,
+		"BabiesUI"
+	)
+	if not equipRemote or not equipRemote:IsA("RemoteEvent") then
+		return
+	end
+	local equipment = section(panel, 1)
+	list(equipment)
+	local function refreshEquipment()
+		clear(equipment)
+		row(equipment, "Tap a baby to equip or remove it", 30)
+		local equipped = decode(player, "EquippedBabiesJson")
+		for index, baby in decode(player, "BabiesJson") do
+			local slot = table.find(equipped, baby.InstanceId)
+			local button = row(
+				equipment,
+				baby.BabyId .. (if slot then " - Remove" else " - Equip"),
+				48,
+				true
+			) :: TextButton
+			button.LayoutOrder = index
+			button.Activated:Connect(function()
+				local current = decode(player, "EquippedBabiesJson")
+				local currentSlot = table.find(current, baby.InstanceId)
+				if currentSlot then
+					equipRemote:FireServer("", currentSlot)
+				else
+					local bang = player:GetAttribute("BigBangs")
+					local maxSlots = Config.BabySlots
+						+ (if typeof(bang) == "number" and bang > 0 then 1 else 0)
+					if #current < maxSlots then
+						equipRemote:FireServer(baby.InstanceId, #current + 1)
+					end
+				end
+			end)
+		end
+	end
+	local pending = section(panel, 2)
+	local collection = section(panel, 3)
 	list(pending)
 	list(collection)
 	local function refreshCollection()
@@ -405,6 +444,9 @@ function BabiesUI.Init()
 
 	player:GetAttributeChangedSignal("EggsJson"):Connect(refreshEggs)
 	player:GetAttributeChangedSignal("BabiesJson"):Connect(refreshCollection)
+	player:GetAttributeChangedSignal("BabiesJson"):Connect(refreshEquipment)
+	player:GetAttributeChangedSignal("EquippedBabiesJson"):Connect(refreshEquipment)
+	refreshEquipment()
 	refreshEggs()
 	refreshCollection()
 	local lastSecond = -1

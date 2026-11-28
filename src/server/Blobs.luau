@@ -148,7 +148,7 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	blob.prompt.Enabled = false
 	local currentMutation = sanitizeMutation(data.Mutation)
 	local basePayout = BlobMath.PopPayout(data.Tier, currentMutation)
-	local payout = basePayout
+	local payout = math.floor(basePayout * (1 + Babies.PopBonus(owner)))
 	-- Pass id 0 returns immediately. A real id can yield, so the prompt is already off.
 	if Purchases.OwnsPass(owner, PurchaseConfig.Passes.DoubleCoins) then
 		payout *= 2

@@ -44,6 +44,12 @@ local function sync(player: Player, data: PlayerData.Data)
 	syncJson(player, "EquippedBabiesJson", data.EquippedBabies)
 end
 
+local function slotCount(player: Player): number
+	local data = PlayerData.Get(player)
+	local bigBangs = if data then (data :: any).BigBangs else nil
+	return Config.BabySlots + (if typeof(bigBangs) == "number" and bigBangs > 0 then 1 else 0)
+end
+
 local function load(player: Player)
 	local data = PlayerData.Get(player)
 	if not data then
@@ -97,7 +103,7 @@ local function load(player: Player)
 
 	local equipped: { string } = {}
 	for _, id in ipairs(if type(data.EquippedBabies) == "table" then data.EquippedBabies else {}) do
-		if #equipped == Config.BabySlots then
+		if #equipped == slotCount(player) then
 			break
 		end
 		if type(id) == "string" and ownedIds[id] and not table.find(equipped, id) then
@@ -178,7 +184,107 @@ function Babies.StudioFastForwardEggs(player: Player)
 	sync(player, data)
 end
 
-function Babies.Init()
+function Babies.PopBonus(player: Player): number
+	local data = PlayerData.Get(player)
+	local bonus = 0
+	if data then
+		for _, id in data.EquippedBabies do
+			for _, baby in data.Babies do
+				if baby.InstanceId == id then
+					local rarity = BabyMath.GetRarity(baby.Rarity)
+					if rarity then
+						bonus += rarity.PopPayoutBonus
+					end
+					break
+				end
+			end
+		end
+	end
+	return bonus
+end
+
+function Babies.Init(addMass: (Player, number) -> ())
+	local deadlines: { [Player]: { [string]: number } } = {}
+	Players.PlayerRemoving:Connect(function(player)
+		deadlines[player] = nil
+	end)
+	RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		for _, player in Players:GetPlayers() do
+			local data = PlayerData.Get(player)
+			if not data then
+				continue
+			end
+			local timers = deadlines[player] or {}
+			deadlines[player] = timers
+			local active: { [string]: boolean } = {}
+			for _, id in data.EquippedBabies do
+				active[id] = true
+				for _, baby in data.Babies do
+					if baby.InstanceId == id then
+						local rarity = BabyMath.GetRarity(baby.Rarity)
+						local food = Config.Foods[data.FoodLevel]
+						if rarity and food then
+							if not timers[id] then
+								timers[id] = now + rarity.IntervalSeconds
+							elseif now >= timers[id] then
+								timers[id] = now + rarity.IntervalSeconds
+								addMass(player, food.Mass * rarity.MassShare)
+								local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+								local event = remotes
+									and remotes:FindFirstChild(RemoteNames.FoodThrown)
+								if event and event:IsA("RemoteEvent") then
+									event:FireAllClients(player, player, food.Id, id)
+								end
+							end
+						end
+						break
+					end
+				end
+			end
+			for id in timers do
+				if not active[id] then
+					timers[id] = nil
+				end
+			end
+		end
+	end)
+	RemoteGuard.On(RemoteNames.EquipBaby, 2, function(id, slot, ...)
+		return select("#", ...) == 0
+			and typeof(id) == "string"
+			and #id <= 64
+			and typeof(slot) == "number"
+			and slot % 1 == 0
+			and slot >= 1
+			and slot <= Config.BabySlots + 1
+	end, function(player, id: string, slot: number)
+		local data = PlayerData.Get(player)
+		if not data or slot > slotCount(player) then
+			return
+		end
+		if id == "" then
+			if slot <= #data.EquippedBabies then
+				table.remove(data.EquippedBabies, slot)
+			end
+		else
+			local owned = false
+			for _, baby in data.Babies do
+				if baby.InstanceId == id then
+					owned = true
+					break
+				end
+			end
+			if
+				not owned
+				or table.find(data.EquippedBabies, id)
+				or slot > #data.EquippedBabies + 1
+			then
+				return
+			end
+			data.EquippedBabies[slot] = id
+		end
+		sync(player, data)
+	end)
 	PlayerData.ProfileLoaded:Connect(load)
 	for _, player in Players:GetPlayers() do
 		load(player)

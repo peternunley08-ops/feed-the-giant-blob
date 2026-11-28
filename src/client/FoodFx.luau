@@ -150,7 +150,7 @@ function FoodFx.Init()
 	if not remote or not remote:IsA("RemoteEvent") then
 		return
 	end
-	remote.OnClientEvent:Connect(function(thrower: any, owner: any, foodId: any)
+	remote.OnClientEvent:Connect(function(thrower: any, owner: any, foodId: any, babyId: any)
 		if
 			typeof(thrower) ~= "Instance"
 			or not thrower:IsA("Player")
@@ -168,6 +168,22 @@ function FoodFx.Init()
 				or character:FindFirstChild("Right Arm")
 				or character:FindFirstChild("HumanoidRootPart")
 			)
+		if typeof(babyId) == "string" then
+			for _, child in workspace:GetChildren() do
+				if
+					child:IsA("BasePart")
+					and child.Name == "BabyHelper"
+					and child:GetAttribute("OwnerUserId") == owner.UserId
+					and child:GetAttribute("BabyInstanceId") == babyId
+				then
+					hand = child
+					break
+				end
+			end
+			if not hand or hand.Name ~= "BabyHelper" then
+				return
+			end
+		end
 		local style = styles[foodId]
 		if not blob or not mouth or not hand or not hand:IsA("BasePart") or not style then
 			return
@@ -176,11 +192,14 @@ function FoodFx.Init()
 		local food = Instance.new("Part")
 		makeVisual(food)
 		food.Color, food.Size, food.Shape = style.color, style.size, style.shape
+		if babyId ~= nil then
+			food.Size *= 0.45
+		end
 		local blobScale = blob:GetAttribute("Scale")
-		if typeof(blobScale) == "number" then
+		if typeof(blobScale) == "number" and babyId == nil then
 			food.Size *= math.clamp(blobScale, 1, 3)
 		end
-		if thrower == Players.LocalPlayer and thrower == owner then
+		if babyId == nil and thrower == Players.LocalPlayer and thrower == owner then
 			local endsAt = thrower:GetAttribute("SnackStormEndsAt")
 			if typeof(endsAt) == "number" and workspace:GetServerTimeNow() < endsAt then
 				food.Size *= Config.SnackStormMassMultiplier
