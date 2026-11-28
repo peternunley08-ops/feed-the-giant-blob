@@ -19,6 +19,10 @@ export type Data = {
 	TiersUnlocked: { [string]: boolean },
 	SnackStormEndsAt: number,
 	AutoThrow: boolean,
+	-- M13 Snack Stand
+	SnackBag: { { Id: string, Uses: number } },
+	SnackBought: { [string]: number },
+	NextPopDouble: boolean,
 	DailyStreak: number,
 	LastDailyClaim: number,
 	TutorialDone: boolean,
@@ -49,6 +53,10 @@ local TEMPLATE: Data = {
 	TiersUnlocked = { Green = true },
 	SnackStormEndsAt = 0,
 	AutoThrow = false,
+	-- M13 Snack Stand
+	SnackBag = {},
+	SnackBought = {},
+	NextPopDouble = false,
 	DailyStreak = 0,
 	LastDailyClaim = 0,
 	TutorialDone = false,
@@ -98,6 +106,12 @@ local function newStudioProfile(): Profile
 	local data = table.clone(TEMPLATE)
 	data.PurchaseIds = table.clone(TEMPLATE.PurchaseIds)
 	data.TiersUnlocked = table.clone(TEMPLATE.TiersUnlocked)
+
+	data.SnackBag = {}
+	for index, entry in TEMPLATE.SnackBag do
+		data.SnackBag[index] = table.clone(entry)
+	end
+	data.SnackBought = table.clone(TEMPLATE.SnackBought)
 
 	local active = true
 	local sessionEnd = Instance.new("BindableEvent")

@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
+local SnackStand = require(script.Parent.SnackStand)
 
 local popsBoard = require(script.Parent.GlobalLeaderboard).New("Pops")
 
@@ -123,11 +124,14 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	if Purchases.OwnsPass(owner, PurchaseConfig.Passes.DoubleCoins) then
 		payout *= 2
 	end
+	-- Read the buff after the yielding pass lookup and consume only after payment.
+	payout *= SnackStand.PeekPopMultiplier(owner)
 	if not PlayerData.AddCash(owner, payout) then
 		blob.prompt.Enabled = true
 		return
 	end
 
+	SnackStand.ConsumePopMultiplier(owner)
 	data.Mass = 0
 	data.Pops += 1
 	if owner.Parent == Players then

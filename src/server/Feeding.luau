@@ -14,6 +14,7 @@ local LiveOps = require(script.Parent.LiveOps)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 local RemoteGuard = require(script.Parent.RemoteGuard)
+local SnackStand = require(script.Parent.SnackStand)
 
 local Feeding = {}
 local foodThrown =
@@ -153,7 +154,12 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	end
 	-- A Giant Feast multiplies every throw on the server, on top of a Snack Storm.
 	mass *= LiveOps.MassMultiplier()
-	coins = math.round(coins)
+	local snackMassMult, snackCoinMult = SnackStand.ConsumeThrowMultipliers(player, auto)
+	-- The Comet Cupcake is a fixed burst, independent of ongoing multipliers.
+	mass = if snackMassMult > Config.MaxMassMultiplier
+		then food.Mass * snackMassMult
+		else math.min(mass * snackMassMult, food.Mass * Config.MaxMassMultiplier)
+	coins = math.round(coins) * snackCoinMult
 	if doubleCoins then
 		coins *= 2
 	end

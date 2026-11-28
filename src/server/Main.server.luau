@@ -12,6 +12,7 @@ local Feeding = require(script.Parent.Feeding)
 local Shop = require(script.Parent.Shop)
 local Rewards = require(script.Parent.Rewards)
 local LiveOps = require(script.Parent.LiveOps)
+local SnackStand = require(script.Parent.SnackStand)
 
 -- Initialize receipt handling without registering placeholder products.
 require(script.Parent.Purchases)
@@ -65,6 +66,7 @@ Feeding.Init()
 Shop.Init()
 Rewards.Init()
 LiveOps.Init()
+SnackStand.Init()
 
 if workspace:FindFirstChild("Map") then
 	warn("Feed the Giant Blob server started.")
