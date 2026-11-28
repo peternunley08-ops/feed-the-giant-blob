@@ -47,11 +47,14 @@ local Config = {
 	LeaderboardBudgetReserve = 1,
 	LeaderboardShutdownSeconds = 25,
 
+	-- Hint order: throw -> fill the bar (full ~13 s) -> POP (~25 s) -> buy the Burger (~32 s).
+	-- Each number is the longest a hint waits; a hint moves on early once the player does it.
 	TutorialReachBlobSeconds = 20,
 	TutorialThrowSeconds = 6,
-	TutorialBuySeconds = 40,
-	TutorialBarSeconds = 6,
-	TutorialPopSeconds = 6,
+	TutorialBarSeconds = 15,
+	TutorialPopSeconds = 15,
+	TutorialBuySeconds = 20,
+	TutorialFriendsSeconds = 4,
 	TutorialMinHintSeconds = 2,
 }
 

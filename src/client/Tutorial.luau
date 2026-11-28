@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local player = Players.LocalPlayer
@@ -166,6 +167,35 @@ function Tutorial.Init()
 			return fed
 		end)
 		connection:Disconnect()
+
+		local function popped(): boolean
+			return (player:GetAttribute("Pops") :: number? or 0) > pops
+		end
+		local function full(): boolean
+			local goal = player:GetAttribute("PopMass") :: number?
+			return goal ~= nil and (player:GetAttribute("Mass") :: number? or 0) >= goal
+		end
+		-- The server decides mass and pops; these hints only read the replicated attributes.
+		show(
+			function(): string
+				local mass = player:GetAttribute("Mass") :: number? or 0
+				local tier = player:GetAttribute("Tier") :: number? or 1
+				return "Chomp! Keep feeding: " .. BlobMath.PopLabel(mass, tier)
+			end,
+			Config.TutorialBarSeconds,
+			function()
+				return full() or popped()
+			end
+		)
+		show(function(): string
+			if full() then
+				return if UserInputService.TouchEnabled
+					then "It's FULL! Tap POP!"
+					else "It's FULL! Click POP!"
+			end
+			return "Fill the bar, then POP it!"
+		end, Config.TutorialPopSeconds, popped)
+
 		if food then
 			buyHintShowing = true
 			refreshVisibility()
@@ -190,15 +220,11 @@ function Tutorial.Init()
 			buyHintShowing = false
 			refreshVisibility()
 		end
-		show("Chomp! The bar fills toward POP.", Config.TutorialBarSeconds, function()
-			local goal = player:GetAttribute("PopMass") :: number?
-			return goal ~= nil and (player:GetAttribute("Mass") :: number? or 0) >= goal
-		end)
 		show(
-			"Make it huge, then POP! Friends can feed it too.",
-			Config.TutorialPopSeconds,
+			"Bigger food, bigger blob! Friends can feed it too.",
+			Config.TutorialFriendsSeconds,
 			function()
-				return (player:GetAttribute("Pops") :: number? or 0) > pops
+				return false
 			end
 		)
 		visibilityConnection:Disconnect()
