@@ -460,6 +460,9 @@ function HudController.Init()
 				then Config.BlobTiers[tier]
 				else nil
 			worldText.Text = tierName or caption.Text
+			worldText.TextColor3 = if ready and tierName == nil
+				then Color3.fromRGB(255, 211, 65)
+				else Color3.new(1, 1, 1)
 			worldFill.Size = UDim2.fromScale(progress, 1)
 			if ready ~= wasReady then
 				wasReady = ready
