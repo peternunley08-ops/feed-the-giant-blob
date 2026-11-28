@@ -24,6 +24,8 @@ export type Data = {
 	TutorialDone: boolean,
 	ReferredByUserId: number,
 	ReferralRewarded: boolean,
+	-- Owned cosmetics and reward items by id (the Wardrobe in PR 65 uses the same field).
+	Cosmetics: { [string]: boolean },
 }
 type Profile = {
 	Data: Data,
@@ -56,6 +58,7 @@ local TEMPLATE: Data = {
 	-- Set once by Referrals when this player first joins through a friend's invite.
 	ReferredByUserId = 0,
 	ReferralRewarded = false,
+	Cosmetics = {},
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
@@ -101,6 +104,7 @@ local function newStudioProfile(): Profile
 	local data = table.clone(TEMPLATE)
 	data.PurchaseIds = table.clone(TEMPLATE.PurchaseIds)
 	data.TiersUnlocked = table.clone(TEMPLATE.TiersUnlocked)
+	data.Cosmetics = table.clone(TEMPLATE.Cosmetics)
 
 	local active = true
 	local sessionEnd = Instance.new("BindableEvent")

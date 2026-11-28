@@ -1,8 +1,9 @@
 --!strict
 -- Referral reward (M8): a player who joins through a friend's invite is rewarded once.
 -- The server decides from Player:GetJoinData(); the client never asks for it.
--- The reward is saved in PlayerData, so rejoining never pays it again. The Buddy Burger and
--- Buddy Cap ids live in Config.Invites.ReferralRewardIds for a later milestone to hand out.
+-- The reward items (Config.Invites.ReferralRewardIds: Buddy Burger and Buddy Cap) go into the
+-- saved Cosmetics set together with the ReferralRewarded flag, in one step, so they are
+-- granted exactly once and rejoining never pays them again.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -41,9 +42,15 @@ function Referrals.TryGrant(player: Player, joinData: { [string]: any }): boolea
 	end
 	data.ReferralRewarded = true
 	data.ReferredByUserId = referrer
+	for _, id in Config.Invites.ReferralRewardIds do
+		data.Cosmetics[id] = true
+	end
+	player:SetAttribute("ReferralRewards", table.concat(Config.Invites.ReferralRewardIds, ","))
 	player:SetAttribute("ReferralRewarded", true)
+	-- Only set on the grant itself, so the client thanks the player once (not on every rejoin).
+	player:SetAttribute("ReferralJustGranted", os.time())
 	print(
-		`Referrals: {player.Name} joined from {referrer}'s invite and earned`,
+		`Referrals: {player.Name} joined from {referrer}'s invite and was granted`,
 		table.concat(Config.Invites.ReferralRewardIds, ", ")
 	)
 	return true
@@ -56,6 +63,9 @@ local function onDataReady(player: Player)
 	end
 	checked[player] = true
 	player:SetAttribute("ReferralRewarded", data.ReferralRewarded)
+	if data.ReferralRewarded then
+		player:SetAttribute("ReferralRewards", table.concat(Config.Invites.ReferralRewardIds, ","))
+	end
 
 	local ok, joinData = pcall(player.GetJoinData, player)
 	if ok and typeof(joinData) == "table" then

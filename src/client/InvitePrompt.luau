@@ -191,6 +191,18 @@ end
 
 function InvitePrompt.Init()
 	build()
+	-- The server grants the Buddy reward once; say thanks when it lands.
+	player:GetAttributeChangedSignal("ReferralJustGranted"):Connect(function()
+		reasonLabel.Text = "Buddy reward! You got Buddy Burger + Buddy Cap"
+		showToken += 1
+		local token = showToken
+		panel.Visible = true
+		task.delay(Config.Invites.ShowSeconds, function()
+			if showToken == token then
+				panel.Visible = false
+			end
+		end)
+	end)
 	onRise("Pops", function()
 		moment("What a POP! Show a friend?")
 	end)
