@@ -153,9 +153,6 @@ local function createHud()
 		if nextBang < #Config.BigBangShapes then
 			gain.Text ..= "\nNext shape: " .. BlobMath.ShapeForBigBang(nextBang)
 		end
-		if nextBang == 1 then
-			gain.Text ..= "\nUnlocks the 4th Baby slot"
-		end
 		open(false)
 	end)
 	shapes.Activated:Connect(function()
