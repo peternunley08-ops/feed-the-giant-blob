@@ -2,6 +2,80 @@
 -- Every tunable number lives here. Change values here, not in game code.
 
 local Config = {
+	-- Client-only blob animation (src/client/BlobLife.luau). Purely visual.
+	BlobLife = table.freeze({
+		ViewDistance = 230, -- studs; farther blobs stay still
+		ScanInterval = 0.5, -- seconds between looks for new blobs
+		FlightDuration = 0.38, -- seconds a thrown food is in the air
+		-- Idle
+		BreathFrequency = 2.8, -- radians per second
+		BreathHeight = 0.047, -- fraction of height
+		WobbleFrequency = 1.8,
+		WobbleAngle = 0.022, -- radians
+		BlinkInterval = NumberRange.new(2.2, 5.6), -- seconds between blinks
+		BlinkDuration = 0.18,
+		BlinkDepth = 0.94, -- how shut the eyes get (1 = fully)
+		PupilDrift = 0.12, -- studs at template size
+		PupilDriftFrequency = 0.9,
+		PupilFadeHeight = 0.35, -- pupils fade when eyes are this squashed
+		IdleMouthHeight = 0.72,
+		-- Anticipation
+		PupilTrack = 0.29,
+		GazeSoftness = 0.7,
+		AnticipateEyes = 0.15, -- eyes widen as food nears
+		OpenWidth = 0.24,
+		OpenHeight = 0.43,
+		-- Chomp
+		Smile = Vector3.new(1.25, 0.45, 1),
+		ClosedBite = Vector3.new(1.12, 0.13, 1),
+		SatisfiedEyes = 0.44, -- happy squint height
+		SatisfiedDuration = 0.5,
+		BiteCloseDuration = 0.12, -- seconds the mouth snaps shut on each chomp
+		ReopenDuration = 0.1, -- seconds to reopen after a chomp when more food flies in
+		BiteDuration = 0.48,
+		BiteCycles = 1.5,
+		BiteSquash = 0.24,
+		BiteWobble = 0.12,
+		CrumbCount = 10,
+		CrumbLifetime = NumberRange.new(0.22, 0.42),
+		CrumbSpeed = NumberRange.new(5, 12),
+		CrumbSize = 0.28,
+		CrumbSpread = 47, -- degrees
+		ParticleLight = 0.65,
+		-- Growth spring
+		GrowthDecay = 7,
+		GrowthFrequency = 13,
+		MinGrowthRatio = 0.05,
+		-- Fullness (share of PopMass where the excitement starts)
+		FullnessStarts = 0.77,
+		FullEyes = 0.27,
+		FullMouthWidth = 0.28,
+		FullMouthHeight = 0.53,
+		TremorFrequency = 38,
+		TremorJitterFrequency = 31,
+		TremorAngle = 0.045,
+		GlowPulseFrequency = 7,
+		GlowFill = 0.3,
+		GlowColor = Color3.fromRGB(255, 235, 161),
+		-- Tier-up
+		TierDuration = 0.78,
+		TierStretch = 0.18,
+		TierLift = 1.65,
+		SweepColor = Color3.fromRGB(255, 248, 207),
+		SweepFlash = 0.85,
+		BellyDelay = 0.35, -- share of TierDuration before the belly flashes
+		RingSegments = 24,
+		RingStart = 2,
+		RingTravel = 8,
+		RingHeight = 0.35,
+		RingCoverage = 0.86,
+		RingThickness = 0.18,
+		SparkleCount = 32,
+		SparkleLifetime = NumberRange.new(0.4, 0.8),
+		SparkleSpeed = NumberRange.new(12, 24),
+		SparkleSize = 0.48,
+		SparkleSpread = 180,
+	}),
 	StartingCash = 0,
 	PlotsPerServer = 8,
 	Foods = {

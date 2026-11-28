@@ -10,8 +10,9 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
+local BlobLife = require(script.Parent.BlobLife)
+
 local FoodFx = {}
-local reacting: { [Model]: boolean } = {}
 local styles: { [string]: { color: Color3, size: Vector3, shape: Enum.PartType } } = {
 	Apple = {
 		color = Color3.fromRGB(235, 65, 62),
@@ -69,78 +70,6 @@ local function makeVisual(part: Part)
 	part.CastShadow = false
 end
 
-local function chomp(blob: Model)
-	if reacting[blob] then
-		return
-	end
-	reacting[blob] = true
-	local copies: { [Part]: { part: Part, transparency: number } } = {}
-	for _, source in blob:GetChildren() do
-		if source:IsA("Part") then
-			local copy = Instance.new("Part")
-			makeVisual(copy)
-			copy.Shape = source.Shape
-			copy.Material = source.Material
-			copy.TopSurface = Enum.SurfaceType.Smooth
-			copy.BottomSurface = Enum.SurfaceType.Smooth
-			copies[source] = { part = copy, transparency = source.LocalTransparencyModifier }
-			source.LocalTransparencyModifier = 1
-		end
-	end
-
-	local highlight = blob:FindFirstChild("TierHighlight")
-	local highlightEnabled: boolean? = nil
-	if next(copies) and highlight and highlight:IsA("Highlight") then
-		highlightEnabled = highlight.Enabled
-		highlight.Enabled = false
-	end
-
-	local elapsed = 0
-	while elapsed < 0.23 and blob:IsDescendantOf(workspace) do
-		local progress = elapsed / 0.23
-		local pivot = blob:GetPivot()
-		local wobble = pivot
-			* CFrame.Angles(0, 0, math.sin(progress * 4 * math.pi) * (1 - progress) * 0.14)
-		local bite = math.sin(math.min(progress * 2, 1) * math.pi)
-		local sourceRemoved = false
-		for source, visual in copies do
-			if not source.Parent then
-				sourceRemoved = true
-				break
-			end
-			local copy = visual.part
-			copy.Color = source.Color
-			copy.Transparency = source.Transparency
-			copy.Size = source.Size
-			copy.CFrame = wobble * pivot:ToObjectSpace(source.CFrame)
-			if source.Name == "Mouth" or source.Name == "Tongue" then
-				copy.Size *= Vector3.new(1, 1 - 0.75 * bite, 1)
-			end
-			copy.Parent = workspace
-		end
-		if sourceRemoved then
-			break
-		end
-		elapsed += RunService.RenderStepped:Wait()
-	end
-
-	for source, visual in copies do
-		if source.Parent then
-			source.LocalTransparencyModifier = visual.transparency
-		end
-		visual.part:Destroy()
-	end
-	if
-		highlightEnabled ~= nil
-		and highlight
-		and highlight.Parent
-		and highlight:IsA("Highlight")
-	then
-		highlight.Enabled = highlightEnabled
-	end
-	reacting[blob] = nil
-end
-
 function FoodFx.Init()
 	local remote = Startup.Wait(
 		Startup.Wait(ReplicatedStorage, "Remotes", "FoodFx"),
@@ -192,25 +121,20 @@ function FoodFx.Init()
 		local elapsed = 0
 		food.Position = start
 		food.Parent = workspace
-		while elapsed < 0.38 and mouth:IsDescendantOf(workspace) do
-			local ok, mouthPosition = pcall(function()
-				return mouth.Position
-			end)
-			if not ok then
-				break
-			end
+		local duration = Config.BlobLife.FlightDuration
+		while elapsed < duration and mouth:IsDescendantOf(workspace) do
+			local mouthPosition = BlobLife.MouthPosition(blob, mouth)
 			local arcHeight = height or math.clamp((mouthPosition - start).Magnitude * 0.25, 2, 12)
 			height = arcHeight
-			local progress = elapsed / 0.38
+			local progress = elapsed / duration
 			local position = start:Lerp(mouthPosition, progress)
 				+ Vector3.yAxis * (4 * arcHeight * progress * (1 - progress))
 			food.CFrame = CFrame.new(position) * CFrame.Angles(progress * 8, progress * 5, 0)
+			BlobLife.Flight(blob, food, progress)
 			elapsed += RunService.RenderStepped:Wait()
 		end
+		BlobLife.Land(blob, food, mouth:IsDescendantOf(workspace))
 		food:Destroy()
-		if mouth:IsDescendantOf(workspace) then
-			chomp(blob)
-		end
 	end)
 end
 
