@@ -154,15 +154,15 @@ function Tutorial.Init()
 				or (elapsed >= Config.TutorialMinHintSeconds and advanced())
 		end
 
-		show(
-			if UserInputService.TouchEnabled
-				then "Tap THROW to feed your blob!"
-				else "Click to throw food at your blob!",
-			Config.TutorialThrowSeconds,
-			function()
-				return fed
-			end
-		)
+		local throwHint = "Click to throw food at your blob!"
+		if UserInputService.TouchEnabled then
+			throwHint = if UserInputService.MouseEnabled
+				then "Click your blob or tap THROW!"
+				else "Tap THROW to feed your blob!"
+		end
+		show(throwHint, Config.TutorialThrowSeconds, function()
+			return fed
+		end)
 		connection:Disconnect()
 		if food then
 			buyHintShowing = true
