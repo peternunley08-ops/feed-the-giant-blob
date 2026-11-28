@@ -10,6 +10,8 @@ local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 
+local popsBoard = require(script.Parent.GlobalLeaderboard).New("Pops")
+
 type Plot = {
 	model: Model,
 	anchor: BasePart,
@@ -20,6 +22,7 @@ type Blob = {
 	plot: Plot,
 	model: Model,
 	body: BasePart,
+	tierHighlight: Highlight?,
 	prompt: ProximityPrompt,
 	baseScale: number,
 	characterAdded: RBXScriptConnection?,
@@ -37,6 +40,29 @@ local Blobs = {}
 local plots: { [number]: Plot } = {}
 local claimed: { [Plot]: boolean } = {}
 local blobs: { [Player]: Blob } = {}
+
+local function applyTierAppearance(blob: Blob, tierName: string)
+	local color = tierColors[tierName] or blob.body.Color
+	blob.body.Color = color
+
+	local highlight = blob.tierHighlight
+	if tierName == "Gold" or tierName == "Galaxy" or tierName == "Rainbow" then
+		if not highlight then
+			highlight = Instance.new("Highlight")
+			highlight.Name = "TierHighlight"
+			highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+			highlight.Parent = blob.model
+			blob.tierHighlight = highlight
+		end
+		highlight.FillColor = color
+		highlight.OutlineColor = color
+		highlight.FillTransparency = 1
+		highlight.OutlineTransparency = 0
+	elseif highlight then
+		highlight:Destroy()
+		blob.tierHighlight = nil
+	end
+end
 
 local function render(owner: Player, blob: Blob, data: PlayerData.Data)
 	local popMass = BlobMath.PopMass(data.Tier)
@@ -104,10 +130,13 @@ local function pop(owner: Player, blob: Blob, player: Player)
 
 	data.Mass = 0
 	data.Pops += 1
+	if owner.Parent == Players then
+		popsBoard:Submit(owner, data.Pops)
+	end
 	data.Tier = math.min(data.Tier + 1, #Config.BlobTiers)
 	local tierName = Config.BlobTiers[data.Tier]
 	data.TiersUnlocked[tierName] = true
-	blob.body.Color = tierColors[tierName] or blob.body.Color
+	applyTierAppearance(blob, tierName)
 	render(owner, blob, data)
 
 	local splash = math.floor(basePayout * Config.PopSplashShare)
@@ -165,6 +194,7 @@ local function spawnBlob(player: Player, template: Model)
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Pop"
+	prompt.MaxActivationDistance = (plot.spawn.Position - plot.button.Position).Magnitude + 8
 	prompt.RequiresLineOfSight = false
 	prompt.Enabled = false
 	prompt.Parent = plot.button
@@ -185,12 +215,12 @@ local function spawnBlob(player: Player, template: Model)
 	data.Mass = math.clamp(data.Mass, 0, BlobMath.PopMass(data.Tier))
 	local tierName = Config.BlobTiers[data.Tier]
 	data.TiersUnlocked[tierName] = true
-	body.Color = tierColors[tierName] or body.Color
+	applyTierAppearance(blob, tierName)
 	render(player, blob, data)
 	model.Parent = plot.model
 
 	local function moveToPlot(character: Model)
-		local root = character:WaitForChild("HumanoidRootPart", 5)
+		local root = character:WaitForChild("HumanoidRootPart", 15)
 		if
 			not root
 			or not root:IsA("BasePart")
@@ -202,7 +232,13 @@ local function spawnBlob(player: Player, template: Model)
 		local bounds, size = character:GetBoundingBox()
 		local pivotHeight = character:GetPivot().Position.Y - (bounds.Position.Y - size.Y / 2)
 		local position = plot.spawn.Position + Vector3.yAxis * (plot.spawn.Size.Y / 2 + pivotHeight)
-		character:PivotTo(CFrame.lookAlong(position, -facing))
+		local destination = CFrame.lookAlong(position, -facing)
+		character:PivotTo(destination)
+		task.defer(function()
+			if player.Character == character and blobs[player] == blob then
+				character:PivotTo(destination)
+			end
+		end)
 	end
 
 	blob.characterAdded = player.CharacterAdded:Connect(moveToPlot)
@@ -224,7 +260,12 @@ function Blobs.Init()
 	local map = workspace:FindFirstChild("Map")
 	local templates = map and map:FindFirstChild("Templates")
 	local template = templates and templates:FindFirstChild("BlobTemplate")
-	assert(map and template and template:IsA("Model"), "Workspace.Map needs Templates.BlobTemplate")
+	if not map or not template or not template:IsA("Model") then
+		warn(
+			"Feed the Giant Blob: Workspace.Map.Templates.BlobTemplate is missing. Connect Rojo to localhost:34874 and sync."
+		)
+		return
+	end
 
 	for _, model in CollectionService:GetTagged("Plot") do
 		if model:IsA("Model") and model:IsDescendantOf(map) then
