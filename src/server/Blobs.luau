@@ -125,9 +125,14 @@ local function recordDexDiscovery(
 		end
 	end
 
-	owner:SetAttribute("DexCellsJson", HttpService:JSONEncode(data.DexCells))
-	owner:SetAttribute("DexRowsJson", HttpService:JSONEncode(data.DexClaimedRows))
-	owner:SetAttribute("DexColsJson", HttpService:JSONEncode(data.DexClaimedCols))
+	local function encodeJson(value: any): string
+		local ok, encoded = pcall(HttpService.JSONEncode, HttpService, value)
+		return if ok and typeof(encoded) == "string" then encoded else "{}"
+	end
+
+	owner:SetAttribute("DexCellsJson", encodeJson(data.DexCells))
+	owner:SetAttribute("DexRowsJson", encodeJson(data.DexClaimedRows))
+	owner:SetAttribute("DexColsJson", encodeJson(data.DexClaimedCols))
 	owner:SetAttribute("DexUnlockedCount", total)
 	if isNew and awardRewards then
 		owner:SetAttribute("DexNewCellKey", key)

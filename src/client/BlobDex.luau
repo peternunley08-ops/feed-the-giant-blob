@@ -51,6 +51,11 @@ local function readSet(attribute: string): { [string]: boolean }
 	return {}
 end
 
+local function withCommas(value: number): string
+	local digits = string.format("%.0f", value)
+	return (digits:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^(-?),", "%1"))
+end
+
 local function rewardText(
 	name: string,
 	reward: string,
@@ -80,14 +85,32 @@ function BlobDex.Init()
 	end
 
 	local title = label(panel, "", 36, 19)
-	local meter = label(panel, "", 28, 13)
+	local meterTrack = Instance.new("Frame")
+	meterTrack.Name = "LuckyMeterTrack"
+	meterTrack.Size = UDim2.new(1, -6, 0, 28)
+	meterTrack.BackgroundColor3 = Color3.fromRGB(48, 42, 76)
+	meterTrack.BorderSizePixel = 0
+	meterTrack.ZIndex = 4
+	meterTrack.LayoutOrder = #panel:GetChildren()
+	meterTrack.Parent = panel
 	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(0, 1)
 	fill.BackgroundColor3 = Color3.fromRGB(91, 70, 155)
 	fill.BorderSizePixel = 0
-	fill.ZIndex = 3
-	fill.Parent = meter
+	fill.ZIndex = 1
+	fill.Parent = meterTrack
+	local meter = Instance.new("TextLabel")
+	meter.Name = "Label"
+	meter.Size = UDim2.fromScale(1, 1)
 	meter.BackgroundTransparency = 1
+	meter.TextColor3 = Color3.new(1, 1, 1)
+	meter.Font = Enum.Font.GothamBold
+	meter.TextSize = 13
+	meter.TextWrapped = true
+	meter.Text = ""
+	meter.ZIndex = 2
+	meter.Parent = meterTrack
 
 	label(panel, "Mutation Odds (Standard POP)", 24, 14)
 	local entries = {}
@@ -123,7 +146,14 @@ function BlobDex.Init()
 		return cell
 	end
 	for index, tier in Config.BlobTiers do
-		gridCell(headings, index, tier, 10).TextColor3 = palette[index]
+		local heading = gridCell(headings, index, tier, 11)
+		heading.TextColor3 = palette[index]
+		heading.TextWrapped = false
+		heading.TextScaled = true
+		local headingLimit = Instance.new("UITextSizeConstraint")
+		headingLimit.MaxTextSize = 11
+		headingLimit.MinTextSize = 8
+		headingLimit.Parent = heading
 	end
 	for index, mutation in Config.Mutations do
 		local row = gridRow(mutation.Id, 29)
@@ -144,9 +174,10 @@ function BlobDex.Init()
 
 	local toast = label(panel.Parent :: Instance, "", 60, 14)
 	toast.AnchorPoint = Vector2.new(0.5, 0)
-	toast.Position = UDim2.new(0.5, 0, 0, 140)
+	toast.Position = UDim2.new(0.5, 0, 0, 188)
 	toast.Size = UDim2.new(0.9, 0, 0, 60)
 	toast.ZIndex = 10
+	toast.Active = false
 	toast.Visible = false
 	local toastLimit = Instance.new("UISizeConstraint")
 	toastLimit.MaxSize = Vector2.new(440, 60)
@@ -203,25 +234,42 @@ function BlobDex.Init()
 		end
 	end
 
+	local function readDiscoveryId(): number
+		local value = player:GetAttribute("DexNewCellId")
+		return if typeof(value) == "number" then value else 0
+	end
+
+	local lastDiscoveryId = readDiscoveryId()
 	local function showDiscovery()
-		local id = player:GetAttribute("DexNewCellId")
-		local key = player:GetAttribute("DexNewCellKey") :: string? or ""
-		local tier, mutation = key:match("^(%d+):(.+)$")
-		local name = Config.BlobTiers[tonumber(tier) or 0]
-		if not name then
+		local currentId = readDiscoveryId()
+		if currentId <= lastDiscoveryId or currentId <= 0 then
 			return
 		end
-		local coins = player:GetAttribute("DexNewCellCoins") :: number? or 0
-		local reward = player:GetAttribute("DexNewCellReward") :: string? or ""
-		toast.Text = string.format("NEW! %s %s (+%d Coins!)", name, mutation, coins)
-		if reward ~= "" then
-			toast.Text ..= "\nUnlocked " .. reward:gsub("(%l)(%u)", "%1 %2")
-		end
-		toast.Visible = true
-		task.delay(3.5, function()
-			if toast.Parent and player:GetAttribute("DexNewCellId") == id then
-				toast.Visible = false
+		lastDiscoveryId = currentId
+		task.defer(function()
+			if not toast.Parent or readDiscoveryId() ~= currentId then
+				return
 			end
+			local key = player:GetAttribute("DexNewCellKey") :: string? or ""
+			local tier, mutation = key:match("^(%d+):(.+)$")
+			local name = Config.BlobTiers[tonumber(tier) or 0]
+			if not name then
+				return
+			end
+			local coins = player:GetAttribute("DexNewCellCoins") :: number? or 0
+			local reward = player:GetAttribute("DexNewCellReward") :: string? or ""
+			local labelName = if mutation == "None" then "Blob" else tostring(mutation)
+			toast.Text =
+				string.format("NEW! %s %s (+%s Coins!)", name, labelName, withCommas(coins))
+			if reward ~= "" then
+				toast.Text ..= "\nUnlocked " .. reward:gsub("(%l)(%u)", "%1 %2")
+			end
+			toast.Visible = true
+			task.delay(3.5, function()
+				if toast.Parent and readDiscoveryId() == currentId then
+					toast.Visible = false
+				end
+			end)
 		end)
 	end
 
