@@ -116,10 +116,17 @@ local function chomp(blob: Model)
 	end
 
 	for source, visual in copies do
-		source.LocalTransparencyModifier = visual.transparency
+		if source.Parent then
+			source.LocalTransparencyModifier = visual.transparency
+		end
 		visual.part:Destroy()
 	end
-	if highlightEnabled ~= nil and highlight and highlight:IsA("Highlight") then
+	if
+		highlightEnabled ~= nil
+		and highlight
+		and highlight.Parent
+		and highlight:IsA("Highlight")
+	then
 		highlight.Enabled = highlightEnabled
 	end
 	reacting[blob] = nil
