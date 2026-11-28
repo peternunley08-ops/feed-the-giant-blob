@@ -1,5 +1,6 @@
 --!strict
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -138,7 +139,8 @@ function ThrowController.Init()
 	end)
 	UserInputService.TouchTap:Connect(function(positions, processed)
 		if not processed and #positions == 1 then
-			throwAt(positions[1])
+			local inset = GuiService:GetGuiInset()
+			throwAt(positions[1] + Vector2.new(inset.X, inset.Y))
 		end
 	end)
 	if UserInputService.TouchEnabled then

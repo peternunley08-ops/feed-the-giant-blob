@@ -17,7 +17,7 @@ local styles: { [string]: { color: Color3, size: Vector3, shape: Enum.PartType }
 	Burger = {
 		color = Color3.fromRGB(195, 124, 55),
 		size = Vector3.new(1, 0.55, 1),
-		shape = Enum.PartType.Ball,
+		shape = Enum.PartType.Block,
 	},
 	Pizza = {
 		color = Color3.fromRGB(255, 195, 67),
@@ -32,12 +32,12 @@ local styles: { [string]: { color: Color3, size: Vector3, shape: Enum.PartType }
 	["Rainbow Donut"] = {
 		color = Color3.fromRGB(157, 95, 255),
 		size = Vector3.new(1, 0.4, 1),
-		shape = Enum.PartType.Ball,
+		shape = Enum.PartType.Cylinder,
 	},
 	["Galaxy Sundae"] = {
 		color = Color3.fromRGB(70, 154, 255),
 		size = Vector3.new(0.75, 1, 0.75),
-		shape = Enum.PartType.Ball,
+		shape = Enum.PartType.Block,
 	},
 }
 
@@ -114,7 +114,16 @@ end
 function FoodFx.Init()
 	local remote =
 		ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(RemoteNames.FoodThrown) :: RemoteEvent
-	remote.OnClientEvent:Connect(function(thrower: Player, owner: Player, foodId: string)
+	remote.OnClientEvent:Connect(function(thrower: any, owner: any, foodId: any)
+		if
+			typeof(thrower) ~= "Instance"
+			or not thrower:IsA("Player")
+			or typeof(owner) ~= "Instance"
+			or not owner:IsA("Player")
+			or typeof(foodId) ~= "string"
+		then
+			return
+		end
 		local blob, mouth = FoodFx.FindBlob(owner.UserId)
 		local character = thrower.Character
 		local hand = character
