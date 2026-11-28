@@ -175,8 +175,21 @@ function HudController.Init()
 	snackStorm.Visible = false
 
 	local coins = HudController.Label(bar, "Coins  ...")
-	coins.Size = UDim2.fromScale(0.37, 0.62)
-	coins.Position = UDim2.fromScale(0.02, 0.19)
+	coins.Size = UDim2.fromScale(0.37, 0.42)
+	coins.Position = UDim2.fromScale(0.02, 0.06)
+
+	local foodName = HudController.Label(bar, "")
+	foodName.Name = "FoodName"
+	foodName.Size = UDim2.fromScale(0.37, 0.42)
+	foodName.Position = UDim2.fromScale(0.02, 0.52)
+
+	local function updateFoodName()
+		local level = player:GetAttribute("FoodLevel")
+		local food = if typeof(level) == "number" then Config.Foods[level] else nil
+		foodName.Text = (food or Config.Foods[1]).Id
+	end
+	player:GetAttributeChangedSignal("FoodLevel"):Connect(updateFoodName)
+	updateFoodName()
 
 	local meter = Instance.new("Frame")
 	meter.Position = UDim2.fromScale(0.41, 0.12)
