@@ -56,6 +56,8 @@ local function applyTierAppearance(blob: Blob, tierName: string)
 		end
 		highlight.FillColor = color
 		highlight.OutlineColor = color
+		highlight.FillTransparency = 1
+		highlight.OutlineTransparency = 0
 	elseif highlight then
 		highlight:Destroy()
 		blob.tierHighlight = nil
