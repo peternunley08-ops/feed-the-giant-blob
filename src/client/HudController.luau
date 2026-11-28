@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
+local DailyMath = require(ReplicatedStorage.Shared.DailyMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
 local player = Players.LocalPlayer
@@ -99,20 +100,41 @@ local function showDailyButton(gui: ScreenGui, background: Color3)
 	textSizeConstraint.Parent = button
 
 	local function updateButton()
-		local streak = player:GetAttribute("DailyStreak")
-		button.Text = "Daily"
-		if typeof(streak) == "number" and streak == streak and streak % 1 == 0 then
-			local nextDay = streak % #Config.DailyRewards + 1
-			local reward = string.format("%d", Config.DailyRewards[nextDay])
+		local nextReward = player:GetAttribute("DailyNextReward")
+		local amount: number? = nil
+		if typeof(nextReward) == "number" and nextReward == nextReward and nextReward > 0 then
+			amount = math.floor(nextReward)
+		else
+			local streak = player:GetAttribute("DailyStreak")
+			if typeof(streak) == "number" and streak == streak and streak % 1 == 0 then
+				local nextDay = streak % #Config.DailyRewards + 1
+				local tier = player:GetAttribute("Tier")
+				local safeTier = if typeof(tier) == "number" then tier else 1
+				amount = DailyMath.ScaledReward(Config.DailyRewards[nextDay], safeTier)
+			end
+		end
+		if amount then
+			local reward = string.format("%.0f", amount)
 			local groupedReward = reward:reverse():gsub("(%d%d%d)", "%1,"):gsub(",$", "")
 			button.Text = "Daily " .. groupedReward:reverse()
+		else
+			button.Text = "Daily"
 		end
-		button.Visible = player:GetAttribute("DailyReady") == true
+		button.Visible = player:GetAttribute("TutorialDone") == true
+			and player:GetAttribute("DailyReady") == true
 	end
+	player:GetAttributeChangedSignal("TutorialDone"):Connect(updateButton)
 	player:GetAttributeChangedSignal("DailyReady"):Connect(updateButton)
 	player:GetAttributeChangedSignal("DailyStreak"):Connect(updateButton)
+	player:GetAttributeChangedSignal("DailyNextReward"):Connect(updateButton)
+	player:GetAttributeChangedSignal("Tier"):Connect(updateButton)
 	updateButton()
+	local lastClaimAt = -math.huge
 	button.Activated:Connect(function()
+		if os.clock() - lastClaimAt < 0.5 then
+			return
+		end
+		lastClaimAt = os.clock()
 		claim:FireServer()
 	end)
 	button.Parent = gui
