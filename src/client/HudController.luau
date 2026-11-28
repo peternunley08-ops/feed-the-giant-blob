@@ -273,6 +273,8 @@ function HudController.Init()
 	plotArrow.TextScaled = false
 	plotArrow.TextSize = 14
 
+	local lastPops = player:GetAttribute("Pops")
+	local tierAnnouncementEndsAt = 0
 	local wasReady = false
 	task.spawn(function()
 		while gui.Parent do
@@ -311,7 +313,17 @@ function HudController.Init()
 			if body then
 				billboard.StudsOffsetWorldSpace = Vector3.yAxis * (body.Size.Y / 2 + 2)
 			end
-			worldText.Text = if ready then "READY TO POP!" else percent
+			local pops = player:GetAttribute("Pops")
+			local now = os.clock()
+			if typeof(pops) == "number" and typeof(lastPops) == "number" and pops > lastPops then
+				tierAnnouncementEndsAt = now + 1.5
+			end
+			lastPops = pops
+			local tier = player:GetAttribute("Tier")
+			local tierName = if now < tierAnnouncementEndsAt and typeof(tier) == "number"
+				then Config.BlobTiers[tier]
+				else nil
+			worldText.Text = tierName or (if ready then "READY TO POP!" else percent)
 			worldFill.Size = UDim2.fromScale(progress, 1)
 			if ready ~= wasReady then
 				wasReady = ready
