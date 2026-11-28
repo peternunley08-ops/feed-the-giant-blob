@@ -160,9 +160,10 @@ function HudController.Init()
 
 	local snackStorm = HudController.Label(gui, "Snack Storm")
 	snackStorm.Name = "SnackStorm"
-	snackStorm.AnchorPoint = Vector2.new(1, 0)
-	snackStorm.Position = UDim2.new(1, -8, 0, 119)
-	snackStorm.Size = UDim2.fromOffset(96, 17)
+	snackStorm.AnchorPoint = Vector2.new(0, 0)
+	snackStorm.Position = UDim2.fromOffset(8, 120)
+	snackStorm.Size = UDim2.fromOffset(96, 16)
+	snackStorm.TextXAlignment = Enum.TextXAlignment.Left
 	snackStorm.BackgroundColor3 = bar.BackgroundColor3
 	snackStorm.BackgroundTransparency = 0.1
 	snackStorm.BorderSizePixel = 0
