@@ -142,10 +142,13 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 		local row = HudController.Label(panel, "")
 		row.Position = UDim2.fromOffset(4, 18 * index)
 		row.Size = UDim2.new(1, -8, 0, 18)
-		row.TextScaled = false
+		row.TextScaled = true
 		row.TextSize = 12
 		row.TextTruncate = Enum.TextTruncate.AtEnd
 		row.TextXAlignment = Enum.TextXAlignment.Left
+		local textSizeConstraint = Instance.new("UITextSizeConstraint")
+		textSizeConstraint.MaxTextSize = 12
+		textSizeConstraint.Parent = row
 		rows[index] = row
 	end
 
