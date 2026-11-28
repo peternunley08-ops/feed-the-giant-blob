@@ -56,11 +56,24 @@ local function addTouchButton(playerGui: PlayerGui, throwAt: (Vector2?) -> ())
 			end
 			local size = jump.AbsoluteSize
 			local offset = jump.AbsolutePosition - frame.AbsolutePosition
+			local right = offset.X - size.X * 0.12
+			local centerY = offset.Y + size.Y * 0.5
+			local thumbstick = frame:FindFirstChild("DynamicThumbstickFrame")
+			if thumbstick and thumbstick:IsA("GuiObject") and thumbstick.Visible then
+				local zone = thumbstick.AbsolutePosition - frame.AbsolutePosition
+				local zoneSize = thumbstick.AbsoluteSize
+				if
+					right > zone.X
+					and right - size.X < zone.X + zoneSize.X
+					and offset.Y + size.Y > zone.Y
+					and offset.Y < zone.Y + zoneSize.Y
+				then
+					centerY = zone.Y - size.Y * 0.62
+				end
+			end
 			button.Size = UDim2.fromScale(size.X / area.X, size.Y / area.Y)
-			button.Position = UDim2.fromScale(
-				(offset.X - size.X * 0.12) / area.X,
-				(offset.Y + size.Y * 0.5) / area.Y
-			)
+			button.Position = UDim2.fromScale(right / area.X, centerY / area.Y)
+
 			button.Visible = jump.Visible and size.X > 0 and size.Y > 0
 		end
 
@@ -74,6 +87,22 @@ local function addTouchButton(playerGui: PlayerGui, throwAt: (Vector2?) -> ())
 			jump:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout),
 			jump:GetPropertyChangedSignal("Visible"):Connect(layout),
 		}
+		local function trackThumbstick(child: Instance)
+			if child.Name == "DynamicThumbstickFrame" and child:IsA("GuiObject") then
+				for _, property in { "AbsolutePosition", "AbsoluteSize", "Visible" } do
+					table.insert(
+						connections,
+						child:GetPropertyChangedSignal(property):Connect(layout)
+					)
+				end
+				layout()
+			end
+		end
+		table.insert(connections, frame.ChildAdded:Connect(trackThumbstick))
+		local thumbstick = frame:FindFirstChild("DynamicThumbstickFrame")
+		if thumbstick then
+			trackThumbstick(thumbstick)
+		end
 		jump.Destroying:Connect(function()
 			for _, connection in connections do
 				connection:Disconnect()
