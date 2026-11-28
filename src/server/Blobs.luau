@@ -194,6 +194,7 @@ local function spawnBlob(player: Player, template: Model)
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Pop"
+	prompt.MaxActivationDistance = (plot.spawn.Position - plot.button.Position).Magnitude + 8
 	prompt.RequiresLineOfSight = false
 	prompt.Enabled = false
 	prompt.Parent = plot.button

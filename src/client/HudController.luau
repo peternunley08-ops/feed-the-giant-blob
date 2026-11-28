@@ -26,6 +26,30 @@ function HudController.FindBlob(owner: Player): BasePart?
 	return nil
 end
 
+local function findAvailablePopPrompt(blob: Instance?, root: Instance?): ProximityPrompt?
+	if not blob or blob:GetAttribute("ReadyToPop") ~= true then
+		return nil
+	end
+	local plot = blob.Parent
+	if not plot or not root or not root:IsA("BasePart") then
+		return nil
+	end
+
+	for _, button in CollectionService:GetTagged("PopButton") do
+		if button:IsA("BasePart") and button:IsDescendantOf(plot) then
+			local prompt = button:FindFirstChildOfClass("ProximityPrompt")
+			if
+				prompt
+				and prompt.Enabled
+				and (root.Position - button.Position).Magnitude <= prompt.MaxActivationDistance
+			then
+				return prompt
+			end
+		end
+	end
+	return nil
+end
+
 function HudController.Label(parent: Instance, text: string): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
@@ -212,6 +236,28 @@ function HudController.Init()
 		{ Scale = 1.14 }
 	)
 
+	local popButton = Instance.new("TextButton")
+	popButton.Name = "PopMeterButton"
+	popButton.Size = UDim2.fromScale(1, 1)
+	popButton.BackgroundTransparency = 1
+	popButton.Text = ""
+	popButton.AutoButtonColor = false
+	popButton.ZIndex = caption.ZIndex + 1
+	popButton.Visible = false
+	popButton.Parent = meter
+	popButton.Activated:Connect(function()
+		local body = HudController.FindBlob(player)
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local prompt = findAvailablePopPrompt(body and body.Parent, root)
+		if prompt then
+			pcall(function()
+				prompt:InputHoldBegin()
+				prompt:InputHoldEnd()
+			end)
+		end
+	end)
+
 	local billboard = Instance.new("BillboardGui")
 	billboard.Size = UDim2.fromOffset(128, 29)
 	billboard.MaxDistance = 0
@@ -303,6 +349,7 @@ function HudController.Init()
 
 			local blob = body and body.Parent
 			local ready = blob ~= nil and blob:GetAttribute("ReadyToPop") == true
+			popButton.Visible = findAvailablePopPrompt(blob, root) ~= nil
 			local mass = player:GetAttribute("Mass") :: number? or 0
 			local target = player:GetAttribute("PopMass") :: number? or 1
 			local progress = math.clamp(mass / math.max(target, 1), 0, 1)
