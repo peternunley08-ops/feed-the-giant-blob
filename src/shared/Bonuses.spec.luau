@@ -134,14 +134,59 @@ local CASES: { { name: string, run: () -> () } } = {
 			local growth = Bonuses.Resolve("growth", entries)
 			eq(growth.uncapped, 22.5, "growth uncapped")
 			eq(growth.total, Config.Bonuses.GrowthCap, "growth capped")
-			-- (1 + 0.3 + 1 + 1) x 3 x 2 = 19.8, capped to 16.
-			eq(Bonuses.Coins(entries), Config.Bonuses.CoinsCap, "coins capped")
-			-- 10 x 3 x 1.6 x 2 x 2 = 192, capped to 60. Rainbow: 800,000 x 30, then x2.
-			eq(Bonuses.Pop(entries), Config.Bonuses.PopCap, "POP capped")
+			-- (1 + 0.3 + 1 + 1) x 3 = 9.9, capped to 8, then x2 for Double Coins = 16.
+			eq(Bonuses.Coins(entries), Config.Bonuses.CoinsCap * 2, "coins capped, then doubled")
+			-- 10 x 3 x 1.6 x 2 = 96, capped to 30, then x2 = 60. Rainbow: 800,000 x 30, then x2.
+			eq(Bonuses.Pop(entries), Config.Bonuses.PopCap * 2, "POP capped, then doubled")
 			eq(Bonuses.ApplyPop(800000, entries), 48000000, "Rainbow POP payout")
 			-- The Nibblet halves growth after the cap: 15 x 0.5.
 			Bonuses.Add(entries, "growth", "Nibblet", 0.5, "multiply")
 			eq(Bonuses.Growth(entries), 7.5, "Nibblet after the cap")
+		end,
+	},
+	{
+		name = "Double Coins pays exactly x2 even when the cap binds",
+		run = function()
+			-- The full POP stack without the pass: 10 x 3 x 1.6 x 2 = 96, capped to 30.
+			local withoutPass = list(function(e)
+				Bonuses.Add(e, "pop", "Starry blob", 10, "multiply")
+				Bonuses.Add(e, "pop", "Big Bang", 3, "multiply")
+				Bonuses.Add(e, "pop", "Baby Helpers", 1.6, "multiply")
+				Bonuses.Add(e, "pop", "Star Sprinkles", 2, "add")
+			end)
+			local withPass = table.clone(withoutPass)
+			Bonuses.AddPass(withPass, "pop", "Double Coins", 2)
+			eq(Bonuses.Pop(withoutPass), Config.Bonuses.PopCap, "capped POP without the pass")
+			eq(Bonuses.Pop(withPass), Config.Bonuses.PopCap * 2, "capped POP with the pass")
+			eq(Bonuses.ApplyPop(75, withoutPass), 2250, "capped POP payout without the pass")
+			eq(Bonuses.ApplyPop(75, withPass), 4500, "capped POP payout with the pass")
+			-- The pass cannot be clipped by the cap on its own either.
+			local passOnly = list(function(e)
+				Bonuses.AddPass(e, "coins", "Double Coins", 2)
+			end)
+			eq(Bonuses.ApplyCoins(7, 1, passOnly), 14, "pass alone doubles")
+		end,
+	},
+	{
+		name = "coin rounding across helper shares and the pass",
+		run = function()
+			-- 1 coin x 3.3 buffs x 75% share = 2.475, rounds to 2; the pass doubles it to 4.
+			local buffs = list(function(e)
+				Bonuses.Add(e, "coins", "Best Buddies", 1.3, "add")
+				Bonuses.Add(e, "coins", "Golden Hour", 2, "add")
+				Bonuses.Add(e, "coins", "Fizzy Soda", 2, "add")
+			end)
+			eq(Bonuses.ApplyCoins(1, 0.75, buffs), 2, "3.3x at 75% share")
+			local buffsPass = table.clone(buffs)
+			Bonuses.AddPass(buffsPass, "coins", "Double Coins", 2)
+			eq(Bonuses.ApplyCoins(1, 0.75, buffsPass), 4, "3.3x at 75% share, with the pass")
+			-- At the cap the multiplier is limited, not the payout: 1 x 8 x 0.75 = 6, then 12.
+			local capped = table.clone(buffs)
+			Bonuses.Add(capped, "coins", "Big Bang", 3, "multiply")
+			eq(Bonuses.ApplyCoins(1, 0.75, capped), 6, "capped at 75% share")
+			Bonuses.AddPass(capped, "coins", "Double Coins", 2)
+			eq(Bonuses.ApplyCoins(1, 0.75, capped), 12, "capped at 75% share, with the pass")
+			eq(Bonuses.ApplyCoins(1, 0.5, capped), 8, "capped at 50% share, with the pass")
 		end,
 	},
 	{

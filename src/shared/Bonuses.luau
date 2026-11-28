@@ -16,22 +16,24 @@ STACKING RULES
    1 + 1 + 2 = x4, not 2 x 3 = x6. Every buff always adds something you can see.
 2. Permanent progression MULTIPLIES: Big Bang, the POP mutation and equipped baby helpers.
    The Yum Combo multiplies too, because the player earns it by clicking (a skill bonus).
-3. Paid passes MULTIPLY last (Double Coins). They carry afterRounding = true: the pass doubles
-   the rounded coin amount, so the number you would have seen is exactly doubled.
+3. Paid passes MULTIPLY last (Double Coins), AFTER the cap. They carry afterRounding = true:
+   the pass doubles the rounded, capped amount, so a pass owner always gets exactly 2x what
+   the same stack pays without it. A cap never eats into a paid pass.
 4. Slow-downs (mult < 1, the Nibblet) apply after the cap, so a cap never hides one.
-5. Each kind has a cap in Config.Bonuses. The cap applies to the combined total.
+5. Each kind has a cap in Config.Bonuses. The cap applies to the combined stack BEFORE passes.
+   The caps leave room for Double Coins, so the most anyone can get is cap x 2.
 
-final = min(product(multiply) x (1 + sum(add - 1)) x product(passes), cap) x product(slow-downs)
+final = min(product(multiply) x (1 + sum(add - 1)), cap) x product(passes) x product(slow-downs)
 
 Why the caps are where they are (worked through in Bonuses.spec):
 - Growth x15. A typical big stack is max combo x1.5 x (1 + Storm 2 + Feast 1 + weather 1
   + Jelly Jumbo 3 + 4-feeder Frenzy 1) = 1.5 x 9 = x13.5, under the cap, so each one counts.
   The Comet Cupcake with a full combo is 1.5 x 10 = x15, exactly the cap.
-- Coins x16. All coin buffs: 1 + Buddies 0.3 + Golden Hour 1 + Fizzy Soda 1 = x3.3, then
-  x2.0 for 4 Big Bangs, then x2 for Double Coins = x13.2, under the cap.
-- POP x60. A Starry blob (x10) with Double Coins (x2) and Star Sprinkles (+100%) = x40.
-  With 2 Big Bangs (x1.5) on top it reaches x60, exactly the cap. Bubbly (x3) with 4 Big
-  Bangs, 3 Legendary babies (x1.6), Double Coins and Sprinkles = x38.4.
+- Coins x8 before passes. All coin buffs: 1 + Buddies 0.3 + Golden Hour 1 + Fizzy Soda 1
+  = x3.3, then x2.0 for 4 Big Bangs = x6.6, under the cap. Double Coins makes it x13.2.
+- POP x30 before passes. A Starry blob (x10) with 2 Big Bangs (x1.5) and Star Sprinkles
+  (+100%) = x30, exactly the cap; Double Coins makes it x60. Bubbly (x3) with 4 Big Bangs,
+  3 Legendary babies (x1.6) and Sprinkles = x19.2, or x38.4 with Double Coins.
 ]]
 
 local Config = require(script.Parent.Config)
@@ -50,8 +52,9 @@ export type Result = {
 	kind: Kind,
 	-- The final multiplier: capped, slow-downs included.
 	total: number,
-	-- The total before the cap and slow-downs.
+	-- The total before the cap and slow-downs (passes included).
 	uncapped: number,
+	-- The cap on the stack before passes.
 	cap: number,
 	capped: boolean,
 	-- Applied in this order: beforeRounding, round, afterRounding (passes), slowDown.
@@ -135,19 +138,15 @@ function Bonuses.Resolve(kind: Kind, entries: { Entry }, now: number?): Result
 		end
 	end
 	local cap = capFor(kind)
-	local beforeRounding = multiply * (1 + addSum)
-	local uncapped = beforeRounding * passes
-	local capped = uncapped > cap
-	if capped then
-		passes = math.min(passes, cap)
-		beforeRounding = cap / passes
-	end
+	-- The cap limits the stack before passes; passes then multiply in full (rule 3).
+	local stacked = multiply * (1 + addSum)
+	local beforeRounding = math.min(stacked, cap)
 	return {
 		kind = kind,
-		total = math.min(uncapped, cap) * slowDown,
-		uncapped = uncapped,
+		total = beforeRounding * passes * slowDown,
+		uncapped = stacked * passes,
 		cap = cap,
-		capped = capped,
+		capped = stacked > cap,
 		beforeRounding = beforeRounding,
 		afterRounding = passes,
 		slowDown = slowDown,
@@ -174,7 +173,8 @@ function Bonuses.ApplyGrowth(baseMass: number, entries: { Entry }, now: number?)
 end
 
 -- Coins for one throw. `share` is the helper share (1 on your own blob, 0.5 or 0.75 when
--- helping). Rounded once before the passes, so Double Coins doubles a whole number.
+-- helping). The cap limits the multiplier (not the payout); base x capped multiplier x share
+-- is rounded once, then the passes multiply that whole number, so Double Coins pays exactly 2x.
 function Bonuses.ApplyCoins(
 	baseCoins: number,
 	share: number,
@@ -186,7 +186,9 @@ function Bonuses.ApplyCoins(
 	return math.floor(coins * result.slowDown)
 end
 
--- Coins for a POP. The base is the tier payout; the mutation is one of the entries.
+-- Coins for a POP. The base is the tier payout; the mutation is one of the entries. The floor
+-- happens once, after the mutation and the other multipliers (a Green Sparkly POP with four
+-- Big Bangs pays 225; the old per-step floors paid 224).
 function Bonuses.ApplyPop(basePayout: number, entries: { Entry }, now: number?): number
 	local result = Bonuses.Resolve("pop", entries, now)
 	local payout = math.floor(basePayout * result.beforeRounding) * result.afterRounding
