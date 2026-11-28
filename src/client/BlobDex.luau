@@ -39,7 +39,7 @@ function BlobDex.Init()
 		local tier = player:GetAttribute("Tier") :: number? or 1
 		for index, name in Config.BlobTiers do
 			local isUnlocked = if unlocked then unlocked[name] == true else index <= tier
-			rows[index].Text = name .. (if isUnlocked then "  Â·  Unlocked" else "  Â·  Locked")
+			rows[index].Text = name .. (if isUnlocked then " - Unlocked" else " - Locked")
 		end
 	end
 	player:GetAttributeChangedSignal("TiersUnlocked"):Connect(refresh)

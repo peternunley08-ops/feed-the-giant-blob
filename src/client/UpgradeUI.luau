@@ -17,6 +17,9 @@ function UpgradeUI.Init()
 		return
 	end
 	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "UpgradeUI")
+	if not remotes then
+		return
+	end
 	local idleColor = Color3.fromRGB(56, 44, 87)
 	local affordableColor = Color3.fromRGB(95, 42, 165)
 	local toggle = Instance.new("TextButton")

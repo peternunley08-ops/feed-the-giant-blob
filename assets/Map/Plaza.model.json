@@ -14,7 +14,7 @@
     {
       "Name": "PlazaSpawn",
       "ClassName": "SpawnLocation",
-      "Properties": {"Anchored": true, "CanCollide": false, "Size": [6, 0.2, 6], "Transparency": 1, "Position": [0, 1.15, 0], "Enabled": true, "Neutral": true, "Duration": 0, "AllowTeamChangeOnTouch": false}
+      "Properties": {"Anchored": true, "CanCollide": false, "Size": [6, 0.2, 6], "Transparency": 1, "CFrame": [0, 1.15, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Enabled": true, "Neutral": true, "Duration": 0, "AllowTeamChangeOnTouch": false}
     }
   ]
 }
