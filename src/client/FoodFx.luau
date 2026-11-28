@@ -101,7 +101,12 @@ local function chomp(blob: Model)
 		local wobble = pivot
 			* CFrame.Angles(0, 0, math.sin(progress * 4 * math.pi) * (1 - progress) * 0.14)
 		local bite = math.sin(math.min(progress * 2, 1) * math.pi)
+		local sourceRemoved = false
 		for source, visual in copies do
+			if not source.Parent then
+				sourceRemoved = true
+				break
+			end
 			local copy = visual.part
 			copy.Color = source.Color
 			copy.Transparency = source.Transparency
@@ -111,6 +116,9 @@ local function chomp(blob: Model)
 				copy.Size *= Vector3.new(1, 1 - 0.75 * bite, 1)
 			end
 			copy.Parent = workspace
+		end
+		if sourceRemoved then
+			break
 		end
 		elapsed += RunService.RenderStepped:Wait()
 	end
