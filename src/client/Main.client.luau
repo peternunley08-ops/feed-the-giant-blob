@@ -21,5 +21,6 @@ PopFx.Init()
 Tutorial.Init()
 StoreUI.Init()
 BlobDex.Init()
+require(script.Parent.InvitePrompt).Init()
 
 warn("Feed the Giant Blob client started.")
