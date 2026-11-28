@@ -10,6 +10,8 @@ local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 
+local popsBoard = require(script.Parent.GlobalLeaderboard).New("Pops")
+
 type Plot = {
 	model: Model,
 	anchor: BasePart,
@@ -104,6 +106,7 @@ local function pop(owner: Player, blob: Blob, player: Player)
 
 	data.Mass = 0
 	data.Pops += 1
+	popsBoard:Submit(owner, data.Pops)
 	data.Tier = math.min(data.Tier + 1, #Config.BlobTiers)
 	local tierName = Config.BlobTiers[data.Tier]
 	data.TiersUnlocked[tierName] = true

@@ -4,7 +4,10 @@ local Startup = require(script.Parent.Startup)
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
 
 local player = Players.LocalPlayer
 local HudController = {}
@@ -34,6 +37,56 @@ function HudController.Label(parent: Instance, text: string): TextLabel
 	return label
 end
 
+local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
+	local panel = Instance.new("Frame")
+	panel.Name = "PopsLeaderboard"
+	panel.Position = UDim2.fromOffset(8, 86)
+	panel.Size = UDim2.new(0.28, 0, 0, 18 * (Config.LeaderboardHudRows + 1))
+	panel.BackgroundColor3 = background
+	panel.BorderSizePixel = 0
+	panel.Parent = gui
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(160, math.huge)
+	limit.Parent = panel
+
+	local heading = HudController.Label(panel, "Server Pops")
+	heading.Size = UDim2.new(1, 0, 0, 18)
+	heading.TextScaled = false
+	heading.TextSize = 12
+
+	local rows: { TextLabel } = {}
+	for index = 1, Config.LeaderboardHudRows do
+		local row = HudController.Label(panel, "")
+		row.Position = UDim2.fromOffset(4, 18 * index)
+		row.Size = UDim2.new(1, -8, 0, 18)
+		row.TextScaled = false
+		row.TextSize = 12
+		row.TextTruncate = Enum.TextTruncate.AtEnd
+		row.TextXAlignment = Enum.TextXAlignment.Left
+		rows[index] = row
+	end
+
+	task.spawn(function()
+		while gui.Parent do
+			local standings: { { name: string, pops: number } } = {}
+			for _, member in Players:GetPlayers() do
+				local pops = member:GetAttribute("Pops")
+				if typeof(pops) == "number" then
+					table.insert(standings, { name = member.Name, pops = pops })
+				end
+			end
+			table.sort(standings, function(a, b)
+				return a.pops > b.pops or (a.pops == b.pops and a.name < b.name)
+			end)
+			for index, row in rows do
+				local entry = standings[index]
+				row.Text = if entry then string.format("%s  %d", entry.name, entry.pops) else ""
+			end
+			task.wait(Config.LeaderboardPollSeconds)
+		end
+	end)
+end
+
 function HudController.Init()
 	local playerGui = Startup.Wait(player, "PlayerGui", "HudController")
 	if not playerGui then
@@ -54,6 +107,8 @@ function HudController.Init()
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(400, 36)
 	limit.Parent = bar
+
+	showPopsLeaderboard(gui, bar.BackgroundColor3)
 
 	local coins = HudController.Label(bar, "Coins  ...")
 	coins.Size = UDim2.fromScale(0.37, 0.62)
