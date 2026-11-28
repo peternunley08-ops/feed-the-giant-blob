@@ -1,9 +1,13 @@
 --!strict
 
+local Startup = require(script.Parent.Startup)
+
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
 local FoodFx = {}
@@ -62,6 +66,7 @@ local function makeVisual(part: Part)
 	part.CanCollide = false
 	part.CanTouch = false
 	part.CanQuery = false
+	part.CastShadow = false
 end
 
 local function chomp(blob: Model)
@@ -83,6 +88,13 @@ local function chomp(blob: Model)
 		end
 	end
 
+	local highlight = blob:FindFirstChild("TierHighlight")
+	local highlightEnabled: boolean? = nil
+	if next(copies) and highlight and highlight:IsA("Highlight") then
+		highlightEnabled = highlight.Enabled
+		highlight.Enabled = false
+	end
+
 	local elapsed = 0
 	while elapsed < 0.23 and blob:IsDescendantOf(workspace) do
 		local progress = elapsed / 0.23
@@ -90,7 +102,12 @@ local function chomp(blob: Model)
 		local wobble = pivot
 			* CFrame.Angles(0, 0, math.sin(progress * 4 * math.pi) * (1 - progress) * 0.14)
 		local bite = math.sin(math.min(progress * 2, 1) * math.pi)
+		local sourceRemoved = false
 		for source, visual in copies do
+			if not source.Parent then
+				sourceRemoved = true
+				break
+			end
 			local copy = visual.part
 			copy.Color = source.Color
 			copy.Transparency = source.Transparency
@@ -101,19 +118,38 @@ local function chomp(blob: Model)
 			end
 			copy.Parent = workspace
 		end
+		if sourceRemoved then
+			break
+		end
 		elapsed += RunService.RenderStepped:Wait()
 	end
 
 	for source, visual in copies do
-		source.LocalTransparencyModifier = visual.transparency
+		if source.Parent then
+			source.LocalTransparencyModifier = visual.transparency
+		end
 		visual.part:Destroy()
+	end
+	if
+		highlightEnabled ~= nil
+		and highlight
+		and highlight.Parent
+		and highlight:IsA("Highlight")
+	then
+		highlight.Enabled = highlightEnabled
 	end
 	reacting[blob] = nil
 end
 
 function FoodFx.Init()
-	local remote =
-		ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(RemoteNames.FoodThrown) :: RemoteEvent
+	local remote = Startup.Wait(
+		Startup.Wait(ReplicatedStorage, "Remotes", "FoodFx"),
+		RemoteNames.FoodThrown,
+		"FoodFx"
+	)
+	if not remote or not remote:IsA("RemoteEvent") then
+		return
+	end
 	remote.OnClientEvent:Connect(function(thrower: any, owner: any, foodId: any)
 		if
 			typeof(thrower) ~= "Instance"
@@ -140,16 +176,34 @@ function FoodFx.Init()
 		local food = Instance.new("Part")
 		makeVisual(food)
 		food.Color, food.Size, food.Shape = style.color, style.size, style.shape
-		food.Material = Enum.Material.SmoothPlastic
+		local blobScale = blob:GetAttribute("Scale")
+		if typeof(blobScale) == "number" then
+			food.Size *= math.clamp(blobScale, 1, 3)
+		end
+		if thrower == Players.LocalPlayer and thrower == owner then
+			local endsAt = thrower:GetAttribute("SnackStormEndsAt")
+			if typeof(endsAt) == "number" and workspace:GetServerTimeNow() < endsAt then
+				food.Size *= Config.SnackStormMassMultiplier
+			end
+		end
+		food.Material = Enum.Material.Neon
 		local start = hand.Position
-		local height = math.clamp((mouth.Position - start).Magnitude * 0.25, 2, 12)
+		local height: number? = nil
 		local elapsed = 0
 		food.Position = start
 		food.Parent = workspace
 		while elapsed < 0.38 and mouth:IsDescendantOf(workspace) do
+			local ok, mouthPosition = pcall(function()
+				return mouth.Position
+			end)
+			if not ok then
+				break
+			end
+			local arcHeight = height or math.clamp((mouthPosition - start).Magnitude * 0.25, 2, 12)
+			height = arcHeight
 			local progress = elapsed / 0.38
-			local position = start:Lerp(mouth.Position, progress)
-				+ Vector3.yAxis * (4 * height * progress * (1 - progress))
+			local position = start:Lerp(mouthPosition, progress)
+				+ Vector3.yAxis * (4 * arcHeight * progress * (1 - progress))
 			food.CFrame = CFrame.new(position) * CFrame.Angles(progress * 8, progress * 5, 0)
 			elapsed += RunService.RenderStepped:Wait()
 		end

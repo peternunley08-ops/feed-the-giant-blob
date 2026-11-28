@@ -9,52 +9,52 @@
         {
           "Name": "Body",
           "ClassName": "Part",
-          "Properties": {"Anchored": true, "CanCollide": true, "Size": [6, 6, 6], "Color": [0.36, 0.92, 0.42], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [0, 4.2, 0], "Shape": "Ball"}
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [6, 6, 6], "Color": [0.36, 0.92, 0.42], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [0, 4.2, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Shape": "Ball"}
         },
         {
           "Name": "Belly",
           "ClassName": "Part",
-          "Properties": {"Anchored": true, "CanCollide": false, "Size": [4.2, 4.2, 4.2], "Color": [0.78, 0.98, 0.55], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [0, 3.65, 1.15], "Shape": "Ball"}
+          "Properties": {"Anchored": true, "CanCollide": false, "Size": [4.2, 4.2, 4.2], "Color": [0.78, 0.98, 0.55], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [0, 3.65, 1.15, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Shape": "Ball"}
         },
         {
           "Name": "EyeLeft",
           "ClassName": "Part",
-          "Properties": {"Anchored": true, "CanCollide": false, "Size": [2.05, 2.05, 2.05], "Color": [1, 1, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [-1.05, 4.95, 1.85], "Shape": "Ball"}
+          "Properties": {"Anchored": true, "CanCollide": false, "Size": [2.05, 2.05, 2.05], "Color": [1, 1, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [-1.05, 4.95, 1.85, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Shape": "Ball"}
         },
         {
           "Name": "EyeRight",
           "ClassName": "Part",
-          "Properties": {"Anchored": true, "CanCollide": false, "Size": [1.55, 1.55, 1.55], "Color": [1, 1, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [1.15, 5.05, 1.95], "Shape": "Ball"}
+          "Properties": {"Anchored": true, "CanCollide": false, "Size": [1.55, 1.55, 1.55], "Color": [1, 1, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [1.15, 5.05, 1.95, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Shape": "Ball"}
         },
         {
           "Name": "PupilLeft",
           "ClassName": "Part",
-          "Properties": {"Anchored": true, "CanCollide": false, "Size": [0.85, 0.85, 0.85], "Color": [0.08, 0.08, 0.12], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [-0.85, 4.75, 2.7], "Shape": "Ball"}
+          "Properties": {"Anchored": true, "CanCollide": false, "Size": [0.85, 0.85, 0.85], "Color": [0.08, 0.08, 0.12], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [-0.85, 4.75, 2.7, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Shape": "Ball"}
         },
         {
           "Name": "PupilRight",
           "ClassName": "Part",
-          "Properties": {"Anchored": true, "CanCollide": false, "Size": [0.7, 0.7, 0.7], "Color": [0.08, 0.08, 0.12], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [1.25, 5.15, 2.65], "Shape": "Ball"}
+          "Properties": {"Anchored": true, "CanCollide": false, "Size": [0.7, 0.7, 0.7], "Color": [0.08, 0.08, 0.12], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [1.25, 5.15, 2.65, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Shape": "Ball"}
         },
         {
           "Name": "Mouth",
           "ClassName": "Part",
-          "Properties": {"Anchored": true, "CanCollide": false, "Size": [1.7, 1.7, 1.7], "Color": [0.12, 0.05, 0.08], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [0, 3.3, 2.25], "Shape": "Ball"}
+          "Properties": {"Anchored": true, "CanCollide": false, "Size": [1.7, 1.7, 1.7], "Color": [0.12, 0.05, 0.08], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [0, 3.3, 2.25, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Shape": "Ball"}
         },
         {
           "Name": "Tongue",
           "ClassName": "Part",
-          "Properties": {"Anchored": true, "CanCollide": true, "Size": [1.35, 0.28, 1.15], "Color": [1, 0.42, 0.55], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [0, 3.0, 3.05]}
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [1.35, 0.28, 1.15], "Color": [1, 0.42, 0.55], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [0, 3.0, 3.05, 1, 0, 0, 0, 1, 0, 0, 0, 1]}
         },
         {
           "Name": "ToothLeft",
           "ClassName": "Part",
-          "Properties": {"Anchored": true, "CanCollide": true, "Size": [0.38, 0.5, 0.28], "Color": [1, 1, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [-0.42, 3.75, 2.85]}
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [0.38, 0.5, 0.28], "Color": [1, 1, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [-0.42, 3.75, 2.85, 1, 0, 0, 0, 1, 0, 0, 0, 1]}
         },
         {
           "Name": "ToothRight",
           "ClassName": "Part",
-          "Properties": {"Anchored": true, "CanCollide": true, "Size": [0.38, 0.5, 0.28], "Color": [1, 1, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "Position": [0.42, 3.75, 2.85]}
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [0.38, 0.5, 0.28], "Color": [1, 1, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [0.42, 3.75, 2.85, 1, 0, 0, 0, 1, 0, 0, 0, 1]}
         }
       ]
     }
