@@ -6,6 +6,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
@@ -79,19 +80,23 @@ end
 
 local function effect(special: typeof(Config.SnackSpecials[1])): string
 	if special.Kind == "CoinTimer" then
-		return string.format("%ds: %dx throw coins", special.DurationSeconds, special.Multiplier)
+		return string.format(
+			"%ds: %dx throw coins",
+			special.DurationSeconds or 0,
+			special.Multiplier
+		)
 	elseif special.Kind == "NextPopDouble" then
 		return string.format("Next POP: %dx coins", special.Multiplier)
 	end
-	return string.format("Next %d throws: %dx mass", special.Charges, special.Multiplier)
+	return string.format("Next %d throws: %dx mass", special.Charges or 1, special.Multiplier)
 end
 
 local function makeStand(plot: Instance, anchor: BasePart, spawn: BasePart)
-	-- The main slab ends inside the grown blob's radius. Use the spawn-side edge instead.
+	-- The main slab ends inside the grown blob's radius. Use the spawn-side ground level instead.
 	local delta = spawn.Position - anchor.Position
 	local outward = Vector3.new(delta.X, 0, delta.Z).Unit
 	local origin =
-		Vector3.new(spawn.Position.X, spawn.Position.Y + spawn.Size.Y / 2, spawn.Position.Z)
+		Vector3.new(spawn.Position.X, spawn.Position.Y - spawn.Size.Y / 2, spawn.Position.Z)
 	local base = CFrame.lookAlong(origin, outward) * CFrame.new(-9, 0, 0)
 	local model = Instance.new("Model")
 	model.Name = "SnackStand"
@@ -176,6 +181,7 @@ function SnackStandUI.Init()
 	gui.Name = "SnackStandUI"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 12
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 	local overlay = Instance.new("Frame")
 	overlay.Size = UDim2.fromScale(1, 1)
@@ -215,16 +221,24 @@ function SnackStandUI.Init()
 	rows.CanvasSize = UDim2.new()
 	rows.Parent = modal
 
+	local oddsTop = 3 + Config.SnackStandSlots * 62 + 3
+	local oddsRowStep = 35
+	local oddsTotalY = #Config.SnackSpecials * oddsRowStep + 2
+	local oddsHeight = oddsTotalY + 24
+	local modalCollapsedHeight = 76 + oddsTop + 12
+	local modalExpandedHeight = 76 + oddsTop + oddsHeight + 8
+	limit.MaxSize = Vector2.new(360, modalCollapsedHeight)
+
 	local odds = Instance.new("Frame")
-	odds.Size = UDim2.new(1, -10, 0, 202)
-	odds.Position = UDim2.fromOffset(3, 192)
+	odds.Size = UDim2.new(1, -10, 0, oddsHeight)
+	odds.Position = UDim2.fromOffset(3, oddsTop)
 	odds.BackgroundTransparency = 1
 	odds.Visible = false
 	odds.Parent = rows
 	local chanceTotal = 0
 	for index, special in Config.SnackSpecials do
 		chanceTotal += special.Chance
-		local y = (index - 1) * 35
+		local y = (index - 1) * oddsRowStep
 		local entry =
 			label(odds, special.Name, UDim2.new(1, -56, 0, 18), UDim2.fromOffset(0, y), 14)
 		entry.TextXAlignment = Enum.TextXAlignment.Left
@@ -237,7 +251,7 @@ function SnackStandUI.Init()
 		odds,
 		"Total per slot: " .. chanceTotal .. "%",
 		UDim2.new(1, 0, 0, 22),
-		UDim2.fromOffset(0, 177),
+		UDim2.fromOffset(0, oddsTotalY),
 		13
 	)
 
@@ -270,15 +284,25 @@ function SnackStandUI.Init()
 	local bar = Instance.new("Frame")
 	bar.AnchorPoint = Vector2.new(0.5, 1)
 	bar.Position = UDim2.new(0.5, 0, 1, -12)
-	bar.Size = UDim2.fromOffset(212, 43)
+	bar.Size = UDim2.fromOffset(244, 56)
 	bar.BackgroundTransparency = 1
 	bar.Parent = gui
 	local slots = {}
 	for index = 1, Config.SnackBagMaxSlots do
 		local slot =
-			button(bar, "-", UDim2.fromOffset(48, 43), UDim2.fromOffset(3 + (index - 1) * 53, 0))
-		slot.TextSize = 10
+			button(bar, "-", UDim2.fromOffset(56, 56), UDim2.fromOffset(4 + (index - 1) * 60, 0))
+		slot.TextScaled = true
 		slot.TextWrapped = true
+		local slotPadding = Instance.new("UIPadding")
+		slotPadding.PaddingLeft = UDim.new(0, 4)
+		slotPadding.PaddingRight = UDim.new(0, 4)
+		slotPadding.PaddingTop = UDim.new(0, 4)
+		slotPadding.PaddingBottom = UDim.new(0, 4)
+		slotPadding.Parent = slot
+		local slotLimit = Instance.new("UITextSizeConstraint")
+		slotLimit.MinTextSize = 8
+		slotLimit.MaxTextSize = 11
+		slotLimit.Parent = slot
 		table.insert(slots, slot)
 		table.insert(
 			connections,
@@ -289,16 +313,31 @@ function SnackStandUI.Init()
 			end)
 		)
 	end
-	local buff = label(gui, "", UDim2.fromOffset(212, 34), UDim2.new(0.5, 0, 1, -59), 11)
+	local buff = label(gui, "", UDim2.fromOffset(244, 34), UDim2.new(0.5, 0, 1, -74), 11)
 	buff.AnchorPoint = Vector2.new(0.5, 1)
 	buff.BackgroundTransparency = 0
 	style(buff, GOLD)
 	buff.Visible = false
+	local function positionHotbar()
+		-- Lift hotbar and active buff above THROW, JumpButton, and FeastBanner on narrow touch screens.
+		if
+			UserInputService.TouchEnabled
+			and gui.AbsoluteSize.X > 0
+			and gui.AbsoluteSize.X < 580
+		then
+			bar.Position = UDim2.new(0.5, 0, 1, -144)
+			buff.Position = UDim2.new(0.5, 0, 1, -206)
+		else
+			bar.Position = UDim2.new(0.5, 0, 1, -12)
+			buff.Position = UDim2.new(0.5, 0, 1, -74)
+		end
+	end
+	table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(positionHotbar))
 	local toast = label(
 		gui,
 		"Snack Stand Restocked!",
 		UDim2.fromOffset(224, 34),
-		UDim2.new(0.5, 0, 0, 86),
+		UDim2.new(0.5, 0, 0, 188),
 		15
 	)
 	toast.AnchorPoint = Vector2.new(0.5, 0)
@@ -334,7 +373,8 @@ function SnackStandUI.Init()
 		connections,
 		oddsToggle.Activated:Connect(function()
 			odds.Visible = not odds.Visible
-			limit.MaxSize = Vector2.new(360, if odds.Visible then 478 else 280)
+			limit.MaxSize =
+				Vector2.new(360, if odds.Visible then modalExpandedHeight else modalCollapsedHeight)
 			rows.CanvasPosition = Vector2.zero
 		end)
 	)
@@ -506,6 +546,7 @@ function SnackStandUI.Init()
 		end)
 	)
 	gui.Parent = player:WaitForChild("PlayerGui")
+	positionHotbar()
 	refresh()
 	update()
 	table.insert(connections, RunService.Heartbeat:Connect(update))
