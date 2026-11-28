@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
+local Friends = require(script.Parent.Friends)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 
@@ -40,6 +41,41 @@ local Blobs = {}
 local plots: { [number]: Plot } = {}
 local claimed: { [Plot]: boolean } = {}
 local blobs: { [Player]: Blob } = {}
+
+type PopRecord = { at: number, payout: number, twinClaimed: boolean }
+local recentPops: { [Player]: PopRecord } = {}
+local twinPopId = 0
+
+local function awardTwinPop(owner: Player, payout: number)
+	local now = os.clock()
+	local current = { at = now, payout = payout, twinClaimed = false }
+	recentPops[owner] = current
+	local partner: Player? = nil
+	local match: PopRecord? = nil
+	for friend, record in recentPops do
+		if
+			not record.twinClaimed
+			and now - record.at <= Config.TwinPopWindowSeconds
+			and (not match or record.at > match.at)
+			and Friends.AreFriends(owner, friend)
+			and PlayerData.Get(friend)
+		then
+			partner, match = friend, record
+		end
+	end
+	if partner and match then
+		current.twinClaimed = true
+		match.twinClaimed = true
+		PlayerData.AddCash(owner, math.floor(payout * Config.TwinPopBonus))
+		PlayerData.AddCash(partner, math.floor(match.payout * Config.TwinPopBonus))
+		twinPopId += 1
+		ReplicatedStorage:SetAttribute(
+			"TwinPopNames",
+			partner.DisplayName .. " & " .. owner.DisplayName
+		)
+		ReplicatedStorage:SetAttribute("TwinPopId", twinPopId)
+	end
+end
 
 local function applyTierAppearance(blob: Blob, tierName: string)
 	local color = tierColors[tierName] or blob.body.Color
@@ -128,6 +164,7 @@ local function pop(owner: Player, blob: Blob, player: Player)
 		return
 	end
 
+	awardTwinPop(owner, payout)
 	data.Mass = 0
 	data.Pops += 1
 	if owner.Parent == Players then
@@ -181,6 +218,9 @@ local function spawnBlob(player: Player, template: Model)
 	local baseScale = model:GetScale() * Config.BlobBaseSize / body.Size.Y
 	model.Name = "Blob"
 	model:SetAttribute("OwnerUserId", player.UserId)
+	model:SetAttribute("FrenzyFeeders", 0)
+	model:SetAttribute("FrenzyMultiplier", 1)
+	model:SetAttribute("BuddyBonusPercent", 0)
 	local direction = plot.spawn.Position - plot.anchor.Position
 	local facing = Vector3.new(direction.X, 0, direction.Z).Unit
 	-- The template's face points along its local positive Z axis.
@@ -280,6 +320,7 @@ function Blobs.Init()
 	end
 
 	Players.PlayerRemoving:Connect(function(player)
+		recentPops[player] = nil
 		local blob = blobs[player]
 		if blob then
 			blobs[player] = nil

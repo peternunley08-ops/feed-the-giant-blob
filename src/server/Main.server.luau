@@ -59,6 +59,7 @@ for _, player in Players:GetPlayers() do
 end
 
 BlobMath.Init()
+require(script.Parent.Friends).Init()
 Blobs.Init()
 Feeding.Init()
 Shop.Init()
