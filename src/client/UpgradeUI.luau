@@ -47,6 +47,7 @@ function UpgradeUI.Init()
 	panel.Position = UDim2.new(0.5, 0, 0, 86)
 	panel.Size = UDim2.new(0.9, 0, 0, 48)
 	panel.BackgroundTransparency = 1
+	panel.ZIndex = 2
 	panel.Visible = false
 	panel.Parent = gui
 	local limit = Instance.new("UISizeConstraint")
