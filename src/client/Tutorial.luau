@@ -154,11 +154,10 @@ function Tutorial.Init()
 			local latched = false
 			repeat
 				task.wait(0.1)
-				local reached = advanced()
+				latched = latched or advanced()
 				if not latched then
 					render()
 				end
-				latched = latched or reached
 				local elapsed = os.clock() - start
 			until player:GetAttribute("TutorialDone") == true
 				or elapsed >= seconds
@@ -236,7 +235,7 @@ function Tutorial.Init()
 					.. "/"
 					.. nextFood.Cost
 			end
-			show(buyMessage, Config.TutorialBuySeconds, boughtFood)
+			show(buyMessage, Config.TutorialBuySeconds, boughtFood, 0)
 			buyHintShowing = false
 			refreshVisibility()
 		end
