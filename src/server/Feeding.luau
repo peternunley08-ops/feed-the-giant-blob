@@ -58,17 +58,19 @@ local function updateFrenzy(owner: Player, now: number, thrower: Player?): (numb
 		feeders[thrower] = now
 		frenzyFeeders[owner] = feeders
 	end
-	local count, friendCount = 0, 0
+	local feederIds: { number } = {}
+	local friendCount = 0
 	for feeder, lastAt in feeders do
 		if now - lastAt > Config.FrenzyWindowSeconds then
 			feeders[feeder] = nil
 		else
-			count += 1
+			table.insert(feederIds, feeder.UserId)
 			if Friends.AreFriends(owner, feeder) then
 				friendCount += 1
 			end
 		end
 	end
+	local count = #feederIds
 	if count == 0 then
 		frenzyFeeders[owner] = nil
 	end
@@ -78,6 +80,8 @@ local function updateFrenzy(owner: Player, now: number, thrower: Player?): (numb
 	local mouth = findBlob(owner)
 	local blob = mouth and mouth.Parent
 	if blob then
+		table.sort(feederIds)
+		blob:SetAttribute("FrenzyFeederIds", table.concat(feederIds, ","))
 		blob:SetAttribute("BuddyBonusPercent", math.round(bonus * 100))
 		blob:SetAttribute("FrenzyMultiplier", multiplier)
 		blob:SetAttribute("FrenzyFeeders", count)
@@ -195,9 +199,13 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 		coins *= 2
 	end
 
+	if not auto then
+		mass *= multiplier
+	end
+
 	-- Manual and automatic throws share this per-player throttle, including for visuals.
 	lastThrow[player] = math.max(now, (lastThrow[player] or -math.huge) + cooldown)
-	Blobs.AddMass(owner, mass * (if auto then 1 else multiplier))
+	Blobs.AddMass(owner, mass)
 	PlayerData.AddCash(player, coins)
 	foodThrown:FireAllClients(player, owner, food.Id)
 	return true

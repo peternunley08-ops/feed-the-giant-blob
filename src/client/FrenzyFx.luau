@@ -54,13 +54,59 @@ local function watch(blob: Model, body: BasePart): () -> ()
 
 	local tag = Instance.new("BillboardGui")
 	tag.Adornee = body
-	tag.Size = UDim2.fromOffset(132, 24)
+	tag.Size = UDim2.fromOffset(156, 46)
 	tag.MaxDistance = 100
 	tag.Parent = folder
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
+	label.Size = UDim2.new(1, 0, 0, 24)
 	style(label)
 	label.Parent = tag
+
+	local portraits = Instance.new("Frame")
+	portraits.BackgroundTransparency = 1
+	portraits.Position = UDim2.fromOffset(0, 25)
+	portraits.Size = UDim2.new(1, 0, 0, 20)
+	portraits.Parent = tag
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.Padding = UDim.new(0, 2)
+	layout.Parent = portraits
+
+	local shownIds: string? = nil
+	local function refreshPortraits()
+		local ids = blob:GetAttribute("FrenzyFeederIds")
+		if typeof(ids) ~= "string" or ids == shownIds then
+			return
+		end
+		shownIds = ids
+		for _, child in portraits:GetChildren() do
+			if child:IsA("ImageLabel") then
+				child:Destroy()
+			end
+		end
+		for _, id in string.split(ids, ",") do
+			local userId = tonumber(id)
+			if userId and userId > 0 then
+				local portrait = Instance.new("ImageLabel")
+				portrait.BackgroundTransparency = 1
+				portrait.Size = UDim2.fromOffset(20, 20)
+				portrait.Parent = portraits
+				task.spawn(function()
+					local ok, url = pcall(function()
+						return Players:GetUserThumbnailAsync(
+							userId,
+							Enum.ThumbnailType.HeadShot,
+							Enum.ThumbnailSize.Size48x48
+						)
+					end)
+					if ok and portrait.Parent then
+						portrait.Image = url
+					end
+				end)
+			end
+		end
+	end
 
 	local function refresh()
 		local feeders = blob:GetAttribute("FrenzyFeeders")
@@ -81,11 +127,13 @@ local function watch(blob: Model, body: BasePart): () -> ()
 		tag.StudsOffsetWorldSpace = Vector3.yAxis * (body.Size.Y * 0.55 + 1)
 		label.Text =
 			string.format("FRENZY x%g!", tonumber(blob:GetAttribute("FrenzyMultiplier")) or 1)
+		refreshPortraits()
 		folder.Parent = workspace
 	end
 
 	local connections = {
 		blob:GetAttributeChangedSignal("FrenzyFeeders"):Connect(refresh),
+		blob:GetAttributeChangedSignal("FrenzyFeederIds"):Connect(refresh),
 		blob:GetAttributeChangedSignal("FrenzyMultiplier"):Connect(refresh),
 		blob:GetAttributeChangedSignal("Scale"):Connect(refresh),
 	}
