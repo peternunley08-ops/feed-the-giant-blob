@@ -98,7 +98,10 @@ function UpgradeUI.Init()
 			button.Position = UDim2.fromScale(index * 0.5 - 0.25, 0.5)
 			button.Size = UDim2.fromScale(0.48, 1)
 			button.TextWrapped = true
-			button.TextSize = 14
+			button.TextScaled = true
+			local textSizeConstraint = Instance.new("UITextSizeConstraint")
+			textSizeConstraint.MaxTextSize = 14
+			textSizeConstraint.Parent = button
 			button.ZIndex = 2
 			button.Parent = panel
 			local scale = Instance.new("UIScale")
