@@ -158,6 +158,18 @@ function HudController.Init()
 	showPopsLeaderboard(gui, bar.BackgroundColor3)
 	task.spawn(showDailyButton, gui, bar.BackgroundColor3)
 
+	local snackStorm = HudController.Label(gui, "Snack Storm")
+	snackStorm.Name = "SnackStorm"
+	snackStorm.AnchorPoint = Vector2.new(1, 0)
+	snackStorm.Position = UDim2.new(1, -8, 0, 119)
+	snackStorm.Size = UDim2.fromOffset(96, 17)
+	snackStorm.BackgroundColor3 = bar.BackgroundColor3
+	snackStorm.BackgroundTransparency = 0.1
+	snackStorm.BorderSizePixel = 0
+	snackStorm.TextScaled = false
+	snackStorm.TextSize = 12
+	snackStorm.Visible = false
+
 	local coins = HudController.Label(bar, "Coins  ...")
 	coins.Size = UDim2.fromScale(0.37, 0.62)
 	coins.Position = UDim2.fromScale(0.02, 0.19)
@@ -247,6 +259,9 @@ function HudController.Init()
 	local wasReady = false
 	task.spawn(function()
 		while gui.Parent do
+			local endsAt = player:GetAttribute("SnackStormEndsAt")
+			snackStorm.Visible = typeof(endsAt) == "number" and os.time() < endsAt
+
 			local body = HudController.FindBlob(player)
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
