@@ -328,7 +328,7 @@ function FoodFx.Init()
 	if not remote or not remote:IsA("RemoteEvent") then
 		return
 	end
-	remote.OnClientEvent:Connect(function(thrower: any, owner: any, foodId: any)
+	remote.OnClientEvent:Connect(function(thrower: any, owner: any, foodId: any, babyId: any)
 		if
 			typeof(thrower) ~= "Instance"
 			or not thrower:IsA("Player")
@@ -346,12 +346,29 @@ function FoodFx.Init()
 				or character:FindFirstChild("Right Arm")
 				or character:FindFirstChild("HumanoidRootPart")
 			)
+		-- integration: Baby Helper throws start at the helper and use the 3D food models.
+		if typeof(babyId) == "string" then
+			for _, child in workspace:GetChildren() do
+				if
+					child:IsA("BasePart")
+					and child.Name == "BabyHelper"
+					and child:GetAttribute("OwnerUserId") == owner.UserId
+					and child:GetAttribute("BabyInstanceId") == babyId
+				then
+					hand = child
+					break
+				end
+			end
+			if not hand or hand.Name ~= "BabyHelper" then
+				return
+			end
+		end
 		local template = foodTemplate(foodId)
 		if not blob or not mouth or not hand or not hand:IsA("BasePart") or not template then
 			return
 		end
 
-		if thrower == Players.LocalPlayer then
+		if thrower == Players.LocalPlayer and babyId == nil then
 			-- Manual throws whoosh on click; this covers the server's auto-thrower.
 			-- The quiet window stays shorter than the arm cooldown so fast arms
 			-- still whoosh on every auto-throw.
@@ -363,12 +380,12 @@ function FoodFx.Init()
 
 		local food = template:Clone()
 		local root = food.PrimaryPart :: Part
-		local scale = 1
+		local scale = if babyId ~= nil then 0.45 else 1
 		local blobScale = blob:GetAttribute("Scale")
-		if typeof(blobScale) == "number" then
+		if typeof(blobScale) == "number" and babyId == nil then
 			scale *= math.clamp(blobScale, 1, 3)
 		end
-		if thrower == Players.LocalPlayer and thrower == owner then
+		if babyId == nil and thrower == Players.LocalPlayer and thrower == owner then
 			local endsAt = thrower:GetAttribute("SnackStormEndsAt")
 			if typeof(endsAt) == "number" and workspace:GetServerTimeNow() < endsAt then
 				scale *= Config.SnackStormMassMultiplier

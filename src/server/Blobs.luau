@@ -276,7 +276,10 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	local currentMutation = sanitizeMutation(data.Mutation)
 	local basePayout = BlobMath.PopPayout(data.Tier, currentMutation)
 	local bigBangs = data.BigBangs
-	local payout = math.round(basePayout * BlobMath.BigBangCoinMultiplier(bigBangs))
+	-- integration: Big Bang coin bonus and the equipped Baby Helper POP bonus stack.
+	local payout = math.floor(
+		basePayout * BlobMath.BigBangCoinMultiplier(bigBangs) * (1 + Babies.PopBonus(owner))
+	)
 	-- Pass id 0 returns immediately. A real id can yield, so the prompt is already off.
 	if Purchases.OwnsPass(owner, PurchaseConfig.Passes.DoubleCoins) then
 		payout *= 2
