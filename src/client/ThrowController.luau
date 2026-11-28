@@ -207,6 +207,7 @@ function ThrowController.Init()
 		end
 
 		local ownerId = player.UserId
+		local nibbletBody: BasePart? = nil
 		local camera = workspace.CurrentCamera
 		if camera then
 			local position = point or camera.ViewportSize / 2
@@ -218,6 +219,20 @@ function ThrowController.Init()
 				ray.Direction * (Config.FeedRange + (ray.Origin - root.Position).Magnitude),
 				params
 			)
+			local nibblet = hit and hit.Instance:FindFirstAncestor("Nibblet")
+			if
+				nibblet
+				and nibblet:IsA("Model")
+				and nibblet:HasTag("Nibblet")
+				and not nibblet:GetAttribute("Shooed")
+			then
+				local body = nibblet:FindFirstChild("Body")
+				local visitorOwnerId = nibblet:GetAttribute("OwnerUserId")
+				if body and body:IsA("BasePart") and typeof(visitorOwnerId) == "number" then
+					nibbletBody = body
+					ownerId = visitorOwnerId
+				end
+			end
 			local blob = hit and hit.Instance:FindFirstAncestor("Blob")
 			local targetId = blob and blob:GetAttribute("OwnerUserId")
 			if typeof(targetId) == "number" and FoodFx.FindBlob(targetId) == blob then
@@ -229,7 +244,7 @@ function ThrowController.Init()
 		if not mouth then
 			return
 		end
-		local aim = mouth.Position - root.Position
+		local aim = (nibbletBody or mouth).Position - root.Position
 		if aim.Magnitude == 0 then
 			return
 		end
