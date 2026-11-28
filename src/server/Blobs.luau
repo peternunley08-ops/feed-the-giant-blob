@@ -224,7 +224,12 @@ function Blobs.Init()
 	local map = workspace:FindFirstChild("Map")
 	local templates = map and map:FindFirstChild("Templates")
 	local template = templates and templates:FindFirstChild("BlobTemplate")
-	assert(map and template and template:IsA("Model"), "Workspace.Map needs Templates.BlobTemplate")
+	if not map or not template or not template:IsA("Model") then
+		warn(
+			"Feed the Giant Blob: Workspace.Map.Templates.BlobTemplate is missing. Connect Rojo to localhost:34874 and sync."
+		)
+		return
+	end
 
 	for _, model in CollectionService:GetTagged("Plot") do
 		if model:IsA("Model") and model:IsDescendantOf(map) then

@@ -21,3 +21,5 @@ PopFx.Init()
 Tutorial.Init()
 StoreUI.Init()
 BlobDex.Init()
+
+warn("Feed the Giant Blob client started.")

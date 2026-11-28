@@ -63,3 +63,11 @@ Blobs.Init()
 Feeding.Init()
 Shop.Init()
 Rewards.Init()
+
+if workspace:FindFirstChild("Map") then
+	warn("Feed the Giant Blob server started.")
+else
+	warn(
+		"Feed the Giant Blob: Workspace.Map is missing. Disconnect Rojo, connect to localhost:34874, and sync."
+	)
+end
