@@ -32,6 +32,14 @@ function UpgradeUI.Init()
 	toggle.TextSize = 16
 	toggle.Text = "Upgrades"
 	toggle.Parent = gui
+	local toggleScale = Instance.new("UIScale")
+	toggleScale.Archivable = false
+	toggleScale.Parent = toggle
+	local pulse = TweenService:Create(
+		toggleScale,
+		TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true),
+		{ Scale = 1.12 }
+	)
 
 	local panel = Instance.new("Frame")
 	panel.Name = "UpgradesPanel"
@@ -96,6 +104,11 @@ function UpgradeUI.Init()
 				affordable = cost ~= nil and cash.Value >= cost
 				button.Text = if cost then name .. "\n" .. cost .. " coins" else track .. " maxed"
 				button.BackgroundColor3 = if affordable then affordableColor else idleColor
+				if track == "Food" and affordable and not affordableTracks.Food then
+					pulse:Cancel()
+					toggleScale.Scale = 1
+					pulse:Play()
+				end
 				affordableTracks[track] = affordable
 				refreshToggle()
 			end
