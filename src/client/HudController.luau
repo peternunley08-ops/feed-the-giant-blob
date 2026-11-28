@@ -264,7 +264,8 @@ function HudController.Init()
 	task.spawn(function()
 		while gui.Parent do
 			local endsAt = player:GetAttribute("SnackStormEndsAt")
-			snackStorm.Visible = typeof(endsAt) == "number" and os.time() < endsAt
+			snackStorm.Visible = typeof(endsAt) == "number"
+				and workspace:GetServerTimeNow() < endsAt
 
 			local body = HudController.FindBlob(player)
 			local character = player.Character

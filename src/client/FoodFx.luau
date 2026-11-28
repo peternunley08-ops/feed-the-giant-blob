@@ -152,7 +152,7 @@ function FoodFx.Init()
 		food.Color, food.Size, food.Shape = style.color, style.size, style.shape
 		if thrower == Players.LocalPlayer and thrower == owner then
 			local endsAt = thrower:GetAttribute("SnackStormEndsAt")
-			if typeof(endsAt) == "number" and os.time() < endsAt then
+			if typeof(endsAt) == "number" and workspace:GetServerTimeNow() < endsAt then
 				food.Size *= Config.SnackStormMassMultiplier
 			end
 		end
