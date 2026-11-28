@@ -216,10 +216,48 @@ function HudController.Init()
 		updateCoins()
 	end)
 
+	local plotMarker = HudController.Label(gui, "Your plot")
+	plotMarker.Name = "PlotMarker"
+	plotMarker.AnchorPoint = Vector2.new(0.5, 0)
+	plotMarker.Position = UDim2.new(0.5, 0, 0, 179)
+	plotMarker.Size = UDim2.fromOffset(96, 24)
+	plotMarker.BackgroundColor3 = bar.BackgroundColor3
+	plotMarker.BackgroundTransparency = 0.1
+	plotMarker.BorderSizePixel = 0
+	plotMarker.TextScaled = false
+	plotMarker.TextSize = 13
+	plotMarker.TextXAlignment = Enum.TextXAlignment.Right
+	plotMarker.Visible = false
+	local padding = Instance.new("UIPadding")
+	padding.PaddingRight = UDim.new(0, 8)
+	padding.Parent = plotMarker
+
+	local plotArrow = HudController.Label(plotMarker, utf8.char(0x25B2))
+	plotArrow.Position = UDim2.fromOffset(5, 2)
+	plotArrow.Size = UDim2.fromOffset(20, 20)
+	plotArrow.TextScaled = false
+	plotArrow.TextSize = 14
+
 	local wasReady = false
 	task.spawn(function()
 		while gui.Parent do
 			local body = HudController.FindBlob(player)
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local camera = workspace.CurrentCamera
+			if body and root and root:IsA("BasePart") and camera then
+				local offset = body.Position - root.Position
+				plotMarker.Visible = offset.Magnitude > Config.FeedRange
+				if plotMarker.Visible then
+					local right = camera.CFrame.RightVector
+					local forward = Vector3.new(right.Z, 0, -right.X)
+					plotArrow.Rotation =
+						math.deg(math.atan2(offset:Dot(right), offset:Dot(forward)))
+				end
+			else
+				plotMarker.Visible = false
+			end
+
 			local blob = body and body.Parent
 			local ready = blob ~= nil and blob:GetAttribute("ReadyToPop") == true
 			local mass = player:GetAttribute("Mass") :: number? or 0
