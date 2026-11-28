@@ -23,16 +23,28 @@ function BlobMath.LadderTier(tier: number): number
 	return math.clamp(math.floor(tier), 1, tierCount)
 end
 
-function BlobMath.PopMass(tier: number): number
-	return Config.PopMassByTier[BlobMath.LadderTier(tier)]
+function BlobMath.PopMass(tier: number, bigBangs: number?): number
+	local base = Config.PopMassByTier[BlobMath.LadderTier(tier)]
+	if not bigBangs or bigBangs <= 0 then
+		return base
+	end
+	return math.floor(base * Config.BigBangMassGrowth ^ math.floor(bigBangs) + 0.5)
+end
+
+function BlobMath.BigBangCoinMultiplier(bigBangs: number): number
+	return 1 + math.max(0, math.floor(bigBangs)) * Config.BigBangCoinBonus
+end
+
+function BlobMath.ShapeForBigBang(bigBangs: number): string
+	return Config.BigBangShapes[math.clamp(math.floor(bigBangs) + 1, 1, #Config.BigBangShapes)]
 end
 
 function BlobMath.MaxScale(tier: number): number
 	return Config.MaxScaleByTier[BlobMath.LadderTier(tier)]
 end
 
-function BlobMath.Scale(mass: number, tier: number): number
-	local progress = math.clamp(mass / BlobMath.PopMass(tier), 0, 1)
+function BlobMath.Scale(mass: number, tier: number, bigBangs: number?): number
+	local progress = math.clamp(mass / BlobMath.PopMass(tier, bigBangs), 0, 1)
 	return 1 + progress * (BlobMath.MaxScale(tier) - 1)
 end
 
@@ -45,8 +57,8 @@ function BlobMath.PopPayout(tier: number): number
 end
 
 -- Bar text after "POP": "14/20" on the first tiers (easier for kids), "37%" after.
-function BlobMath.PopLabel(mass: number, tier: number): string
-	local goal = BlobMath.PopMass(tier)
+function BlobMath.PopLabel(mass: number, tier: number, bigBangs: number?): string
+	local goal = BlobMath.PopMass(tier, bigBangs)
 	local shown = if mass ~= mass then 0 else math.clamp(math.floor(mass), 0, goal)
 	if BlobMath.LadderTier(tier) <= Config.PopBarCountMaxTier then
 		return tostring(shown) .. "/" .. tostring(goal)

@@ -150,7 +150,7 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	elseif data.SnackStormEndsAt > workspace:GetServerTimeNow() then
 		mass *= Config.SnackStormMassMultiplier
 	end
-	coins = math.round(coins)
+	coins = math.round(coins * BlobMath.BigBangCoinMultiplier(data.BigBangs))
 	if doubleCoins then
 		coins *= 2
 	end

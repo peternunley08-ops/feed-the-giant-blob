@@ -1,5 +1,6 @@
 --!strict
 
+local HttpService = game:GetService("HttpService")
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,6 +26,7 @@ type Blob = {
 	tierHighlight: Highlight?,
 	prompt: ProximityPrompt,
 	baseScale: number,
+	baseColor: Color3,
 	characterAdded: RBXScriptConnection?,
 }
 
@@ -42,7 +44,7 @@ local claimed: { [Plot]: boolean } = {}
 local blobs: { [Player]: Blob } = {}
 
 local function applyTierAppearance(blob: Blob, tierName: string)
-	local color = tierColors[tierName] or blob.body.Color
+	local color = tierColors[tierName] or blob.baseColor
 	blob.body.Color = color
 
 	local highlight = blob.tierHighlight
@@ -64,9 +66,16 @@ local function applyTierAppearance(blob: Blob, tierName: string)
 	end
 end
 
+local function syncDex(owner: Player, data: PlayerData.Data)
+	local ok, encoded = pcall(HttpService.JSONEncode, HttpService, data.TiersUnlocked)
+	if ok then
+		owner:SetAttribute("TiersUnlocked", encoded)
+	end
+end
+
 local function render(owner: Player, blob: Blob, data: PlayerData.Data)
-	local popMass = BlobMath.PopMass(data.Tier)
-	local scale = BlobMath.Scale(data.Mass, data.Tier)
+	local popMass = BlobMath.PopMass(data.Tier, data.BigBangs)
+	local scale = BlobMath.Scale(data.Mass, data.Tier, data.BigBangs)
 	local ready = data.Mass >= popMass
 
 	blob.model:ScaleTo(blob.baseScale * scale)
@@ -77,6 +86,7 @@ local function render(owner: Player, blob: Blob, data: PlayerData.Data)
 	owner:SetAttribute("PopMass", popMass)
 	owner:SetAttribute("Tier", data.Tier)
 	owner:SetAttribute("Pops", data.Pops)
+	owner:SetAttribute("RainbowPops", data.RainbowPops)
 end
 
 function Blobs.AddMass(owner: Player, mass: number)
@@ -86,7 +96,7 @@ function Blobs.AddMass(owner: Player, mass: number)
 		return
 	end
 
-	local cappedMass = math.min(data.Mass + mass, BlobMath.PopMass(data.Tier))
+	local cappedMass = math.min(data.Mass + mass, BlobMath.PopMass(data.Tier, data.BigBangs))
 	if cappedMass ~= data.Mass then
 		data.Mass = cappedMass
 		render(owner, blob, data)
@@ -107,7 +117,7 @@ local function pop(owner: Player, blob: Blob, player: Player)
 
 	local data = PlayerData.Get(owner)
 	local root = characterRoot(owner)
-	if not data or not root or data.Mass < BlobMath.PopMass(data.Tier) then
+	if not data or not root or data.Mass < BlobMath.PopMass(data.Tier, data.BigBangs) then
 		return
 	end
 	if
@@ -118,10 +128,14 @@ local function pop(owner: Player, blob: Blob, player: Player)
 
 	blob.prompt.Enabled = false
 	local basePayout = BlobMath.PopPayout(data.Tier)
-	local payout = basePayout
+	local bigBangs = data.BigBangs
+	local payout = math.round(basePayout * BlobMath.BigBangCoinMultiplier(bigBangs))
 	-- Pass id 0 returns immediately. A real id can yield, so the prompt is already off.
 	if Purchases.OwnsPass(owner, PurchaseConfig.Passes.DoubleCoins) then
 		payout *= 2
+	end
+	if blobs[owner] ~= blob or PlayerData.Get(owner) ~= data then
+		return
 	end
 	if not PlayerData.AddCash(owner, payout) then
 		blob.prompt.Enabled = true
@@ -130,6 +144,9 @@ local function pop(owner: Player, blob: Blob, player: Player)
 
 	data.Mass = 0
 	data.Pops += 1
+	if data.Tier >= #Config.BlobTiers then
+		data.RainbowPops += 1
+	end
 	if owner.Parent == Players then
 		popsBoard:Submit(owner, data.Pops)
 	end
@@ -137,6 +154,7 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	local tierName = Config.BlobTiers[data.Tier]
 	data.TiersUnlocked[tierName] = true
 	applyTierAppearance(blob, tierName)
+	syncDex(owner, data)
 	render(owner, blob, data)
 
 	local splash = math.floor(basePayout * Config.PopSplashShare)
@@ -165,12 +183,14 @@ local function claimPlot(): Plot?
 	return nil
 end
 
-local function spawnBlob(player: Player, template: Model)
+local blobTemplate: Model? = nil
+
+local function spawnBlob(player: Player, template: Model, previousPlot: Plot?)
 	local data = PlayerData.Get(player)
 	if not data or blobs[player] or player.Parent ~= Players then
 		return
 	end
-	local plot = claimPlot()
+	local plot = previousPlot or claimPlot()
 	if not plot then
 		return
 	end
@@ -181,6 +201,7 @@ local function spawnBlob(player: Player, template: Model)
 	local baseScale = model:GetScale() * Config.BlobBaseSize / body.Size.Y
 	model.Name = "Blob"
 	model:SetAttribute("OwnerUserId", player.UserId)
+	model:SetAttribute("Shape", data.Shape)
 	local direction = plot.spawn.Position - plot.anchor.Position
 	local facing = Vector3.new(direction.X, 0, direction.Z).Unit
 	-- The template's face points along its local positive Z axis.
@@ -205,6 +226,7 @@ local function spawnBlob(player: Player, template: Model)
 		body = body,
 		prompt = prompt,
 		baseScale = baseScale,
+		baseColor = body.Color,
 	}
 	blobs[player] = blob
 	prompt.Triggered:Connect(function(triggeringPlayer)
@@ -212,10 +234,11 @@ local function spawnBlob(player: Player, template: Model)
 	end)
 
 	data.Tier = BlobMath.LadderTier(data.Tier)
-	data.Mass = math.clamp(data.Mass, 0, BlobMath.PopMass(data.Tier))
+	data.Mass = math.clamp(data.Mass, 0, BlobMath.PopMass(data.Tier, data.BigBangs))
 	local tierName = Config.BlobTiers[data.Tier]
 	data.TiersUnlocked[tierName] = true
 	applyTierAppearance(blob, tierName)
+	syncDex(player, data)
 	render(player, blob, data)
 	model.Parent = plot.model
 
@@ -247,6 +270,34 @@ local function spawnBlob(player: Player, template: Model)
 	end
 end
 
+function Blobs.SetShape(player: Player, shape: string)
+	local blob = blobs[player]
+	if blob then
+		blob.model:SetAttribute("Shape", shape)
+	end
+end
+
+local function removeBlob(player: Player, blob: Blob)
+	blobs[player] = nil
+	if blob.characterAdded then
+		blob.characterAdded:Disconnect()
+	end
+	blob.prompt:Destroy()
+	blob.model:Destroy()
+end
+
+function Blobs.CanRespawn(player: Player): boolean
+	return blobs[player] ~= nil
+end
+
+function Blobs.RespawnAfterBigBang(player: Player)
+	local blob, template = blobs[player], blobTemplate
+	if blob and template then
+		removeBlob(player, blob)
+		spawnBlob(player, template, blob.plot)
+	end
+end
+
 local function findTaggedPart(plot: Model, tag: string): BasePart?
 	for _, part in CollectionService:GetTagged(tag) do
 		if part:IsA("BasePart") and part:IsDescendantOf(plot) then
@@ -267,6 +318,7 @@ function Blobs.Init()
 		return
 	end
 
+	blobTemplate = template
 	for _, model in CollectionService:GetTagged("Plot") do
 		if model:IsA("Model") and model:IsDescendantOf(map) then
 			local index = model:GetAttribute("Index")
@@ -282,12 +334,7 @@ function Blobs.Init()
 	Players.PlayerRemoving:Connect(function(player)
 		local blob = blobs[player]
 		if blob then
-			blobs[player] = nil
-			if blob.characterAdded then
-				blob.characterAdded:Disconnect()
-			end
-			blob.prompt:Destroy()
-			blob.model:Destroy()
+			removeBlob(player, blob)
 			claimed[blob.plot] = nil
 		end
 	end)

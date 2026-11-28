@@ -440,7 +440,8 @@ function HudController.Init()
 			local target = player:GetAttribute("PopMass") :: number? or 1
 			local progress = math.clamp(mass / math.max(target, 1), 0, 1)
 			local tierNow = player:GetAttribute("Tier") :: number? or 1
-			local barLabel = BlobMath.PopLabel(mass, tierNow)
+			local barLabel =
+				BlobMath.PopLabel(mass, tierNow, player:GetAttribute("BigBangs") :: number?)
 			if popButton.Visible then
 				caption.Text = if UserInputService.TouchEnabled
 					then "Tap to POP!"

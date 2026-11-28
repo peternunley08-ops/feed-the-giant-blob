@@ -1,6 +1,7 @@
 --!strict
 -- Profiles and cash changes stay on the server; ProfileStore handles saving and shutdown.
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -22,6 +23,10 @@ export type Data = {
 	DailyStreak: number,
 	LastDailyClaim: number,
 	TutorialDone: boolean,
+	BigBangs: number,
+	RainbowPops: number,
+	Shapes: { [string]: boolean },
+	Shape: string,
 }
 type Profile = {
 	Data: Data,
@@ -51,6 +56,10 @@ local TEMPLATE: Data = {
 	DailyStreak = 0,
 	LastDailyClaim = 0,
 	TutorialDone = false,
+	BigBangs = 0,
+	RainbowPops = 0,
+	Shapes = { Round = true },
+	Shape = "Round",
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
@@ -92,10 +101,19 @@ function PlayerData.AddCash(player: Player, amount: number): boolean
 	return true
 end
 
+function PlayerData.SyncBigBang(player: Player, data: Data)
+	player:SetAttribute("BigBangs", data.BigBangs)
+	player:SetAttribute("RainbowPops", data.RainbowPops)
+	player:SetAttribute("Shape", data.Shape)
+	local ok, encoded = pcall(HttpService.JSONEncode, HttpService, data.Shapes)
+	player:SetAttribute("ShapesJson", if ok then encoded else nil)
+end
+
 local function newStudioProfile(): Profile
 	local data = table.clone(TEMPLATE)
 	data.PurchaseIds = table.clone(TEMPLATE.PurchaseIds)
 	data.TiersUnlocked = table.clone(TEMPLATE.TiersUnlocked)
+	data.Shapes = table.clone(TEMPLATE.Shapes)
 
 	local active = true
 	local sessionEnd = Instance.new("BindableEvent")
@@ -149,6 +167,19 @@ local function loadPlayer(player: Player)
 
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
+	local data = profile.Data
+	local owned = { Round = true } :: { [string]: boolean }
+	if typeof(data.Shapes) == "table" then
+		for _, shape in Config.BigBangShapes do
+			if data.Shapes[shape] == true then
+				owned[shape] = true
+			end
+		end
+	end
+	data.Shapes = owned
+	if typeof(data.Shape) ~= "string" or not owned[data.Shape] then
+		data.Shape = "Round"
+	end
 	if not validCash(profile.Data.Cash) then
 		profile:EndSession()
 		if player.Parent == Players then
@@ -168,6 +199,7 @@ local function loadPlayer(player: Player)
 
 	if player.Parent == Players and profile:IsActive() then
 		profiles[player] = profile
+		PlayerData.SyncBigBang(player, data)
 		cashChanged:Fire(player)
 	else
 		profile:EndSession()
