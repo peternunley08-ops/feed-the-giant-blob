@@ -161,8 +161,9 @@ local function buildPieces(model: Model, template: Model, shape: Model): { Piece
 	end
 	for _, piece in pieces do
 		local eyeName = pupilEyes[piece.visual.Name]
-		if eyeName and centres[eyeName] then
-			piece.eye = centres[eyeName]
+		local eyeCentre = if eyeName then centres[eyeName] else nil
+		if eyeCentre then
+			piece.eye = eyeCentre
 		end
 	end
 	return pieces
@@ -287,25 +288,30 @@ local function destroy(model: Model, rig: Rig)
 	rigs[model] = nil
 end
 
+-- Sphere-vs-frustum test in camera space. The camera looks down its -Z, so
+-- depth is -Z. A side plane through the camera tilted by the half angle keeps
+-- a sphere when |x| <= depth * tan + radius / cos, and 1 / cos = sqrt(1 + tan^2).
+-- No division by depth, so spheres beside or behind the camera stay correct.
 local function canSee(camera: Camera, body: BasePart): boolean
 	local radius = body.Size.Magnitude / 2
-	local distance = (camera.CFrame.Position - body.Position).Magnitude
+	local centre = camera.CFrame:PointToObjectSpace(body.Position)
+	local distance = centre.Magnitude
 	if distance <= radius then
 		return true
 	end
 	if distance > Settings.ViewDistance + radius then
 		return false
 	end
-	local point = camera:WorldToViewportPoint(body.Position)
-	if point.Z < -radius then
+	local depth = -centre.Z
+	if depth + radius < -camera.NearPlaneZ then
 		return false
 	end
-	local edge = camera:WorldToViewportPoint(body.Position + camera.CFrame.RightVector * radius)
-	local margin = math.abs(edge.X - point.X)
-	return point.X >= -margin
-		and point.X <= camera.ViewportSize.X + margin
-		and point.Y >= -margin
-		and point.Y <= camera.ViewportSize.Y + margin
+	local viewport = camera.ViewportSize
+	local tanY = math.tan(math.rad(camera.FieldOfView / 2))
+	local tanX = tanY * viewport.X / math.max(viewport.Y, 1)
+	local maxY = depth * tanY + radius * math.sqrt(1 + tanY * tanY)
+	local maxX = depth * tanX + radius * math.sqrt(1 + tanX * tanX)
+	return math.abs(centre.X) <= maxX and math.abs(centre.Y) <= maxY
 end
 
 -- Closed-form underdamped spring, stable across frame rates and repeated feeds.
@@ -344,7 +350,7 @@ local function bodyPose(
 end
 
 -- Returns where the pupils look and how close the nearest food is (0 to 1).
-local function gazeAt(rig: Rig, pose: CFrame, now: number): (Vector3, number)
+local function gazeAt(rig: Rig, pose: CFrame, squeeze: Vector3, now: number): (Vector3, number)
 	local drift = Settings.PupilDriftFrequency
 	local gaze = Vector3.new(
 		wave(now, drift, rig.phase),
@@ -352,10 +358,12 @@ local function gazeAt(rig: Rig, pose: CFrame, now: number): (Vector3, number)
 		0
 	) * Settings.PupilDrift
 	local open = 0
+	-- Placed from this frame's pose: the mouth part has not moved yet.
+	local mouth = pose:PointToWorldSpace(rig.mouthOffset * squeeze)
 	for food, progress in rig.flights do
 		if food.Parent and progress >= open then
 			open = progress
-			local direction = pose:VectorToObjectSpace(food.Position - rig.mouth.Position)
+			local direction = pose:VectorToObjectSpace(food.Position - mouth)
 			local planar = Vector3.new(direction.X, direction.Y, 0)
 			gaze = planar
 				/ math.max(planar.Magnitude, Settings.GazeSoftness * rig.scale)
@@ -379,11 +387,31 @@ local function expression(
 	end
 	local blink = math.clamp((now - rig.blinkAt) / Settings.BlinkDuration, 0, 1)
 	local eyes = 1 - math.sin(blink * math.pi) * Settings.BlinkDepth
-	local happy = celebrating or now - rig.biteAt < Settings.SatisfiedDuration
-	if open > 0 then
-		eyes *= 1 + open * Settings.AnticipateEyes
-		return eyes, Vector3.new(1 + open * Settings.OpenWidth, 1 + open * Settings.OpenHeight, 1)
-	elseif happy then
+	-- Priority: tier-up party, then the bite snap, then incoming food, then
+	-- the lingering smile. Each chomp snaps shut even while more food flies in.
+	local sinceBite = now - rig.biteAt
+	local satisfied = sinceBite < Settings.SatisfiedDuration
+	if celebrating then
+		return eyes * Settings.SatisfiedEyes,
+			Settings.Smile:Lerp(Settings.ClosedBite, math.max(0, spring))
+	elseif sinceBite < Settings.BiteCloseDuration then
+		return eyes * Settings.SatisfiedEyes, Settings.ClosedBite
+	elseif open > 0 then
+		local wideEyes = eyes * (1 + open * Settings.AnticipateEyes)
+		local openMouth =
+			Vector3.new(1 + open * Settings.OpenWidth, 1 + open * Settings.OpenHeight, 1)
+		if not satisfied then
+			return wideEyes, openMouth
+		end
+		-- Reopen from the bite instead of snapping; the happy squint eases out slower.
+		local afterBite = sinceBite - Settings.BiteCloseDuration
+		local mouthBack = math.clamp(afterBite / Settings.ReopenDuration, 0, 1)
+		local eyesBack =
+			math.clamp(afterBite / (Settings.SatisfiedDuration - Settings.BiteCloseDuration), 0, 1)
+		local squint = eyes * Settings.SatisfiedEyes
+		return squint + (wideEyes - squint) * eyesBack,
+			Settings.ClosedBite:Lerp(openMouth, mouthBack)
+	elseif satisfied then
 		return eyes * Settings.SatisfiedEyes,
 			Settings.Smile:Lerp(Settings.ClosedBite, math.max(0, spring))
 	end
@@ -451,16 +479,17 @@ local function placePieces(
 end
 
 local function updateGlow(rig: Rig, now: number, fullness: number, bounce: number)
-	local tierHighlight = rig.model:FindFirstChild("TierHighlight")
-	local outlined = tierHighlight ~= nil and tierHighlight:IsA("Highlight")
-	if
-		tierHighlight
-		and tierHighlight:IsA("Highlight")
-		and rig.hiddenHighlight ~= tierHighlight
-	then
+	local found = rig.model:FindFirstChild("TierHighlight")
+	local tierHighlight = if found and found:IsA("Highlight") then found else nil
+	local outlined = tierHighlight ~= nil
+	if tierHighlight then
 		-- The server outline would trace the hidden parts, so this glow redraws it.
-		tierHighlight.Enabled = false
+		if tierHighlight.Enabled then
+			tierHighlight.Enabled = false
+		end
 		rig.hiddenHighlight = tierHighlight
+	else
+		rig.hiddenHighlight = nil
 	end
 	local pulse = (wave(now, Settings.GlowPulseFrequency, rig.phase) + 1) / 2
 	local intensity = math.max(fullness * pulse, bounce)
@@ -506,7 +535,7 @@ local function render(rig: Rig, now: number, fullness: number)
 	local tier = math.clamp((now - rig.tierAt) / Settings.TierDuration, 0, 1)
 	local bounce = if tier < 1 then math.sin(tier * math.pi) else 0
 	local pose, squeeze = bodyPose(rig, now, fullness, spring, bounce)
-	local gaze, open = gazeAt(rig, pose, now)
+	local gaze, open = gazeAt(rig, pose, squeeze, now)
 	local eyes, mouth = expression(rig, now, fullness, open, spring, tier < 1)
 	placePieces(rig, now, pose, squeeze, eyes, gaze, mouth)
 	updateGlow(rig, now, fullness, bounce)
@@ -561,6 +590,10 @@ local function step(model: Model, rig: Rig, now: number, dt: number, camera: Cam
 		setVisible(rig, false)
 		rig.scale = rig.targetScale
 		rig.velocity = 0
+		-- Off screen the color is already current; no late flash when seen again.
+		rig.shownColor = rig.body.Color
+		rig.fromColor = rig.body.Color
+		rig.colorAt = -math.huge
 		return
 	end
 	updateScale(rig, dt)
@@ -635,7 +668,13 @@ function BlobLife.Land(model: Model, food: BasePart, arrived: boolean)
 	end
 end
 
+local started = false
+
 function BlobLife.Init()
+	if started then
+		return
+	end
+	started = true
 	local nextScan = 0
 	RunService.RenderStepped:Connect(function(dt)
 		local now = os.clock()
