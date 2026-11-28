@@ -77,6 +77,7 @@ require(script.Parent.Referrals).Init()
 LiveOps.Init()
 require(script.Parent.Shouts).Init()
 SnackStand.Init()
+require(script.Parent.Wardrobe).Init()
 
 if workspace:FindFirstChild("Map") then
 	warn("Feed the Giant Blob server started.")

@@ -11,6 +11,11 @@ local PurchaseConfig = {
 		DoubleCoins = 0,
 		AutoThrower = 0,
 	}),
+	-- Direct-purchase plot themes for the Wardrobe (never random). Zero keeps them disabled.
+	Themes = table.freeze({
+		GalaxyTheme = 0,
+		SunsetTheme = 0,
+	}),
 }
 
 return table.freeze(PurchaseConfig)

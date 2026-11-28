@@ -44,6 +44,7 @@ export type Data = {
 	RainbowPops: number,
 	Shapes: { [string]: boolean },
 	Shape: string,
+	Equipped: { Hat: string, Theme: string, NamePrefix: number, NameSuffix: number },
 }
 type Profile = {
 	Data: Data,
@@ -97,6 +98,9 @@ local TEMPLATE: Data = {
 	RainbowPops = 0,
 	Shapes = { Round = true },
 	Shape = "Round",
+	-- Blob Wardrobe: what is worn. Name indexes 0 mean "no name yet".
+	-- integration: owned cosmetics share the Daily Streak 2.0 Cosmetics set above.
+	Equipped = { Hat = "", Theme = "Classic", NamePrefix = 0, NameSuffix = 0 },
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
@@ -166,6 +170,7 @@ local function newStudioProfile(): Profile
 	end
 	data.SnackBought = table.clone(TEMPLATE.SnackBought)
 	data.Shapes = table.clone(TEMPLATE.Shapes)
+	data.Equipped = table.clone(TEMPLATE.Equipped)
 
 	local active = true
 	local sessionEnd = Instance.new("BindableEvent")

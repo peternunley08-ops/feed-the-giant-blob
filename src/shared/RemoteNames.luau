@@ -14,4 +14,6 @@ return table.freeze({
 	UseSnack = "UseSnack",
 	BigBang = "BigBang",
 	SelectShape = "SelectShape",
+	SetName = "SetName",
+	EquipCosmetic = "EquipCosmetic",
 })
