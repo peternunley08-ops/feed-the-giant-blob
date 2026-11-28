@@ -256,9 +256,9 @@ function HudController.Init()
 	popButton.BackgroundTransparency = 1
 	popButton.Text = ""
 	popButton.AutoButtonColor = false
-	popButton.ZIndex = caption.ZIndex + 1
+	popButton.ZIndex = 2
 	popButton.Visible = false
-	popButton.Parent = meter
+	popButton.Parent = bar
 	local isPopHolding = false
 	popButton.Activated:Connect(function()
 		if isPopHolding then
