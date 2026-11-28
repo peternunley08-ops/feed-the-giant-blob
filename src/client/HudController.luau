@@ -178,12 +178,24 @@ function HudController.Init()
 	)
 
 	local billboard = Instance.new("BillboardGui")
-	billboard.Size = UDim2.fromOffset(86, 23)
+	billboard.Size = UDim2.fromOffset(86, 29)
 	billboard.MaxDistance = 0
 	billboard.Parent = gui
 	local worldText = HudController.Label(billboard, "")
+	worldText.Size = UDim2.new(1, 0, 0, 23)
 	worldText.BackgroundColor3 = bar.BackgroundColor3
 	worldText.BackgroundTransparency = 0.1
+	local worldMeter = Instance.new("Frame")
+	worldMeter.Position = UDim2.fromOffset(0, 24)
+	worldMeter.Size = UDim2.new(1, 0, 0, 5)
+	worldMeter.BackgroundColor3 = meter.BackgroundColor3
+	worldMeter.BorderSizePixel = 0
+	worldMeter.Parent = billboard
+	local worldFill = Instance.new("Frame")
+	worldFill.Size = UDim2.fromScale(0, 1)
+	worldFill.BackgroundColor3 = Color3.fromRGB(183, 130, 255)
+	worldFill.BorderSizePixel = 0
+	worldFill.Parent = worldMeter
 
 	task.spawn(function()
 		local cash = Startup.Wait(
@@ -217,7 +229,8 @@ function HudController.Init()
 			if body then
 				billboard.StudsOffsetWorldSpace = Vector3.yAxis * (body.Size.Y / 2 + 2)
 			end
-			worldText.Text = if ready then "POP!" else percent
+			worldText.Text = if ready then "READY TO POP!" else percent
+			worldFill.Size = UDim2.fromScale(progress, 1)
 			if ready ~= wasReady then
 				wasReady = ready
 				if ready then
