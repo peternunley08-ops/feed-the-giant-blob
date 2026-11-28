@@ -1,7 +1,283 @@
 --!strict
 
-local ThrowController = {}
+local Startup = require(script.Parent.Startup)
 
-function ThrowController.Init() end
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local FoodFx = require(script.Parent.FoodFx)
+
+local ThrowController = {}
+local player = Players.LocalPlayer
+local lastThrow = -math.huge
+
+local function getArmCooldown(): number?
+	local level = player:GetAttribute("ArmLevel")
+	return Config.ArmCooldowns[if typeof(level) == "number" then level else 1]
+end
+
+local function addCooldownBar(playerGui: PlayerGui)
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "ThrowCooldown"
+	screen.ResetOnSpawn = false
+
+	local track = Instance.new("Frame")
+	track.AnchorPoint = Vector2.new(0.5, 0)
+	track.Position = UDim2.new(0.5, 0, 0, 43)
+	track.Size = UDim2.new(0.92, 0, 0, 4)
+	local trackLimit = Instance.new("UISizeConstraint")
+	trackLimit.MaxSize = Vector2.new(400, 4)
+	trackLimit.Parent = track
+	track.BackgroundColor3 = Color3.fromRGB(24, 45, 31)
+	track.BorderSizePixel = 0
+	track.Visible = false
+	track.Parent = screen
+
+	local fill = Instance.new("Frame")
+	fill.BackgroundColor3 = Color3.fromRGB(109, 232, 145)
+	fill.BorderSizePixel = 0
+	fill.Parent = track
+
+	screen.Parent = playerGui
+	RunService.RenderStepped:Connect(function()
+		local cooldown = getArmCooldown() or Config.ArmCooldowns[1]
+		local progress = math.clamp((os.clock() - lastThrow) / cooldown, 0, 1)
+		track.Visible = progress < 1
+		if track.Visible then
+			fill.Size = UDim2.fromScale(progress, 1)
+		end
+	end)
+end
+
+local function addTouchButton(playerGui: PlayerGui, throwAt: (Vector2?) -> ())
+	local function attach(jump: Instance)
+		local frame = jump.Parent
+		local screen = frame and frame.Parent
+		if
+			jump.Name ~= "JumpButton"
+			or not jump:IsA("GuiButton")
+			or not frame
+			or not frame:IsA("GuiObject")
+			or not screen
+			or screen.Name ~= "TouchGui"
+			or frame:FindFirstChild("ThrowButton")
+		then
+			return
+		end
+
+		local button = Instance.new("TextButton")
+		button.Name = "ThrowButton"
+		button.AnchorPoint = Vector2.new(1, 0.5)
+		button.BackgroundColor3 = Color3.fromRGB(39, 108, 64)
+		button.TextColor3 = Color3.new(1, 1, 1)
+		button.Font = Enum.Font.GothamBold
+		button.Text = "THROW"
+		button.TextScaled = true
+		button.ZIndex = jump.ZIndex
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.28, 0)
+		corner.Parent = button
+		local padding = Instance.new("UIPadding")
+		padding.PaddingLeft = UDim.new(0.08, 0)
+		padding.PaddingRight = UDim.new(0.08, 0)
+		padding.Parent = button
+
+		local function layout()
+			local area = frame.AbsoluteSize
+			if area.X <= 0 or area.Y <= 0 then
+				button.Visible = false
+				return
+			end
+			local size = jump.AbsoluteSize
+			local offset = jump.AbsolutePosition - frame.AbsolutePosition
+			local right = offset.X - size.X * 0.12
+			local centerY = offset.Y + size.Y * 0.5
+			local thumbstick = frame:FindFirstChild("DynamicThumbstickFrame")
+			if thumbstick and thumbstick:IsA("GuiObject") and thumbstick.Visible then
+				local zone = thumbstick.AbsolutePosition - frame.AbsolutePosition
+				local zoneSize = thumbstick.AbsoluteSize
+				if
+					right > zone.X
+					and right - size.X < zone.X + zoneSize.X
+					and offset.Y + size.Y > zone.Y
+					and offset.Y < zone.Y + zoneSize.Y
+				then
+					centerY = zone.Y - size.Y * 0.62
+				end
+			end
+			button.Size = UDim2.fromScale(size.X / area.X, size.Y / area.Y)
+			button.Position = UDim2.fromScale(right / area.X, centerY / area.Y)
+
+			button.Visible = jump.Visible and size.X > 0 and size.Y > 0
+		end
+
+		local scale = Instance.new("UIScale")
+		scale.Parent = button
+		local pressedInput: InputObject? = nil
+		button.InputBegan:Connect(function(input)
+			if
+				not pressedInput
+				and (
+					input.UserInputType == Enum.UserInputType.Touch
+					or input.UserInputType == Enum.UserInputType.MouseButton1
+				)
+			then
+				pressedInput = input
+				scale.Scale = 0.95
+			end
+		end)
+		button.Activated:Connect(function()
+			throwAt(nil)
+		end)
+		button.Parent = frame
+		local connections = {
+			RunService.RenderStepped:Connect(function()
+				local cooldown = getArmCooldown()
+				local remaining = if cooldown
+					then math.clamp(1 - (os.clock() - lastThrow) / cooldown, 0, 1)
+					else 0
+				button.BackgroundTransparency = 0.65 * remaining
+			end),
+			UserInputService.InputEnded:Connect(function(input)
+				if input == pressedInput then
+					pressedInput = nil
+					scale.Scale = 1
+				end
+			end),
+			frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout),
+			jump:GetPropertyChangedSignal("AbsolutePosition"):Connect(layout),
+			jump:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout),
+			jump:GetPropertyChangedSignal("Visible"):Connect(layout),
+		}
+		local function trackThumbstick(child: Instance)
+			if child.Name == "DynamicThumbstickFrame" and child:IsA("GuiObject") then
+				for _, property in { "AbsolutePosition", "AbsoluteSize", "Visible" } do
+					table.insert(
+						connections,
+						child:GetPropertyChangedSignal(property):Connect(layout)
+					)
+				end
+				layout()
+			end
+		end
+		table.insert(connections, frame.ChildAdded:Connect(trackThumbstick))
+		local thumbstick = frame:FindFirstChild("DynamicThumbstickFrame")
+		if thumbstick then
+			trackThumbstick(thumbstick)
+		end
+		jump.Destroying:Connect(function()
+			for _, connection in connections do
+				connection:Disconnect()
+			end
+			button:Destroy()
+		end)
+		layout()
+	end
+
+	playerGui.DescendantAdded:Connect(attach)
+	for _, descendant in playerGui:GetDescendants() do
+		attach(descendant)
+	end
+end
+
+function ThrowController.Init()
+	local remote = Startup.Wait(
+		Startup.Wait(ReplicatedStorage, "Remotes", "ThrowController"),
+		RemoteNames.Throw,
+		"ThrowController"
+	)
+	if not remote or not remote:IsA("RemoteEvent") then
+		return
+	end
+
+	local pendingThrow: { point: Vector2?, expiresAt: number }? = nil
+	local function throwAt(point: Vector2?)
+		pendingThrow = nil
+		local cooldown = getArmCooldown()
+		local now = os.clock()
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not cooldown or not root or not root:IsA("BasePart") then
+			return
+		end
+
+		local ownerId = player.UserId
+		local camera = workspace.CurrentCamera
+		if camera then
+			local position = point or camera.ViewportSize / 2
+			local ray = camera:ViewportPointToRay(position.X, position.Y)
+			local params = RaycastParams.new()
+			params.FilterDescendantsInstances = { root.Parent :: Model }
+			local hit = workspace:Raycast(
+				ray.Origin,
+				ray.Direction * (Config.FeedRange + (ray.Origin - root.Position).Magnitude),
+				params
+			)
+			local blob = hit and hit.Instance:FindFirstAncestor("Blob")
+			local targetId = blob and blob:GetAttribute("OwnerUserId")
+			if typeof(targetId) == "number" and FoodFx.FindBlob(targetId) == blob then
+				ownerId = targetId
+			end
+		end
+
+		local _, mouth = FoodFx.FindBlob(ownerId)
+		if not mouth then
+			return
+		end
+		local aim = mouth.Position - root.Position
+		if aim.Magnitude == 0 then
+			return
+		end
+		if now - lastThrow < cooldown then
+			pendingThrow = { point = point, expiresAt = now + cooldown }
+			return
+		end
+		lastThrow = now
+		remote:FireServer(ownerId, aim.Unit)
+	end
+
+	RunService.Heartbeat:Connect(function()
+		local pending = pendingThrow
+		if not pending then
+			return
+		end
+		local cooldown = getArmCooldown()
+		local now = os.clock()
+		if not cooldown or now >= pending.expiresAt then
+			pendingThrow = nil
+		elseif now - lastThrow >= cooldown then
+			throwAt(pending.point)
+		end
+	end)
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			throwAt(UserInputService:GetMouseLocation())
+		elseif input.KeyCode == Enum.KeyCode.ButtonR2 then
+			throwAt(nil)
+		end
+	end)
+	UserInputService.TouchTap:Connect(function(positions, processed)
+		if not processed and #positions == 1 then
+			local inset = GuiService:GetGuiInset()
+			throwAt(positions[1] + Vector2.new(inset.X, inset.Y))
+		end
+	end)
+	local playerGui = Startup.Wait(player, "PlayerGui", "ThrowController")
+	if playerGui and playerGui:IsA("PlayerGui") then
+		addCooldownBar(playerGui)
+		if UserInputService.TouchEnabled then
+			addTouchButton(playerGui, throwAt)
+		end
+	end
+end
 
 return table.freeze(ThrowController)

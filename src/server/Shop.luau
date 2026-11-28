@@ -25,7 +25,7 @@ function Shop.Init()
 			if not data then
 				return false
 			end
-			data.SnackStormEndsAt = math.max(os.time(), data.SnackStormEndsAt)
+			data.SnackStormEndsAt = math.max(workspace:GetServerTimeNow(), data.SnackStormEndsAt)
 				+ Config.SnackStormSeconds
 			syncSnackStorm(player)
 			return true
