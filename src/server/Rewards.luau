@@ -75,7 +75,7 @@ local function evaluateStreak(data: PlayerData.Data, now: number): StreakState
 		}
 	end
 
-	if elapsed < STREAK_SAVER_SECONDS and currentStreak > 0 and data.StreakSavers > 0 then
+	if elapsed < STREAK_SAVER_SECONDS and continuingNextDay > 1 and data.StreakSavers > 0 then
 		return {
 			ready = true,
 			displayStreak = currentStreak,

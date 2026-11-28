@@ -282,7 +282,7 @@ local function buildGiftBoxModel(baseCFrame: CFrame, onActivate: () -> ()): Mode
 
 	local clickDetector = Instance.new("ClickDetector")
 	clickDetector.MaxActivationDistance = 64
-	clickDetector.Parent = base
+	clickDetector.Parent = model
 	clickDetector.MouseClick:Connect(onActivate)
 
 	model.Parent = workspace
@@ -335,13 +335,13 @@ local function createToastController(playerGui: Instance): (number, number, bool
 	local header = Instance.new("Frame")
 	header.Name = "Header"
 	header.LayoutOrder = 1
-	header.Size = UDim2.new(1, 0, 0, 34)
+	header.Size = UDim2.new(1, 0, 0, 56)
 	header.BackgroundTransparency = 1
 	header.Parent = card
 
 	local title = Instance.new("TextLabel")
 	title.Name = "Title"
-	title.Size = UDim2.new(1, -40, 1, 0)
+	title.Size = UDim2.new(1, -64, 1, 0)
 	title.BackgroundTransparency = 1
 	title.Font = Enum.Font.FredokaOne
 	title.TextColor3 = Color3.new(1, 1, 1)
@@ -357,7 +357,7 @@ local function createToastController(playerGui: Instance): (number, number, bool
 	closeButton.Name = "CloseButton"
 	closeButton.AnchorPoint = Vector2.new(1, 0.5)
 	closeButton.Position = UDim2.fromScale(1, 0.5)
-	closeButton.Size = UDim2.fromOffset(34, 34)
+	closeButton.Size = UDim2.fromOffset(56, 56)
 	closeButton.BackgroundColor3 = CLOSE_BG
 	closeButton.TextColor3 = Color3.new(1, 1, 1)
 	closeButton.Font = Enum.Font.GothamBold
@@ -397,6 +397,7 @@ local function createToastController(playerGui: Instance): (number, number, bool
 	end
 
 	closeButton.Activated:Connect(dismiss)
+	gui.Destroying:Connect(dismiss)
 
 	return function(day: number, coins: number, usedSaver: boolean)
 		toastToken += 1

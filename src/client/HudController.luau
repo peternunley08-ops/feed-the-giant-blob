@@ -102,7 +102,12 @@ local function showDailyButton(gui: ScreenGui, background: Color3)
 	local function updateButton()
 		local nextReward = player:GetAttribute("DailyNextReward")
 		local amount: number? = nil
-		if typeof(nextReward) == "number" and nextReward == nextReward and nextReward > 0 then
+		if
+			typeof(nextReward) == "number"
+			and nextReward == nextReward
+			and nextReward > 0
+			and nextReward < math.huge
+		then
 			amount = math.floor(nextReward)
 		else
 			local streak = player:GetAttribute("DailyStreak")
