@@ -33,6 +33,7 @@ local Config = {
 	AutoThrowRequiresOnPlot = true,
 	DailyRewards = { 100, 250, 500, 1000, 2000, 4000, 8000 },
 
+	LeaderboardHudRows = 3,
 	LeaderboardWriteSeconds = 60,
 	LeaderboardRefreshSeconds = 120,
 	LeaderboardPollSeconds = 1,
@@ -40,6 +41,13 @@ local Config = {
 	LeaderboardRetrySeconds = 1,
 	LeaderboardBudgetReserve = 1,
 	LeaderboardShutdownSeconds = 25,
+
+	TutorialReachBlobSeconds = 20,
+	TutorialThrowSeconds = 6,
+	TutorialBuySeconds = 40,
+	TutorialBarSeconds = 6,
+	TutorialPopSeconds = 6,
+	TutorialMinHintSeconds = 2,
 }
 
 for _, food in Config.Foods do

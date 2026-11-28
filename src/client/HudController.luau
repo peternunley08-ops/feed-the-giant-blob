@@ -1,7 +1,491 @@
 --!strict
 
+local Startup = require(script.Parent.Startup)
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+
+local player = Players.LocalPlayer
 local HudController = {}
 
-function HudController.Init() end
+function HudController.FindBlob(owner: Player): BasePart?
+	for _, plot in CollectionService:GetTagged("Plot") do
+		local blob = plot:FindFirstChild("Blob")
+		if blob and blob:GetAttribute("OwnerUserId") == owner.UserId then
+			local body = blob:FindFirstChild("Body")
+			if body and body:IsA("BasePart") then
+				return body
+			end
+		end
+	end
+	return nil
+end
+
+local function findPlotPopButton(blob: Instance?): BasePart?
+	local plot = blob and blob.Parent
+	if not plot then
+		return nil
+	end
+	for _, button in CollectionService:GetTagged("PopButton") do
+		if button:IsA("BasePart") and button:IsDescendantOf(plot) then
+			return button
+		end
+	end
+	return nil
+end
+
+local function findAvailablePopPrompt(blob: Instance?, root: Instance?): ProximityPrompt?
+	if not blob or blob:GetAttribute("ReadyToPop") ~= true then
+		return nil
+	end
+	local plot = blob.Parent
+	if not plot or not root or not root:IsA("BasePart") then
+		return nil
+	end
+
+	for _, button in CollectionService:GetTagged("PopButton") do
+		if button:IsA("BasePart") and button:IsDescendantOf(plot) then
+			local prompt = button:FindFirstChildOfClass("ProximityPrompt")
+			if
+				prompt
+				and prompt.Enabled
+				and (root.Position - button.Position).Magnitude <= prompt.MaxActivationDistance
+			then
+				return prompt
+			end
+		end
+	end
+	return nil
+end
+
+function HudController.Label(parent: Instance, text: string): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Text = text
+	label.Parent = parent
+	return label
+end
+
+local function showDailyButton(gui: ScreenGui, background: Color3)
+	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "HudController")
+	local claim = Startup.Wait(remotes, RemoteNames.ClaimDaily, "HudController")
+	if not claim or not claim:IsA("RemoteEvent") then
+		return
+	end
+
+	local button = Instance.new("TextButton")
+	button.Name = "DailyButton"
+	button.Position = UDim2.fromOffset(176, 86)
+	button.Size = UDim2.fromOffset(96, 32)
+	button.BackgroundColor3 = background
+	button.BorderSizePixel = 0
+	button.Font = Enum.Font.GothamBold
+	button.TextScaled = true
+	button.TextColor3 = Color3.new(1, 1, 1)
+
+	local textSizeConstraint = Instance.new("UITextSizeConstraint")
+	textSizeConstraint.MaxTextSize = 14
+	textSizeConstraint.Parent = button
+
+	local function updateButton()
+		local streak = player:GetAttribute("DailyStreak")
+		button.Text = "Daily"
+		if typeof(streak) == "number" and streak == streak and streak % 1 == 0 then
+			local nextDay = streak % #Config.DailyRewards + 1
+			local reward = string.format("%d", Config.DailyRewards[nextDay])
+			local groupedReward = reward:reverse():gsub("(%d%d%d)", "%1,"):gsub(",$", "")
+			button.Text = "Daily " .. groupedReward:reverse()
+		end
+		button.Visible = player:GetAttribute("DailyReady") == true
+	end
+	player:GetAttributeChangedSignal("DailyReady"):Connect(updateButton)
+	player:GetAttributeChangedSignal("DailyStreak"):Connect(updateButton)
+	updateButton()
+	button.Activated:Connect(function()
+		claim:FireServer()
+	end)
+	button.Parent = gui
+end
+
+local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
+	local panel = Instance.new("Frame")
+	panel.Name = "PopsLeaderboard"
+	panel.AnchorPoint = Vector2.new(0, 0)
+	panel.Position = UDim2.fromOffset(8, 48)
+	panel.Size = UDim2.new(0.28, 0, 0, 18 * (Config.LeaderboardHudRows + 1))
+	panel.BackgroundColor3 = background
+	panel.BorderSizePixel = 0
+	panel.Parent = gui
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(160, math.huge)
+	limit.Parent = panel
+
+	local heading = HudController.Label(panel, "Pops  Coins")
+	heading.Size = UDim2.new(1, -8, 0, 18)
+	heading.Position = UDim2.fromOffset(4, 0)
+	heading.TextXAlignment = Enum.TextXAlignment.Left
+	heading.TextScaled = false
+	heading.TextSize = 12
+
+	local rows: { TextLabel } = {}
+	for index = 1, Config.LeaderboardHudRows do
+		local row = HudController.Label(panel, "")
+		row.Position = UDim2.fromOffset(4, 18 * index)
+		row.Size = UDim2.new(1, -8, 0, 18)
+		row.TextScaled = true
+		row.TextSize = 12
+		row.TextTruncate = Enum.TextTruncate.AtEnd
+		row.TextXAlignment = Enum.TextXAlignment.Left
+		local textSizeConstraint = Instance.new("UITextSizeConstraint")
+		textSizeConstraint.MaxTextSize = 12
+		textSizeConstraint.MinTextSize = 10
+		textSizeConstraint.Parent = row
+		rows[index] = row
+	end
+
+	task.spawn(function()
+		while gui.Parent do
+			local standings: { { name: string, displayName: string, pops: number, coins: number } } =
+				{}
+			for _, member in Players:GetPlayers() do
+				local pops = member:GetAttribute("Pops")
+				local stats = member:FindFirstChild("leaderstats")
+				local cash = stats and stats:FindFirstChild("Cash")
+				if typeof(pops) == "number" then
+					table.insert(standings, {
+						name = member.Name,
+						displayName = if member.DisplayName == ""
+							then member.Name
+							else member.DisplayName,
+						pops = pops,
+						coins = if cash and cash:IsA("IntValue") then cash.Value else 0,
+					})
+				end
+			end
+			table.sort(standings, function(a, b)
+				return a.pops > b.pops or (a.pops == b.pops and a.name < b.name)
+			end)
+			local playerRank = 0
+			for rank, entry in standings do
+				if entry.name == player.Name then
+					playerRank = rank
+					break
+				end
+			end
+			for index, row in rows do
+				local rank = if index == #rows and playerRank > #rows then playerRank else index
+				local entry = standings[rank]
+				row.Text = if entry
+					then string.format(
+						"%d  %d  #%d %s",
+						entry.pops,
+						entry.coins,
+						rank,
+						entry.displayName
+					)
+					else ""
+				row.TextColor3 = if entry and entry.name == player.Name
+					then Color3.fromRGB(255, 211, 65)
+					else Color3.new(1, 1, 1)
+			end
+			task.wait(Config.LeaderboardPollSeconds)
+		end
+	end)
+end
+
+function HudController.Init()
+	local playerGui = Startup.Wait(player, "PlayerGui", "HudController")
+	if not playerGui then
+		return
+	end
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "BlobHUD"
+	gui.ResetOnSpawn = false
+	gui.Parent = playerGui
+
+	local bar = Instance.new("Frame")
+	bar.AnchorPoint = Vector2.new(0.5, 0)
+	bar.Position = UDim2.new(0.5, 0, 0, 6)
+	bar.Size = UDim2.new(0.92, 0, 0, 36)
+	bar.BackgroundColor3 = Color3.fromRGB(30, 24, 56)
+	bar.Parent = gui
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(400, 36)
+	limit.Parent = bar
+
+	showPopsLeaderboard(gui, bar.BackgroundColor3)
+	task.spawn(showDailyButton, gui, bar.BackgroundColor3)
+
+	local snackStorm = HudController.Label(gui, "")
+	snackStorm.Name = "SnackStorm"
+	snackStorm.AnchorPoint = Vector2.new(0, 0)
+	snackStorm.Position = UDim2.fromOffset(8, 48 + 18 * (Config.LeaderboardHudRows + 1))
+	snackStorm.Size = UDim2.fromOffset(96, 16)
+	snackStorm.TextScaled = false
+	snackStorm.TextSize = 12
+	snackStorm.TextXAlignment = Enum.TextXAlignment.Left
+	local snackPadding = Instance.new("UIPadding")
+	snackPadding.PaddingLeft = UDim.new(0, 4)
+	snackPadding.Parent = snackStorm
+	snackStorm.BackgroundColor3 = bar.BackgroundColor3
+	snackStorm.BackgroundTransparency = 0.1
+	snackStorm.BorderSizePixel = 0
+	snackStorm.TextScaled = false
+	snackStorm.TextSize = 12
+	snackStorm.Visible = false
+
+	local coins = HudController.Label(bar, "Coins  ...")
+	coins.Size = UDim2.fromScale(0.37, 0.42)
+	coins.Position = UDim2.fromScale(0.02, 0.06)
+
+	local foodName = HudController.Label(bar, "")
+	foodName.Name = "FoodName"
+	foodName.Size = UDim2.fromScale(0.37, 0.42)
+	foodName.Position = UDim2.fromScale(0.02, 0.52)
+
+	local function updateFoodName()
+		local level = player:GetAttribute("FoodLevel")
+		local food = if typeof(level) == "number" then Config.Foods[level] else nil
+		foodName.Text = (food or Config.Foods[1]).Id
+	end
+	player:GetAttributeChangedSignal("FoodLevel"):Connect(updateFoodName)
+	updateFoodName()
+
+	local meter = Instance.new("Frame")
+	meter.Position = UDim2.fromScale(0.41, 0.12)
+	meter.Size = UDim2.fromScale(0.57, 0.76)
+	meter.BackgroundColor3 = Color3.fromRGB(56, 44, 87)
+	meter.Parent = bar
+	local fill = Instance.new("Frame")
+	fill.BackgroundColor3 = Color3.fromRGB(95, 42, 165)
+	fill.BorderSizePixel = 0
+	fill.Parent = meter
+	local caption = HudController.Label(meter, "")
+	caption.AnchorPoint = Vector2.new(0.5, 0.5)
+	caption.Position = UDim2.fromScale(0.5, 0.5)
+	caption.Size = UDim2.fromScale(0.85, 0.64)
+	caption.TextStrokeColor3 = Color3.fromRGB(30, 24, 56)
+	caption.TextStrokeTransparency = 1
+	local pulseScale = Instance.new("UIScale")
+	pulseScale.Parent = caption
+	local pulse = TweenService:Create(
+		pulseScale,
+		TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Scale = 1.14 }
+	)
+
+	local popButton = Instance.new("TextButton")
+	popButton.Name = "PopMeterButton"
+	popButton.Size = UDim2.fromScale(1, 1)
+	popButton.BackgroundTransparency = 1
+	popButton.Text = ""
+	popButton.AutoButtonColor = false
+	popButton.ZIndex = 2
+	popButton.Visible = false
+	popButton.Parent = bar
+	local isPopHolding = false
+	popButton.Activated:Connect(function()
+		if isPopHolding then
+			return
+		end
+		local body = HudController.FindBlob(player)
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local prompt = findAvailablePopPrompt(body and body.Parent, root)
+		if not prompt then
+			return
+		end
+		local began = pcall(function()
+			prompt:InputHoldBegin()
+		end)
+		if not began then
+			return
+		end
+		isPopHolding = true
+		task.delay(prompt.HoldDuration, function()
+			isPopHolding = false
+			if prompt.Parent then
+				pcall(function()
+					prompt:InputHoldEnd()
+				end)
+			end
+		end)
+	end)
+
+	local billboard = Instance.new("BillboardGui")
+	billboard.Size = UDim2.fromOffset(128, 29)
+	billboard.AlwaysOnTop = true
+	billboard.MaxDistance = 0
+	billboard.Parent = gui
+	local worldText = HudController.Label(billboard, "")
+	worldText.Size = UDim2.new(1, -8, 0, 23)
+	worldText.Position = UDim2.fromOffset(4, 0)
+	worldText.TextScaled = false
+	worldText.TextSize = 13
+	worldText.BackgroundColor3 = bar.BackgroundColor3
+	worldText.BackgroundTransparency = 0.1
+	local worldMeter = Instance.new("Frame")
+	worldMeter.Position = UDim2.fromOffset(0, 24)
+	worldMeter.Size = UDim2.new(1, 0, 0, 5)
+	worldMeter.BackgroundColor3 = meter.BackgroundColor3
+	worldMeter.BorderSizePixel = 0
+	worldMeter.Parent = billboard
+	local worldFill = Instance.new("Frame")
+	worldFill.Size = UDim2.fromScale(0, 1)
+	worldFill.BackgroundColor3 = Color3.fromRGB(183, 130, 255)
+	worldFill.BorderSizePixel = 0
+	worldFill.Parent = worldMeter
+
+	task.spawn(function()
+		local cash = Startup.Wait(
+			Startup.Wait(player, "leaderstats", "HudController"),
+			"Cash",
+			"HudController"
+		)
+		if not cash or not cash:IsA("IntValue") then
+			return
+		end
+		local function updateCoins()
+			local digits = string.format("%.0f", cash.Value)
+			local grouped = digits:reverse():gsub("(%d%d%d)", "%1,")
+			coins.Text = "Coins  " .. grouped:reverse():gsub("^(-?),", "%1")
+		end
+		cash.Changed:Connect(updateCoins)
+		updateCoins()
+	end)
+
+	local plotMarker = HudController.Label(gui, "Your plot")
+	plotMarker.Name = "PlotMarker"
+	plotMarker.AnchorPoint = Vector2.new(0.5, 0)
+	plotMarker.Position = UDim2.new(0.5, 0, 0, 179)
+	plotMarker.Size = UDim2.fromOffset(96, 24)
+	plotMarker.BackgroundColor3 = bar.BackgroundColor3
+	plotMarker.BackgroundTransparency = 0.1
+	plotMarker.BorderSizePixel = 0
+	plotMarker.TextScaled = false
+	plotMarker.TextSize = 13
+	plotMarker.TextXAlignment = Enum.TextXAlignment.Right
+	plotMarker.Visible = false
+	local padding = Instance.new("UIPadding")
+	padding.PaddingRight = UDim.new(0, 8)
+	padding.Parent = plotMarker
+
+	local plotArrow = HudController.Label(plotMarker, utf8.char(0x25B2))
+	plotArrow.Position = UDim2.fromOffset(5, 2)
+	plotArrow.Size = UDim2.fromOffset(20, 20)
+	plotArrow.TextScaled = false
+	plotArrow.TextSize = 14
+
+	local lastPops = player:GetAttribute("Pops")
+	local tierAnnouncementEndsAt = 0
+	local wasReady = false
+	task.spawn(function()
+		while gui.Parent do
+			local endsAt = player:GetAttribute("SnackStormEndsAt")
+			local remainingSeconds = if typeof(endsAt) == "number"
+				then math.ceil(endsAt - workspace:GetServerTimeNow())
+				else 0
+			if remainingSeconds > 0 then
+				snackStorm.Text = string.format("Snack %ds", remainingSeconds)
+			end
+			snackStorm.Visible = remainingSeconds > 0
+
+			local body = HudController.FindBlob(player)
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local camera = workspace.CurrentCamera
+			local mouth = body and body.Parent and body.Parent:FindFirstChild("Mouth")
+			local blob = body and body.Parent
+			local ready = blob ~= nil and blob:GetAttribute("ReadyToPop") == true
+			popButton.Visible = findAvailablePopPrompt(blob, root) ~= nil
+
+			local aimPart = if mouth and mouth:IsA("BasePart") then mouth else body
+			local pointPart: BasePart? = aimPart
+			if ready then
+				pointPart = findPlotPopButton(blob)
+			end
+			if pointPart and root and root:IsA("BasePart") and camera then
+				local offset = pointPart.Position - root.Position
+				if ready then
+					plotMarker.Visible = not popButton.Visible
+					plotMarker.Text = "POP"
+					plotMarker.TextColor3 = Color3.fromRGB(255, 211, 65)
+				else
+					plotMarker.Visible = offset.Magnitude > Config.FeedRange
+					plotMarker.Text = "Your plot"
+					plotMarker.TextColor3 = Color3.new(1, 1, 1)
+				end
+				if plotMarker.Visible then
+					local right = camera.CFrame.RightVector
+					local forward = Vector3.new(right.Z, 0, -right.X)
+					plotArrow.Rotation =
+						math.deg(math.atan2(offset:Dot(right), offset:Dot(forward)))
+				end
+			else
+				plotMarker.Visible = false
+			end
+			local mass = player:GetAttribute("Mass") :: number? or 0
+			local target = player:GetAttribute("PopMass") :: number? or 1
+			local progress = math.clamp(mass / math.max(target, 1), 0, 1)
+			local percent = tostring(math.floor(progress * 100)) .. "%"
+			if popButton.Visible then
+				caption.Text = if UserInputService.TouchEnabled
+					then "Tap to POP!"
+					else "Click to POP!"
+			else
+				caption.Text = if ready then "READY TO POP!" else "POP  " .. percent
+			end
+			caption.TextColor3 = if ready then Color3.fromRGB(255, 211, 65) else Color3.new(1, 1, 1)
+			caption.TextStrokeTransparency = if ready then 0 else 1
+			fill.Size = UDim2.fromScale(progress, 1)
+			billboard.Adornee = body
+			if body then
+				billboard.StudsOffsetWorldSpace = Vector3.yAxis * (body.Size.Y / 2 + 2)
+			end
+			local pops = player:GetAttribute("Pops")
+			local now = os.clock()
+			if typeof(pops) == "number" and typeof(lastPops) == "number" and pops > lastPops then
+				tierAnnouncementEndsAt = now + 1.5
+			end
+			lastPops = pops
+			local tier = player:GetAttribute("Tier")
+			local tierName = if now < tierAnnouncementEndsAt and typeof(tier) == "number"
+				then Config.BlobTiers[tier]
+				else nil
+			worldText.Text = tierName or caption.Text
+			worldText.TextColor3 = if ready and tierName == nil
+				then Color3.fromRGB(255, 211, 65)
+				else Color3.new(1, 1, 1)
+			worldFill.Size = UDim2.fromScale(progress, 1)
+			if ready ~= wasReady then
+				wasReady = ready
+				fill.BackgroundColor3 = if ready
+					then Color3.fromRGB(255, 211, 65)
+					else Color3.fromRGB(95, 42, 165)
+				worldFill.BackgroundColor3 = if ready
+					then Color3.fromRGB(255, 211, 65)
+					else Color3.fromRGB(183, 130, 255)
+				if ready then
+					pulse:Play()
+				else
+					pulse:Cancel()
+					pulseScale.Scale = 1
+				end
+			end
+			task.wait(0.1)
+		end
+	end)
+end
 
 return table.freeze(HudController)
