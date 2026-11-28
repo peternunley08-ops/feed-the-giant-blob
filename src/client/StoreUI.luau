@@ -2,9 +2,12 @@
 
 local Startup = require(script.Parent.Startup)
 
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
@@ -25,7 +28,7 @@ end
 
 function StoreUI.CreatePanel(name: string, offset: number): ScrollingFrame?
 	local gui = Startup.Wait(Startup.Wait(player, "PlayerGui", "StoreUI"), "BlobHUD", "StoreUI")
-	if not gui then
+	if not gui or not gui:IsA("ScreenGui") then
 		return nil
 	end
 	local toggle = StoreUI.AddButton(gui, name)
@@ -56,11 +59,64 @@ function StoreUI.CreatePanel(name: string, offset: number): ScrollingFrame?
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = panel
 
+	local closeActionName = "BlobHUD_Close_" .. panel.Name
+	local function closeOnButtonB(
+		_: string,
+		inputState: Enum.UserInputState
+	): Enum.ContextActionResult
+		if
+			inputState ~= Enum.UserInputState.Begin
+			or not panel.Visible
+			or not gui.Enabled
+			or GuiService.MenuIsOpen
+			or UserInputService:GetFocusedTextBox()
+		then
+			return Enum.ContextActionResult.Pass
+		end
+
+		local selected = GuiService.SelectedObject
+		panel.Visible = false
+		if
+			selected
+			and (selected == toggle or selected == panel or selected:IsDescendantOf(panel))
+			and toggle.Visible
+			and toggle.Selectable
+			and toggle.Parent ~= nil
+			and gui.Enabled
+		then
+			GuiService.SelectedObject = toggle
+		end
+		return Enum.ContextActionResult.Sink
+	end
+	local function unbindCloseAction()
+		ContextActionService:UnbindAction(closeActionName)
+	end
+	panel.Destroying:Connect(unbindCloseAction)
+
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		toggle.Text = if panel.Visible then "Close" else name
+		if panel.Visible then
+			ContextActionService:BindActionAtPriority(
+				closeActionName,
+				closeOnButtonB,
+				false,
+				Enum.ContextActionPriority.High.Value,
+				Enum.KeyCode.ButtonB
+			)
+		else
+			unbindCloseAction()
+		end
+	end)
 	toggle.Activated:Connect(function()
 		local opening = not panel.Visible
-		for _, sibling in gui:GetChildren() do
-			if sibling:IsA("ScrollingFrame") or sibling.Name == "UpgradesPanel" then
-				sibling.Visible = false
+		if opening then
+			for _, sibling in gui:GetChildren() do
+				if
+					sibling:IsA("ScrollingFrame")
+					or (sibling:IsA("GuiObject") and sibling.Name == "UpgradesPanel")
+				then
+					sibling.Visible = false
+				end
 			end
 		end
 		panel.Visible = opening
@@ -83,6 +139,8 @@ function StoreUI.Init()
 	if not panel then
 		return
 	end
+	-- Keep gamepad B from being eaten by ScrollingFrame back-navigation.
+	panel.Selectable = false
 	for index, offer in
 		{
 			{ name = "2x Coins", id = passes.DoubleCoins, pass = true },
