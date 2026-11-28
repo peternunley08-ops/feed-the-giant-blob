@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Blobs = require(script.Parent.Blobs)
+local LiveOps = require(script.Parent.LiveOps)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 local RemoteGuard = require(script.Parent.RemoteGuard)
@@ -150,6 +151,8 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	elseif data.SnackStormEndsAt > workspace:GetServerTimeNow() then
 		mass *= Config.SnackStormMassMultiplier
 	end
+	-- A Giant Feast multiplies every throw on the server, on top of a Snack Storm.
+	mass *= LiveOps.MassMultiplier()
 	coins = math.round(coins)
 	if doubleCoins then
 		coins *= 2

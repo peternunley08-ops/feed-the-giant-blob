@@ -22,6 +22,7 @@ export type Data = {
 	DailyStreak: number,
 	LastDailyClaim: number,
 	TutorialDone: boolean,
+	LastSeenVersion: string,
 }
 type Profile = {
 	Data: Data,
@@ -51,6 +52,7 @@ local TEMPLATE: Data = {
 	DailyStreak = 0,
 	LastDailyClaim = 0,
 	TutorialDone = false,
+	LastSeenVersion = "",
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}

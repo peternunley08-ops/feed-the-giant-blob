@@ -8,4 +8,5 @@ return table.freeze({
 	ClaimDaily = "ClaimDaily",
 	TutorialDone = "TutorialDone",
 	FoodThrown = "FoodThrown",
+	AdminFeast = "AdminFeast",
 })
