@@ -14,6 +14,7 @@ type BlobState = {
 	body: BasePart,
 	baseColor: Color3,
 	appliedColor: Color3?,
+	applying: boolean,
 }
 
 local FX_TAG_ATTR = "MutationFx"
@@ -211,10 +212,13 @@ local function applyMutationVisual(state: BlobState, mutationId: string)
 	end
 
 	if body.Color ~= targetColor then
-		state.appliedColor = targetColor
+		state.applying = true
 		body.Color = targetColor
+		state.appliedColor = body.Color
+		state.applying = false
+	else
+		state.appliedColor = body.Color
 	end
-	state.appliedColor = body.Color
 end
 
 local function createBanner(
@@ -345,6 +349,7 @@ local function watchBlobs()
 				body = body,
 				baseColor = body.Color,
 				appliedColor = nil,
+				applying = false,
 			}
 			applyMutationVisual(state, readMutation())
 			table.insert(
@@ -356,7 +361,10 @@ local function watchBlobs()
 			table.insert(
 				connections,
 				body:GetPropertyChangedSignal("Color"):Connect(function()
-					if state.appliedColor ~= nil and body.Color == state.appliedColor then
+					if
+						state.applying
+						or (state.appliedColor ~= nil and body.Color == state.appliedColor)
+					then
 						return
 					end
 					state.baseColor = body.Color
