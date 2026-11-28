@@ -56,11 +56,19 @@ function StoreUI.CreatePanel(name: string, offset: number): ScrollingFrame?
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = panel
 
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		toggle.Text = if panel.Visible then "Close" else name
+	end)
 	toggle.Activated:Connect(function()
 		local opening = not panel.Visible
-		for _, sibling in gui:GetChildren() do
-			if sibling:IsA("ScrollingFrame") or sibling.Name == "UpgradesPanel" then
-				sibling.Visible = false
+		if opening then
+			for _, sibling in gui:GetChildren() do
+				if
+					sibling:IsA("ScrollingFrame")
+					or (sibling:IsA("GuiObject") and sibling.Name == "UpgradesPanel")
+				then
+					sibling.Visible = false
+				end
 			end
 		end
 		panel.Visible = opening
