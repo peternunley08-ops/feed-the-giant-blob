@@ -17,6 +17,7 @@ function OfflineMath.Gain(elapsed: number, popMass: number): number
 		elapsed ~= elapsed
 		or popMass ~= popMass
 		or elapsed <= 0
+		or elapsed == math.huge
 		or popMass <= 0
 		or popMass == math.huge
 	then

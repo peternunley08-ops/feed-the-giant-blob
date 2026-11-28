@@ -34,7 +34,8 @@ local function report(player: Player, seconds: number, massGained: number, full:
 end
 
 local function savedLastOnline(data: PlayerData.Data): number
-	local secondsAgo = script.Parent:GetAttribute(STUDIO_SECONDS_AGO_ATTRIBUTE)
+	local server = script.Parent
+	local secondsAgo = if server then server:GetAttribute(STUDIO_SECONDS_AGO_ATTRIBUTE) else nil
 	if RunService:IsStudio() and typeof(secondsAgo) == "number" and secondsAgo == secondsAgo then
 		return os.time() - secondsAgo
 	end
@@ -63,7 +64,9 @@ local function fill(
 	data.LastOnline = now
 
 	-- Same clamp Blobs applies on spawn, so a bad save can never count as gained mass.
-	local before = math.clamp(data.Mass, 0, popMass)
+	local before = if typeof(data.Mass) == "number" and data.Mass == data.Mass
+		then math.clamp(data.Mass, 0, popMass)
+		else 0
 	data.Mass = before
 	local gain = math.floor(OfflineMath.Gain(away, popMass))
 	if gain > 0 then
@@ -114,6 +117,13 @@ local function stampAll()
 	end
 end
 
+local function stampTrackedOnShutdown()
+	local now = os.time()
+	for _, data in tracked do
+		data.LastOnline = now
+	end
+end
+
 function OfflineFill.Init()
 	-- CashChanged fires once when a profile loads, and Blobs spawns the blob in its own
 	-- handler. Deferring lets that spawn (with its tier and mass clamp) run before the fill.
@@ -136,7 +146,7 @@ function OfflineFill.Init()
 		end
 	end)
 
-	game:BindToClose(stampAll)
+	game:BindToClose(stampTrackedOnShutdown)
 
 	task.spawn(function()
 		while true do

@@ -14,7 +14,7 @@ local Startup = require(script.Parent.Startup)
 local player = Players.LocalPlayer
 local CLOSE_ACTION = "WelcomeBackClose"
 local CARD_WIDTH = 320
-local CARD_HEIGHT = 196
+local CARD_HEIGHT = 212
 local BACKGROUND = Color3.fromRGB(30, 24, 56)
 local ACCENT = Color3.fromRGB(95, 42, 165)
 local READY = Color3.fromRGB(255, 204, 62)
@@ -113,7 +113,7 @@ local function buildCard(gui: ScreenGui): Card
 	close.Name = "CloseButton"
 	close.AnchorPoint = Vector2.new(0.5, 1)
 	close.Position = UDim2.new(0.5, 0, 1, -10)
-	close.Size = UDim2.fromOffset(140, 36)
+	close.Size = UDim2.fromOffset(160, 56)
 	close.BackgroundColor3 = ACCENT
 	close.TextColor3 = Color3.new(1, 1, 1)
 	close.Font = Enum.Font.GothamBold
@@ -149,6 +149,9 @@ function WelcomeBack.Init()
 		ContextActionService:UnbindAction(CLOSE_ACTION)
 	end
 	local function show()
+		if numberAttribute("OfflineReportId") <= 0 then
+			return
+		end
 		local full = player:GetAttribute("OfflineFull") == true
 		local headline, status, fullIn = WelcomeBack.Lines(
 			numberAttribute("OfflineSeconds"),
