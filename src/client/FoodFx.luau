@@ -66,6 +66,7 @@ local function makeVisual(part: Part)
 	part.CanCollide = false
 	part.CanTouch = false
 	part.CanQuery = false
+	part.CastShadow = false
 end
 
 local function chomp(blob: Model)
