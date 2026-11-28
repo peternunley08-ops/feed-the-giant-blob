@@ -40,7 +40,8 @@ end
 local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 	local panel = Instance.new("Frame")
 	panel.Name = "PopsLeaderboard"
-	panel.Position = UDim2.fromOffset(8, 86)
+	panel.AnchorPoint = Vector2.new(1, 0)
+	panel.Position = UDim2.new(1, -8, 0, 48)
 	panel.Size = UDim2.new(0.28, 0, 0, 18 * (Config.LeaderboardHudRows + 1))
 	panel.BackgroundColor3 = background
 	panel.BorderSizePixel = 0
@@ -49,7 +50,7 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 	limit.MaxSize = Vector2.new(160, math.huge)
 	limit.Parent = panel
 
-	local heading = HudController.Label(panel, "Server Pops")
+	local heading = HudController.Label(panel, "Pops  Coins")
 	heading.Size = UDim2.new(1, 0, 0, 18)
 	heading.TextScaled = false
 	heading.TextSize = 12
@@ -68,11 +69,17 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 
 	task.spawn(function()
 		while gui.Parent do
-			local standings: { { name: string, pops: number } } = {}
+			local standings: { { name: string, pops: number, coins: number } } = {}
 			for _, member in Players:GetPlayers() do
 				local pops = member:GetAttribute("Pops")
+				local stats = member:FindFirstChild("leaderstats")
+				local cash = stats and stats:FindFirstChild("Cash")
 				if typeof(pops) == "number" then
-					table.insert(standings, { name = member.Name, pops = pops })
+					table.insert(standings, {
+						name = member.Name,
+						pops = pops,
+						coins = if cash and cash:IsA("IntValue") then cash.Value else 0,
+					})
 				end
 			end
 			table.sort(standings, function(a, b)
@@ -80,7 +87,9 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 			end)
 			for index, row in rows do
 				local entry = standings[index]
-				row.Text = if entry then string.format("%s  %d", entry.name, entry.pops) else ""
+				row.Text = if entry
+					then string.format("%d  %d  %s", entry.pops, entry.coins, entry.name)
+					else ""
 			end
 			task.wait(Config.LeaderboardPollSeconds)
 		end

@@ -106,7 +106,9 @@ local function pop(owner: Player, blob: Blob, player: Player)
 
 	data.Mass = 0
 	data.Pops += 1
-	popsBoard:Submit(owner, data.Pops)
+	if owner.Parent == Players then
+		popsBoard:Submit(owner, data.Pops)
+	end
 	data.Tier = math.min(data.Tier + 1, #Config.BlobTiers)
 	local tierName = Config.BlobTiers[data.Tier]
 	data.TiersUnlocked[tierName] = true
