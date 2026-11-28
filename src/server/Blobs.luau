@@ -6,7 +6,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
+local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local PlayerData = require(script.Parent.PlayerData)
+local Purchases = require(script.Parent.Purchases)
 
 type Plot = {
 	model: Model,
@@ -88,8 +90,13 @@ local function pop(owner: Player, blob: Blob, player: Player)
 		return
 	end
 
-	local payout = BlobMath.PopPayout(data.Tier)
 	blob.prompt.Enabled = false
+	local basePayout = BlobMath.PopPayout(data.Tier)
+	local payout = basePayout
+	-- Pass id 0 returns immediately. A real id can yield, so the prompt is already off.
+	if Purchases.OwnsPass(owner, PurchaseConfig.Passes.DoubleCoins) then
+		payout *= 2
+	end
 	if not PlayerData.AddCash(owner, payout) then
 		blob.prompt.Enabled = true
 		return
@@ -103,7 +110,7 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	blob.body.Color = tierColors[tierName] or blob.body.Color
 	render(owner, blob, data)
 
-	local splash = math.floor(payout * Config.PopSplashShare)
+	local splash = math.floor(basePayout * Config.PopSplashShare)
 	for _, nearby in Players:GetPlayers() do
 		if nearby ~= owner then
 			local nearbyRoot = characterRoot(nearby)
@@ -183,8 +190,13 @@ local function spawnBlob(player: Player, template: Model)
 	model.Parent = plot.model
 
 	local function moveToPlot(character: Model)
-		local root = character:WaitForChild("HumanoidRootPart")
-		if blobs[player] ~= blob or player.Character ~= character or not root:IsA("BasePart") then
+		local root = character:WaitForChild("HumanoidRootPart", 5)
+		if
+			not root
+			or not root:IsA("BasePart")
+			or blobs[player] ~= blob
+			or player.Character ~= character
+		then
 			return
 		end
 		local bounds, size = character:GetBoundingBox()

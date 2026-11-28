@@ -26,8 +26,13 @@ function BlobMath.PopPayout(tier: number): number
 end
 
 function BlobMath.CoinPileAmount(tier: number, foodLevel: number, armLevel: number): number
-	local coinsPerThrow = math.floor(Config.Foods[foodLevel].Coins * BlobMath.CoinMultiplier(tier))
-	return math.floor(coinsPerThrow * Config.CoinPileIncomeSeconds / Config.ArmCooldowns[armLevel])
+	local food = Config.Foods[math.clamp(math.floor(foodLevel), 1, #Config.Foods)]
+	local cooldown = Config.ArmCooldowns[math.clamp(math.floor(armLevel), 1, #Config.ArmCooldowns)]
+	if not food or not cooldown or cooldown <= 0 then
+		return 0
+	end
+	local coinsPerThrow = math.floor(food.Coins * BlobMath.CoinMultiplier(tier))
+	return math.floor(coinsPerThrow * Config.CoinPileIncomeSeconds / cooldown)
 end
 
 return table.freeze(BlobMath)
