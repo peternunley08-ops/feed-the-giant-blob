@@ -198,10 +198,11 @@ function FoodFx.Init()
 			if not ok then
 				break
 			end
-			height = height or math.clamp((mouthPosition - start).Magnitude * 0.25, 2, 12)
+			local arcHeight = height or math.clamp((mouthPosition - start).Magnitude * 0.25, 2, 12)
+			height = arcHeight
 			local progress = elapsed / 0.38
 			local position = start:Lerp(mouthPosition, progress)
-				+ Vector3.yAxis * (4 * height * progress * (1 - progress))
+				+ Vector3.yAxis * (4 * arcHeight * progress * (1 - progress))
 			food.CFrame = CFrame.new(position) * CFrame.Angles(progress * 8, progress * 5, 0)
 			elapsed += RunService.RenderStepped:Wait()
 		end
