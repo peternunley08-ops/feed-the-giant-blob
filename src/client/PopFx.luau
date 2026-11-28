@@ -97,7 +97,8 @@ function PopFx.Init()
 				local coins =
 					math.round(if owner == player then base else base * Config.HelperCoinShare)
 				local bubble = Instance.new("BillboardGui")
-				bubble.Adornee = body
+				local mouth = body.Parent and body.Parent:FindFirstChild("Mouth")
+				bubble.Adornee = if mouth and mouth:IsA("BasePart") then mouth else body
 				bubble.AlwaysOnTop = true
 				bubble.Size = UDim2.fromOffset(100, 34)
 				bubble.StudsOffsetWorldSpace = Vector3.yAxis * (body.Size.Y / 2 + 4)
