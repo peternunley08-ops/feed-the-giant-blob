@@ -245,8 +245,10 @@ function HudController.Init()
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			local camera = workspace.CurrentCamera
-			if body and root and root:IsA("BasePart") and camera then
-				local offset = body.Position - root.Position
+			local mouth = body and body.Parent and body.Parent:FindFirstChild("Mouth")
+			local aimPart = if mouth and mouth:IsA("BasePart") then mouth else body
+			if aimPart and root and root:IsA("BasePart") and camera then
+				local offset = aimPart.Position - root.Position
 				plotMarker.Visible = offset.Magnitude > Config.FeedRange
 				if plotMarker.Visible then
 					local right = camera.CFrame.RightVector
