@@ -21,6 +21,36 @@ local function getArmCooldown(): number?
 	return Config.ArmCooldowns[if typeof(level) == "number" then level else 1]
 end
 
+local function addCooldownBar(playerGui: PlayerGui)
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "ThrowCooldown"
+	screen.ResetOnSpawn = false
+
+	local track = Instance.new("Frame")
+	track.AnchorPoint = Vector2.new(0.5, 1)
+	track.Position = UDim2.new(0.5, 0, 1, -20)
+	track.Size = UDim2.fromOffset(96, 6)
+	track.BackgroundColor3 = Color3.fromRGB(24, 45, 31)
+	track.BorderSizePixel = 0
+	track.Visible = false
+	track.Parent = screen
+
+	local fill = Instance.new("Frame")
+	fill.BackgroundColor3 = Color3.fromRGB(109, 232, 145)
+	fill.BorderSizePixel = 0
+	fill.Parent = track
+
+	screen.Parent = playerGui
+	RunService.RenderStepped:Connect(function()
+		local cooldown = getArmCooldown() or Config.ArmCooldowns[1]
+		local progress = math.clamp((os.clock() - lastThrow) / cooldown, 0, 1)
+		track.Visible = progress < 1
+		if track.Visible then
+			fill.Size = UDim2.fromScale(progress, 1)
+		end
+	end)
+end
+
 local function addTouchButton(playerGui: PlayerGui, throwAt: (Vector2?) -> ())
 	local function attach(jump: Instance)
 		local frame = jump.Parent
@@ -213,9 +243,10 @@ function ThrowController.Init()
 			throwAt(positions[1] + Vector2.new(inset.X, inset.Y))
 		end
 	end)
-	if UserInputService.TouchEnabled then
-		local playerGui = Startup.Wait(player, "PlayerGui", "ThrowController")
-		if playerGui and playerGui:IsA("PlayerGui") then
+	local playerGui = Startup.Wait(player, "PlayerGui", "ThrowController")
+	if playerGui and playerGui:IsA("PlayerGui") then
+		addCooldownBar(playerGui)
+		if UserInputService.TouchEnabled then
 			addTouchButton(playerGui, throwAt)
 		end
 	end
