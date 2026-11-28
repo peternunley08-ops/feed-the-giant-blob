@@ -5,6 +5,7 @@ local Startup = require(script.Parent.Startup)
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -14,6 +15,11 @@ local FoodFx = require(script.Parent.FoodFx)
 local ThrowController = {}
 local player = Players.LocalPlayer
 local lastThrow = -math.huge
+
+local function getArmCooldown(): number?
+	local level = player:GetAttribute("ArmLevel")
+	return Config.ArmCooldowns[if typeof(level) == "number" then level else 1]
+end
 
 local function addTouchButton(playerGui: PlayerGui, throwAt: (Vector2?) -> ())
 	local function attach(jump: Instance)
@@ -97,6 +103,13 @@ local function addTouchButton(playerGui: PlayerGui, throwAt: (Vector2?) -> ())
 		end)
 		button.Parent = frame
 		local connections = {
+			RunService.RenderStepped:Connect(function()
+				local cooldown = getArmCooldown()
+				local remaining = if cooldown
+					then math.clamp(1 - (os.clock() - lastThrow) / cooldown, 0, 1)
+					else 0
+				button.BackgroundTransparency = 0.65 * remaining
+			end),
 			UserInputService.InputEnded:Connect(function(input)
 				if input == pressedInput then
 					pressedInput = nil
@@ -150,8 +163,7 @@ function ThrowController.Init()
 	end
 
 	local function throwAt(point: Vector2?)
-		local level = player:GetAttribute("ArmLevel")
-		local cooldown = Config.ArmCooldowns[if typeof(level) == "number" then level else 1]
+		local cooldown = getArmCooldown()
 		local now = os.clock()
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
