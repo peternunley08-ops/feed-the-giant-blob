@@ -102,8 +102,10 @@ function PopFx.Init()
 				bubble.Adornee = adornee
 				bubble.AlwaysOnTop = true
 				bubble.Size = UDim2.fromOffset(100, 34)
-				bubble.StudsOffsetWorldSpace =
-					Vector3.new(random:NextNumber(-2, 2), adornee.Size.Y / 2 + 2, 0)
+				local camera = workspace.CurrentCamera
+				local right = if camera then camera.CFrame.RightVector else Vector3.xAxis
+				bubble.StudsOffsetWorldSpace = right * random:NextNumber(-2, 2)
+					+ Vector3.yAxis * (adornee.Size.Y / 2 + 2)
 				bubble.Parent = gui
 				local label = Hud.Label(bubble, "+" .. coins .. " Coins")
 				label.TextColor3 = gold
