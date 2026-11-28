@@ -22,6 +22,7 @@ type Blob = {
 	plot: Plot,
 	model: Model,
 	body: BasePart,
+	tierHighlight: Highlight?,
 	prompt: ProximityPrompt,
 	baseScale: number,
 	characterAdded: RBXScriptConnection?,
@@ -39,6 +40,27 @@ local Blobs = {}
 local plots: { [number]: Plot } = {}
 local claimed: { [Plot]: boolean } = {}
 local blobs: { [Player]: Blob } = {}
+
+local function applyTierAppearance(blob: Blob, tierName: string)
+	local color = tierColors[tierName] or blob.body.Color
+	blob.body.Color = color
+
+	local highlight = blob.tierHighlight
+	if tierName == "Gold" or tierName == "Galaxy" or tierName == "Rainbow" then
+		if not highlight then
+			highlight = Instance.new("Highlight")
+			highlight.Name = "TierHighlight"
+			highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+			highlight.Parent = blob.model
+			blob.tierHighlight = highlight
+		end
+		highlight.FillColor = color
+		highlight.OutlineColor = color
+	elseif highlight then
+		highlight:Destroy()
+		blob.tierHighlight = nil
+	end
+end
 
 local function render(owner: Player, blob: Blob, data: PlayerData.Data)
 	local popMass = BlobMath.PopMass(data.Tier)
@@ -112,7 +134,7 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	data.Tier = math.min(data.Tier + 1, #Config.BlobTiers)
 	local tierName = Config.BlobTiers[data.Tier]
 	data.TiersUnlocked[tierName] = true
-	blob.body.Color = tierColors[tierName] or blob.body.Color
+	applyTierAppearance(blob, tierName)
 	render(owner, blob, data)
 
 	local splash = math.floor(basePayout * Config.PopSplashShare)
@@ -190,7 +212,7 @@ local function spawnBlob(player: Player, template: Model)
 	data.Mass = math.clamp(data.Mass, 0, BlobMath.PopMass(data.Tier))
 	local tierName = Config.BlobTiers[data.Tier]
 	data.TiersUnlocked[tierName] = true
-	body.Color = tierColors[tierName] or body.Color
+	applyTierAppearance(blob, tierName)
 	render(player, blob, data)
 	model.Parent = plot.model
 
