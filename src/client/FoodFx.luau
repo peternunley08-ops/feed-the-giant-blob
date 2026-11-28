@@ -175,6 +175,10 @@ function FoodFx.Init()
 		local food = Instance.new("Part")
 		makeVisual(food)
 		food.Color, food.Size, food.Shape = style.color, style.size, style.shape
+		local blobScale = blob:GetAttribute("Scale")
+		if typeof(blobScale) == "number" then
+			food.Size *= math.clamp(blobScale, 1, 3)
+		end
 		if thrower == Players.LocalPlayer and thrower == owner then
 			local endsAt = thrower:GetAttribute("SnackStormEndsAt")
 			if typeof(endsAt) == "number" and workspace:GetServerTimeNow() < endsAt then
