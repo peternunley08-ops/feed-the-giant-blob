@@ -33,6 +33,7 @@ type Pool = { event: SoundEvent, voices: { Voice }, nextIndex: number, lastPlaye
 
 local Mix = Config.SoundMix
 local Music = Config.Music
+local MegaPop = Config.MegaPop
 local events = (Config.Sounds :: any) :: { [string]: SoundEvent }
 local player = Players.LocalPlayer
 local random = Random.new()
@@ -119,8 +120,9 @@ local function takeVoice(pool: Pool): Voice
 	return voice
 end
 
--- Plays one event. `at` places a world sound; `volumeScale` makes it quieter.
-function SoundFx.Play(name: string, at: Vector3?, volumeScale: number?)
+-- Plays one event. `at` places a world sound; `volumeScale` makes it louder or quieter and
+-- `speedScale` shifts its pitch (both default to 1).
+function SoundFx.Play(name: string, at: Vector3?, volumeScale: number?, speedScale: number?)
 	local pool = pools[name]
 	if not pool then
 		return
@@ -135,7 +137,9 @@ function SoundFx.Play(name: string, at: Vector3?, volumeScale: number?)
 	local jitter = event.Jitter or 0
 	voice.volume = event.Volume * (volumeScale or 1)
 	voice.sound.Volume = voice.volume
-	voice.sound.PlaybackSpeed = event.PlaybackSpeed * (1 + random:NextNumber(-jitter, jitter))
+	voice.sound.PlaybackSpeed = event.PlaybackSpeed
+		* (speedScale or 1)
+		* (1 + random:NextNumber(-jitter, jitter))
 	if voice.anchor then
 		local camera = workspace.CurrentCamera
 		voice.anchor.WorldPosition = at or (if camera then camera.Focus.Position else Vector3.zero)
@@ -165,18 +169,45 @@ function SoundFx.Chomp(at: Vector3, isMine: boolean)
 	SoundFx.Play("Boing", at, scale)
 end
 
--- The POP is four layers: crack, splat, a short cheer and the coin shower.
+-- The POP is four layers: crack, splat, a short cheer and the coin shower. Your own POP
+-- plays them louder (MegaPop.MineVolume) over a slowed, low copy of the balloon pop.
 local POP_LAYERS = table.freeze({ "PopBalloon", "PopSplat", "PopCheer", "CoinShower" })
 local duckUntil = 0
+local duckLevel = Music.DuckVolume
 local riserMutedUntil = 0
+local riserPeakUntil = 0
+
+-- Lowers the music to `level` (share of its volume) for `seconds`. A deeper or longer duck
+-- already running wins, so overlapping POPs never pop the music back up early.
+function SoundFx.Duck(seconds: number, level: number?)
+	local now = os.clock()
+	local wanted = level or Music.DuckVolume
+	if now >= duckUntil then
+		duckLevel = wanted
+	else
+		duckLevel = math.min(duckLevel, wanted)
+	end
+	duckUntil = math.max(duckUntil, now + seconds)
+end
+
+-- The Mega POP wind-up on your own blob: the riser jumps to its loudest, highest note and
+-- the music starts to dip before the burst.
+function SoundFx.WindUp(seconds: number)
+	riserPeakUntil = os.clock() + seconds
+	riserMutedUntil = 0
+	SoundFx.Duck(seconds + MegaPop.DuckSeconds, MegaPop.DuckVolume)
+end
+
 function SoundFx.Pop(at: Vector3, isMine: boolean)
-	local scale = if isMine then 1 else Mix.OtherBlobVolume
+	local scale = if isMine then MegaPop.MineVolume else Mix.OtherBlobVolume
 	for _, name in POP_LAYERS do
 		SoundFx.Play(name, at, scale)
 	end
 	if isMine then
-		duckUntil = os.clock() + Music.DuckSeconds
-		riserMutedUntil = duckUntil
+		SoundFx.Play("PopBalloon", at, MegaPop.BoomVolume, MegaPop.BoomSpeed)
+		SoundFx.Duck(MegaPop.DuckSeconds, MegaPop.DuckVolume)
+		riserPeakUntil = 0
+		riserMutedUntil = os.clock() + MegaPop.DuckSeconds
 	end
 end
 
@@ -229,16 +260,25 @@ local function updateRiser(now: number, dt: number)
 		fill = math.clamp((ratio - Mix.RiserStarts) / (1 - Mix.RiserStarts), 0, 1)
 		anchor.WorldPosition = body.Position
 	end
-	local target = if active then pool.event.Volume * (0.4 + 0.6 * fill) else 0
-	if now < riserMutedUntil then
+	-- The server has already reset Mass during the wind-up, so the peak ignores it.
+	local peaking = now < riserPeakUntil
+	local target = if peaking
+		then pool.event.Volume * MegaPop.RiserPeakVolume
+		elseif active then pool.event.Volume * (0.4 + 0.6 * fill)
+		else 0
+	if peaking then
+		active = true
+		riserVolume += (target - riserVolume) * (1 - math.exp(-MegaPop.RiserPeakFade * dt))
+	elseif now < riserMutedUntil then
 		riserVolume = 0
 	else
 		riserVolume += (target - riserVolume) * (1 - math.exp(-Mix.RiserFade * dt))
 	end
 	local sound = voice.sound
 	sound.Volume = riserVolume
-	sound.PlaybackSpeed = pool.event.PlaybackSpeed
-		+ (Mix.RiserTopSpeed - pool.event.PlaybackSpeed) * fill
+	sound.PlaybackSpeed = if peaking
+		then MegaPop.RiserPeakSpeed
+		else pool.event.PlaybackSpeed + (Mix.RiserTopSpeed - pool.event.PlaybackSpeed) * fill
 	if active and not sound.IsPlaying then
 		sound.Looped = true
 		sound:Play()
@@ -283,7 +323,7 @@ local function finishCrossfade()
 end
 
 local function updateMusic(now: number, dt: number)
-	local duckTarget = if now < duckUntil then Music.DuckVolume else 1
+	local duckTarget = if now < duckUntil then duckLevel else 1
 	duck += (duckTarget - duck) * (1 - math.exp(-Music.DuckFade * dt))
 	local musicGroup = groups.Music
 	if musicGroup then

@@ -4,7 +4,10 @@
 -- then hands control back to the normal Custom camera. Dying or respawning ends it at once.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
 
 local Hud = require(script.Parent.HudController)
 
@@ -13,8 +16,8 @@ local PopCam = {}
 local player = Players.LocalPlayer
 local MIN_TIER = 4
 local SWING_SECONDS = 1.5
--- PopFx freezes the camera for 0.1 s on a POP; start right after it.
-local START_DELAY = 0.1
+-- PopFx holds the camera through the Mega POP wind-up; swing from the burst.
+local START_DELAY = Config.MegaPop.WindUpSeconds
 local SWING_DEGREES = 70
 local BIND_NAME = "PopCam"
 
@@ -78,6 +81,11 @@ local function watchCharacter(character: Model)
 	if humanoid and humanoid:IsA("Humanoid") then
 		humanoid.Died:Connect(stop)
 	end
+end
+
+-- True while the swing owns the camera. MegaPop shakes on top of it instead of fighting it.
+function PopCam.IsRunning(): boolean
+	return running
 end
 
 function PopCam.Init()

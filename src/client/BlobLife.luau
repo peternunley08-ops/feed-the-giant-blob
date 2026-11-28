@@ -5,13 +5,18 @@
 -- The server owns the real blob parts and sets their Size and CFrame. This
 -- module never touches those. It hides the real parts on this client only
 -- (LocalTransparencyModifier) and animates a local copy in their place.
+--
+-- BlobLife.WindUp holds a blob at its full size for the Mega POP wind-up (it swells,
+-- trembles and flashes white) and plays the shrink and tier-up sweep only afterwards.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Settings = require(ReplicatedStorage.Shared.Config).BlobLife
+local Config = require(ReplicatedStorage.Shared.Config)
+local Settings = Config.BlobLife
+local PopSettings = Config.MegaPop
 
 type Kind = "Body" | "Belly" | "Eye" | "Pupil" | "Mouth" | "Other"
 type Piece = {
@@ -54,6 +59,15 @@ type Rig = {
 	colorAt: number,
 	visible: boolean,
 	flights: { [BasePart]: number },
+	-- Mega POP wind-up
+	windUpStart: number,
+	windUpEnd: number,
+	windUpScale: number,
+	windUpColor: Color3,
+	windingUp: boolean,
+	windUpTierUp: boolean,
+	dropScale: number,
+	droppedAt: number,
 }
 
 local BlobLife = {}
@@ -255,6 +269,14 @@ local function build(model: Model, template: Model, owner: Player, now: number):
 		colorAt = -math.huge,
 		visible = false,
 		flights = {},
+		windUpStart = -math.huge,
+		windUpEnd = -math.huge,
+		windUpScale = scale,
+		windUpColor = body.Color,
+		windingUp = false,
+		windUpTierUp = false,
+		dropScale = scale,
+		droppedAt = -math.huge,
 	}
 end
 
@@ -559,7 +581,10 @@ end
 local function track(rig: Rig, now: number): boolean
 	local targetScale = rig.body.Size.Y / rig.templateHeight
 	if targetScale < rig.targetScale then
-		-- The POP effect covers the reset to the next tier's starting size.
+		-- The POP effect covers the reset to the next tier's starting size. Remember the
+		-- size it had, in case the wind-up starts a frame after the server's reset arrives.
+		rig.dropScale = rig.scale
+		rig.droppedAt = now
 		rig.scale = targetScale
 		rig.velocity = 0
 	end
@@ -576,6 +601,30 @@ local function track(rig: Rig, now: number): boolean
 	return tierUp
 end
 
+-- Seconds around a POP in which a size drop, tier-up or color change belongs to it.
+local POP_WINDOW = 0.5
+
+-- Swell, tremble and flash white; the sweep and the tier bounce wait until it ends.
+local function windUp(rig: Rig, now: number)
+	local alpha = math.clamp((now - rig.windUpStart) / (rig.windUpEnd - rig.windUpStart), 0, 1)
+	local eased = alpha * alpha
+	rig.scale = rig.windUpScale * (1 + PopSettings.WindUpInflate * eased)
+	rig.velocity = 0
+	if rig.tierAt >= rig.windUpStart - POP_WINDOW then
+		rig.tierAt = rig.windUpEnd
+	end
+	render(rig, now, 1 + (PopSettings.WindUpTremor - 1) * alpha)
+	if rig.colorAt >= rig.windUpStart - POP_WINDOW then
+		rig.colorAt = rig.windUpEnd
+	end
+	local flash = rig.windUpColor:Lerp(PopSettings.FlashColor, PopSettings.WindUpFlash * eased)
+	for _, piece in rig.pieces do
+		if piece.kind == "Body" or piece.kind == "Belly" then
+			piece.visual.Color = flash
+		end
+	end
+end
+
 local function step(model: Model, rig: Rig, now: number, dt: number, camera: Camera?)
 	if
 		rig.owner.Parent ~= Players
@@ -586,15 +635,36 @@ local function step(model: Model, rig: Rig, now: number, dt: number, camera: Cam
 		return
 	end
 	local tierUp = track(rig, now)
+	if rig.windingUp and tierUp then
+		-- Hold the tier-up sparkles until the burst.
+		rig.windUpTierUp = true
+		tierUp = false
+	end
 	if not camera or not canSee(camera, rig.body) then
 		setVisible(rig, false)
 		rig.scale = rig.targetScale
 		rig.velocity = 0
+		rig.windingUp = false
+		rig.windUpTierUp = false
+		rig.windUpEnd = -math.huge
 		-- Off screen the color is already current; no late flash when seen again.
 		rig.shownColor = rig.body.Color
 		rig.fromColor = rig.body.Color
 		rig.colorAt = -math.huge
 		return
+	end
+	if now < rig.windUpEnd then
+		rig.windingUp = true
+		windUp(rig, now)
+		setVisible(rig, true)
+		return
+	elseif rig.windingUp then
+		-- Burst: snap to the new size and let the spring settle from there.
+		rig.windingUp = false
+		rig.scale = rig.targetScale
+		rig.velocity = 0
+		tierUp = tierUp or rig.windUpTierUp
+		rig.windUpTierUp = false
 	end
 	updateScale(rig, dt)
 	render(rig, now, fullnessOf(rig.owner))
@@ -631,6 +701,22 @@ local function scan(now: number)
 			end
 		end
 	end
+end
+
+-- Starts the Mega POP wind-up on this blob. Safe to call for any blob, seen or not.
+function BlobLife.WindUp(model: Model, seconds: number)
+	local rig = rigs[model]
+	if not rig or seconds <= 0 then
+		return
+	end
+	local now = os.clock()
+	local justDropped = now - rig.droppedAt < POP_WINDOW
+	local recolored = now - rig.colorAt < POP_WINDOW
+	rig.windingUp = true
+	rig.windUpStart = now
+	rig.windUpEnd = now + seconds
+	rig.windUpScale = if justDropped then math.max(rig.dropScale, rig.scale) else rig.scale
+	rig.windUpColor = if recolored then rig.fromColor else rig.shownColor
 end
 
 function BlobLife.Flight(model: Model, food: BasePart, progress: number)
