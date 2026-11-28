@@ -1,5 +1,7 @@
 --!strict
 
+local Startup = require(script.Parent.Startup)
+
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -112,8 +114,14 @@ local function chomp(blob: Model)
 end
 
 function FoodFx.Init()
-	local remote =
-		ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(RemoteNames.FoodThrown) :: RemoteEvent
+	local remote = Startup.Wait(
+		Startup.Wait(ReplicatedStorage, "Remotes", "FoodFx"),
+		RemoteNames.FoodThrown,
+		"FoodFx"
+	)
+	if not remote or not remote:IsA("RemoteEvent") then
+		return
+	end
 	remote.OnClientEvent:Connect(function(thrower: any, owner: any, foodId: any)
 		if
 			typeof(thrower) ~= "Instance"

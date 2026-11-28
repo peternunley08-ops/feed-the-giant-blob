@@ -1,5 +1,7 @@
 --!strict
 
+local Startup = require(script.Parent.Startup)
+
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -16,11 +18,25 @@ function Tutorial.Init()
 	end
 	started = true
 	task.spawn(function()
-		local gui = player:WaitForChild("PlayerGui"):WaitForChild("BlobHUD")
-		local remotes = ReplicatedStorage:WaitForChild("Remotes")
-		local done = remotes:WaitForChild(RemoteNames.TutorialDone) :: RemoteEvent
-		local thrown = remotes:WaitForChild(RemoteNames.FoodThrown) :: RemoteEvent
-		player:WaitForChild("leaderstats"):WaitForChild("Cash")
+		local gui =
+			Startup.Wait(Startup.Wait(player, "PlayerGui", "Tutorial"), "BlobHUD", "Tutorial")
+		if not gui then
+			return
+		end
+		local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "Tutorial")
+		local done = Startup.Wait(remotes, RemoteNames.TutorialDone, "Tutorial")
+		if not done or not done:IsA("RemoteEvent") then
+			return
+		end
+		local thrown = Startup.Wait(remotes, RemoteNames.FoodThrown, "Tutorial")
+		if not thrown or not thrown:IsA("RemoteEvent") then
+			return
+		end
+		local cash =
+			Startup.Wait(Startup.Wait(player, "leaderstats", "Tutorial"), "Cash", "Tutorial")
+		if not cash or not cash:IsA("IntValue") then
+			return
+		end
 		if player:GetAttribute("TutorialDone") == true then
 			return
 		end

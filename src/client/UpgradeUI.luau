@@ -1,5 +1,7 @@
 --!strict
 
+local Startup = require(script.Parent.Startup)
+
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -10,8 +12,11 @@ local player = Players.LocalPlayer
 local UpgradeUI = {}
 
 function UpgradeUI.Init()
-	local gui = player:WaitForChild("PlayerGui"):WaitForChild("BlobHUD")
-	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local gui = Startup.Wait(Startup.Wait(player, "PlayerGui", "UpgradeUI"), "BlobHUD", "UpgradeUI")
+	if not gui then
+		return
+	end
+	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "UpgradeUI")
 	local idleColor = Color3.fromRGB(56, 44, 87)
 	local affordableColor = Color3.fromRGB(95, 42, 165)
 	local toggle = Instance.new("TextButton")
@@ -56,12 +61,18 @@ function UpgradeUI.Init()
 	end)
 
 	task.spawn(function()
-		local cash = player:WaitForChild("leaderstats"):WaitForChild("Cash") :: IntValue
+		local cash =
+			Startup.Wait(Startup.Wait(player, "leaderstats", "UpgradeUI"), "Cash", "UpgradeUI")
+		if not cash or not cash:IsA("IntValue") then
+			return
+		end
 		for index, track in { "Food", "Arm" } do
 			local attribute = track .. "Level"
-			local remote = remotes:WaitForChild(
-				if track == "Food" then RemoteNames.BuyFood else RemoteNames.BuyArm
-			) :: RemoteEvent
+			local remoteName = if track == "Food" then RemoteNames.BuyFood else RemoteNames.BuyArm
+			local remote = Startup.Wait(remotes, remoteName, "UpgradeUI")
+			if not remote or not remote:IsA("RemoteEvent") then
+				continue
+			end
 			local button = toggle:Clone()
 			button.AnchorPoint = Vector2.new(0.5, 0.5)
 			button.Position = UDim2.fromScale(index * 0.5 - 0.25, 0.5)

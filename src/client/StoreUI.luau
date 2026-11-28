@@ -1,5 +1,7 @@
 --!strict
 
+local Startup = require(script.Parent.Startup)
+
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,8 +23,11 @@ function StoreUI.AddButton(parent: Instance, label: string): TextButton
 	return button
 end
 
-function StoreUI.CreatePanel(name: string, offset: number): ScrollingFrame
-	local gui = player:WaitForChild("PlayerGui"):WaitForChild("BlobHUD")
+function StoreUI.CreatePanel(name: string, offset: number): ScrollingFrame?
+	local gui = Startup.Wait(Startup.Wait(player, "PlayerGui", "StoreUI"), "BlobHUD", "StoreUI")
+	if not gui then
+		return nil
+	end
 	local toggle = StoreUI.AddButton(gui, name)
 	toggle.AnchorPoint = Vector2.new(0.5, 0)
 	toggle.Position = UDim2.new(0.5, offset, 0, 48)
@@ -75,6 +80,9 @@ function StoreUI.Init()
 		return
 	end
 	local panel = StoreUI.CreatePanel("Store", -105)
+	if not panel then
+		return
+	end
 	for index, offer in
 		{
 			{ name = "2x Coins", id = passes.DoubleCoins, pass = true },
@@ -100,8 +108,14 @@ function StoreUI.Init()
 		return
 	end
 
-	local remote =
-		ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(RemoteNames.SetAutoThrow) :: RemoteEvent
+	local remote = Startup.Wait(
+		Startup.Wait(ReplicatedStorage, "Remotes", "StoreUI"),
+		RemoteNames.SetAutoThrow,
+		"StoreUI"
+	)
+	if not remote or not remote:IsA("RemoteEvent") then
+		return
+	end
 	local toggle = StoreUI.AddButton(panel, "")
 	toggle.LayoutOrder = 5
 	toggle.ZIndex = 3

@@ -1,5 +1,7 @@
 --!strict
 
+local Startup = require(script.Parent.Startup)
+
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -33,10 +35,15 @@ function HudController.Label(parent: Instance, text: string): TextLabel
 end
 
 function HudController.Init()
+	local playerGui = Startup.Wait(player, "PlayerGui", "HudController")
+	if not playerGui then
+		return
+	end
+
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "BlobHUD"
 	gui.ResetOnSpawn = false
-	gui.Parent = player:WaitForChild("PlayerGui")
+	gui.Parent = playerGui
 
 	local bar = Instance.new("Frame")
 	bar.AnchorPoint = Vector2.new(0.5, 0)
@@ -82,7 +89,14 @@ function HudController.Init()
 	worldText.BackgroundTransparency = 0.1
 
 	task.spawn(function()
-		local cash = player:WaitForChild("leaderstats"):WaitForChild("Cash") :: IntValue
+		local cash = Startup.Wait(
+			Startup.Wait(player, "leaderstats", "HudController"),
+			"Cash",
+			"HudController"
+		)
+		if not cash or not cash:IsA("IntValue") then
+			return
+		end
 		local function updateCoins()
 			coins.Text = "Coins  " .. tostring(cash.Value)
 		end

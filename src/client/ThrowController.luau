@@ -1,5 +1,7 @@
 --!strict
 
+local Startup = require(script.Parent.Startup)
+
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -88,8 +90,14 @@ local function addTouchButton(playerGui: PlayerGui, throwAt: (Vector2?) -> ())
 end
 
 function ThrowController.Init()
-	local remote =
-		ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(RemoteNames.Throw) :: RemoteEvent
+	local remote = Startup.Wait(
+		Startup.Wait(ReplicatedStorage, "Remotes", "ThrowController"),
+		RemoteNames.Throw,
+		"ThrowController"
+	)
+	if not remote or not remote:IsA("RemoteEvent") then
+		return
+	end
 
 	local function throwAt(point: Vector2?)
 		local level = player:GetAttribute("ArmLevel")
@@ -144,7 +152,10 @@ function ThrowController.Init()
 		end
 	end)
 	if UserInputService.TouchEnabled then
-		addTouchButton(player:WaitForChild("PlayerGui") :: PlayerGui, throwAt)
+		local playerGui = Startup.Wait(player, "PlayerGui", "ThrowController")
+		if playerGui and playerGui:IsA("PlayerGui") then
+			addTouchButton(playerGui, throwAt)
+		end
 	end
 end
 

@@ -11,6 +11,9 @@ local BlobDex = {}
 
 function BlobDex.Init()
 	local panel = StoreUI.CreatePanel("Blob-dex", 105)
+	if not panel then
+		return
+	end
 	local rows: { TextButton } = {}
 	for index, name in Config.BlobTiers do
 		local row = StoreUI.AddButton(panel, name)
@@ -36,7 +39,7 @@ function BlobDex.Init()
 		local tier = player:GetAttribute("Tier") :: number? or 1
 		for index, name in Config.BlobTiers do
 			local isUnlocked = if unlocked then unlocked[name] == true else index <= tier
-			rows[index].Text = name .. (if isUnlocked then "  ·  Unlocked" else "  ·  Locked")
+			rows[index].Text = name .. (if isUnlocked then "  Â·  Unlocked" else "  Â·  Locked")
 		end
 	end
 	player:GetAttributeChangedSignal("TiersUnlocked"):Connect(refresh)

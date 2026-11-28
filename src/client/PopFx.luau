@@ -1,5 +1,7 @@
 --!strict
 
+local Startup = require(script.Parent.Startup)
+
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -67,9 +69,18 @@ local function burst(center: Vector3, height: number)
 end
 
 function PopFx.Init()
-	local gui = player:WaitForChild("PlayerGui"):WaitForChild("BlobHUD")
-	local remotes = ReplicatedStorage:WaitForChild("Remotes")
-	local thrown = remotes:WaitForChild(RemoteNames.FoodThrown) :: RemoteEvent
+	local gui = Startup.Wait(Startup.Wait(player, "PlayerGui", "PopFx"), "BlobHUD", "PopFx")
+	if not gui then
+		return
+	end
+	local thrown = Startup.Wait(
+		Startup.Wait(ReplicatedStorage, "Remotes", "PopFx"),
+		RemoteNames.FoodThrown,
+		"PopFx"
+	)
+	if not thrown or not thrown:IsA("RemoteEvent") then
+		return
+	end
 	thrown.OnClientEvent:Connect(function(thrower: Player, owner: Player, foodId: string)
 		if thrower ~= player then
 			return
