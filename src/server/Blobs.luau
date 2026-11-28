@@ -3,9 +3,11 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
+local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
@@ -37,9 +39,32 @@ local tierColors = {
 }
 
 local Blobs = {}
+local rng = Random.new()
+local starryAnnouncementId = 0
 local plots: { [number]: Plot } = {}
 local claimed: { [Plot]: boolean } = {}
 local blobs: { [Player]: Blob } = {}
+
+local function sanitizeMutation(mutation: any): string
+	if typeof(mutation) == "string" and MutationMath.IsValid(mutation) then
+		return mutation
+	end
+	return "None"
+end
+
+local function sanitizeLuckyMeter(value: any): number
+	if typeof(value) == "number" and value == value and value >= 0 and value < math.huge then
+		return math.floor(value)
+	end
+	return 0
+end
+
+local function ensureDexCells(data: PlayerData.Data): { [string]: boolean }
+	if typeof(data.DexCells) ~= "table" then
+		data.DexCells = {}
+	end
+	return data.DexCells
+end
 
 local function applyTierAppearance(blob: Blob, tierName: string)
 	local color = tierColors[tierName] or blob.body.Color
@@ -72,10 +97,13 @@ local function render(owner: Player, blob: Blob, data: PlayerData.Data)
 	blob.model:ScaleTo(blob.baseScale * scale)
 	blob.model:SetAttribute("Scale", scale)
 	blob.model:SetAttribute("ReadyToPop", ready)
+	blob.model:SetAttribute("Mutation", data.Mutation)
 	blob.prompt.Enabled = ready
 	owner:SetAttribute("Mass", data.Mass)
 	owner:SetAttribute("PopMass", popMass)
 	owner:SetAttribute("Tier", data.Tier)
+	owner:SetAttribute("Mutation", data.Mutation)
+	owner:SetAttribute("LuckyMeter", data.LuckyMeter)
 	owner:SetAttribute("Pops", data.Pops)
 end
 
@@ -117,7 +145,8 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	end
 
 	blob.prompt.Enabled = false
-	local basePayout = BlobMath.PopPayout(data.Tier)
+	local currentMutation = sanitizeMutation(data.Mutation)
+	local basePayout = BlobMath.PopPayout(data.Tier, currentMutation)
 	local payout = basePayout
 	-- Pass id 0 returns immediately. A real id can yield, so the prompt is already off.
 	if Purchases.OwnsPass(owner, PurchaseConfig.Passes.DoubleCoins) then
@@ -136,6 +165,17 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	data.Tier = math.min(data.Tier + 1, #Config.BlobTiers)
 	local tierName = Config.BlobTiers[data.Tier]
 	data.TiersUnlocked[tierName] = true
+	local luckyMeter = sanitizeLuckyMeter(data.LuckyMeter)
+	local nextMutation = MutationMath.Roll(rng, luckyMeter)
+	data.Mutation = nextMutation
+	data.LuckyMeter = if nextMutation == "None" then luckyMeter + 1 else 0
+	ensureDexCells(data)[MutationMath.DexKey(data.Tier, nextMutation)] = true
+	if nextMutation == "Starry" then
+		local displayName = if owner.DisplayName == "" then owner.Name else owner.DisplayName
+		starryAnnouncementId += 1
+		ReplicatedStorage:SetAttribute("StarryAnnouncementPlayer", displayName)
+		ReplicatedStorage:SetAttribute("StarryAnnouncementId", starryAnnouncementId)
+	end
 	applyTierAppearance(blob, tierName)
 	render(owner, blob, data)
 
@@ -213,8 +253,11 @@ local function spawnBlob(player: Player, template: Model)
 
 	data.Tier = BlobMath.LadderTier(data.Tier)
 	data.Mass = math.clamp(data.Mass, 0, BlobMath.PopMass(data.Tier))
+	data.Mutation = sanitizeMutation(data.Mutation)
+	data.LuckyMeter = sanitizeLuckyMeter(data.LuckyMeter)
 	local tierName = Config.BlobTiers[data.Tier]
 	data.TiersUnlocked[tierName] = true
+	ensureDexCells(data)[MutationMath.DexKey(data.Tier, data.Mutation)] = true
 	applyTierAppearance(blob, tierName)
 	render(player, blob, data)
 	model.Parent = plot.model
@@ -254,6 +297,32 @@ local function findTaggedPart(plot: Model, tag: string): BasePart?
 		end
 	end
 	return nil
+end
+
+function Blobs.StudioSetMutation(player: Player, mutationId: string, luckyMeter: number?)
+	if not RunService:IsStudio() then
+		return
+	end
+	if not MutationMath.IsValid(mutationId) then
+		warn("Blobs.StudioSetMutation: unknown mutation " .. tostring(mutationId))
+		return
+	end
+	local data = PlayerData.Get(player)
+	if not data then
+		return
+	end
+	data.Mutation = mutationId
+	if luckyMeter ~= nil then
+		data.LuckyMeter = sanitizeLuckyMeter(luckyMeter)
+	end
+	ensureDexCells(data)[MutationMath.DexKey(data.Tier, data.Mutation)] = true
+	local blob = blobs[player]
+	if blob then
+		render(player, blob, data)
+	else
+		player:SetAttribute("Mutation", data.Mutation)
+		player:SetAttribute("LuckyMeter", data.LuckyMeter)
+	end
 end
 
 function Blobs.Init()
