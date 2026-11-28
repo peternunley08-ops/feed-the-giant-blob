@@ -6,6 +6,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
@@ -354,7 +355,13 @@ function HudController.Init()
 			local target = player:GetAttribute("PopMass") :: number? or 1
 			local progress = math.clamp(mass / math.max(target, 1), 0, 1)
 			local percent = tostring(math.floor(progress * 100)) .. "%"
-			caption.Text = if ready then "READY TO POP!" else "POP  " .. percent
+			if popButton.Visible then
+				caption.Text = if UserInputService.TouchEnabled
+					then "Tap to POP!"
+					else "Click to POP!"
+			else
+				caption.Text = if ready then "READY TO POP!" else "POP  " .. percent
+			end
 			fill.Size = UDim2.fromScale(progress, 1)
 			billboard.Adornee = body
 			if body then
