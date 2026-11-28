@@ -293,6 +293,16 @@ local Config = {
 	AutoThrowRequiresOnPlot = true,
 	DailyRewards = { 100, 250, 500, 1000, 2000, 4000, 8000 },
 
+	-- Snack-While-Away (F3): an offline blob fills from empty to full (PopMass) in
+	-- OfflineFillHours. Offline time past that adds nothing, and no coins are earned offline.
+	OfflineFillHours = 4,
+	-- Away time shorter than this shows no welcome-back card.
+	OfflineCardMinSeconds = 60,
+	-- How often the server writes LastOnline into the profile (it is also written on leave).
+	OfflineStampSeconds = 60,
+	-- The card's "away for" text stops counting here (30 days).
+	OfflineShownMaxSeconds = 30 * 24 * 3600,
+
 	LeaderboardHudRows = 3,
 	LeaderboardWriteSeconds = 60,
 	LeaderboardRefreshSeconds = 120,

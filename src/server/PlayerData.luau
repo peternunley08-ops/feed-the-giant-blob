@@ -25,6 +25,7 @@ export type Data = {
 	ReferredByUserId: number,
 	ReferralRewarded: boolean,
 	LastSeenVersion: string,
+	LastOnline: number,
 }
 type Profile = {
 	Data: Data,
@@ -58,6 +59,8 @@ local TEMPLATE: Data = {
 	ReferredByUserId = 0,
 	ReferralRewarded = false,
 	LastSeenVersion = "",
+	-- os.time() of the last leave or periodic stamp; 0 means a brand-new profile (no offline fill).
+	LastOnline = 0,
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
