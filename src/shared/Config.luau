@@ -15,14 +15,19 @@ local Config = {
 	ArmCooldowns = { 0.5, 0.42, 0.35, 0.3, 0.25 },
 	ArmCosts = { 0, 100, 800, 5000, 30000 },
 	BlobTiers = { "Green", "Blue", "Pink", "Gold", "Galaxy", "Rainbow" },
-	PopMassBase = 1500,
-	PopMassGrowth = 3,
+	-- The pop ladder, one entry per BlobTiers entry. Tier 6 repeats until rebirth.
+	-- PopMassByTier: mass to fill the blob. Tier 1 is 20 Apples, so the first POP is fast.
+	-- MaxScaleByTier: blob height multiplier when full, so small blobs still grow visibly.
+	-- PopPayoutByTier: fixed coins paid by the POP (tier 1 pays for the Burger).
+	PopMassByTier = { 20, 300, 2500, 15000, 80000, 400000 },
+	MaxScaleByTier = { 4, 7, 9, 11, 13, 14 },
+	PopPayoutByTier = { 75, 600, 5000, 30000, 160000, 800000 },
+	-- Tiers up to this one show the bar as "n/goal"; higher tiers show a percent.
+	PopBarCountMaxTier = 1,
 	TierCoinBonus = 0.5,
-	PopCoinsPerMass = 0.5,
 	PopSplashShare = 0.05,
 	PopSplashRadius = 80,
 	BlobBaseSize = 6,
-	BlobMaxScale = 14,
 	FeedRange = 60,
 	AimConeDegrees = 35,
 	CooldownTolerance = 0.05,
@@ -57,6 +62,9 @@ table.freeze(Config.Foods)
 table.freeze(Config.ArmCooldowns)
 table.freeze(Config.ArmCosts)
 table.freeze(Config.BlobTiers)
+table.freeze(Config.PopMassByTier)
+table.freeze(Config.MaxScaleByTier)
+table.freeze(Config.PopPayoutByTier)
 table.freeze(Config.DailyRewards)
 
 return table.freeze(Config)
