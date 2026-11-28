@@ -195,12 +195,14 @@ function ThrowController.Init()
 		return
 	end
 
+	local pendingThrow: { point: Vector2?, expiresAt: number }? = nil
 	local function throwAt(point: Vector2?)
+		pendingThrow = nil
 		local cooldown = getArmCooldown()
 		local now = os.clock()
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if not cooldown or now - lastThrow < cooldown or not root or not root:IsA("BasePart") then
+		if not cooldown or not root or not root:IsA("BasePart") then
 			return
 		end
 
@@ -231,9 +233,27 @@ function ThrowController.Init()
 		if aim.Magnitude == 0 then
 			return
 		end
+		if now - lastThrow < cooldown then
+			pendingThrow = { point = point, expiresAt = now + cooldown }
+			return
+		end
 		lastThrow = now
 		remote:FireServer(ownerId, aim.Unit)
 	end
+
+	RunService.Heartbeat:Connect(function()
+		local pending = pendingThrow
+		if not pending then
+			return
+		end
+		local cooldown = getArmCooldown()
+		local now = os.clock()
+		if not cooldown or now >= pending.expiresAt then
+			pendingThrow = nil
+		elseif now - lastThrow >= cooldown then
+			throwAt(pending.point)
+		end
+	end)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.UserInputType == Enum.UserInputType.MouseButton1 then
