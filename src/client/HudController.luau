@@ -148,6 +148,7 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 		row.TextXAlignment = Enum.TextXAlignment.Left
 		local textSizeConstraint = Instance.new("UITextSizeConstraint")
 		textSizeConstraint.MaxTextSize = 12
+		textSizeConstraint.MinTextSize = 10
 		textSizeConstraint.Parent = row
 		rows[index] = row
 	end
