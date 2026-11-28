@@ -2,9 +2,11 @@
 
 local Startup = require(script.Parent.Startup)
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
@@ -67,6 +69,12 @@ function UpgradeUI.Init()
 		end
 		wasAffordable = anyAffordable
 	end
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.ButtonB and panel.Visible then
+			panel.Visible = false
+			GuiService.SelectedObject = toggle
+		end
+	end)
 	toggle.Activated:Connect(function()
 		local opening = not panel.Visible
 		if opening then

@@ -2,9 +2,11 @@
 
 local Startup = require(script.Parent.Startup)
 
+local GuiService = game:GetService("GuiService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
@@ -58,6 +60,12 @@ function StoreUI.CreatePanel(name: string, offset: number): ScrollingFrame?
 
 	panel:GetPropertyChangedSignal("Visible"):Connect(function()
 		toggle.Text = if panel.Visible then "Close" else name
+	end)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.ButtonB and panel.Visible then
+			panel.Visible = false
+			GuiService.SelectedObject = toggle
+		end
 	end)
 	toggle.Activated:Connect(function()
 		local opening = not panel.Visible
