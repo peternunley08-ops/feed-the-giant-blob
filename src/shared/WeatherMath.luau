@@ -56,4 +56,10 @@ function WeatherMath.Get(id: string): Definition?
 	return nil
 end
 
+function WeatherMath.EffectiveCooldown(baseCooldown: number, weatherId: string?): number
+	local active = if weatherId then WeatherMath.Get(weatherId) else nil
+	local multiplier = if active then active.CooldownMultiplier else 1
+	return math.max(Config.WeatherCooldownFloor, baseCooldown * multiplier)
+end
+
 return table.freeze(WeatherMath)

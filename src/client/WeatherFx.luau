@@ -4,6 +4,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 
 local WeatherFx = {}
@@ -20,6 +21,7 @@ local function makeBanner(screen: ScreenGui, y: number): TextLabel
 	label.Position = UDim2.new(0.5, 0, 0, y)
 	label.Size = UDim2.new(0.9, 0, 0, 32)
 	label.BackgroundColor3 = Color3.fromRGB(49, 33, 66)
+	label.BackgroundTransparency = 0.12
 	label.TextColor3 = Color3.fromRGB(255, 248, 230)
 	label.Font = Enum.Font.GothamBold
 	label.TextSize = 15
@@ -29,6 +31,10 @@ local function makeBanner(screen: ScreenGui, y: number): TextLabel
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(360, 32)
 	limit.Parent = label
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingRight = UDim.new(0, 8)
+	padding.Parent = label
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 10)
 	corner.Parent = label
@@ -39,6 +45,7 @@ end
 function WeatherFx.Init(playerGui: PlayerGui): () -> ()
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "SkySnacksWeather"
+	screen.DisplayOrder = 4
 	screen.ResetOnSpawn = false
 	local banner = makeBanner(screen, 86)
 	local toast = makeBanner(screen, 122)
@@ -58,7 +65,7 @@ function WeatherFx.Init(playerGui: PlayerGui): () -> ()
 	local toastDeadline = 0
 	local destroyed = false
 	local connections: { RBXScriptConnection } = {}
-	local cameraOffset = CFrame.new(0, 18, -12)
+	local emitterOffset = Vector3.new(0, 18, 0)
 
 	local function setWeather(id: string)
 		if id == activeId then
@@ -80,7 +87,7 @@ function WeatherFx.Init(playerGui: PlayerGui): () -> ()
 
 		local part = Instance.new("Part")
 		part.Name = "SkySnacksWeatherEmitter"
-		part.Size = Vector3.new(0.1, 0.1, 0.1)
+		part.Size = Vector3.new(40, 1, 40)
 		part.Transparency = 1
 		part.Anchored = true
 		part.CanCollide = false
@@ -126,7 +133,7 @@ function WeatherFx.Init(playerGui: PlayerGui): () -> ()
 		connections,
 		ReplicatedStorage:GetAttributeChangedSignal("PartyPopperId"):Connect(function()
 			local id = ReplicatedStorage:GetAttribute("PartyPopperId")
-			if id == lastPopper then
+			if typeof(id) ~= "number" or id <= 0 or id == lastPopper then
 				return
 			end
 			lastPopper = id
@@ -135,9 +142,9 @@ function WeatherFx.Init(playerGui: PlayerGui): () -> ()
 					return
 				end
 				local name = ReplicatedStorage:GetAttribute("PartyPopperPlayer")
-				if typeof(name) == "string" then
+				if typeof(name) == "string" and name ~= "" then
 					toast.Text = name .. " popped a Party Popper!"
-					toastDeadline = workspace:GetServerTimeNow() + 4
+					toastDeadline = workspace:GetServerTimeNow() + Config.WeatherPartyToastSeconds
 					toast.Visible = true
 				end
 			end)
@@ -168,7 +175,7 @@ function WeatherFx.Init(playerGui: PlayerGui): () -> ()
 			local part = emitterPart
 			local camera = workspace.CurrentCamera
 			if part and camera then
-				part.CFrame = camera.CFrame * cameraOffset
+				part.CFrame = CFrame.new(camera.CFrame.Position + emitterOffset)
 				if not part.Parent then
 					part.Parent = workspace
 				end

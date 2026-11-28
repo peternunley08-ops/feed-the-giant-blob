@@ -11,6 +11,7 @@ local partyWeather = assert(WeatherMath.Get("SprinkleShower"))
 local partyEndsAt = 0
 local partyId = 0
 local studioOffset: number? = nil
+local initialized = false
 
 local function scheduleOffset(): number
 	return if RunService:IsStudio() then studioOffset or Config.WeatherScheduleOffsetSeconds else 0
@@ -53,21 +54,26 @@ end
 
 function Weather.EffectiveCooldown(baseCooldown: number): number
 	local active = Weather.Current()
-	local multiplier = if active then active.CooldownMultiplier else 1
-	return math.max(Config.WeatherCooldownFloor, baseCooldown * multiplier)
+	return WeatherMath.EffectiveCooldown(baseCooldown, if active then active.Id else nil)
 end
 
 function Weather.TriggerPartyPopper(player: Player): boolean
 	partyEndsAt = math.max(workspace:GetServerTimeNow(), partyEndsAt) + Config.WeatherSeconds
 	sync()
 	partyId += 1
-	ReplicatedStorage:SetAttribute("PartyPopperPlayer", player.DisplayName)
+	local name = if player.DisplayName ~= "" then player.DisplayName else player.Name
+	ReplicatedStorage:SetAttribute("PartyPopperPlayer", name)
 	ReplicatedStorage:SetAttribute("PartyPopperId", partyId)
 	return true
 end
 
 function Weather.StudioSetOffset(seconds: number)
-	if RunService:IsStudio() then
+	if
+		RunService:IsStudio()
+		and typeof(seconds) == "number"
+		and seconds == seconds
+		and math.abs(seconds) < math.huge
+	then
 		studioOffset = seconds
 		sync()
 	end
@@ -78,10 +84,14 @@ function Weather.StudioTriggerPartyPopper(player: Player): boolean
 end
 
 function Weather.Init()
+	if initialized then
+		return
+	end
+	initialized = true
 	sync()
 	task.spawn(function()
 		while true do
-			task.wait(0.5)
+			task.wait(Config.WeatherSyncSeconds)
 			sync()
 		end
 	end)

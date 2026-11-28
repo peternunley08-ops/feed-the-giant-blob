@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 local FoodFx = require(script.Parent.FoodFx)
 
 local ThrowController = {}
@@ -18,7 +19,15 @@ local lastThrow = -math.huge
 
 local function getArmCooldown(): number?
 	local level = player:GetAttribute("ArmLevel")
-	return Config.ArmCooldowns[if typeof(level) == "number" then level else 1]
+	local base = Config.ArmCooldowns[if typeof(level) == "number" then level else 1]
+	if not base then
+		return nil
+	end
+	local weatherId = workspace:GetAttribute("Weather")
+	return WeatherMath.EffectiveCooldown(
+		base,
+		if typeof(weatherId) == "string" then weatherId else nil
+	)
 end
 
 local function addCooldownBar(playerGui: PlayerGui)
