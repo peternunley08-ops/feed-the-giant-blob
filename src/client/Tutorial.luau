@@ -101,7 +101,7 @@ function Tutorial.Init()
 			refreshVisibility()
 		end)
 		refreshVisibility()
-		local deadline = os.clock() + 20
+		local deadline = os.clock() + Config.TutorialReachBlobSeconds
 		while os.clock() < deadline and player:GetAttribute("TutorialDone") ~= true do
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -151,14 +151,14 @@ function Tutorial.Init()
 				local elapsed = os.clock() - start
 			until player:GetAttribute("TutorialDone") == true
 				or elapsed >= seconds
-				or (elapsed >= 2 and advanced())
+				or (elapsed >= Config.TutorialMinHintSeconds and advanced())
 		end
 
 		show(
 			if UserInputService.TouchEnabled
 				then "Tap THROW to feed your blob!"
 				else "Click to throw food at your blob!",
-			6,
+			Config.TutorialThrowSeconds,
 			function()
 				return fed
 			end
@@ -182,19 +182,23 @@ function Tutorial.Init()
 					.. "/"
 					.. nextFood.Cost
 			end
-			show(buyMessage, 40, function()
+			show(buyMessage, Config.TutorialBuySeconds, function()
 				return (player:GetAttribute("FoodLevel") :: number? or 1) > foodLevel
 			end)
 			buyHintShowing = false
 			refreshVisibility()
 		end
-		show("Chomp! The bar fills toward POP.", 6, function()
+		show("Chomp! The bar fills toward POP.", Config.TutorialBarSeconds, function()
 			local goal = player:GetAttribute("PopMass") :: number?
 			return goal ~= nil and (player:GetAttribute("Mass") :: number? or 0) >= goal
 		end)
-		show("Make it huge, then POP! Friends can feed it too.", 6, function()
-			return (player:GetAttribute("Pops") :: number? or 0) > pops
-		end)
+		show(
+			"Make it huge, then POP! Friends can feed it too.",
+			Config.TutorialPopSeconds,
+			function()
+				return (player:GetAttribute("Pops") :: number? or 0) > pops
+			end
+		)
 		visibilityConnection:Disconnect()
 		panelAddedConnection:Disconnect()
 		if panelConnection then
