@@ -138,6 +138,39 @@ local Config = {
 		-- Saved for later milestones, which turn these ids into real items.
 		ReferralRewardIds = { "BuddyBurger", "BuddyCap" },
 	},
+
+	-- LiveOps (M10). Every weekly publish: bump Version, set LiveOps.ReleasedOn to the
+	-- Pacific date of the publish, and rewrite LiveOps.WhatsNew.
+	Version = "0.10.0",
+	LiveOps = {
+		-- The sign counts down to the first update slot after this date. If no new build
+		-- ships by then, it says "Update coming soon!" instead of a fake countdown.
+		ReleasedOn = { Year = 2026, Month = 11, Day = 28 },
+		-- Weekday: 1 = Sunday ... 7 = Saturday. Hours and minutes are Pacific time.
+		UpdateTime = { Weekday = 7, Hour = 9, Minute = 0 },
+		-- A UTC Unix time that replaces the schedule (for a skipped or moved week); 0 = off.
+		NextUpdateOverride = 0,
+		-- The automatic weekly Giant Feast: Saturday 8:30-9:00 AM Pacific on every server.
+		FeastStart = { Weekday = 7, Hour = 8, Minute = 30 },
+		FeastWindowMinutes = 30,
+		-- The admin-started Feast.
+		FeastSeconds = 300,
+		FeastMassMultiplier = 2,
+		AdminFeastCooldownSeconds = 60,
+		-- TODO(owner): replace 0 with your Roblox UserId (the number in your profile URL).
+		-- Only these UserIds see the Start Feast button, and the server checks it again.
+		AdminUserIds = { 0 },
+		FeastTopic = "GiantFeast",
+		MessagingRetryAttempts = 3,
+		MessagingRetrySeconds = 5,
+		-- New players finish the tutorial first; set true to test the card in Studio.
+		ShowWhatsNewToNewPlayers = false,
+		WhatsNew = {
+			"A countdown sign in the plaza shows when the next update lands.",
+			"Every Saturday at 8:30 AM Pacific: the Giant Feast! Blobs grow 2x.",
+			"Check back each Saturday for new foods, blobs and events.",
+		},
+	},
 }
 
 for _, food in Config.Foods do
@@ -153,5 +186,11 @@ table.freeze(Config.PopPayoutByTier)
 table.freeze(Config.DailyRewards)
 table.freeze(Config.Invites.ReferralRewardIds)
 table.freeze(Config.Invites)
+table.freeze(Config.LiveOps.ReleasedOn)
+table.freeze(Config.LiveOps.UpdateTime)
+table.freeze(Config.LiveOps.FeastStart)
+table.freeze(Config.LiveOps.AdminUserIds)
+table.freeze(Config.LiveOps.WhatsNew)
+table.freeze(Config.LiveOps)
 
 return table.freeze(Config)

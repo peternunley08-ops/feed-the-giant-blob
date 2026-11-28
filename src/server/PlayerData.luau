@@ -24,6 +24,7 @@ export type Data = {
 	TutorialDone: boolean,
 	ReferredByUserId: number,
 	ReferralRewarded: boolean,
+	LastSeenVersion: string,
 }
 type Profile = {
 	Data: Data,
@@ -56,6 +57,7 @@ local TEMPLATE: Data = {
 	-- Set once by Referrals when this player first joins through a friend's invite.
 	ReferredByUserId = 0,
 	ReferralRewarded = false,
+	LastSeenVersion = "",
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
