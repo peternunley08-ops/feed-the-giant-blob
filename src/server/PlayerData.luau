@@ -8,12 +8,20 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local ProfileStore = require(script.Parent.Packages.ProfileStore)
 
+export type EggEntry =
+	{ Id: string, DropAt: number, HatchAt: number, Rarity: string, BabyId: string }
+export type BabyEntry = { InstanceId: string, BabyId: string, Rarity: string }
+
 export type Data = {
 	Cash: number,
 	PurchaseIds: { string },
 	Tier: number,
 	Mass: number,
 	FoodLevel: number,
+	-- Blob Babies (M19).
+	Eggs: { EggEntry },
+	Babies: { BabyEntry },
+	EquippedBabies: { string },
 	ArmLevel: number,
 	Pops: number,
 	TiersUnlocked: { [string]: boolean },
@@ -47,6 +55,10 @@ local TEMPLATE: Data = {
 	Tier = 1,
 	Mass = 0,
 	FoodLevel = 1,
+	-- Blob Babies (M19).
+	Eggs = {},
+	Babies = {},
+	EquippedBabies = {},
 	ArmLevel = 1,
 	Pops = 0,
 	TiersUnlocked = { Green = true },
@@ -65,7 +77,8 @@ local profiles: { [Player]: Profile } = {}
 local loading: { [Player]: boolean } = {}
 local cashChanged = Instance.new("BindableEvent")
 
-local PlayerData = { CashChanged = cashChanged.Event }
+local profileLoaded = Instance.new("BindableEvent")
+local PlayerData = { CashChanged = cashChanged.Event, ProfileLoaded = profileLoaded.Event }
 
 local function validCash(value: number): boolean
 	return typeof(value) == "number" and value >= 0 and value <= MAX_SAFE_CASH and value % 1 == 0
@@ -102,6 +115,10 @@ end
 
 local function newStudioProfile(): Profile
 	local data = table.clone(TEMPLATE)
+	-- These template collections are empty, so each fresh table is an independent copy.
+	data.Eggs = {}
+	data.Babies = {}
+	data.EquippedBabies = {}
 	data.DexCells = table.clone(TEMPLATE.DexCells)
 	data.PurchaseIds = table.clone(TEMPLATE.PurchaseIds)
 	data.TiersUnlocked = table.clone(TEMPLATE.TiersUnlocked)
@@ -177,6 +194,7 @@ local function loadPlayer(player: Player)
 
 	if player.Parent == Players and profile:IsActive() then
 		profiles[player] = profile
+		profileLoaded:Fire(player)
 		cashChanged:Fire(player)
 	else
 		profile:EndSession()

@@ -9,6 +9,7 @@ local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
+local Babies = require(script.Parent.Babies)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 
@@ -159,6 +160,9 @@ local function pop(owner: Player, blob: Blob, player: Player)
 
 	data.Mass = 0
 	data.Pops += 1
+	if data.Pops > 0 and data.Pops % Config.EggEveryPops == 0 then
+		Babies.OnPop(owner, data.Pops)
+	end
 	if owner.Parent == Players then
 		popsBoard:Submit(owner, data.Pops)
 	end

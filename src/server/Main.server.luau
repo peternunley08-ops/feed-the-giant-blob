@@ -10,6 +10,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Blobs = require(script.Parent.Blobs)
 local Feeding = require(script.Parent.Feeding)
 local Shop = require(script.Parent.Shop)
+local Babies = require(script.Parent.Babies)
 local Rewards = require(script.Parent.Rewards)
 
 -- Initialize receipt handling without registering placeholder products.
@@ -62,6 +63,7 @@ BlobMath.Init()
 Blobs.Init()
 Feeding.Init()
 Shop.Init()
+Babies.Init()
 Rewards.Init()
 
 if workspace:FindFirstChild("Map") then
