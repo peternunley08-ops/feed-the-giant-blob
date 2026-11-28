@@ -416,7 +416,7 @@ function HudController.Init()
 			local tierName = if now < tierAnnouncementEndsAt and typeof(tier) == "number"
 				then Config.BlobTiers[tier]
 				else nil
-			worldText.Text = tierName or (if ready then "READY TO POP!" else percent)
+			worldText.Text = tierName or caption.Text
 			worldFill.Size = UDim2.fromScale(progress, 1)
 			if ready ~= wasReady then
 				wasReady = ready
