@@ -807,7 +807,9 @@ local Config = {
 		-- Drop timers tick and friends may grab while standing this close (X/Z) to the
 		-- owner's BlobAnchor: the whole plot, apron included, but not a neighbor's plot.
 		PlotZoneRadius = 52,
+		StandHeight = 14, -- studs above the pad top, including jumps
 		PollSeconds = 0.25,
+		StudioWarningSeconds = 30,
 		-- Kinds and their weights (out of 100, so each weight is its percent chance). The
 		-- total must be above 0 or no drops fall; the odds panel always adds up to 100%.
 		Kinds = {
