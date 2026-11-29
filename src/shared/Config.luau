@@ -783,7 +783,7 @@ local Config = {
 		GrabRatePerSecond = 4,
 		HitboxSize = 4,
 		-- Landing spot (all in studs). Spots are sampled from the ring between the blob and
-		-- the pad edge (see DropMath.PickSpot). EdgeMargin is half the hitbox, so the drop
+		-- the pad edge (see DropMath.PickSpot), then from the front apron when the pad is full. EdgeMargin is half the hitbox, so the drop
 		-- sits fully on the pad. The blob and the POP and spawn pads keep out only their own
 		-- footprint plus the drop's reach plus these small clearances, so drops still land on
 		-- a 40x40 pad late in the fill (DropMath.spec has the worked tier-2 check).
@@ -792,6 +792,21 @@ local Config = {
 		PadClearance = 0.5,
 		DropSpacing = 7,
 		SpotTries = 60,
+		-- Front apron (DropMath.PickApronSpot): once the blob covers the pad (tiers 3-6 late
+		-- in the fill), drops land on the grass in front of the blob, toward PlotSpawn.
+		-- ApronOuter is measured from BlobAnchor and stays under the 53.58-stud midpoint to
+		-- the neighbor plots. ApronHalfAngle (degrees) is how far around from the outward
+		-- direction a drop may land. ApronSpawnReach keeps it within tap range of a player on
+		-- the spawn pad (TapRange minus a little slack). ApronPadClearance keeps the hitbox
+		-- off the pad and its 1.2-stud border trim. Off-pad drops sit on the ground at GroundY.
+		ApronOuter = 52,
+		ApronHalfAngle = 60,
+		ApronSpawnReach = 24,
+		ApronPadClearance = 1.7,
+		GroundY = 0,
+		-- Drop timers tick and friends may grab while standing this close (X/Z) to the
+		-- owner's BlobAnchor: the whole plot, apron included, but not a neighbor's plot.
+		PlotZoneRadius = 52,
 		PollSeconds = 0.25,
 		-- Kinds and their weights (out of 100, so each weight is its percent chance). The
 		-- total must be above 0 or no drops fall; the odds panel always adds up to 100%.
