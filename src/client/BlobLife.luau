@@ -15,6 +15,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Pressure = require(script.Parent.Dopamine.Pressure)
+local Juice = Config.Dopamine
 local Settings = Config.BlobLife
 local PopSettings = Config.MegaPop
 
@@ -40,6 +42,8 @@ type Rig = {
 	parts: { BasePart },
 	frames: { CFrame },
 	glow: Highlight,
+	glowPhase: number,
+	sweat: ParticleEmitter?,
 	crumbs: ParticleEmitter,
 	sparkles: ParticleEmitter,
 	ring: { Part }?,
@@ -248,6 +252,8 @@ local function build(model: Model, template: Model, owner: Player, now: number):
 		parts = parts,
 		frames = frames,
 		glow = glow,
+		glowPhase = 0,
+		sweat = if Juice.Enabled then Pressure.Sweat(visualBody.visual) else nil,
 		-- The face points along the blob's local +Z, which is the Back face.
 		crumbs = particles(mouth.visual, Enum.NormalId.Back, Settings.CrumbSpread),
 		sparkles = particles(visualBody.visual, Enum.NormalId.Top, Settings.SparkleSpread),
@@ -300,6 +306,10 @@ local function setVisible(rig: Rig, visible: boolean)
 		restoreHighlight(rig)
 		rig.crumbs:Clear()
 		rig.sparkles:Clear()
+		if rig.sweat then
+			rig.sweat.Enabled = false
+			rig.sweat:Clear()
+		end
 	end
 end
 
@@ -499,7 +509,7 @@ local function placePieces(
 	workspace:BulkMoveTo(rig.parts, rig.frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
-local function updateGlow(rig: Rig, now: number, fullness: number, bounce: number)
+local function updateGlow(rig: Rig, fullness: number, bounce: number)
 	local found = rig.model:FindFirstChild("TierHighlight")
 	local tierHighlight = if found and found:IsA("Highlight") then found else nil
 	local outlined = tierHighlight ~= nil
@@ -512,7 +522,7 @@ local function updateGlow(rig: Rig, now: number, fullness: number, bounce: numbe
 	else
 		rig.hiddenHighlight = nil
 	end
-	local pulse = (wave(now, Settings.GlowPulseFrequency, rig.phase) + 1) / 2
+	local pulse = (math.sin(rig.glowPhase + rig.phase) + 1) / 2
 	local intensity = math.max(fullness * pulse, bounce)
 	rig.glow.Enabled = intensity > 0 or outlined
 	if rig.glow.Enabled then
@@ -565,21 +575,17 @@ local function render(rig: Rig, now: number, fullness: number)
 	local gaze, open = gazeAt(rig, pose, squeeze, now)
 	local eyes, mouth = expression(rig, now, fullness, open, spring, tier < 1)
 	placePieces(rig, now, pose, squeeze, eyes, gaze, mouth)
-	updateGlow(rig, now, fullness, bounce)
+	updateGlow(rig, fullness, bounce)
 	updateRing(rig, tier)
 end
 
-local function fullnessOf(owner: Player): number
+local function fillRatioOf(owner: Player): number
 	local mass = owner:GetAttribute("Mass")
 	local popMass = owner:GetAttribute("PopMass")
 	if typeof(mass) ~= "number" or typeof(popMass) ~= "number" or popMass <= 0 then
 		return 0
 	end
-	return math.clamp(
-		(mass / popMass - Settings.FullnessStarts) / (1 - Settings.FullnessStarts),
-		0,
-		1
-	)
+	return math.clamp(mass / popMass, 0, 1)
 end
 
 -- Reads the server's size and tier. Returns true when the blob just tiered up.
@@ -658,7 +664,24 @@ local function step(model: Model, rig: Rig, now: number, dt: number, camera: Cam
 		rig.colorAt = -math.huge
 		return
 	end
-	local hold = if Config.Dopamine.Enabled then Config.Dopamine.HitStop else 0
+	local ratio = fillRatioOf(rig.owner)
+	local tension = Pressure.Amount(ratio)
+	local glowHz = Juice.PressureGlowHz
+	local speed = if tension
+		then tau * (glowHz.Min + (glowHz.Max - glowHz.Min) * tension)
+		else Settings.GlowPulseFrequency
+	rig.glowPhase = (rig.glowPhase + speed * dt) % tau
+
+	local hold = if Juice.Enabled then Juice.HitStop else 0
+	local sweat = rig.sweat
+	if sweat then
+		local spraying = tension ~= nil and now >= rig.windUpEnd + hold
+		sweat.Enabled = spraying
+		if spraying and tension then
+			local range = Juice.SweatRate
+			sweat.Rate = range.Min + (range.Max - range.Min) * tension
+		end
+	end
 	if now < rig.windUpEnd + hold then
 		rig.windingUp = true
 		if now < rig.windUpEnd or now - dt < rig.windUpEnd then
@@ -675,7 +698,9 @@ local function step(model: Model, rig: Rig, now: number, dt: number, camera: Cam
 		rig.windUpTierUp = false
 	end
 	updateScale(rig, dt)
-	render(rig, now, fullnessOf(rig.owner))
+	local fullness =
+		math.clamp((ratio - Settings.FullnessStarts) / (1 - Settings.FullnessStarts), 0, 1)
+	render(rig, now, fullness)
 	setVisible(rig, true)
 	if tierUp then
 		rig.sparkles.Color = ColorSequence.new(Settings.SweepColor, rig.body.Color)

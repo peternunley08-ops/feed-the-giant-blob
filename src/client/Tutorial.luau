@@ -2,6 +2,7 @@
 
 local HudController = require(script.Parent.HudController)
 local Startup = require(script.Parent.Startup)
+local SuperBite = require(script.Parent.Dopamine.SuperBite)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -178,6 +179,9 @@ function Tutorial.Init()
 				else "Tap THROW to feed your blob!"
 		elseif UserInputService.GamepadEnabled and not UserInputService.MouseEnabled then
 			throwHint = "Press the right trigger to throw food!"
+		end
+		if Config.Dopamine.Enabled then
+			throwHint ..= "\n" .. SuperBite.HelpText()
 		end
 		show(throwHint, Config.TutorialThrowSeconds, function()
 			return fed

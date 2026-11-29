@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local SuperBite = require(script.Parent.Dopamine.SuperBite)
 local PopupQueue = require(script.Parent.PopupQueue)
 
 local InvitePrompt = {}
@@ -181,6 +182,9 @@ local function build()
 	body.Text = "Invite a friend and they join this server with you. "
 		.. "Throw food at a friend's blob: you earn coins and their blob grows faster. "
 		.. "A friend who joins from your invite gets a Buddy reward!"
+	if Config.Dopamine.Enabled then
+		body.Text ..= "\n" .. SuperBite.HelpText()
+	end
 	styleText(body, Color3.fromRGB(60, 50, 70))
 	body.TextStrokeTransparency = 1
 	body.Parent = card

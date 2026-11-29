@@ -34,6 +34,11 @@ local autoThrowRetryAt: { [Player]: number } = {}
 local pendingEnable: { [Player]: {} } = {}
 local autoPass = PurchaseConfig.Passes.AutoThrower
 local aimThreshold = math.cos(math.rad(Config.AimConeDegrees))
+local biteRandom = Random.new()
+
+local function rollSuperBite(): boolean
+	return Config.Dopamine.Enabled and biteRandom:NextNumber() < Config.Dopamine.CritChance
+end
 
 local function syncAttributes(player: Player)
 	local data = PlayerData.Get(player)
@@ -298,13 +303,15 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	-- Manual and automatic throws share this per-player throttle, including for visuals.
 	lastThrow[player] =
 		math.max(now, (lastThrow[player] or -math.huge) + Weather.EffectiveCooldown(cooldown))
-	Blobs.AddMass(owner, mass)
+	local crit = rollSuperBite()
+	Blobs.AddMass(owner, if crit then mass * Config.Dopamine.CritGrowth else mass)
 	markBlobFed(owner)
 	local credited = PlayerData.AddCash(player, coins)
 	-- Argument four belongs to Baby Helper throws. These are results of this exact bite.
 	foodThrown:FireAllClients(player, owner, food.Id, nil, {
 		hits = if auto then 0 else combo[player],
 		coins = if credited then coins else 0,
+		crit = crit,
 	})
 	return true
 end
@@ -355,10 +362,12 @@ local function throwAtGloop(player: Player, aim: Vector3): boolean
 	local comboMultiplier = bumpCombo(player, cooldown, now)
 	lastThrow[player] =
 		math.max(now, (lastThrow[player] or -math.huge) + Weather.EffectiveCooldown(cooldown))
-	if not GreatGloop.Feed(player, food.Mass * comboMultiplier) then
+	local crit = rollSuperBite()
+	local mass = food.Mass * comboMultiplier
+	if not GreatGloop.Feed(player, if crit then mass * Config.Dopamine.CritGrowth else mass) then
 		return false
 	end
-	gloopFed:FireAllClients(player, food.Id, combo[player])
+	gloopFed:FireAllClients(player, food.Id, combo[player], crit)
 	return true
 end
 

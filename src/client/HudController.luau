@@ -2,6 +2,7 @@
 
 local Startup = require(script.Parent.Startup)
 local CoinCounter = require(script.Parent.Dopamine.CoinCounter)
+local Pressure = require(script.Parent.Dopamine.Pressure)
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -307,6 +308,7 @@ function HudController.Init()
 	fill.BackgroundColor3 = Color3.fromRGB(95, 42, 165)
 	fill.BorderSizePixel = 0
 	fill.Parent = meter
+	local updatePressure = Pressure.Meter(fill)
 	local caption = HudController.Label(meter, "")
 	caption.AnchorPoint = Vector2.new(0.5, 0.5)
 	caption.Position = UDim2.fromScale(0.5, 0.5)
@@ -512,6 +514,8 @@ function HudController.Init()
 			local mass = player:GetAttribute("Mass") :: number? or 0
 			local target = player:GetAttribute("PopMass") :: number? or 1
 			local progress = math.clamp(mass / math.max(target, 1), 0, 1)
+			local nearBurst = Pressure.Amount(progress) ~= nil
+			updatePressure(nearBurst)
 			local tierNow = player:GetAttribute("Tier") :: number? or 1
 			local barLabel =
 				BlobMath.PopLabel(mass, tierNow, player:GetAttribute("BigBangs") :: number?)
@@ -520,7 +524,10 @@ function HudController.Init()
 					then "Tap to POP!"
 					else "Click to POP!"
 			else
-				caption.Text = if ready then "FULL - POP ME!" else "POP  " .. barLabel
+				caption.Text = if ready
+					then "FULL - POP ME!"
+					elseif nearBurst then "About to burst!  " .. barLabel
+					else "POP  " .. barLabel
 			end
 			caption.TextColor3 = if ready then Color3.fromRGB(255, 211, 65) else Color3.new(1, 1, 1)
 			caption.TextStrokeTransparency = if ready then 0 else 1
