@@ -2,8 +2,13 @@
 -- One center-screen card at a time. Cards that open on their own (Welcome Back, the daily
 -- gift, What's New, Invite) ask the queue instead of showing straight away:
 --
---   PopupQueue.Request("WelcomeBack", open, isShowing)  -- open() draws the card
---   PopupQueue.Closed("WelcomeBack")                     -- call when the card goes away
+--   PopupQueue.Request("WelcomeBack", open, isShowing, suspend)  -- open() draws the card
+--   PopupQueue.Closed("WelcomeBack")                              -- call when the card goes away
+--
+-- A card and a panel never share the screen. If an Upgrades, Store, Blob-dex or Wardrobe
+-- panel opens while a card is showing, the queue calls suspend(true): the card hides, drops
+-- its controller binding and pauses its timer. When the last panel closes, suspend(false)
+-- puts it back where it was. The card keeps its place as the current card meanwhile.
 --
 -- The queue opens the waiting card with the best priority (Config.PopupQueue.Priority, lower
 -- first) about Config.PopupQueue.GapSeconds after the previous one closed. It waits while the
@@ -36,13 +41,19 @@ type Entry = {
 	requestedAt: number,
 	open: () -> (),
 	isShowing: (() -> boolean)?,
+	suspend: ((boolean) -> ())?,
 }
 
 local PopupQueue = {}
 
 local waiting: { [string]: Entry } = {}
 local current: Entry? = nil
-local lastClosedAt = -math.huge
+local suspended = false
+-- Set when a suspended card is redrawn: it reopens with open() instead of suspend(false).
+local redrawOnResume = false
+-- Startup cards arrive over a few frames. Wait StartupGatherSeconds before the first one so
+-- the best priority wins, not whichever script ran first.
+local lastClosedAt = os.clock() + settings.StartupGatherSeconds - settings.GapSeconds
 local openPanels: { [GuiObject]: boolean } = {}
 local topPanelChanged = Instance.new("BindableEvent")
 local pumping = false
@@ -101,17 +112,51 @@ function PopupQueue.Closed(id: string)
 	local showing = current
 	if showing and showing.id == id then
 		current = nil
+		suspended = false
+		redrawOnResume = false
 		lastClosedAt = os.clock()
 	end
 	waiting[id] = nil
+end
+
+local function callCard(entry: Entry, what: string, fn: () -> ())
+	local ok, err = pcall(fn)
+	if not ok then
+		warn("PopupQueue: " .. entry.id .. " failed to " .. what .. ":", err)
+	end
+end
+
+-- Hides the showing card while a panel is open, and brings it back after.
+local function syncSuspended(showing: Entry)
+	local suspend = showing.suspend
+	local panelOpen = PopupQueue.IsPanelOpen()
+	if panelOpen and not suspended then
+		suspended = true
+		if suspend then
+			callCard(showing, "suspend", function()
+				suspend(true)
+			end)
+		end
+	elseif not panelOpen and suspended then
+		suspended = false
+		if redrawOnResume then
+			redrawOnResume = false
+			callCard(showing, "reopen", showing.open)
+		elseif suspend then
+			callCard(showing, "resume", function()
+				suspend(false)
+			end)
+		end
+	end
 end
 
 local function step()
 	local now = os.clock()
 	local showing = current
 	if showing then
+		syncSuspended(showing)
 		-- A card that hid itself without calling Closed still frees the queue.
-		if showing.isShowing and not showing.isShowing() then
+		if not suspended and showing.isShowing and not showing.isShowing() then
 			PopupQueue.Closed(showing.id)
 		end
 		return
@@ -147,13 +192,24 @@ local function pump()
 	end)
 end
 
--- Asks to show a card. A card already showing is redrawn at once; a card already waiting
--- keeps its place in line but uses the newest open function.
-function PopupQueue.Request(id: string, open: () -> (), isShowing: (() -> boolean)?)
+-- Asks to show a card. A card already showing is redrawn at once (or when its panel closes,
+-- if it is suspended); a card already waiting keeps its place but uses the newest functions.
+function PopupQueue.Request(
+	id: string,
+	open: () -> (),
+	isShowing: (() -> boolean)?,
+	suspend: ((boolean) -> ())?
+)
 	local showing = current
 	if showing and showing.id == id then
 		showing.open = open
-		open()
+		showing.isShowing = isShowing
+		showing.suspend = suspend
+		if suspended and suspend then
+			redrawOnResume = true
+		else
+			open()
+		end
 		return
 	end
 	local existing = waiting[id]
@@ -163,6 +219,7 @@ function PopupQueue.Request(id: string, open: () -> (), isShowing: (() -> boolea
 		requestedAt = if existing then existing.requestedAt else os.clock(),
 		open = open,
 		isShowing = isShowing,
+		suspend = suspend,
 	}
 	pump()
 end
@@ -183,6 +240,11 @@ local function watchPanel(panel: Instance)
 		local nowTop = PopupQueue.IsTopPanelOpen()
 		if isTop and wasTop ~= nowTop then
 			topPanelChanged:Fire(nowTop)
+		end
+		-- Hide or restore the showing card in the same frame the panel changes.
+		local showing = current
+		if showing then
+			syncSuspended(showing)
 		end
 	end
 	panel:GetPropertyChangedSignal("Visible"):Connect(refresh)

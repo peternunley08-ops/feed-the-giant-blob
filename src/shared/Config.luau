@@ -580,6 +580,8 @@ local Config = {
 	Invites = {
 		CooldownSeconds = 300, -- the Invite button shows at most once per 5 minutes
 		ShowSeconds = 15, -- it hides by itself after this long
+		-- Brought back after a panel closes, it stays at least this long.
+		MinResumeSeconds = 3,
 		-- Ids that are Wardrobe items (BuddyCap) are granted by Referrals; BuddyBurger is
 		-- still saved for a later milestone.
 		ReferralRewardIds = { "BuddyBurger", "BuddyCap" },
@@ -589,6 +591,8 @@ local Config = {
 	PopupQueue = {
 		GapSeconds = 0.4, -- pause between one card closing and the next opening
 		PollSeconds = 0.1, -- how often the queue checks whether it may open the next card
+		-- Startup cards arrive over a few frames; the first waits this long so priority wins.
+		StartupGatherSeconds = 1,
 		Priority = {
 			WelcomeBack = 1,
 			DailyGift = 2,
@@ -747,15 +751,17 @@ local Config = {
 	-- Central bonus caps (issue #72). Rules and math: src/shared/Bonuses.luau.
 	-- Temporary buffs (Feast, Snack Storm, weather, Snack Stand items, Frenzy, Best Buddies)
 	-- ADD their percentages. Progression (Big Bang, mutation, babies) and the Yum Combo
-	-- multiply. Paid passes (Double Coins) multiply last. Each total is capped here.
+	-- multiply. Each stack is capped here BEFORE paid passes; Double Coins then multiplies
+	-- after the cap, so the pass always pays exactly x2 (max with the pass = cap x 2).
 	Bonuses = {
 		-- Typical big stack: combo x1.5 x (1 + Storm 2 + Feast 1 + weather 1 + Jelly 3
 		-- + Frenzy 1) = x13.5. Comet Cupcake + full combo = 1.5 x 10 = x15.
 		GrowthCap = 15,
-		-- (1 + Buddies 0.3 + Golden Hour 1 + Fizzy Soda 1) x 4 Big Bangs 2.0 x Double 2 = x13.2.
-		CoinsCap = 16,
-		-- Starry 10 x 2 Big Bangs 1.5 x Double 2 x (1 + Sprinkles 1) = x60.
-		PopCap = 60,
+		-- (1 + Buddies 0.3 + Golden Hour 1 + Fizzy Soda 1) x 4 Big Bangs 2.0 = x6.6.
+		-- With Double Coins: x13.2, at most x16.
+		CoinsCap = 8,
+		-- Starry 10 x 2 Big Bangs 1.5 x (1 + Sprinkles 1) = x30. With Double Coins: x60.
+		PopCap = 30,
 	},
 	-- M20: Big Bang rebirth and shapes
 	BigBangCoinBonus = 0.25,
