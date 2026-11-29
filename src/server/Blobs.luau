@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Bonuses = require(ReplicatedStorage.Shared.Bonuses)
 local Config = require(ReplicatedStorage.Shared.Config)
+local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local Friends = require(script.Parent.Friends)
@@ -303,10 +304,9 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	awardTwinPop(owner, Bonuses.TwinPop(tierPayout, bonuses))
 	data.Mass = 0
 	data.Pops += 1
-	-- The Mega POP text shows this exact payout. PopPayoutPops ties it to this POP, and both
-	-- are set before the Pops attribute so they replicate with (or before) it.
-	owner:SetAttribute("PopPayout", payout)
-	owner:SetAttribute("PopPayoutPops", data.Pops)
+	-- The Mega POP text shows this exact payout. One attribute carries "pops:payout" in a
+	-- single write, so the client can never pair an amount with a different POP.
+	owner:SetAttribute("PopPayout", MegaPopMath.EncodePayout(data.Pops, payout))
 	if data.Tier >= #Config.BlobTiers then
 		data.RainbowPops += 1
 	end
