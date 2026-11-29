@@ -117,10 +117,10 @@ local function load(player: Player)
 	sync(player, data)
 end
 
-local function dropEgg(player: Player, hatchSeconds: number)
+local function dropEgg(player: Player, hatchSeconds: number): number?
 	local data = PlayerData.Get(player)
 	if not data or #data.Eggs >= Config.MaxPendingEggs then
-		return
+		return nil
 	end
 
 	local rarity, babyId = BabyMath.RollEgg(rng)
@@ -134,6 +134,7 @@ local function dropEgg(player: Player, hatchSeconds: number)
 	})
 	sync(player, data)
 	player:SetAttribute("EggDroppedId", (player:GetAttribute("EggDroppedId") or 0) + 1)
+	return #data.Eggs
 end
 
 function Babies.OnPop(player: Player, pops: number)
@@ -159,6 +160,18 @@ local function hatchEgg(player: Player, eggIndex: number)
 	player:SetAttribute("LastHatchedBabyId", egg.BabyId)
 	player:SetAttribute("LastHatchedRarity", egg.Rarity)
 	player:SetAttribute("LastHatchedEventId", (player:GetAttribute("LastHatchedEventId") or 0) + 1)
+end
+
+function Babies.StudioHatchEgg(player: Player): boolean
+	if not RunService:IsStudio() then
+		return false
+	end
+	local eggIndex = dropEgg(player, 0)
+	if not eggIndex then
+		return false
+	end
+	hatchEgg(player, eggIndex)
+	return true
 end
 
 function Babies.StudioDropEgg(player: Player, hatchSeconds: number?)

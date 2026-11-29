@@ -19,11 +19,9 @@ STACKING RULES
 3. Paid passes MULTIPLY last (Double Coins), AFTER the cap. They carry afterRounding = true:
    the pass doubles the rounded, capped amount, so a pass owner always gets exactly 2x what
    the same stack pays without it. A cap never eats into a paid pass.
-4. Slow-downs (mult < 1, the Nibblet) apply after the cap, so a cap never hides one.
-5. Each kind has a cap in Config.Bonuses. The cap applies to the combined stack BEFORE passes.
-   The caps leave room for Double Coins, so the most anyone can get is cap x 2.
-
-final = min(product(multiply) x (1 + sum(add - 1)), cap) x product(passes) x product(slow-downs)
+4. Growth slow-downs (the Nibblet) multiply the growth stack before the cap.
+5. Each kind has a cap in Config.Bonuses. Growth is capped after all growth effects. Coin and
+   POP stacks are capped before the Double Coins pass, which doubles the rounded payout.
 
 Why the caps are where they are (worked through in Bonuses.spec):
 - Growth x15. A typical big stack is max combo x1.5 x (1 + Storm 2 + Feast 1 + weather 1
@@ -52,7 +50,7 @@ export type Result = {
 	kind: Kind,
 	-- The final multiplier: capped, slow-downs included.
 	total: number,
-	-- The total before the cap and slow-downs (passes included).
+	-- The total before the cap (passes and growth slow-downs included).
 	uncapped: number,
 	-- The cap on the stack before passes.
 	cap: number,
@@ -138,8 +136,12 @@ function Bonuses.Resolve(kind: Kind, entries: { Entry }, now: number?): Result
 		end
 	end
 	local cap = capFor(kind)
-	-- The cap limits the stack before passes; passes then multiply in full (rule 3).
 	local stacked = multiply * (1 + addSum)
+	if kind == "growth" then
+		stacked *= slowDown * passes
+		slowDown, passes = 1, 1
+	end
+	-- Coin and POP passes multiply the rounded payout (rule 3).
 	local beforeRounding = math.min(stacked, cap)
 	return {
 		kind = kind,
@@ -168,8 +170,7 @@ end
 
 -- Mass for one throw. Mass is not rounded.
 function Bonuses.ApplyGrowth(baseMass: number, entries: { Entry }, now: number?): number
-	local result = Bonuses.Resolve("growth", entries, now)
-	return baseMass * result.beforeRounding * result.afterRounding * result.slowDown
+	return baseMass * Bonuses.Growth(entries, now)
 end
 
 -- Coins for one throw. `share` is the helper share (1 on your own blob, 0.5 or 0.75 when

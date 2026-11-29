@@ -11,23 +11,35 @@ local partyWeather = assert(WeatherMath.Get("SprinkleShower"))
 local partyEndsAt = 0
 local partyId = 0
 local studioOffset: number? = nil
+local studioWeather: WeatherMath.Definition? = nil
+local studioWeatherEndsAt = 0
 local initialized = false
 
 local function scheduleOffset(): number
 	return if RunService:IsStudio() then studioOffset or Config.WeatherScheduleOffsetSeconds else 0
 end
 
+local function activeOverride(now: number): (WeatherMath.Definition?, number)
+	if now < studioWeatherEndsAt then
+		return studioWeather, studioWeatherEndsAt
+	end
+	if now < partyEndsAt then
+		return partyWeather, partyEndsAt
+	end
+	return nil, 0
+end
+
 local function sync()
 	local now = workspace:GetServerTimeNow()
 	local offset = scheduleOffset()
 	local state = WeatherMath.StateAt(now + offset)
-	local partyActive = now < partyEndsAt
-	local active = if partyActive then partyWeather else state.active
-	local warning = if partyActive then nil else state.warning
+	local override, overrideEndsAt = activeOverride(now)
+	local active = override or state.active
+	local warning = if override then nil else state.warning
 	-- Replicate deadlines in the clock domain shared with clients.
 	workspace:SetAttribute(
 		"WeatherEndsAt",
-		if partyActive then partyEndsAt elseif active then state.endsAt - offset else 0
+		if override then overrideEndsAt elseif active then state.endsAt - offset else 0
 	)
 	workspace:SetAttribute("WeatherStartsAt", if warning then state.startsAt - offset else 0)
 	workspace:SetAttribute("Weather", if active then active.Id else "")
@@ -36,10 +48,8 @@ end
 
 function Weather.Current(): WeatherMath.Definition?
 	local now = workspace:GetServerTimeNow()
-	if now < partyEndsAt then
-		return partyWeather
-	end
-	return WeatherMath.StateAt(now + scheduleOffset()).active
+	local override = activeOverride(now)
+	return override or WeatherMath.StateAt(now + scheduleOffset()).active
 end
 
 function Weather.MassMultiplier(): number
@@ -65,6 +75,21 @@ function Weather.TriggerPartyPopper(player: Player): boolean
 	ReplicatedStorage:SetAttribute("PartyPopperPlayer", name)
 	ReplicatedStorage:SetAttribute("PartyPopperId", partyId)
 	return true
+end
+
+function Weather.StudioStart(name: string): boolean
+	if not RunService:IsStudio() then
+		return false
+	end
+	for _, definition in Config.WeatherTypes do
+		if definition.Id == name or definition.Name == name then
+			studioWeather = definition
+			studioWeatherEndsAt = workspace:GetServerTimeNow() + Config.WeatherSeconds
+			sync()
+			return true
+		end
+	end
+	return false
 end
 
 function Weather.StudioSetOffset(seconds: number)

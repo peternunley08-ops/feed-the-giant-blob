@@ -75,11 +75,11 @@ local Config = {
 		SweepColor = Color3.fromRGB(255, 248, 207),
 		SweepFlash = 0.85,
 		BellyDelay = 0.35, -- share of TierDuration before the belly flashes
-		RingSegments = 24,
+		RingSegments = 40,
 		RingStart = 2,
 		RingTravel = 8,
 		RingHeight = 0.35,
-		RingCoverage = 0.86,
+		RingCoverage = 1.02,
 		RingThickness = 0.18,
 		SparkleCount = 32,
 		SparkleLifetime = NumberRange.new(0.4, 0.8),
@@ -410,7 +410,7 @@ local Config = {
 	-- PopPayoutByTier: fixed coins paid by the POP (tier 1 pays for the Burger).
 	PopMassByTier = { 20, 300, 2500, 15000, 80000, 400000 },
 	MaxScaleByTier = { 4, 7, 9, 11, 13, 14 },
-	PopPayoutByTier = { 75, 600, 5000, 30000, 160000, 800000 },
+	PopPayoutByTier = { 160, 240, 1200, 4800, 16000, 60000 },
 	-- Tiers up to this one show the bar as "n/goal"; higher tiers show a percent.
 	PopBarCountMaxTier = 1,
 	-- POP Mutations (M11, free only — never sold for Robux or coins).
@@ -427,6 +427,7 @@ local Config = {
 
 	-- Blob-dex 2.0 (M12): free discoveries and completion rewards.
 	DexCellRewardSeconds = 120,
+	DexCellRewardPopShare = 0.5, -- cap relative to the completed tier's base POP
 	DexRowRewards = table.freeze({
 		None = "ClassicCap",
 		Sparkly = "GlitterBow",

@@ -42,7 +42,7 @@ type Rig = {
 	glow: Highlight,
 	crumbs: ParticleEmitter,
 	sparkles: ParticleEmitter,
-	ring: { Part },
+	ring: { Part }?,
 	ringActive: boolean,
 	hiddenHighlight: Highlight?,
 	tier: number?,
@@ -214,7 +214,6 @@ local function build(model: Model, template: Model, owner: Player, now: number):
 	end
 	local visual = Instance.new("Model")
 	visual.Name = "BlobLife"
-	-- The glow outlines only the blob, not the tier-up ring.
 	local shape = Instance.new("Model")
 	shape.Name = "Shape"
 	shape.Parent = visual
@@ -228,7 +227,7 @@ local function build(model: Model, template: Model, owner: Player, now: number):
 
 	local glow = Instance.new("Highlight")
 	glow.DepthMode = Enum.HighlightDepthMode.Occluded
-	glow.Adornee = shape
+	glow.Adornee = visualBody.visual
 	glow.Enabled = false
 	glow.Parent = visual
 	local parts: { BasePart } = {}
@@ -252,7 +251,7 @@ local function build(model: Model, template: Model, owner: Player, now: number):
 		-- The face points along the blob's local +Z, which is the Back face.
 		crumbs = particles(mouth.visual, Enum.NormalId.Back, Settings.CrumbSpread),
 		sparkles = particles(visualBody.visual, Enum.NormalId.Top, Settings.SparkleSpread),
-		ring = buildRing(visual),
+		ring = nil,
 		ringActive = false,
 		hiddenHighlight = nil,
 		tier = nil,
@@ -525,28 +524,34 @@ local function updateGlow(rig: Rig, now: number, fullness: number, bounce: numbe
 end
 
 local function updateRing(rig: Rig, tier: number)
+	local ring = rig.ring
 	if tier >= 1 then
-		if rig.ringActive then
+		if ring and rig.ringActive then
 			rig.ringActive = false
-			for _, segment in rig.ring do
+			for _, segment in ring do
 				segment.Transparency = 1
 			end
 		end
 		return
 	end
+	if not ring then
+		ring = buildRing(rig.visual)
+		rig.ring = ring
+	end
 	rig.ringActive = true
 	local pivot = rig.model:GetPivot()
 	local eased = 1 - (1 - tier) ^ 3
 	local radius = (Settings.RingStart + eased * Settings.RingTravel) * rig.scale
-	local length = tau * radius / #rig.ring * Settings.RingCoverage
+	local length = tau * radius / #ring * Settings.RingCoverage
 	local thickness = Settings.RingThickness * rig.scale
 	local lift = Vector3.yAxis * Settings.RingHeight * rig.scale
-	for index, segment in rig.ring do
-		local angle = index / #rig.ring * tau
+	local color = rig.body.Color:Lerp(Settings.SweepColor, 1 - tier)
+	for index, segment in ring do
+		local angle = index / #ring * tau
 		local radial = Vector3.new(math.cos(angle), 0, math.sin(angle))
 		segment.Size = Vector3.new(thickness, thickness, length)
 		segment.CFrame = pivot * CFrame.new(radial * radius + lift) * CFrame.Angles(0, -angle, 0)
-		segment.Color = rig.body.Color:Lerp(Settings.SweepColor, 1 - tier)
+		segment.Color = color
 		segment.Transparency = tier
 	end
 end
