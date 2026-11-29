@@ -84,6 +84,8 @@ require(script.Parent.BonusSources).Init()
 require(script.Parent.Wardrobe).Init()
 -- Surprise drops (issue #78): free gifts that fall on your plot while the bar fills.
 require(script.Parent.Drops).Init()
+-- The Great Gloop (issue #80): after LiveOps (admin list); Feeding sends it throws.
+require(script.Parent.GreatGloop).Init()
 
 if workspace:FindFirstChild("Map") then
 	warn("Feed the Giant Blob server started.")

@@ -763,6 +763,56 @@ local Config = {
 		-- Starry 10 x 2 Big Bangs 1.5 x (1 + Sprinkles 1) = x30. With Double Coins: x60.
 		PopCap = 30,
 	},
+	-- The Great Gloop (M18, issue #80): the whole server feeds the giant in the plaza.
+	-- Rules and math: src/shared/GloopMath.luau. Server: src/server/GreatGloop.luau.
+	GreatGloop = {
+		-- Wakes at OffsetSeconds past each EverySeconds slot, on the UTC clock, so every
+		-- server wakes together. 3600 / 1200 = on the hour at :20. The masterplan's three a
+		-- hour (:00, :20, :40) is EverySeconds = 1200, OffsetSeconds = 0.
+		EverySeconds = 3600,
+		OffsetSeconds = 1200,
+		AwakeSeconds = 180,
+		-- The server-wide "wakes in 0:59" banner starts this long before it wakes.
+		WarningSeconds = 60,
+		-- The popped or napping result stays on screen this long.
+		ResultSeconds = 10,
+		-- Goal = this many seconds of every player's combined throw rate (mass per second
+		-- from their own food and arm), never below MinGoal. 90 of the 180 awake seconds.
+		GoalSeconds = 90,
+		MinGoal = 30,
+		-- The Throw remote's owner id for the Gloop. Real UserIds are positive and Studio
+		-- test players are negative, so 0 is never a player.
+		TargetId = 0,
+		-- Throws must come from within this many studs of the mouth (the plaza ring).
+		Range = 60,
+		TickSeconds = 0.25,
+		LeaderboardRows = 5,
+		-- Admins (Config.LiveOps.AdminUserIds) can wake it now, once per cooldown, on their
+		-- own server.
+		AdminCooldownSeconds = 60,
+		-- Rewards. Helpers with at least MinHits hits share the POP reward; any hit counts for
+		-- the nap thank-you. No hits (AFK) = nothing.
+		MinHits = 5,
+		-- Seconds of the helper's own throwing income, paid through Bonuses (Big Bang and
+		-- Double Coins). Floor for every helper, plus up to ShareSeconds more for feeding
+		-- MaxShareRatio times a fair share (goal / helpers) or more.
+		PopFloorSeconds = 180,
+		PopShareSeconds = 120,
+		MaxShareRatio = 2,
+		NapSeconds = 60,
+		PopTokens = 1,
+		-- Free cosmetic chances for each POP helper, in percent (shown on screen). An item
+		-- already owned turns into an extra Gloop Token instead.
+		Prizes = {
+			{ Id = "GloopEarmuffs", Name = "Gloop Earmuffs", Chance = 10 },
+			{ Id = "GloopPuddle", Name = "Gloop Puddle theme", Chance = 5 },
+		},
+		-- The giant Mega POP: piece counts are Config.MegaPop's x PopScale, capped at
+		-- PopMaxParts (kept under MegaPop.MaxLivePieces so nothing else starves).
+		PopScale = 3,
+		PopMaxParts = 300,
+		PopHeight = 60,
+	},
 	-- Surprise drops (issue #78): free gifts that fall on your plot while the bar fills.
 	-- They are free, random rewards, so the odds below are shown in the in-game info panel.
 	SurpriseDrops = {
@@ -946,6 +996,11 @@ for _, list in { Config.Wardrobe.Hats, Config.Wardrobe.Themes } do
 end
 table.freeze(Config.Wardrobe)
 table.freeze(Config.Bonuses)
+for _, prize in Config.GreatGloop.Prizes do
+	table.freeze(prize)
+end
+table.freeze(Config.GreatGloop.Prizes)
+table.freeze(Config.GreatGloop)
 for _, kind in Config.SurpriseDrops.Kinds do
 	table.freeze(kind)
 end

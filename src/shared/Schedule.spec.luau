@@ -108,6 +108,18 @@ local CASES: { { name: string, run: () -> () } } = {
 			eq(Schedule.CompareVersions("0.9.0", "1.0.0"), -1, "older")
 		end,
 	},
+	{
+		name = "repeating slots (the Great Gloop at :20 every hour)",
+		run = function()
+			-- 28 Nov 2026 00:00 UTC.
+			local midnight = 20785 * 86400
+			eq(Schedule.SlotStart(midnight + 1200, 3600, 1200), midnight + 1200, "exactly :20")
+			eq(Schedule.SlotStart(midnight + 1199, 3600, 1200), midnight - 2400, "just before :20")
+			eq(Schedule.NextSlot(midnight + 1200, 3600, 1200), midnight + 4800, "next after :20")
+			eq(Schedule.NextSlot(midnight + 5, 3600, 1200), midnight + 1200, "next from :00")
+			eq(Schedule.SlotStart(midnight + 2500, 1200, 0), midnight + 2400, "every 20 min")
+		end,
+	},
 }
 
 return function(): number

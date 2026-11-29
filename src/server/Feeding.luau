@@ -20,10 +20,12 @@ local RemoteGuard = require(script.Parent.RemoteGuard)
 local SnackStand = require(script.Parent.SnackStand)
 
 local Nibblet = require(script.Parent.Nibblet)
+local GreatGloop = require(script.Parent.GreatGloop)
 
 local Feeding = {}
-local foodThrown =
-	ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(RemoteNames.FoodThrown) :: RemoteEvent
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local foodThrown = remotes:WaitForChild(RemoteNames.FoodThrown) :: RemoteEvent
+local gloopFed = remotes:WaitForChild(RemoteNames.GloopFed) :: RemoteEvent
 local lastThrow: { [Player]: number } = {}
 local combo: { [Player]: number } = {}
 local lastHitAt: { [Player]: number } = {}
@@ -195,6 +197,19 @@ local function markBlobFed(owner: Player)
 	end
 end
 
+-- One manual hit: the Yum Combo goes up if it came inside the combo window.
+local function bumpCombo(player: Player, cooldown: number, now: number): number
+	local window = cooldown * Config.YumComboWindowMultiplier
+	local previousHit = lastHitAt[player]
+	local nextCombo = if previousHit and now - previousHit <= window
+		then (combo[player] or 0) + 1
+		else 1
+	combo[player] = nextCombo
+	lastHitAt[player] = now
+	player:SetAttribute("YumCombo", nextCombo)
+	return Bonuses.ComboMultiplier(nextCombo)
+end
+
 local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean): boolean
 	local data = PlayerData.Get(player)
 	if
@@ -253,15 +268,7 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 
 	local comboMultiplier = 1
 	if not auto then
-		local window = cooldown * Config.YumComboWindowMultiplier
-		local previousHit = lastHitAt[player]
-		local nextCombo = if previousHit and now - previousHit <= window
-			then (combo[player] or 0) + 1
-			else 1
-		combo[player] = nextCombo
-		lastHitAt[player] = now
-		player:SetAttribute("YumCombo", nextCombo)
-		comboMultiplier = Bonuses.ComboMultiplier(nextCombo)
+		comboMultiplier = bumpCombo(player, cooldown, now)
 	end
 
 	local frenzyMultiplier, buddyBonus = updateFrenzy(owner, now, if auto then nil else player)
@@ -295,6 +302,59 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	markBlobFed(owner)
 	PlayerData.AddCash(player, coins)
 	foodThrown:FireAllClients(player, owner, food.Id)
+	return true
+end
+
+-- A throw at the Great Gloop (issue #80). Manual only, so AFK auto-throwers never help.
+-- The server checks: awake, alive, within Config.GreatGloop.Range of the mouth, aimed at it
+-- and on the shared arm cooldown. Fill = food mass x Yum Combo; no coins per throw (the
+-- Gloop pays its helpers at the end).
+local function throwAtGloop(player: Player, aim: Vector3): boolean
+	local data = PlayerData.Get(player)
+	local now = os.clock()
+	if
+		not data
+		or not GreatGloop.IsAwake()
+		or Blobs.IsRebirthing(player)
+		or not cooldownReady(player, data, now, false)
+	then
+		return false
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local mouth = GreatGloop.Mouth()
+	if
+		not root
+		or not root:IsA("BasePart")
+		or not humanoid
+		or humanoid.Health <= 0
+		or not mouth
+	then
+		return false
+	end
+	local offset = mouth.Position - root.Position
+	local distance = offset.Magnitude
+	if
+		distance <= 0
+		or distance > Config.GreatGloop.Range
+		or aim.Unit:Dot(offset.Unit) < aimThreshold
+	then
+		resetCombo(player)
+		return false
+	end
+	local food = Config.Foods[data.FoodLevel]
+	local cooldown = Config.ArmCooldowns[data.ArmLevel]
+	if not food or not cooldown then
+		return false
+	end
+	local comboMultiplier = bumpCombo(player, cooldown, now)
+	lastThrow[player] =
+		math.max(now, (lastThrow[player] or -math.huge) + Weather.EffectiveCooldown(cooldown))
+	if not GreatGloop.Feed(player, food.Mass * comboMultiplier) then
+		return false
+	end
+	gloopFed:FireAllClients(player, food.Id)
 	return true
 end
 
@@ -339,6 +399,10 @@ function Feeding.Init()
 			and typeof(aim) == "Vector3"
 			and math.abs(aim.Magnitude - 1) <= math.sqrt(2 ^ -23)
 	end, function(player: Player, ownerUserId: number, aim: Vector3)
+		if ownerUserId == Config.GreatGloop.TargetId then
+			throwAtGloop(player, aim)
+			return
+		end
 		for _, owner in Players:GetPlayers() do
 			if owner.UserId == ownerUserId then
 				throw(player, owner, aim, false)

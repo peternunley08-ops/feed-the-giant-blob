@@ -57,6 +57,11 @@ local function isAdmin(player: Player): boolean
 	return player.UserId > 0 and table.find(settings.AdminUserIds, player.UserId) ~= nil
 end
 
+-- The admin allowlist check, shared with other admin buttons (the Great Gloop wake).
+function LiveOps.IsAdmin(player: Player): boolean
+	return isAdmin(player)
+end
+
 local function messagingAvailable(): boolean
 	-- An unpublished Studio place has no universe, so MessagingService always errors there.
 	return game.PlaceId ~= 0

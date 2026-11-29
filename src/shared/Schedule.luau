@@ -136,6 +136,17 @@ function Schedule.NextUpdateAt(releasedOn: Date, weekly: Weekly): number
 	return Schedule.NextWeekly(endOfDay, weekly)
 end
 
+-- Repeating UTC slots (the Great Gloop): slots start at every `offset + k * every` seconds.
+-- The start of the slot that contains `now` (the latest start at or before it).
+function Schedule.SlotStart(now: number, every: number, offset: number): number
+	return (now - offset) // every * every + offset
+end
+
+-- The first slot start strictly after `now`.
+function Schedule.NextSlot(now: number, every: number, offset: number): number
+	return Schedule.SlotStart(now, every, offset) + every
+end
+
 -- "2d 4h 12m 5s", dropping leading zero units. Returns nil once the time has passed.
 function Schedule.FormatCountdown(seconds: number): string?
 	if seconds ~= seconds or seconds <= 0 or seconds == math.huge then

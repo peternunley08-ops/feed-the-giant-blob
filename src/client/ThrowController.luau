@@ -16,6 +16,7 @@ local FoodFx = require(script.Parent.FoodFx)
 local SoundFx = require(script.Parent.SoundFx)
 
 local ThrowController = {}
+local GLOOP = Config.GreatGloop
 local player = Players.LocalPlayer
 local lastThrow = -math.huge
 
@@ -196,6 +197,17 @@ local function addTouchButton(playerGui: PlayerGui, throwAt: (Vector2?) -> ())
 	end
 end
 
+-- The Great Gloop's mouth while it is awake (issue #80), else nil. The server decides.
+local function awakeGloopMouth(): BasePart?
+	if ReplicatedStorage:GetAttribute("GloopState") ~= "Awake" then
+		return nil
+	end
+	local map = workspace:FindFirstChild("Map")
+	local gloop = map and map:FindFirstChild("Gloop")
+	local mouth = gloop and gloop:FindFirstChild("Mouth")
+	return if mouth and mouth:IsA("BasePart") then mouth else nil
+end
+
 function ThrowController.Init()
 	local remote = Startup.Wait(
 		Startup.Wait(ReplicatedStorage, "Remotes", "ThrowController"),
@@ -259,6 +271,18 @@ function ThrowController.Init()
 		end
 
 		local _, mouth = FoodFx.FindBlob(ownerId)
+		local range = Config.FeedRange
+		-- The awake Gloop wins when you are in its range and not aiming at a blob or a
+		-- Nibblet you are near (so the THROW button works from anywhere on the plaza).
+		local gloopMouth = if nibbletBody then nil else awakeGloopMouth()
+		if gloopMouth and (gloopMouth.Position - root.Position).Magnitude <= GLOOP.Range then
+			local nearOwn = mouth ~= nil and (mouth.Position - root.Position).Magnitude <= range
+			if ownerId == player.UserId and not nearOwn or not mouth then
+				ownerId = GLOOP.TargetId
+				mouth = gloopMouth
+				range = GLOOP.Range
+			end
+		end
 		if not mouth then
 			return
 		end
@@ -273,7 +297,7 @@ function ThrowController.Init()
 		lastThrow = now
 		remote:FireServer(ownerId, aim.Unit)
 		-- The server drops throws from out of range, so stay quiet for those.
-		if aim.Magnitude <= Config.FeedRange then
+		if aim.Magnitude <= range then
 			SoundFx.Play("Throw")
 		end
 	end
