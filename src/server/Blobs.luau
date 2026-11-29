@@ -303,6 +303,10 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	awardTwinPop(owner, Bonuses.TwinPop(tierPayout, bonuses))
 	data.Mass = 0
 	data.Pops += 1
+	-- The Mega POP text shows this exact payout. PopPayoutPops ties it to this POP, and both
+	-- are set before the Pops attribute so they replicate with (or before) it.
+	owner:SetAttribute("PopPayout", payout)
+	owner:SetAttribute("PopPayoutPops", data.Pops)
 	if data.Tier >= #Config.BlobTiers then
 		data.RainbowPops += 1
 	end

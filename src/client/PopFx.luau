@@ -196,7 +196,7 @@ function PopFx.Init()
 				-- Hold the full-blob framing through the wind-up so the shrink never zooms in.
 				freezeUntil = os.clock() + Config.MegaPop.WindUpSeconds
 			end
-			MegaPop.Play(owner, snapshot, owner == player)
+			MegaPop.Play(owner, snapshot, owner == player, pops :: number)
 		end)
 	end
 	Players.PlayerAdded:Connect(watch)
