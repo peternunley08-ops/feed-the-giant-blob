@@ -99,7 +99,7 @@ local function rateOf(player: Player): number
 	return if food and cooldown then GloopMath.Rate(food.Mass, cooldown) else 0
 end
 
--- Scale the goal to the players present when the round starts.
+-- Scale the goal using the loaded profiles of players in the server.
 local function currentGoal(): number
 	local rates: { number } = {}
 	for _, player in Players:GetPlayers() do
@@ -181,6 +181,11 @@ end
 function GreatGloop.Feed(player: Player, mass: number): boolean
 	if not GreatGloop.IsAwake() or not (mass > 0 and mass < math.huge) then
 		return false
+	end
+	if fill == 0 then
+		-- The first throw requires a loaded profile. Include profiles that became ready after wake,
+		-- then keep the goal fixed once players start contributing.
+		goal = currentGoal()
 	end
 	local entry = contributions[player]
 	if not entry then

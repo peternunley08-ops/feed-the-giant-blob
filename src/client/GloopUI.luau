@@ -234,7 +234,7 @@ local function render(w: Widgets)
 	local state = ReplicatedStorage:GetAttribute("GloopState")
 	local now = workspace:GetServerTimeNow()
 	local awake = state == "Awake"
-	local show = not PopupQueue.IsTopPanelOpen()
+	local show = player:GetAttribute("TutorialDone") == true and not PopupQueue.IsTopPanelOpen()
 	w.warning.Visible = show and state == "Warning"
 	if w.warning.Visible then
 		w.warning.Text = ("The Great Gloop wakes in %s! Run to the plaza!"):format(
@@ -278,7 +278,7 @@ local function showReward(w: Widgets, coins: any, tokens: any, prizeName: any)
 	card.Position = UDim2.new(0.5, 0, 0, TOP + 64)
 	card.Text = table.concat(parts, "  ·  ")
 	w.rewards[card] = true
-	card.Visible = not PopupQueue.IsTopPanelOpen()
+	render(w)
 	SoundFx.Play(if prizeName ~= "" then "TierFanfare" else "CoinShower")
 	task.delay(settings.ResultSeconds + 2, function()
 		w.rewards[card] = nil
