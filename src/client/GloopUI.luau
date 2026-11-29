@@ -14,6 +14,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local GloopMath = require(ReplicatedStorage.Shared.GloopMath)
 local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local PopupQueue = require(script.Parent.PopupQueue)
 local SoundFx = require(script.Parent.SoundFx)
 local Startup = require(script.Parent.Startup)
 
@@ -24,10 +25,9 @@ local PURPLE = Color3.fromRGB(143, 92, 242)
 local DARK = Color3.fromRGB(40, 24, 70)
 local GOLD = Color3.fromRGB(255, 211, 65)
 local PANEL_WIDTH = 440
-local PANEL_HEIGHT = 96
-local TOP = 54 -- below the top HUD bar and the throw cooldown bar
+local PANEL_HEIGHT = 111
+local TOP = 86 -- below the top panel buttons
 local ROW_HEIGHT = 22
-local RESULT_SECONDS = 6
 local BUTTON_FEEDBACK_SECONDS = 2
 
 local player = Players.LocalPlayer
@@ -45,6 +45,8 @@ type Widgets = {
 	board: Frame,
 	rows: { TextLabel },
 	result: TextLabel,
+	resultUntil: number,
+	rewards: { [TextLabel]: boolean },
 }
 
 local function round(parent: GuiObject, radius: number)
@@ -150,7 +152,8 @@ local function buildPanel(gui: ScreenGui, w: Widgets)
 	round(w.fill, 12)
 	w.percent = label(track, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0))
 	w.mine = label(panel, UDim2.new(1, -16, 0, 18), UDim2.fromOffset(8, 60))
-	w.odds = label(panel, UDim2.new(1, -16, 0, 14), UDim2.fromOffset(8, 79))
+	w.odds = label(panel, UDim2.new(1, -16, 0, 28), UDim2.fromOffset(8, 79))
+	w.odds.TextWrapped = true
 	w.odds.TextColor3 = Color3.fromRGB(220, 205, 255)
 	w.panel = panel
 end
@@ -193,6 +196,8 @@ local function build(playerGui: Instance): Widgets
 		gui = gui,
 		warning = banner(gui, "GloopWarning", 40, PURPLE),
 		result = banner(gui, "GloopResult", 56, DARK),
+		resultUntil = 0,
+		rewards = {},
 	} :: any
 	buildPanel(gui, w)
 	buildBoard(gui, w)
@@ -220,7 +225,7 @@ local function renderAwake(w: Widgets, now: number)
 	w.mine.Text = if myHits > 0
 		then ("You: %d throws (%d%% of the goal)"):format(myHits, GloopMath.Percent(myFill, goal))
 		else "Throw food at its mouth from the plaza!"
-	w.odds.Text = ("Fill it: %d+ throws wins coins + a free chance: %s"):format(
+	w.odds.Text = ("POP with %d+ throws for coins + a free roll: %s"):format(
 		settings.MinHits,
 		GloopMath.OddsText()
 	)
@@ -230,15 +235,20 @@ local function render(w: Widgets)
 	local state = ReplicatedStorage:GetAttribute("GloopState")
 	local now = workspace:GetServerTimeNow()
 	local awake = state == "Awake"
-	w.warning.Visible = state == "Warning"
-	if state == "Warning" then
+	local show = not PopupQueue.IsTopPanelOpen()
+	w.warning.Visible = show and state == "Warning"
+	if w.warning.Visible then
 		w.warning.Text = ("The Great Gloop wakes in %s! Run to the plaza!"):format(
 			clock(number("GloopWakesAt") - now)
 		)
 	end
-	w.panel.Visible = awake
-	w.board.Visible = awake or w.result.Visible
-	if awake then
+	w.panel.Visible = show and awake
+	w.result.Visible = show and (state == "Popped" or state == "Napping") and now < w.resultUntil
+	w.board.Visible = w.panel.Visible or w.result.Visible
+	for reward in w.rewards do
+		reward.Visible = show
+	end
+	if w.panel.Visible then
 		renderAwake(w, now)
 	end
 end
@@ -248,10 +258,8 @@ local function showResult(w: Widgets, state: string)
 	w.result.Text = if state == "Popped"
 		then "YOU DID IT! The Great Gloop POPPED!"
 		else ("The Gloop yawned and went back to sleep. Next time at %s!"):format(nextAt)
-	w.result.Visible = true
-	task.delay(RESULT_SECONDS, function()
-		w.result.Visible = false
-	end)
+	w.resultUntil = workspace:GetServerTimeNow() + settings.ResultSeconds
+	render(w)
 end
 
 -- "Thanks for helping! +12,345 coins · +1 Gloop Token · You won the Gloop Earmuffs!" under
@@ -270,9 +278,11 @@ local function showReward(w: Widgets, coins: any, tokens: any, prizeName: any)
 	local card = banner(w.gui, "GloopReward", 48, Color3.fromRGB(70, 140, 70))
 	card.Position = UDim2.new(0.5, 0, 0, TOP + 64)
 	card.Text = table.concat(parts, "  ·  ")
-	card.Visible = true
+	w.rewards[card] = true
+	card.Visible = not PopupQueue.IsTopPanelOpen()
 	SoundFx.Play(if prizeName ~= "" then "TierFanfare" else "CoinShower")
-	task.delay(RESULT_SECONDS + 2, function()
+	task.delay(settings.ResultSeconds + 2, function()
+		w.rewards[card] = nil
 		card:Destroy()
 	end)
 end
@@ -319,6 +329,9 @@ function GloopUI.Init()
 		return
 	end
 	local w = build(playerGui)
+	PopupQueue.OnTopPanelChanged(function()
+		render(w)
+	end)
 	local lastState = ReplicatedStorage:GetAttribute("GloopState")
 	ReplicatedStorage:GetAttributeChangedSignal("GloopState"):Connect(function()
 		local state = ReplicatedStorage:GetAttribute("GloopState")

@@ -99,7 +99,7 @@ local function rateOf(player: Player): number
 	return if food and cooldown then GloopMath.Rate(food.Mass, cooldown) else 0
 end
 
--- The goal follows who is in the server right now, so it scales as players come and go.
+-- Scale the goal to the players present when the round starts.
 local function currentGoal(): number
 	local rates: { number } = {}
 	for _, player in Players:GetPlayers() do
@@ -202,7 +202,12 @@ function GreatGloop.WakeNow(): boolean
 	if state == "Awake" or state == "Popped" or state == "Napping" then
 		return false
 	end
-	wake(now() + settings.AwakeSeconds)
+	local t = now()
+	local clock = GloopMath.ClockAt(t)
+	if clock.phase == "Awake" then
+		lastScheduledWake = clock.wakesAt
+	end
+	wake(t + settings.AwakeSeconds)
 	return true
 end
 
@@ -213,8 +218,17 @@ local function step()
 		"GloopWakesAt",
 		if clock.phase == "Awake" then clock.wakesAt + settings.EverySeconds else clock.wakesAt
 	)
+	-- An admin round or its result may still be active when a scheduled slot starts.
+	if
+		clock.phase == "Awake"
+		and (
+			state == "Awake"
+			or ((state == "Popped" or state == "Napping") and clock.wakesAt < resultUntil)
+		)
+	then
+		lastScheduledWake = clock.wakesAt
+	end
 	if state == "Awake" then
-		goal = currentGoal()
 		publishTop()
 		publishFill()
 		if fill >= goal then

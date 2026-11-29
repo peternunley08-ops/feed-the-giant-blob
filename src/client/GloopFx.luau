@@ -46,6 +46,7 @@ type Rig = {
 	body: BasePart,
 	mesh: SpecialMesh,
 	mouth: BasePart,
+	extras: { BasePart },
 	closedEyes: { BasePart },
 	whites: { Part },
 	pupils: { Part },
@@ -59,6 +60,7 @@ local open = 0 -- 0 = eyes shut, 1 = wide open (eased)
 local chomp = 0
 local blinkAt = 0
 local burpAt = -math.huge
+local hideFrom = 0
 local hiddenUntil = 0
 local regrowAt = -math.huge
 local lastState = ""
@@ -101,6 +103,13 @@ local function build(model: Model): Rig?
 	if not body or not mesh or not mouth or not left or not right then
 		return nil
 	end
+	local extras: { BasePart } = {}
+	for _, name in { "Belly", "LeftCheek", "RightCheek" } do
+		local extra = part(model, name)
+		if extra then
+			table.insert(extras, extra)
+		end
+	end
 	local folder = Instance.new("Folder")
 	folder.Name = "GloopEyes"
 	folder.Parent = workspace
@@ -120,6 +129,7 @@ local function build(model: Model): Rig?
 		body = body,
 		mesh = mesh,
 		mouth = mouth,
+		extras = extras,
 		closedEyes = { left, right },
 		whites = whites,
 		pupils = pupils,
@@ -179,7 +189,7 @@ local function bodyScale(awake: boolean, now: number, hidden: boolean): Vector3
 		then math.clamp(number("GloopFill") / math.max(1, number("GloopGoal")), 0, 1)
 		else 0
 	local grow = 1 + swell * math.sin(now / breath * TAU) + FILL_SWELL * fullness
-	if regrowAt > 0 then
+	if regrowAt > 0 and now >= regrowAt then
 		grow *= 0.2 + 0.8 * math.clamp((now - regrowAt) / POP_REGROW_SECONDS, 0, 1)
 	end
 	local tremble = if fullness > FULL_TREMBLE
@@ -216,15 +226,19 @@ end
 
 local function render(r: Rig, now: number, dt: number)
 	local current = state()
-	local awake = current == "Awake"
+	local windingUp = current == "Popped" and now < hideFrom
+	local awake = current == "Awake" or windingUp
 	open += ((if awake then 1 else 0) - open) * (1 - math.exp(-EASE * dt))
 	chomp *= math.exp(-CHOMP_DECAY * dt)
-	local hidden = now < hiddenUntil
+	local hidden = now >= hideFrom and now < hiddenUntil
 
 	r.mesh.Scale = bodyScale(awake, now, hidden)
 	r.body.LocalTransparencyModifier = if hidden then 1 else 0
 	r.mouth.Size = MOUTH_SLEEP:Lerp(MOUTH_AWAKE, open) * (1 + chomp * 2)
 	r.mouth.LocalTransparencyModifier = if hidden then 1 else 0
+	for _, extra in r.extras do
+		extra.LocalTransparencyModifier = if hidden then 1 else 0
+	end
 	renderEyes(r, awake, now, hidden)
 
 	if r.snore then
@@ -252,7 +266,8 @@ local function onStateChanged(r: Rig)
 		blinkAt = now + 1
 	elseif current == "Popped" and previous == "Awake" then
 		MegaPop.PlayGloop(r.body.Position, settings.PopHeight, r.body.Color)
-		hiddenUntil = now + Config.MegaPop.WindUpSeconds + POP_HIDE_SECONDS
+		hideFrom = now + Config.MegaPop.WindUpSeconds
+		hiddenUntil = hideFrom + POP_HIDE_SECONDS
 		regrowAt = hiddenUntil
 		chomp = 0.25 -- the wind-up swell
 	elseif current == "Napping" and previous == "Awake" then

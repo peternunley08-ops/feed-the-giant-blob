@@ -116,11 +116,16 @@ function GloopMath.PrizeFor(roll: number): Prize?
 	return nil
 end
 
--- "10% Gloop Earmuffs · 5% Gloop Puddle theme" for the screen.
+-- Show every possible outcome of the free cosmetic roll.
 function GloopMath.OddsText(): string
 	local parts: { string } = {}
+	local total = 0
 	for _, prize in settings.Prizes do
-		table.insert(parts, ("%d%% %s"):format(prize.Chance, prize.Name))
+		total += prize.Chance
+		table.insert(parts, ("%g%% %s"):format(prize.Chance, prize.Name))
+	end
+	if total < 100 then
+		table.insert(parts, ("%g%% nothing"):format(100 - total))
 	end
 	return table.concat(parts, " · ")
 end
