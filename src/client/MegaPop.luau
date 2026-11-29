@@ -250,6 +250,9 @@ end
 function MegaPop.PlayGloop(center: Vector3, height: number, color: Color3)
 	SoundFx.WindUp(Settings.WindUpSeconds)
 	task.delay(Settings.WindUpSeconds, function()
+		-- The piece loop usually starts with the HUD. Start it here too, so a Gloop POP
+		-- still bursts if it lands before that.
+		MegaPopPieces.Init()
 		SoundFx.Pop(center, true)
 		MegaPopPieces.Burst({
 			center = center,
