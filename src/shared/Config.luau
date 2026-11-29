@@ -782,13 +782,16 @@ local Config = {
 		-- Grab requests (taps) a player may send per second (RemoteGuard).
 		GrabRatePerSecond = 4,
 		HitboxSize = 4,
-		-- Landing spot: kept away from the pad edge, the blob, the POP pad, the spawn pad and
-		-- other drops (all in studs).
-		EdgeMargin = 3,
-		BlobClearance = 4,
-		PadClearance = 5,
+		-- Landing spot (all in studs). Spots are sampled from the ring between the blob and
+		-- the pad edge (see DropMath.PickSpot). EdgeMargin is half the hitbox, so the drop
+		-- sits fully on the pad. The blob and the POP and spawn pads keep out only their own
+		-- footprint plus the drop's reach plus these small clearances, so drops still land on
+		-- a 40x40 pad late in the fill (DropMath.spec has the worked tier-2 check).
+		EdgeMargin = 2,
+		BlobClearance = 1,
+		PadClearance = 0.5,
 		DropSpacing = 7,
-		SpotTries = 30,
+		SpotTries = 60,
 		PollSeconds = 0.25,
 		-- Kinds and their weights (out of 100, so each weight is its percent chance). The
 		-- total must be above 0 or no drops fall; the odds panel always adds up to 100%.

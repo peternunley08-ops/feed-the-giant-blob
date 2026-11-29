@@ -10,6 +10,9 @@ local Config = require(script.Parent.Config)
 export type Odds = { id: string, name: string, percent: number }
 -- A circle the drop must not land in, in the pad's local X/Z (studs).
 export type Blocker = { x: number, z: number, radius: number }
+-- The free area drops are sampled from: everything outside a circle of radius `inner`
+-- around (x, z), in the pad's local X/Z (studs). The blob sits at the center.
+export type Ring = { x: number, z: number, inner: number }
 
 local DropMath = {}
 
@@ -149,6 +152,25 @@ function DropMath.CoinBase(coinsPerThrow: number, cooldown: number, multiplier: 
 	)
 end
 
+-- The drop's own reach from its center in X/Z: its hitbox's half-diagonal, so a drop whose
+-- center is farther than (radius + DropExtent) from a circle's center never overlaps it.
+DropMath.DropExtent = settings.HitboxSize * math.sqrt(2) * 0.5
+
+-- The blob's footprint radius in X/Z. The server's Body is a Ball, whose footprint is a
+-- circle of half its size; any other part shape gets its half-diagonal so corners count.
+function DropMath.BlobRadius(sizeX: number, sizeZ: number, isBall: boolean): number
+	if isBall then
+		return math.max(sizeX, sizeZ) * 0.5
+	end
+	return math.sqrt(sizeX * sizeX + sizeZ * sizeZ) * 0.5
+end
+
+-- How close a drop's center may come to the blob's center at spawn time: the blob's
+-- radius, the drop's own reach and BlobClearance.
+function DropMath.RingInner(blobRadius: number): number
+	return blobRadius + DropMath.DropExtent + settings.BlobClearance
+end
+
 local function isFree(x: number, z: number, blockers: { Blocker }): boolean
 	for _, blocker in blockers do
 		local dx, dz = x - blocker.x, z - blocker.z
@@ -160,23 +182,38 @@ local function isFree(x: number, z: number, blockers: { Blocker }): boolean
 end
 
 -- Picks a free landing spot on a pad of half-size halfX by halfZ (pad-local studs), keeping
--- `margin` from the edge and out of every blocker. `nextNumber` returns a number in [0, 1).
--- Returns nil when no free spot turns up in Config.SurpriseDrops.SpotTries tries.
+-- `margin` from the edge, outside `ring.inner` around the blob and out of every blocker.
+--
+-- It samples straight from the ring between ring.inner and the farthest corner of the
+-- landing square (uniform by area), so a big blob does not waste tries on spots it covers.
+-- Spots that fall off the square or in a blocker are retried. Returns nil when the ring is
+-- empty or no free spot turns up in Config.SurpriseDrops.SpotTries tries; the server then
+-- skips this drop quietly. `nextNumber` returns a number in [0, 1).
 function DropMath.PickSpot(
 	nextNumber: () -> number,
 	halfX: number,
 	halfZ: number,
 	margin: number,
+	ring: Ring,
 	blockers: { Blocker }
 ): (number?, number?)
 	local spanX, spanZ = halfX - margin, halfZ - margin
 	if spanX <= 0 or spanZ <= 0 then
 		return nil, nil
 	end
+	local farX = spanX + math.abs(ring.x)
+	local farZ = spanZ + math.abs(ring.z)
+	local outerSq = farX * farX + farZ * farZ
+	local innerSq = math.max(ring.inner, 0) ^ 2
+	if innerSq >= outerSq then
+		return nil, nil
+	end
 	for _ = 1, settings.SpotTries do
-		local x = (nextNumber() * 2 - 1) * spanX
-		local z = (nextNumber() * 2 - 1) * spanZ
-		if isFree(x, z, blockers) then
+		local angle = nextNumber() * 2 * math.pi
+		local radius = math.sqrt(innerSq + nextNumber() * (outerSq - innerSq))
+		local x = ring.x + radius * math.cos(angle)
+		local z = ring.z + radius * math.sin(angle)
+		if math.abs(x) <= spanX and math.abs(z) <= spanZ and isFree(x, z, blockers) then
 			return x, z
 		end
 	end
