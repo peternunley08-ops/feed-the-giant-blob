@@ -112,6 +112,22 @@ local CASES: { { name: string, run: () -> () } } = {
 			eq(MegaPopMath.Palette(99), MegaPopMath.Palette(TOP_TIER), "palette clamps")
 		end,
 	},
+	{
+		name = "payout tag pairs the amount with its own POP",
+		run = function()
+			local tag = MegaPopMath.EncodePayout(7, 1250)
+			eq(tag, "7:1250", "encode")
+			eq(MegaPopMath.PayoutFor(tag, 7), 1250, "matching pops")
+			eq(MegaPopMath.PayoutFor(tag, 6), nil, "older POP sees no number")
+			eq(MegaPopMath.PayoutFor(tag, 8), nil, "newer POP sees no number")
+			eq(MegaPopMath.PayoutFor(nil, 7), nil, "missing")
+			eq(MegaPopMath.PayoutFor(1250, 7), nil, "old number attribute")
+			eq(MegaPopMath.PayoutFor("7:", 7), nil, "no amount")
+			eq(MegaPopMath.PayoutFor("7:-5", 7), nil, "negative")
+			eq(MegaPopMath.PayoutFor("x7:5", 7), nil, "junk")
+			eq(MegaPopMath.PayoutFor(MegaPopMath.EncodePayout(3, 74.6), 3), 75, "rounds")
+		end,
+	},
 }
 
 return function()

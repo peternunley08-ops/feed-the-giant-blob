@@ -3,9 +3,9 @@
 --
 -- Client only and purely cosmetic. The server has already paid the coins and reset the blob
 -- before any of this runs. The number shown is the payout the server confirmed for this
--- exact POP: the owner's PopPayout attribute, tagged with PopPayoutPops (the Pops count it
--- belongs to). If the tag does not match, the text says "POP!" with no number, so another
--- reward can never show up as POP coins. PopFx calls MegaPop.Play when Pops goes up.
+-- exact POP: the owner's PopPayout attribute, a "pops:payout" string set in one write. If
+-- the pops part does not match this POP, the text says "POP!" with no number, so another
+-- reward (or the next POP's amount) can never show up as these POP coins. PopFx calls MegaPop.Play when Pops goes up.
 -- Numbers live in Config.MegaPop; budgets and shake math in Shared/MegaPopMath.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -58,12 +58,7 @@ end
 -- The confirmed payout for the POP that took the owner to `pops`, or nil if the server's
 -- tag is for a different POP (or has not arrived).
 local function payoutOf(owner: Player, pops: number): number?
-	local tag = owner:GetAttribute("PopPayoutPops")
-	local payout = owner:GetAttribute("PopPayout")
-	if tag ~= pops or typeof(payout) ~= "number" or payout ~= payout or payout < 0 then
-		return nil
-	end
-	return payout
+	return MegaPopMath.PayoutFor(owner:GetAttribute("PopPayout"), pops)
 end
 
 -- Payoff text ---------------------------------------------------------------------------
