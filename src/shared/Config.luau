@@ -776,6 +776,23 @@ local Config = {
 		WarningSeconds = 60,
 		-- The popped or napping result stays on screen this long.
 		ResultSeconds = 10,
+		ButtonFeedbackSeconds = 2,
+		Fx = {
+			SleepBreathSeconds = 5.2,
+			SleepSwell = 0.03,
+			AwakeBreathSeconds = 1.4,
+			AwakeSwell = 0.05,
+			FirstBlinkSeconds = 1,
+			BlinkInterval = NumberRange.new(2, 5),
+			BlinkSeconds = 0.13,
+			EyeEase = 6,
+			ChompSquash = 0.08,
+			ChompDecay = 7,
+			TrembleFrequency = 40, -- radians per second
+			PopHideSeconds = 1.2,
+			PopRegrowSeconds = 1.5,
+			BurpSeconds = 0.6,
+		},
 		-- Goal = this many seconds of every player's combined throw rate (mass per second
 		-- from their own food and arm), never below MinGoal. 90 of the 180 awake seconds.
 		GoalSeconds = 90,

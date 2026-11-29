@@ -28,7 +28,6 @@ local PANEL_WIDTH = 440
 local PANEL_HEIGHT = 111
 local TOP = 86 -- below the top panel buttons
 local ROW_HEIGHT = 22
-local BUTTON_FEEDBACK_SECONDS = 2
 
 local player = Players.LocalPlayer
 
@@ -317,7 +316,7 @@ local function addAdminButton(gui: ScreenGui)
 		busy = true
 		remote:FireServer()
 		button.Text = "Sent!"
-		task.wait(BUTTON_FEEDBACK_SECONDS)
+		task.wait(settings.ButtonFeedbackSeconds)
 		button.Text = "Wake Gloop"
 		busy = false
 	end)

@@ -24,30 +24,31 @@ local Startup = require(script.Parent.Startup)
 local GloopFx = {}
 
 local settings = Config.GreatGloop
+local fx = settings.Fx
 local TAU = 2 * math.pi
--- Breathing: seconds per breath and how much the body swells.
-local SLEEP_BREATH, SLEEP_SWELL = 5.2, 0.03
-local AWAKE_BREATH, AWAKE_SWELL = 1.4, 0.05
 -- The bar swells the Gloop by up to FILL_SWELL; it trembles once it is FULL_TREMBLE full.
 local FILL_SWELL, FULL_TREMBLE = 0.12, 0.8
-local CHOMP_SQUASH, CHOMP_DECAY = 0.08, 7
 local MOUTH_SLEEP, MOUTH_AWAKE = Vector3.new(6, 3, 1), Vector3.new(14, 10, 1)
 local EYE_SIZE, PUPIL_SIZE = 8, 3.6
-local BLINK_SECONDS = 0.13
-local POP_HIDE_SECONDS, POP_REGROW_SECONDS = 1.2, 1.5
 local FOOD_SCALE = 2.5
-local BURP_SECONDS = 0.6
-local EASE = 6
+local FACE_CLEARANCE = 0.25 -- studs beyond the body at each feature's center
 
 local random = Random.new()
 local player = Players.LocalPlayer
+
+type FacePart = {
+	part: BasePart,
+	mesh: SpecialMesh?,
+	offset: Vector3,
+}
 
 type Rig = {
 	body: BasePart,
 	mesh: SpecialMesh,
 	mouth: BasePart,
-	extras: { BasePart },
+	faceParts: { FacePart },
 	closedEyes: { BasePart },
+	closedEyeCenters: { CFrame },
 	whites: { Part },
 	pupils: { Part },
 	eyeCenters: { CFrame },
@@ -103,11 +104,16 @@ local function build(model: Model): Rig?
 	if not body or not mesh or not mouth or not left or not right then
 		return nil
 	end
-	local extras: { BasePart } = {}
-	for _, name in { "Belly", "LeftCheek", "RightCheek" } do
+	local faceParts: { FacePart } = {}
+	for _, name in { "Mouth", "Belly", "LeftCheek", "RightCheek" } do
 		local extra = part(model, name)
 		if extra then
-			table.insert(extras, extra)
+			local faceMesh = extra:FindFirstChildOfClass("SpecialMesh")
+			table.insert(faceParts, {
+				part = extra,
+				mesh = faceMesh,
+				offset = if faceMesh then faceMesh.Offset else Vector3.zero,
+			})
 		end
 	end
 	local folder = Instance.new("Folder")
@@ -129,8 +135,9 @@ local function build(model: Model): Rig?
 		body = body,
 		mesh = mesh,
 		mouth = mouth,
-		extras = extras,
+		faceParts = faceParts,
 		closedEyes = { left, right },
+		closedEyeCenters = { left.CFrame, right.CFrame },
 		whites = whites,
 		pupils = pupils,
 		eyeCenters = centers,
@@ -181,37 +188,51 @@ local function bodyScale(awake: boolean, now: number, hidden: boolean): Vector3
 	if hidden then
 		return Vector3.one * 0.01
 	end
-	local breath, swell = SLEEP_BREATH, SLEEP_SWELL
+	local breath, swell = fx.SleepBreathSeconds, fx.SleepSwell
 	if awake then
-		breath, swell = AWAKE_BREATH, AWAKE_SWELL
+		breath, swell = fx.AwakeBreathSeconds, fx.AwakeSwell
 	end
 	local fullness = if awake
 		then math.clamp(number("GloopFill") / math.max(1, number("GloopGoal")), 0, 1)
 		else 0
 	local grow = 1 + swell * math.sin(now / breath * TAU) + FILL_SWELL * fullness
 	if regrowAt > 0 and now >= regrowAt then
-		grow *= 0.2 + 0.8 * math.clamp((now - regrowAt) / POP_REGROW_SECONDS, 0, 1)
+		grow *= 0.2 + 0.8 * math.clamp((now - regrowAt) / fx.PopRegrowSeconds, 0, 1)
 	end
 	local tremble = if fullness > FULL_TREMBLE
-		then (fullness - FULL_TREMBLE) * 0.15 * math.sin(now * 40)
+		then (fullness - FULL_TREMBLE) * 0.15 * math.sin(now * fx.TrembleFrequency)
 		else 0
 	local burp = now - burpAt
-	local burpSquash = if burp < BURP_SECONDS
-		then math.sin(burp / BURP_SECONDS * math.pi) * 0.1
+	local burpSquash = if burp < fx.BurpSeconds
+		then math.sin(burp / fx.BurpSeconds * math.pi) * 0.1
 		else 0
 	local squash = chomp + burpSquash
 	return Vector3.new(grow * (1 + squash + tremble), grow * (1 - squash), grow * (1 + squash))
 end
 
-local function renderEyes(r: Rig, awake: boolean, now: number, hidden: boolean)
+-- Solve the scaled body's ellipsoid for its front (+Z) at the feature's X and Y.
+local function faceOffset(bodyFrame: CFrame, radii: Vector3, position: Vector3): Vector3
+	local point = bodyFrame:PointToObjectSpace(position)
+	local radial = (point.X / radii.X) ^ 2 + (point.Y / radii.Y) ^ 2
+	local surface = radii.Z * math.sqrt(math.max(0, 1 - radial))
+	local push = math.max(0, surface + FACE_CLEARANCE - point.Z)
+	return bodyFrame:VectorToWorldSpace(Vector3.new(0, 0, push))
+end
+
+local function renderEyes(r: Rig, radii: Vector3, awake: boolean, now: number, hidden: boolean)
 	if awake and now >= blinkAt then
-		blinkAt = now + random:NextNumber(2, 5)
+		blinkAt = now + random:NextNumber(fx.BlinkInterval.Min, fx.BlinkInterval.Max)
 	end
-	local blinking = awake and blinkAt - now < BLINK_SECONDS
+	local blinking = awake and blinkAt - now < fx.BlinkSeconds
 	local eyeOpen = if blinking or hidden then 0 else open
 	local camera = workspace.CurrentCamera
 	local look = if camera then camera.CFrame.Position else r.body.Position + Vector3.zAxis * 50
-	for index, center in r.eyeCenters do
+	local bodyFrame = r.body.CFrame
+	for index, restCenter in r.eyeCenters do
+		local center = restCenter + faceOffset(bodyFrame, radii, restCenter.Position)
+		local closedCenter = r.closedEyeCenters[index]
+		local closedEye = r.closedEyes[index]
+		closedEye.CFrame = closedCenter + faceOffset(bodyFrame, radii, closedCenter.Position)
 		local white, pupil = r.whites[index], r.pupils[index]
 		white.Transparency = 1 - eyeOpen
 		pupil.Transparency = 1 - eyeOpen
@@ -219,8 +240,9 @@ local function renderEyes(r: Rig, awake: boolean, now: number, hidden: boolean)
 		white.CFrame = center
 		local toward = look - center.Position
 		local flat = Vector3.new(toward.X, toward.Y * 0.5, math.max(toward.Z, 1)).Unit
-		pupil.CFrame = center + Vector3.new(flat.X * 1.8, flat.Y * 1.8, 1.2)
-		r.closedEyes[index].LocalTransparencyModifier = if hidden then 1 else eyeOpen
+		local pupilCenter = center + Vector3.new(flat.X * 1.8, flat.Y * 1.8, 1.2)
+		pupil.CFrame = pupilCenter + faceOffset(bodyFrame, radii, pupilCenter.Position)
+		closedEye.LocalTransparencyModifier = if hidden then 1 else eyeOpen
 	end
 end
 
@@ -228,18 +250,28 @@ local function render(r: Rig, now: number, dt: number)
 	local current = state()
 	local windingUp = current == "Popped" and now < hideFrom
 	local awake = current == "Awake" or windingUp
-	open += ((if awake then 1 else 0) - open) * (1 - math.exp(-EASE * dt))
-	chomp *= math.exp(-CHOMP_DECAY * dt)
+	open += ((if awake then 1 else 0) - open) * (1 - math.exp(-fx.EyeEase * dt))
+	chomp *= math.exp(-fx.ChompDecay * dt)
 	local hidden = now >= hideFrom and now < hiddenUntil
 
-	r.mesh.Scale = bodyScale(awake, now, hidden)
+	local scale = bodyScale(awake, now, hidden)
+	r.mesh.Scale = scale
+	local radii = r.body.Size * scale * 0.5
+	local bodyFrame = r.body.CFrame
 	r.body.LocalTransparencyModifier = if hidden then 1 else 0
 	r.mouth.Size = MOUTH_SLEEP:Lerp(MOUTH_AWAKE, open) * (1 + chomp * 2)
-	r.mouth.LocalTransparencyModifier = if hidden then 1 else 0
-	for _, extra in r.extras do
-		extra.LocalTransparencyModifier = if hidden then 1 else 0
+	for _, feature in r.faceParts do
+		local partFrame = feature.part.CFrame
+		local mesh = feature.mesh
+		if mesh then
+			-- Offset the visible mesh so the mouth part stays at the throw target.
+			local center = partFrame:PointToWorldSpace(feature.offset)
+			local push = faceOffset(bodyFrame, radii, center)
+			mesh.Offset = feature.offset + partFrame:VectorToObjectSpace(push)
+		end
+		feature.part.LocalTransparencyModifier = if hidden then 1 else 0
 	end
-	renderEyes(r, awake, now, hidden)
+	renderEyes(r, radii, awake, now, hidden)
 
 	if r.snore then
 		r.snore.Visible = not awake and not hidden
@@ -263,11 +295,11 @@ local function onStateChanged(r: Rig)
 	local now = os.clock()
 	if current == "Awake" then
 		SoundFx.Play("TierFanfare")
-		blinkAt = now + 1
+		blinkAt = now + fx.FirstBlinkSeconds
 	elseif current == "Popped" and previous == "Awake" then
 		MegaPop.PlayGloop(r.body.Position, settings.PopHeight, r.body.Color)
 		hideFrom = now + Config.MegaPop.WindUpSeconds
-		hiddenUntil = hideFrom + POP_HIDE_SECONDS
+		hiddenUntil = hideFrom + fx.PopHideSeconds
 		regrowAt = hiddenUntil
 		chomp = 0.25 -- the wind-up swell
 	elseif current == "Napping" and previous == "Awake" then
@@ -297,7 +329,7 @@ local function onFed(thrower: any, foodId: any)
 		return
 	end
 	if FoodFx.FlyTo(hand, foodId, r.mouth, FOOD_SCALE) then
-		chomp = math.max(chomp, CHOMP_SQUASH)
+		chomp = math.max(chomp, fx.ChompSquash)
 		SoundFx.Chomp(r.mouth.Position, thrower == player)
 	end
 end
