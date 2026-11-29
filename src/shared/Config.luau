@@ -457,6 +457,8 @@ local Config = {
 	Invites = {
 		CooldownSeconds = 300, -- the Invite button shows at most once per 5 minutes
 		ShowSeconds = 15, -- it hides by itself after this long
+		-- Brought back after a panel closes, it stays at least this long.
+		MinResumeSeconds = 3,
 		-- Ids that are Wardrobe items (BuddyCap) are granted by Referrals; BuddyBurger is
 		-- still saved for a later milestone.
 		ReferralRewardIds = { "BuddyBurger", "BuddyCap" },
@@ -466,6 +468,8 @@ local Config = {
 	PopupQueue = {
 		GapSeconds = 0.4, -- pause between one card closing and the next opening
 		PollSeconds = 0.1, -- how often the queue checks whether it may open the next card
+		-- Startup cards arrive over a few frames; the first waits this long so priority wins.
+		StartupGatherSeconds = 1,
 		Priority = {
 			WelcomeBack = 1,
 			DailyGift = 2,

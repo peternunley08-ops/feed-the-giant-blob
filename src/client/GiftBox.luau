@@ -19,6 +19,8 @@ local random = Random.new()
 
 local CLOSE_ACTION = "DailyStreakToastClose"
 local TOAST_DURATION_SECONDS = 5
+-- A toast brought back after a panel closes stays at least this long, so it can be read.
+local MIN_RESUME_SECONDS = 1.5
 local DROP_HEIGHT = 7
 local DROP_SECONDS = 0.45
 
@@ -290,7 +292,12 @@ local function buildGiftBoxModel(baseCFrame: CFrame, onActivate: () -> ()): Mode
 	return model
 end
 
-local function createToastController(playerGui: Instance): (number, number, boolean) -> ()
+type ShowToast = (number, number, boolean) -> ()
+
+-- Returns show(day, coins, usedSaver), suspend(isSuspended) and isShowing() for the queue.
+local function createToastController(
+	playerGui: Instance
+): (ShowToast, (boolean) -> (), () -> boolean)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "DailyStreakToast"
 	gui.ResetOnSpawn = false
@@ -391,6 +398,9 @@ local function createToastController(playerGui: Instance): (number, number, bool
 	local day7Label = makeDetailLabel("Day7Line", 4, DAY7_SKY)
 
 	local toastToken = 0
+	-- When the toast's auto-close timer runs out (os.clock), and how much was left at suspend.
+	local toastEndsAt = 0
+	local toastRemaining = 0
 	local function dismiss()
 		toastToken += 1
 		card.Visible = false
@@ -401,21 +411,7 @@ local function createToastController(playerGui: Instance): (number, number, bool
 	closeButton.Activated:Connect(dismiss)
 	gui.Destroying:Connect(dismiss)
 
-	return function(day: number, coins: number, usedSaver: boolean)
-		toastToken += 1
-		local currentToken = toastToken
-		local totalDays = #Config.DailyRewards
-		local safeDay = math.clamp(math.floor(day), 1, totalDays)
-
-		title.Text = string.format("Day %d of %d %s", safeDay, totalDays, utf8.char(0x2713))
-		coinsLabel.Text = "+" .. withCommas(coins) .. " Coins!"
-		saverLabel.Visible = usedSaver
-		saverLabel.Text = if usedSaver then "Streak Saver kept your streak alive!" else ""
-		local isDay7 = safeDay == totalDays
-		day7Label.Visible = isDay7
-		day7Label.Text = if isDay7 then "Streak Star hat + Guaranteed Mutation unlocked!" else ""
-
-		card.Visible = true
+	local function bindClose()
 		ContextActionService:UnbindAction(CLOSE_ACTION)
 		ContextActionService:BindAction(
 			CLOSE_ACTION,
@@ -429,12 +425,52 @@ local function createToastController(playerGui: Instance): (number, number, bool
 			false,
 			Enum.KeyCode.ButtonB
 		)
+	end
 
-		task.delay(TOAST_DURATION_SECONDS, function()
+	local function startTimer(seconds: number)
+		toastToken += 1
+		local currentToken = toastToken
+		toastEndsAt = os.clock() + seconds
+		task.delay(seconds, function()
 			if toastToken == currentToken then
 				dismiss()
 			end
 		end)
+	end
+
+	-- A panel opened over the toast: hide it and pause its timer until the panel closes.
+	local function suspend(isSuspended: boolean)
+		if isSuspended then
+			toastToken += 1
+			toastRemaining = math.max(toastEndsAt - os.clock(), 0)
+			card.Visible = false
+			ContextActionService:UnbindAction(CLOSE_ACTION)
+		else
+			card.Visible = true
+			bindClose()
+			startTimer(math.max(toastRemaining, MIN_RESUME_SECONDS))
+		end
+	end
+
+	local function show(day: number, coins: number, usedSaver: boolean)
+		local totalDays = #Config.DailyRewards
+		local safeDay = math.clamp(math.floor(day), 1, totalDays)
+
+		title.Text = string.format("Day %d of %d %s", safeDay, totalDays, utf8.char(0x2713))
+		coinsLabel.Text = "+" .. withCommas(coins) .. " Coins!"
+		saverLabel.Visible = usedSaver
+		saverLabel.Text = if usedSaver then "Streak Saver kept your streak alive!" else ""
+		local isDay7 = safeDay == totalDays
+		day7Label.Visible = isDay7
+		day7Label.Text = if isDay7 then "Streak Star hat + Guaranteed Mutation unlocked!" else ""
+
+		card.Visible = true
+		bindClose()
+		startTimer(TOAST_DURATION_SECONDS)
+	end
+
+	return show, suspend, function(): boolean
+		return card.Visible
 	end
 end
 
@@ -455,7 +491,7 @@ function GiftBox.Init()
 			return
 		end
 
-		local showToast = createToastController(playerGui)
+		local showToast, suspendToast, isToastShowing = createToastController(playerGui)
 		local activeBox: Model? = nil
 		local lastBoxPosition: Vector3? = nil
 		local lastBoxRemovedAt = 0
@@ -564,7 +600,7 @@ function GiftBox.Init()
 				-- The toast waits its turn in the join popup queue.
 				PopupQueue.Request("DailyGift", function()
 					showToast(day, coins, usedSaver)
-				end)
+				end, isToastShowing, suspendToast)
 			end
 		end)
 

@@ -51,6 +51,23 @@ local function label(parent: Instance, value: string, size: UDim2, position: UDi
 	return result
 end
 
+-- The open What's new card, so the popup queue can hide it while a panel is open.
+local whatsNewCard: Frame? = nil
+local bindWhatsNewClose: (() -> ())? = nil
+
+local function suspendWhatsNew(isSuspended: boolean)
+	local open = whatsNewCard
+	if not open then
+		return
+	end
+	open.Visible = not isSuspended
+	if isSuspended then
+		ContextActionService:UnbindAction(WHATS_NEW_CLOSE_ACTION)
+	elseif bindWhatsNewClose then
+		bindWhatsNewClose()
+	end
+end
+
 local function drawWhatsNew()
 	local lines = Config.LiveOps.WhatsNew
 	local height = CARD_TOP + #lines * LINE_HEIGHT + CARD_BOTTOM
@@ -107,15 +124,24 @@ local function drawWhatsNew()
 	card.Destroying:Connect(function()
 		closed = true
 		ContextActionService:UnbindAction(WHATS_NEW_CLOSE_ACTION)
+		if whatsNewCard == card then
+			whatsNewCard = nil
+			bindWhatsNewClose = nil
+		end
 		PopupQueue.Closed("WhatsNew")
 	end)
-	ContextActionService:BindActionAtPriority(WHATS_NEW_CLOSE_ACTION, function(_, inputState)
-		if inputState ~= Enum.UserInputState.Begin then
-			return Enum.ContextActionResult.Pass
-		end
-		closeCard()
-		return Enum.ContextActionResult.Sink
-	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
+	local function bindClose()
+		ContextActionService:BindActionAtPriority(WHATS_NEW_CLOSE_ACTION, function(_, inputState)
+			if inputState ~= Enum.UserInputState.Begin then
+				return Enum.ContextActionResult.Pass
+			end
+			closeCard()
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
+	end
+	bindClose()
+	whatsNewCard = card
+	bindWhatsNewClose = bindClose
 	close.Activated:Connect(closeCard)
 end
 
@@ -126,7 +152,7 @@ local function showWhatsNew()
 		return
 	end
 	cardShown = true
-	PopupQueue.Request("WhatsNew", drawWhatsNew)
+	PopupQueue.Request("WhatsNew", drawWhatsNew, nil, suspendWhatsNew)
 end
 
 -- Bottom center stays clear of the top HUD bars, shop panels and tutorial hints.

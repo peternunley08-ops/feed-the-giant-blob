@@ -16,6 +16,9 @@ local InvitePrompt = {}
 local player = Players.LocalPlayer
 local lastShown = -math.huge
 local showToken = 0
+-- When the auto-hide timer runs out (os.clock), and how much was left when a panel opened.
+local hideAt = 0
+local remainingOnSuspend = 0
 
 local gui: ScreenGui
 local panel: Frame
@@ -41,21 +44,38 @@ local function hide()
 	PopupQueue.Closed("Invite")
 end
 
+local function startHideTimer(seconds: number)
+	showToken += 1
+	local token = showToken
+	hideAt = os.clock() + seconds
+	task.delay(seconds, function()
+		if showToken == token then
+			hide()
+		end
+	end)
+end
+
+-- A panel opened over the button: hide it and pause its timer until the panel closes.
+local function suspend(isSuspended: boolean)
+	if isSuspended then
+		showToken += 1
+		remainingOnSuspend = math.max(hideAt - os.clock(), 0)
+		panel.Visible = false
+	else
+		panel.Visible = true
+		startHideTimer(math.max(remainingOnSuspend, Config.Invites.MinResumeSeconds))
+	end
+end
+
 -- The button waits its turn in the join popup queue (and is dropped if it waits too long).
 local function show(reason: string)
 	PopupQueue.Request("Invite", function()
-		showToken += 1
-		local token = showToken
 		reasonLabel.Text = reason
 		panel.Visible = true
-		task.delay(Config.Invites.ShowSeconds, function()
-			if showToken == token then
-				hide()
-			end
-		end)
+		startHideTimer(Config.Invites.ShowSeconds)
 	end, function()
 		return panel.Visible
-	end)
+	end, suspend)
 end
 
 local function moment(reason: string)

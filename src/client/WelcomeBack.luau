@@ -150,6 +150,25 @@ function WelcomeBack.Init()
 		ContextActionService:UnbindAction(CLOSE_ACTION)
 		PopupQueue.Closed("WelcomeBack")
 	end
+	-- Controller B closes the card; the button works with touch, mouse and gamepad A.
+	local function bindClose()
+		ContextActionService:BindActionAtPriority(CLOSE_ACTION, function(_, inputState)
+			if inputState ~= Enum.UserInputState.Begin then
+				return Enum.ContextActionResult.Pass
+			end
+			hide()
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
+	end
+	-- A panel opened over the card: hide it (and free B for the panel) until the panel closes.
+	local function suspend(isSuspended: boolean)
+		card.frame.Visible = not isSuspended
+		if isSuspended then
+			ContextActionService:UnbindAction(CLOSE_ACTION)
+		else
+			bindClose()
+		end
+	end
 	local function draw()
 		if numberAttribute("OfflineReportId") <= 0 then
 			return
@@ -170,21 +189,14 @@ function WelcomeBack.Init()
 		card.scale.Scale = 0.6
 		TweenService:Create(card.scale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 })
 			:Play()
-		-- Controller B closes the card; the button works with touch, mouse and gamepad A.
-		ContextActionService:BindActionAtPriority(CLOSE_ACTION, function(_, inputState)
-			if inputState ~= Enum.UserInputState.Begin then
-				return Enum.ContextActionResult.Pass
-			end
-			hide()
-			return Enum.ContextActionResult.Sink
-		end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
+		bindClose()
 	end
 
 	-- The card waits its turn in the join popup queue.
 	local function show()
 		PopupQueue.Request("WelcomeBack", draw, function()
 			return card.frame.Visible
-		end)
+		end, suspend)
 	end
 
 	card.close.Activated:Connect(hide)
