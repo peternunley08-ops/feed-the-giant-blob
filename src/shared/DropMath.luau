@@ -13,6 +13,25 @@ export type Blocker = { x: number, z: number, radius: number }
 -- The free area drops are sampled from: everything outside a circle of radius `inner`
 -- around (x, z), in the pad's local X/Z (studs). The blob sits at the center.
 export type Ring = { x: number, z: number, inner: number }
+-- The front apron: the grass just off the pad toward PlotSpawn, used once the blob leaves no
+-- room on the pad. All in the pad's local X/Z (studs). A spot must be between `inner` and
+-- `outer` from (x, z), within `halfAngle` (radians) of the outward direction (dirX, dirZ),
+-- outside the pad square of half-size padHalfX by padHalfZ, and within `reach` of the spawn
+-- pad at (spawnX, spawnZ) so a player standing there can tap it.
+export type Apron = {
+	x: number,
+	z: number,
+	inner: number,
+	outer: number,
+	dirX: number,
+	dirZ: number,
+	halfAngle: number,
+	padHalfX: number,
+	padHalfZ: number,
+	spawnX: number,
+	spawnZ: number,
+	reach: number,
+}
 
 local DropMath = {}
 
@@ -214,6 +233,36 @@ function DropMath.PickSpot(
 		local x = ring.x + radius * math.cos(angle)
 		local z = ring.z + radius * math.sin(angle)
 		if math.abs(x) <= spanX and math.abs(z) <= spanZ and isFree(x, z, blockers) then
+			return x, z
+		end
+	end
+	return nil, nil
+end
+
+-- Picks a free landing spot on the front apron (see Apron), out of every blocker. Samples
+-- uniform by area from the arc between apron.inner and apron.outer, centered on the outward
+-- direction; spots on the pad, too far from the spawn pad or in a blocker are retried.
+-- Returns nil when the arc is empty or no free spot turns up in SpotTries tries.
+function DropMath.PickApronSpot(
+	nextNumber: () -> number,
+	apron: Apron,
+	blockers: { Blocker }
+): (number?, number?)
+	local innerSq = math.max(apron.inner, 0) ^ 2
+	local outerSq = math.max(apron.outer, 0) ^ 2
+	if innerSq >= outerSq or apron.halfAngle <= 0 or apron.reach <= 0 then
+		return nil, nil
+	end
+	local facing = math.atan2(apron.dirZ, apron.dirX)
+	local reachSq = apron.reach * apron.reach
+	for _ = 1, settings.SpotTries do
+		local angle = facing + (nextNumber() * 2 - 1) * apron.halfAngle
+		local radius = math.sqrt(innerSq + nextNumber() * (outerSq - innerSq))
+		local x = apron.x + radius * math.cos(angle)
+		local z = apron.z + radius * math.sin(angle)
+		local onPad = math.abs(x) < apron.padHalfX and math.abs(z) < apron.padHalfZ
+		local sx, sz = x - apron.spawnX, z - apron.spawnZ
+		if not onPad and sx * sx + sz * sz <= reachSq and isFree(x, z, blockers) then
 			return x, z
 		end
 	end

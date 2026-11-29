@@ -9,6 +9,11 @@ owner's plot; clients draw the parachute, bounce, bob and sparkle around it (Dro
 Grabbing: walk into it (Touched, then a distance check against the character's root) or tap
 it (the GrabDrop remote, rate-limited by RemoteGuard, with its own distance check). The plot
 owner can grab, and so can a friend standing on the owner's plot; then both get the reward.
+
+Drops land on the pad while it has room. Once the blob covers it (tiers 3-6 late in the
+fill) they land on the front apron instead: the grass just off the pad toward PlotSpawn,
+where players stand to feed a big blob. "On the plot" therefore means within PlotZoneRadius
+of the BlobAnchor, not just over the 40x40 pad.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -45,7 +50,7 @@ type Drop = {
 }
 
 local TAG = "SurpriseDrop"
--- How far above the pad a character may be and still count as standing on it (jumps).
+-- How far above the pad a character may be and still count as standing on the plot (jumps).
 local STAND_HEIGHT = 14
 
 local settings = Config.SurpriseDrops
@@ -80,14 +85,16 @@ local function padOf(plot: Model): BasePart?
 	return if pad and pad:IsA("BasePart") then pad else nil
 end
 
--- True when `position` is over the pad and not far above it.
-local function isOnPad(pad: BasePart, position: Vector3): boolean
-	local localPoint = pad.CFrame:PointToObjectSpace(position)
-	local half = pad.Size / 2
-	return math.abs(localPoint.X) <= half.X
-		and math.abs(localPoint.Z) <= half.Z
-		and localPoint.Y >= -half.Y
-		and localPoint.Y <= half.Y + STAND_HEIGHT
+-- True when `position` is on the plot (pad or apron: within PlotZoneRadius of the anchor in
+-- X/Z, which stays closer to this plot than any neighbor) and not far above it.
+local function isOnPlot(anchor: BasePart, pad: BasePart, position: Vector3): boolean
+	local offset = position - anchor.Position
+	if Vector2.new(offset.X, offset.Z).Magnitude > settings.PlotZoneRadius then
+		return false
+	end
+	local localY = pad.CFrame:PointToObjectSpace(position).Y
+	local halfY = pad.Size.Y / 2
+	return localY >= -halfY - settings.HitboxSize and localY <= halfY + STAND_HEIGHT
 end
 
 local function countFor(owner: Player): number
@@ -119,6 +126,29 @@ end
 local function ringFor(info: Blobs.PlotInfo, pad: BasePart): DropMath.Ring
 	local center = pad.CFrame:PointToObjectSpace(info.blobCenter)
 	return { x = center.X, z = center.Z, inner = DropMath.RingInner(info.blobRadius) }
+end
+
+-- The front apron toward PlotSpawn (pad-local), matching Nibblet's outward direction.
+local function apronFor(info: Blobs.PlotInfo, pad: BasePart): DropMath.Apron
+	local anchor = pad.CFrame:PointToObjectSpace(info.anchor.Position)
+	local spawn = pad.CFrame:PointToObjectSpace(info.spawn.Position)
+	local toward = Vector3.new(spawn.X - anchor.X, 0, spawn.Z - anchor.Z)
+	local outward = if toward.Magnitude > 0 then toward.Unit else Vector3.xAxis
+	local keepOff = settings.ApronPadClearance + settings.HitboxSize / 2
+	return {
+		x = anchor.X,
+		z = anchor.Z,
+		inner = DropMath.RingInner(info.blobRadius),
+		outer = settings.ApronOuter,
+		dirX = outward.X,
+		dirZ = outward.Z,
+		halfAngle = math.rad(settings.ApronHalfAngle),
+		padHalfX = pad.Size.X / 2 + keepOff,
+		padHalfZ = pad.Size.Z / 2 + keepOff,
+		spawnX = spawn.X,
+		spawnZ = spawn.Z,
+		reach = settings.ApronSpawnReach,
+	}
 end
 
 -- The POP pad, the spawn pad and the owner's other drops. A pad only needs its own
@@ -173,16 +203,19 @@ local function isClaimable(drop: Drop, now: number): boolean
 		and not isUnderBlob(drop, info)
 end
 
--- The friend must be standing on the owner's plot; the owner just needs to be in range.
+-- The friend must be standing on the owner's plot (pad or apron); the owner just needs to be
+-- in range.
 local function mayGrab(player: Player, drop: Drop): boolean
 	if player == drop.owner then
 		return true
 	end
 	local root = rootOf(player)
+	local info = Blobs.PlotOf(drop.owner)
 	return root ~= nil
+		and info ~= nil
 		and drop.owner.Parent == Players
 		and Friends.AreFriends(drop.owner, player)
-		and isOnPad(drop.pad, root.Position)
+		and isOnPlot(info.anchor, drop.pad, root.Position)
 end
 
 local function coinReward(recipient: Player, multiplier: number): number?
@@ -293,27 +326,49 @@ local function makeHitbox(drop: Drop, plot: Model): Part
 	return hitbox
 end
 
+local function nextNumber(): number
+	return random:NextNumber()
+end
+
+-- Where a new drop lands, in world space: on the pad while it has room, else on the front
+-- apron (on the ground, not floating at pad height). Nil when neither has a free spot.
+local function landingSpot(owner: Player, info: Blobs.PlotInfo, pad: BasePart): Vector3?
+	local blockers = blockersFor(owner, info, pad)
+	local ring = ringFor(info, pad)
+	local x, z = DropMath.PickSpot(
+		nextNumber,
+		pad.Size.X / 2,
+		pad.Size.Z / 2,
+		settings.EdgeMargin,
+		ring,
+		blockers
+	)
+	if x and z then
+		return pad.CFrame:PointToWorldSpace(
+			Vector3.new(x, pad.Size.Y / 2 + settings.HitboxSize / 2, z)
+		)
+	end
+	-- Off the pad the blob itself is a blocker too (the apron is measured from the anchor).
+	local apronBlockers = table.clone(blockers)
+	table.insert(apronBlockers, { x = ring.x, z = ring.z, radius = ring.inner })
+	x, z = DropMath.PickApronSpot(nextNumber, apronFor(info, pad), apronBlockers)
+	if not x or not z then
+		return nil
+	end
+	local world = pad.CFrame:PointToWorldSpace(Vector3.new(x, 0, z))
+	return Vector3.new(world.X, settings.GroundY + settings.HitboxSize / 2, world.Z)
+end
+
 -- Drops one on the owner's plot. Returns false when there is no free spot (a big blob can
 -- leave none); the caller just waits for the next cycle.
 local function spawnDrop(owner: Player, info: Blobs.PlotInfo, pad: BasePart): boolean
 	if DropMath.TotalWeight() <= 0 then
 		return false
 	end
-	local x, z = DropMath.PickSpot(
-		function()
-			return random:NextNumber()
-		end,
-		pad.Size.X / 2,
-		pad.Size.Z / 2,
-		settings.EdgeMargin,
-		ringFor(info, pad),
-		blockersFor(owner, info, pad)
-	)
-	if not x or not z then
+	local position = landingSpot(owner, info, pad)
+	if not position then
 		return false
 	end
-	local position =
-		pad.CFrame:PointToWorldSpace(Vector3.new(x, pad.Size.Y / 2 + settings.HitboxSize / 2, z))
 	local kind = DropMath.KindForRoll(random:NextNumber())
 	local now = serverNow()
 	lastId += 1
@@ -335,7 +390,7 @@ local function spawnDrop(owner: Player, info: Blobs.PlotInfo, pad: BasePart): bo
 end
 
 -- Works out whether `owner` gets a drop now. Drops wait for the tutorial's first POP, a
--- blob that is not full and the owner standing on their own plot.
+-- blob that is not full and the owner standing on their own plot (pad or apron).
 local function tick(owner: Player, now: number)
 	local data = PlayerData.Get(owner)
 	local info = Blobs.PlotOf(owner)
@@ -349,7 +404,7 @@ local function tick(owner: Player, now: number)
 		data.Pops < 1
 		or data.Mass >= BlobMath.PopMass(data.Tier, data.BigBangs)
 		or not root
-		or not isOnPad(pad, root.Position)
+		or not isOnPlot(info.anchor, pad, root.Position)
 	then
 		return
 	end

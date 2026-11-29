@@ -137,7 +137,8 @@ local CASES: { { name: string, run: () -> () } } = {
 		--   Full (scale 7, radius 21, inner 24.83): under 2 sq studs of corner sliver remain.
 		--     No drop spawns then anyway (the server waits while the bar is full), and the
 		--     sweep removes any drop the blob has grown over. At tier 3 and up the full blob
-		--     covers the whole square, PickSpot returns nil and that cycle is skipped quietly.
+		--     covers the whole square and PickSpot returns nil; the server then tries the
+		--     front apron (next case).
 		name = "drops land on a 40x40 pad at tier 2 at 50% and 90% fill",
 		run = function()
 			local halfPad, margin = 20, settings.EdgeMargin
@@ -190,6 +191,141 @@ local CASES: { { name: string, run: () -> () } } = {
 				blockers
 			)
 			eq(x, nil, "a full tier-3 blob covers the pad")
+		end,
+	},
+	{
+		name = "the front apron is empty when the blob reaches past it",
+		run = function()
+			local apron: DropMath.Apron = {
+				x = 0,
+				z = 0,
+				inner = settings.ApronOuter + 1,
+				outer = settings.ApronOuter,
+				dirX = 1,
+				dirZ = 0,
+				halfAngle = math.rad(settings.ApronHalfAngle),
+				padHalfX = 24,
+				padHalfZ = 24,
+				spawnX = 48,
+				spawnZ = 0,
+				reach = settings.ApronSpawnReach,
+			}
+			eq(DropMath.PickApronSpot(sequence({ 0.5 }), apron, {}), nil, "no arc left")
+			-- Try 1: straight out on the inner edge (30, 0) is 18 from the spawn pad: lands.
+			local open = table.clone(apron)
+			open.inner = 30
+			local x, z = DropMath.PickApronSpot(sequence({ 0.5, 0 }), open, {})
+			check(x ~= nil and math.abs(x - 30) < 1e-9 and z ~= nil, "spot straight out")
+			-- The same spot inside the pad square is retried, and so is one out of reach.
+			open.padHalfX, open.padHalfZ = 31, 31
+			eq(DropMath.PickApronSpot(sequence({ 0.5, 0 }), open, {}), nil, "on the pad")
+			open.padHalfX, open.padHalfZ, open.reach = 24, 24, 10
+			eq(DropMath.PickApronSpot(sequence({ 0.5, 0 }), open, {}), nil, "out of reach")
+		end,
+	},
+	{
+		-- Worked check for tiers 3-6 on the checked-in layout (assets/Map/Plots.model.json):
+		-- 8 plots on a 140-stud circle, so neighbors are 107.15 studs away (midpoint 53.58)
+		-- at 112.5 degrees from the outward direction. PlotSpawn is 48 studs outward, the POP
+		-- pad 12 studs the other way; diagonal plots keep an unrotated pad.
+		--
+		-- The pad alone stops fitting drops at 77.6% (tier 3), 62.1% (4), 51.7% (5) and
+		-- 47.8% (6) fill. With the apron fallback a drop lands in essentially every cycle
+		-- through full size at every tier, even at tier 6 full (blob radius 42, inner 45.83,
+		-- a 45.83-52 stud arc either side of the spawn pad). Every spot is off the blob, off
+		-- both pads, off the pad square when it is on the apron, within ApronSpawnReach of the
+		-- spawn pad and closer to its own plot than to either neighbor, hitbox included.
+		name = "drops still land at tiers 3-6 at 90% fill and when full (front apron)",
+		run = function()
+			local halfPad, margin, span = 20, settings.EdgeMargin, 20 - settings.EdgeMargin
+			local keepOff = settings.ApronPadClearance + settings.HitboxSize / 2
+			local function padKeepOut(x: number, z: number, size: number): DropMath.Blocker
+				local half = math.sqrt(2 * size * size) * 0.5
+				return { x = x, z = z, radius = half + DropMath.DropExtent + settings.PadClearance }
+			end
+			local function landRate(tier: number, fill: number, angle: number): number
+				local dirX, dirZ = math.cos(angle), math.sin(angle)
+				local blockers =
+					{ padKeepOut(-12 * dirX, -12 * dirZ, 5), padKeepOut(48 * dirX, 48 * dirZ, 8) }
+				local scale = BlobMath.Scale(fill * BlobMath.PopMass(tier, 0), tier, 0)
+				local size = Config.BlobBaseSize * scale
+				local inner = DropMath.RingInner(DropMath.BlobRadius(size, size, true))
+				local apron: DropMath.Apron = {
+					x = 0,
+					z = 0,
+					inner = inner,
+					outer = settings.ApronOuter,
+					dirX = dirX,
+					dirZ = dirZ,
+					halfAngle = math.rad(settings.ApronHalfAngle),
+					padHalfX = halfPad + keepOff,
+					padHalfZ = halfPad + keepOff,
+					spawnX = 48 * dirX,
+					spawnZ = 48 * dirZ,
+					reach = settings.ApronSpawnReach,
+				}
+				local apronBlockers = table.clone(blockers)
+				table.insert(apronBlockers, { x = 0, z = 0, radius = inner })
+				local random = Random.new(78 + tier)
+				local function nextNumber(): number
+					return random:NextNumber()
+				end
+				local landed, cycles = 0, 400
+				for _ = 1, cycles do
+					local ring = { x = 0, z = 0, inner = inner }
+					local x, z =
+						DropMath.PickSpot(nextNumber, halfPad, halfPad, margin, ring, blockers)
+					local onPad = x ~= nil
+					if not x then
+						x, z = DropMath.PickApronSpot(nextNumber, apron, apronBlockers)
+					end
+					if x and z then
+						landed += 1
+						local distance = math.sqrt(x * x + z * z)
+						check(distance >= inner, "spot clear of the blob")
+						for _, blocker in blockers do
+							local dx, dz = x - blocker.x, z - blocker.z
+							check(math.sqrt(dx * dx + dz * dz) >= blocker.radius, "clear of pads")
+						end
+						if onPad then
+							check(math.abs(x) <= span and math.abs(z) <= span, "on the pad")
+						else
+							check(
+								math.max(math.abs(x), math.abs(z)) >= halfPad + keepOff,
+								"apron spot is off the pad"
+							)
+							check(distance <= settings.ApronOuter, "within ApronOuter")
+							local sx, sz = x - 48 * dirX, z - 48 * dirZ
+							check(
+								math.sqrt(sx * sx + sz * sz) <= settings.ApronSpawnReach,
+								"tap range of the spawn pad"
+							)
+							check(settings.ApronSpawnReach < settings.TapRange, "reach < TapRange")
+						end
+						for _, side in { 1, -1 } do
+							local toward = angle + side * math.rad(112.5)
+							local nx, nz = 107.15 * math.cos(toward), 107.15 * math.sin(toward)
+							local neighbor = math.sqrt((x - nx) ^ 2 + (z - nz) ^ 2)
+							check(
+								neighbor - DropMath.DropExtent > distance + DropMath.DropExtent,
+								"closer to its own plot than a neighbor"
+							)
+						end
+					end
+				end
+				return landed / cycles
+			end
+			for tier = 3, 6 do
+				for _, angle in { 0, math.pi / 4 } do
+					for _, fill in { 0.9, 1 } do
+						local rate = landRate(tier, fill, angle)
+						check(
+							rate >= 0.99,
+							("tier %d at %d%% fill lands %.3f"):format(tier, fill * 100, rate)
+						)
+					end
+				end
+			end
 		end,
 	},
 }
