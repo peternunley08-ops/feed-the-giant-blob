@@ -658,9 +658,12 @@ local function step(model: Model, rig: Rig, now: number, dt: number, camera: Cam
 		rig.colorAt = -math.huge
 		return
 	end
-	if now < rig.windUpEnd then
+	local hold = if Config.Dopamine.Enabled then Config.Dopamine.HitStop else 0
+	if now < rig.windUpEnd + hold then
 		rig.windingUp = true
-		windUp(rig, now)
+		if now < rig.windUpEnd or now - dt < rig.windUpEnd then
+			windUp(rig, math.min(now, rig.windUpEnd))
+		end
 		setVisible(rig, true)
 		return
 	elseif rig.windingUp then

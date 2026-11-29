@@ -308,7 +308,7 @@ local function onStateChanged(r: Rig)
 	end
 end
 
-local function onFed(thrower: any, foodId: any)
+local function onFed(thrower: any, foodId: any, hits: number?)
 	local r = rig
 	if
 		not r
@@ -330,7 +330,7 @@ local function onFed(thrower: any, foodId: any)
 	end
 	if FoodFx.FlyTo(hand, foodId, r.mouth, FOOD_SCALE) then
 		chomp = math.max(chomp, fx.ChompSquash)
-		SoundFx.Chomp(r.mouth.Position, thrower == player)
+		SoundFx.Chomp(r.mouth.Position, thrower == player, if thrower == player then hits else nil)
 	end
 end
 
@@ -354,9 +354,7 @@ function GloopFx.Init()
 	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "GloopFx")
 	local fed = remotes and Startup.Wait(remotes, RemoteNames.GloopFed, "GloopFx")
 	if fed and fed:IsA("RemoteEvent") then
-		fed.OnClientEvent:Connect(function(thrower: any, foodId: any)
-			task.spawn(onFed, thrower, foodId)
-		end)
+		fed.OnClientEvent:Connect(onFed)
 	end
 	lastState = state()
 	ReplicatedStorage:GetAttributeChangedSignal("GloopState"):Connect(function()

@@ -5,13 +5,17 @@
 -- Config.MegaPop.MaxLivePieces and then reused forever, so a POP never leaks or piles up.
 -- One RenderStepped loop moves every live piece with BulkMoveTo (no tween per piece).
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 
+local SoundFx = require(script.Parent.SoundFx)
+
 local Settings = Config.MegaPop
+local Juice = Config.Dopamine
 
 type Kind = "Confetti" | "Coin" | "Goo" | "Flash" | "Ring"
 type Piece = {
@@ -28,6 +32,8 @@ type Piece = {
 	floor: number,
 	size: Vector3,
 	squashAt: number,
+	pullDelay: number?,
+	pullFrom: Vector3?,
 	-- Ring and Flash only: where they grow from and how far.
 	center: Vector3,
 	angle: number,
@@ -41,6 +47,7 @@ export type Burst = {
 	tier: number,
 	gooColor: Color3,
 	budget: MegaPopMath.Budget,
+	vacuum: boolean?,
 }
 
 local MegaPopPieces = {}
@@ -192,17 +199,25 @@ local function emitConfetti(burst: Burst, scale: number, grow: number, floor: nu
 end
 
 local function emitCoins(burst: Burst, scale: number, grow: number, floor: number)
-	for _ = 1, burst.budget.Coins do
+	for index = 1, burst.budget.Coins do
+		local launch = if burst.vacuum then Juice.CoinLaunch else 1
 		local piece = spawnPiece(
 			"Coin",
 			burst.center + Vector3.yAxis * burst.height * 0.3,
-			fountain(Settings.CoinSpeed, Settings.CoinSpread, grow),
+			fountain(Settings.CoinSpeed, Settings.CoinSpread, grow) * launch,
 			lifeOf(Settings.CoinLife),
 			Settings.CoinSize * scale,
 			Settings.CoinColor
 		)
 		if piece then
 			piece.gravity = Settings.CoinGravity
+			if burst.vacuum then
+				local delay = Juice.CoinBounceSeconds
+					+ (index - 1) / burst.budget.Coins * Juice.CoinStagger
+				piece.gravity *= Juice.CoinGravityScale * grow
+				piece.pullDelay = delay
+				piece.life = delay + Juice.CoinFlight
+			end
 			piece.floor = floor + piece.size.Y / 2
 		end
 	end
@@ -284,7 +299,9 @@ local function stepFalling(piece: Piece, dt: number)
 	local position = piece.position + velocity * dt
 	if position.Y < piece.floor then
 		position = Vector3.new(position.X, piece.floor, position.Z)
-		if piece.kind == "Goo" and velocity.Y < -4 then
+		if piece.pullDelay then
+			velocity = Vector3.new(velocity.X, -velocity.Y * Juice.CoinBounce, velocity.Z)
+		elseif piece.kind == "Goo" and velocity.Y < -4 then
 			velocity =
 				Vector3.new(velocity.X * 0.7, -velocity.Y * Settings.GooBounce, velocity.Z * 0.7)
 			piece.squashAt = os.clock()
@@ -320,7 +337,7 @@ local function frameOf(piece: Piece, age: number, now: number): CFrame
 		part.Transparency = 0.15 + 0.85 * alpha
 		return CFrame.new(piece.center)
 	end
-	part.Transparency = MegaPopMath.Fade(age, piece.life)
+	part.Transparency = if piece.pullFrom then 0 else MegaPopMath.Fade(age, piece.life)
 	if piece.kind == "Goo" then
 		-- Squash flat for a moment after each bounce.
 		local squash = 1 - math.clamp((now - piece.squashAt) / SQUASH_SECONDS, 0, 1)
@@ -333,11 +350,16 @@ local function frameOf(piece: Piece, age: number, now: number): CFrame
 	return CFrame.new(piece.position) * CFrame.Angles(angles.X, angles.Y, angles.Z)
 end
 
+local lastDing = -math.huge
+
 local function step(dt: number)
 	if #live == 0 then
 		return
 	end
 	local now = os.clock()
+	local character = if Config.Dopamine.Enabled then Players.LocalPlayer.Character else nil
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local destination = if root and root:IsA("BasePart") then root.Position else nil
 	table.clear(moveParts)
 	table.clear(moveFrames)
 	local index = 1
@@ -346,13 +368,33 @@ local function step(dt: number)
 		local age = now - piece.born
 		if age >= piece.life or not piece.part.Parent then
 			if piece.part.Parent then
+				local delay = piece.pullDelay
+				if
+					delay
+					and piece.pullFrom
+					and destination
+					and now - lastDing >= Juice.DingInterval
+				then
+					lastDing = now
+					local note = 1
+						+ math.floor((delay - Juice.CoinBounceSeconds) / Juice.DingInterval)
+					SoundFx.CoinDing(note)
+				end
 				release(piece)
 			end
 			-- Swap-remove: O(1) per finished piece.
 			live[index] = live[#live]
 			live[#live] = nil
 		else
-			if piece.kind ~= "Ring" and piece.kind ~= "Flash" then
+			local delay = piece.pullDelay
+			if delay and age >= delay and destination then
+				local from = piece.pullFrom or piece.position
+				piece.pullFrom = from
+				local t = math.clamp((age - delay) / Juice.CoinFlight, 0, 1)
+				piece.position = from:Lerp(destination, t * t)
+					+ Vector3.yAxis * (Juice.CoinArc * math.sin(t * math.pi))
+				piece.angles += piece.spin * dt
+			elseif piece.kind ~= "Ring" and piece.kind ~= "Flash" then
 				stepFalling(piece, dt)
 			end
 			table.insert(moveParts, piece.part)
