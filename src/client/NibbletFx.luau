@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PopupQueue = require(script.Parent.PopupQueue)
 
 local NibbletFx = {}
 
@@ -30,9 +31,8 @@ function NibbletFx.Init(lifetime: Instance)
 	screen.ResetOnSpawn = false
 	screen.Parent = playerGui
 
-	local banner = label(screen)
-	banner.AnchorPoint = Vector2.new(0.5, 0)
-	banner.Position = UDim2.new(0.5, 0, 0, 208)
+	local banner = label(PopupQueue.TopBanners())
+	banner.LayoutOrder = 35
 	banner.Size = UDim2.new(1, -24, 0, 34)
 	banner.Visible = false
 	local limit = Instance.new("UISizeConstraint")
@@ -219,6 +219,7 @@ function NibbletFx.Init(lifetime: Instance)
 		for instance in tracked do
 			untrack(instance)
 		end
+		banner:Destroy()
 		screen:Destroy()
 	end)
 end

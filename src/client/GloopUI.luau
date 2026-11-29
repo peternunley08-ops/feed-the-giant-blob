@@ -26,7 +26,6 @@ local DARK = Color3.fromRGB(40, 24, 70)
 local GOLD = Color3.fromRGB(255, 211, 65)
 local PANEL_WIDTH = 440
 local PANEL_HEIGHT = 111
-local TOP = 86 -- below the top panel buttons
 local ROW_HEIGHT = 22
 
 local player = Players.LocalPlayer
@@ -79,10 +78,10 @@ local function label(parent: Instance, size: UDim2, position: UDim2): TextLabel
 end
 
 -- A centered top banner (the warning and the result).
-local function banner(gui: ScreenGui, name: string, height: number, color: Color3): TextLabel
-	local result = label(gui, UDim2.new(0.92, 0, 0, height), UDim2.new(0.5, 0, 0, TOP))
+local function banner(name: string, height: number, color: Color3): TextLabel
+	local result = label(PopupQueue.TopBanners(), UDim2.new(0.92, 0, 0, height), UDim2.new())
 	result.Name = name
-	result.AnchorPoint = Vector2.new(0.5, 0)
+	result.LayoutOrder = 24
 	result.BackgroundColor3 = color
 	result.BackgroundTransparency = 0.08
 	result.TextWrapped = true
@@ -123,16 +122,16 @@ local function topRows(): { Row }
 	return result
 end
 
-local function buildPanel(gui: ScreenGui, w: Widgets)
+local function buildPanel(w: Widgets)
 	local panel = Instance.new("Frame")
 	panel.Name = "GloopPanel"
 	panel.AnchorPoint = Vector2.new(0.5, 0)
-	panel.Position = UDim2.new(0.5, 0, 0, TOP)
+	panel.LayoutOrder = 24
 	panel.Size = UDim2.new(0.92, 0, 0, PANEL_HEIGHT)
 	panel.BackgroundColor3 = DARK
 	panel.BackgroundTransparency = 0.15
 	panel.Visible = false
-	panel.Parent = gui
+	panel.Parent = PopupQueue.TopBanners()
 	round(panel, 14)
 	limit(panel, PANEL_HEIGHT)
 
@@ -157,16 +156,15 @@ local function buildPanel(gui: ScreenGui, w: Widgets)
 	w.panel = panel
 end
 
-local function buildBoard(gui: ScreenGui, w: Widgets)
+local function buildBoard(w: Widgets)
 	local board = Instance.new("Frame")
 	board.Name = "GloopTop"
-	board.AnchorPoint = Vector2.new(1, 0)
-	board.Position = UDim2.new(1, -8, 0, TOP + PANEL_HEIGHT + 8)
+	board.LayoutOrder = 26
 	board.Size = UDim2.fromOffset(190, ROW_HEIGHT * (settings.LeaderboardRows + 1) + 8)
 	board.BackgroundColor3 = DARK
 	board.BackgroundTransparency = 0.2
 	board.Visible = false
-	board.Parent = gui
+	board.Parent = PopupQueue.TopBanners()
 	round(board, 10)
 	local heading = label(board, UDim2.new(1, -12, 0, ROW_HEIGHT), UDim2.fromOffset(6, 4))
 	heading.Text = "Top Gloop feeders"
@@ -193,13 +191,13 @@ local function build(playerGui: Instance): Widgets
 	-- buildPanel and buildBoard fill in the rest of the fields.
 	local w: Widgets = {
 		gui = gui,
-		warning = banner(gui, "GloopWarning", 40, PURPLE),
-		result = banner(gui, "GloopResult", 56, DARK),
+		warning = banner("GloopWarning", 40, PURPLE),
+		result = banner("GloopResult", 56, DARK),
 		resultUntil = 0,
 		rewards = {},
 	} :: any
-	buildPanel(gui, w)
-	buildBoard(gui, w)
+	buildPanel(w)
+	buildBoard(w)
 	return w
 end
 
@@ -274,8 +272,8 @@ local function showReward(w: Widgets, coins: any, tokens: any, prizeName: any)
 	if prizeName ~= "" then
 		table.insert(parts, "You won the " .. prizeName .. "!")
 	end
-	local card = banner(w.gui, "GloopReward", 48, Color3.fromRGB(70, 140, 70))
-	card.Position = UDim2.new(0.5, 0, 0, TOP + 64)
+	local card = banner("GloopReward", 48, Color3.fromRGB(70, 140, 70))
+	card.LayoutOrder = 25
 	card.Text = table.concat(parts, "  ·  ")
 	w.rewards[card] = true
 	render(w)

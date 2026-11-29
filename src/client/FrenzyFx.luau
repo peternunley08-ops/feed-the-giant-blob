@@ -269,13 +269,6 @@ function FrenzyFx.Init()
 
 	local lastId = ReplicatedStorage:GetAttribute("TwinPopId")
 	local banner: TextLabel? = nil
-	-- The Twin POP banner shares the top-center spot with the Store, Upgrades and Blob-dex
-	-- panels, so it hides while one of them is open.
-	PopupQueue.OnTopPanelChanged(function(open)
-		if banner then
-			banner.Visible = not open
-		end
-	end)
 	ReplicatedStorage:GetAttributeChangedSignal("TwinPopId"):Connect(function()
 		task.defer(function()
 			local id = ReplicatedStorage:GetAttribute("TwinPopId")
@@ -289,8 +282,7 @@ function FrenzyFx.Init()
 			end
 			local message = Instance.new("TextLabel")
 			banner = message
-			message.Position = UDim2.new(0.5, 0, 0, 86)
-			message.AnchorPoint = Vector2.new(0.5, 0)
+			message.LayoutOrder = 32
 			message.Size = UDim2.new(1, -24, 0, 34)
 			message.TextWrapped = true
 			message.Text =
@@ -299,8 +291,7 @@ function FrenzyFx.Init()
 			local limit = Instance.new("UISizeConstraint")
 			limit.MaxSize = Vector2.new(360, 34)
 			limit.Parent = message
-			message.Visible = not PopupQueue.IsTopPanelOpen()
-			message.Parent = gui
+			message.Parent = PopupQueue.TopBanners()
 			task.delay(4, function()
 				if banner == message then
 					local fade = TweenService:Create(message, TweenInfo.new(0.35), {

@@ -156,9 +156,9 @@ local function showWhatsNew()
 end
 
 -- Bottom center stays clear of the top HUD bars, shop panels and tutorial hints.
-local banner = label(gui, "", UDim2.new(0.9, 0, 0, 44), UDim2.new(0.5, 0, 1, -96))
+local banner = label(PopupQueue.TopBanners(), "", UDim2.new(0.9, 0, 0, 44), UDim2.new())
 banner.Name = "FeastBanner"
-banner.AnchorPoint = Vector2.new(0.5, 1)
+banner.LayoutOrder = 22
 banner.BackgroundTransparency = 0.1
 banner.BackgroundColor3 = ORANGE
 banner.Visible = false

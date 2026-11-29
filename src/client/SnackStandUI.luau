@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local PopupQueue = require(script.Parent.PopupQueue)
+
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local SnackStandMath = require(ReplicatedStorage.Shared.SnackStandMath)
@@ -17,6 +19,7 @@ local CREAM = Color3.fromRGB(255, 249, 230)
 local PINK = Color3.fromRGB(255, 114, 170)
 local MINT = Color3.fromRGB(113, 241, 194)
 local GOLD = Color3.fromRGB(255, 216, 94)
+local SLOT_KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four }
 local CLOSE_ACTION = "CloseSnackStand"
 
 local function style(object: GuiObject, color: Color3)
@@ -270,12 +273,20 @@ function SnackStandUI.Init()
 			item.TextXAlignment = Enum.TextXAlignment.Left
 		end
 		local purchase = button(row, "Buy", UDim2.fromOffset(72, 42), UDim2.new(1, -78, 0, 6))
-		table.insert(stockRows, { Name = name, Effect = detail, Price = price, Buy = purchase })
+		local offer = {
+			Frame = row,
+			Name = name,
+			Effect = detail,
+			Price = price,
+			Buy = purchase,
+			Slot = index,
+		}
+		table.insert(stockRows, offer)
 		table.insert(
 			connections,
 			purchase.Activated:Connect(function()
 				if purchase.Interactable then
-					buy:FireServer(index)
+					buy:FireServer(offer.Slot)
 				end
 			end)
 		)
@@ -287,7 +298,13 @@ function SnackStandUI.Init()
 	bar.Size = UDim2.fromOffset(244, 56)
 	bar.BackgroundTransparency = 1
 	bar.Parent = gui
-	local slots = {}
+	local slots: { TextButton } = {}
+	local function useSlot(index: number)
+		local slot = slots[index]
+		if bar.Visible and slot and slot.Interactable then
+			use:FireServer(index)
+		end
+	end
 	for index = 1, Config.SnackBagMaxSlots do
 		local slot =
 			button(bar, "-", UDim2.fromOffset(56, 56), UDim2.fromOffset(4 + (index - 1) * 60, 0))
@@ -307,12 +324,22 @@ function SnackStandUI.Init()
 		table.insert(
 			connections,
 			slot.Activated:Connect(function()
-				if slot.Interactable then
-					use:FireServer(index)
-				end
+				useSlot(index)
 			end)
 		)
 	end
+	table.insert(
+		connections,
+		UserInputService.InputBegan:Connect(function(input, processed)
+			if processed or UserInputService:GetFocusedTextBox() then
+				return
+			end
+			local index = table.find(SLOT_KEYS, input.KeyCode)
+			if index then
+				useSlot(index)
+			end
+		end)
+	)
 	local buff = label(gui, "", UDim2.fromOffset(244, 34), UDim2.new(0.5, 0, 1, -74), 11)
 	buff.AnchorPoint = Vector2.new(0.5, 1)
 	buff.BackgroundTransparency = 0
@@ -334,22 +361,31 @@ function SnackStandUI.Init()
 	end
 	table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(positionHotbar))
 	local toast = label(
-		gui,
+		PopupQueue.TopBanners(),
 		"Snack Stand Restocked!",
 		UDim2.fromOffset(224, 34),
 		UDim2.new(0.5, 0, 0, 188),
 		15
 	)
-	toast.AnchorPoint = Vector2.new(0.5, 0)
+	toast.LayoutOrder = 33
 	toast.BackgroundTransparency = 0
 	toast.Active = false
 	toast.ZIndex = 3
 	style(toast, GOLD)
 	toast.Visible = false
 
+	local function updateHotbarVisibility()
+		bar.Visible = not overlay.Visible and not PopupQueue.IsTopPanelOpen()
+		if not bar.Visible then
+			buff.Visible = false
+		end
+	end
+	table.insert(connections, PopupQueue.OnTopPanelChanged(updateHotbarVisibility))
+	updateHotbarVisibility()
+
 	local function hide()
 		overlay.Visible = false
-		bar.Visible = true
+		updateHotbarVisibility()
 		ContextActionService:UnbindAction(CLOSE_ACTION)
 	end
 
@@ -358,8 +394,7 @@ function SnackStandUI.Init()
 			return
 		end
 		overlay.Visible = true
-		bar.Visible = false
-		buff.Visible = false
+		updateHotbarVisibility()
 		ContextActionService:BindActionAtPriority(CLOSE_ACTION, function(_, state)
 			if state == Enum.UserInputState.Begin then
 				hide()
@@ -403,12 +438,37 @@ function SnackStandUI.Init()
 		local foodLevel = player:GetAttribute("FoodLevel") :: number? or 1
 		local mask = player:GetAttribute("SnackBoughtMask") :: number? or 0
 		hasRare = false
-		for index, row in stockRows do
-			local special = SnackStandMath.GetSpecial(stock[index] or "")
+		type Offer = { id: string, slot: number, remaining: number }
+		local offers: { Offer } = {}
+		local offersById: { [string]: Offer } = {}
+		for index, id in stock do
 			local bought = bit32.band(mask, bit32.lshift(1, index - 1)) ~= 0
+			local offer = offersById[id]
+			if not offer then
+				offer = { id = id, slot = index, remaining = 0 }
+				offersById[id] = offer
+				table.insert(offers, offer)
+			end
+			if not bought then
+				if offer.remaining == 0 then
+					offer.slot = index
+				end
+				offer.remaining += 1
+			end
+		end
+		odds.Position = UDim2.fromOffset(3, 6 + math.max(1, #offers) * 62)
+		for index, row in stockRows do
+			local offer = offers[index]
+			local special = offer and SnackStandMath.GetSpecial(offer.id)
+			row.Frame.Visible = offer ~= nil or (#offers == 0 and index == 1)
+			row.Slot = if offer then offer.slot else index
+			local bought = offer ~= nil and offer.remaining == 0
 			local bagFull = #bag >= Config.SnackBagMaxSlots
 			row.Name.Text = if special then special.Name else "Waiting for stock"
 			row.Effect.Text = if special then effect(special) else ""
+			if offer and offer.remaining > 1 then
+				row.Name.Text ..= string.format(" (%d left)", offer.remaining)
+			end
 			row.Price.Text = if special
 				then coins(SnackStandMath.Price(special.Id, foodLevel))
 				else ""
@@ -532,7 +592,7 @@ function SnackStandUI.Init()
 			buff.Text = table.concat(captions, "\n")
 			buff.TextSize = if #captions == 3 then 9 else 11
 		end
-		buff.Visible = buff.Text ~= "" and not overlay.Visible
+		buff.Visible = buff.Text ~= "" and bar.Visible
 	end
 
 	table.insert(
@@ -543,6 +603,7 @@ function SnackStandUI.Init()
 				connection:Disconnect()
 			end
 			removeStand()
+			toast:Destroy()
 		end)
 	)
 	gui.Parent = player:WaitForChild("PlayerGui")

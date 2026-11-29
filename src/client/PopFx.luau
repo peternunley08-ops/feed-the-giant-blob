@@ -5,7 +5,6 @@ local Startup = require(script.Parent.Startup)
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
@@ -95,19 +94,11 @@ function PopFx.Init()
 		end
 	end)
 
-	local frozen: CFrame? = nil
-	local freezeUntil = 0
-	local framingOffset = Vector3.zero
-	local localBody: BasePart? = nil
 	local readyBlobs: { [Player]: MegaPop.Snapshot } = {}
-	local readyCamera: CFrame? = nil
 	task.spawn(function()
 		while gui.Parent do
 			for _, owner in Players:GetPlayers() do
 				local body = Hud.FindBlob(owner)
-				if owner == player then
-					localBody = body
-				end
 				local blob = body and body.Parent
 				if body and blob and blob:GetAttribute("ReadyToPop") == true then
 					local snapshot = readyBlobs[owner]
@@ -117,51 +108,6 @@ function PopFx.Init()
 				end
 			end
 			task.wait(0.1)
-		end
-	end)
-	RunService:BindToRenderStep("BlobCamera", Enum.RenderPriority.Camera.Value + 1, function(dt)
-		local camera = workspace.CurrentCamera
-		if not camera or camera.CameraType ~= Enum.CameraType.Custom then
-			framingOffset = Vector3.zero
-			return
-		end
-		if frozen and os.clock() < freezeUntil then
-			camera.CFrame = frozen
-			return
-		end
-
-		local view = camera.CFrame
-		local body = localBody
-		local blob = body and body.Parent
-		local scale = blob and blob:GetAttribute("Scale")
-		if
-			body
-			and typeof(scale) == "number"
-			and ((body.Position - camera.Focus.Position) * Vector3.new(1, 0, 1)).Magnitude
-				<= Config.FeedRange
-		then
-			local blend = math.clamp((scale - 2) / 6, 0, 1)
-			local vertical = math.rad(camera.FieldOfView / 2)
-			local horizontal = math.atan(
-				math.tan(vertical) * camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y)
-			)
-			local distance = body.Size.Y
-				* 0.8
-				/ math.tan(math.max(0.1, math.min(vertical, horizontal)))
-			view = view:Lerp(
-				CFrame.new(body.Position - view.LookVector * distance) * view.Rotation,
-				blend
-			)
-		end
-		-- Smooth the framing offset without smoothing the player's camera input.
-		local offset = view.Position - camera.CFrame.Position
-		framingOffset = framingOffset:Lerp(offset, 1 - math.exp(-10 * dt))
-
-		local framed = camera.CFrame + framingOffset
-		camera.CFrame = framed + Vector3.yAxis * math.max(0, 2 - framed.Position.Y)
-		local snapshot = readyBlobs[player]
-		if body and snapshot and body.Size.Y >= snapshot.height then
-			readyCamera = camera.CFrame
 		end
 	end)
 
@@ -185,16 +131,6 @@ function PopFx.Init()
 					return
 				end
 				snapshot = snapshotOf(owner, body)
-			end
-			if owner == player then
-				local camera = workspace.CurrentCamera
-				frozen = readyCamera or (if camera then camera.CFrame else nil)
-				if frozen then
-					frozen += Vector3.yAxis * math.max(0, 2 - frozen.Position.Y)
-				end
-				readyCamera = nil
-				-- Hold the full-blob framing through the wind-up so the shrink never zooms in.
-				freezeUntil = os.clock() + Config.MegaPop.WindUpSeconds
 			end
 			MegaPop.Play(owner, snapshot, owner == player, pops :: number)
 		end)

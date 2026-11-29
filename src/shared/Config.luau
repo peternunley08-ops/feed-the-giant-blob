@@ -271,6 +271,13 @@ local Config = {
 	-- Mega POP (src/client/MegaPop.luau + MegaPopPieces.luau, math in shared/MegaPopMath.luau).
 	-- Client-only and purely cosmetic: the server already paid the coins before any of this runs.
 	-- "Size scale" is the popped blob's height / SizeUnit, clamped to 1..MaxSizeScale.
+	PopCamera = table.freeze({
+		MinTier = 4,
+		Seconds = 1.5,
+		Degrees = 70,
+		MinRadius = 24,
+		Clearance = 2,
+	}),
 	MegaPop = table.freeze({
 		-- Wind-up: the blob swells, shakes and flashes white before it bursts.
 		WindUpSeconds = 0.35,
@@ -517,6 +524,7 @@ local Config = {
 	NibbletStartSide = 16,
 	FeedRange = 60,
 	PopPromptRange = 20,
+	PopPromptHoldSeconds = 0.35,
 	AimConeDegrees = 35,
 	CooldownTolerance = 0.05,
 	-- Living Blob & Yum Combo (M14).

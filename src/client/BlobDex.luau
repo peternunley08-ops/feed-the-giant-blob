@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
+local PopupQueue = require(script.Parent.PopupQueue)
 local StoreUI = require(script.Parent.StoreUI)
 local player = Players.LocalPlayer
 local BlobDex = {}
@@ -172,9 +173,8 @@ function BlobDex.Init()
 		colRewards[index] = label(panel, "", 28, 12)
 	end
 
-	local toast = label(panel.Parent :: Instance, "", 60, 14)
-	toast.AnchorPoint = Vector2.new(0.5, 0)
-	toast.Position = UDim2.new(0.5, 0, 0, 188)
+	local toast = label(PopupQueue.TopBanners(), "", 60, 14)
+	toast.LayoutOrder = 34
 	toast.Size = UDim2.new(0.9, 0, 0, 60)
 	toast.ZIndex = 10
 	toast.Active = false

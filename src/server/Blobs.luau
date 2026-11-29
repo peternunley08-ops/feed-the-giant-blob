@@ -398,7 +398,10 @@ local function spawnBlob(player: Player, template: Model, previousPlot: Plot?)
 	end
 
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Pop"
+	prompt.Name = "BlobPopPrompt"
+	prompt.ActionText = "Hold E / tap to POP!"
+	prompt.HoldDuration = Config.PopPromptHoldSeconds
+	prompt.Style = Enum.ProximityPromptStyle.Custom
 	-- The prompt sits on the spawn pad, in front of the blob, so a giant blob can never bury it.
 	prompt.MaxActivationDistance = Config.PopPromptRange
 	prompt.RequiresLineOfSight = false

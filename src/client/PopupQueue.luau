@@ -31,10 +31,6 @@ local BLOCKING_PANELS: { [string]: { [string]: boolean } } = {
 	BlobHUD = { UpgradesPanel = true, Store = true, ["Blob-dex"] = true },
 	Wardrobe = { Panel = true },
 }
--- The panels that open at the top center, where the Frenzy and Mutation banners sit.
-local TOP_PANELS: { [string]: boolean } =
-	{ UpgradesPanel = true, Store = true, ["Blob-dex"] = true }
-
 type Entry = {
 	id: string,
 	priority: number,
@@ -74,17 +70,49 @@ function PopupQueue.IsPanelOpen(): boolean
 end
 
 function PopupQueue.IsTopPanelOpen(): boolean
-	for panel in openPanels do
-		if TOP_PANELS[panel.Name] then
-			return true
-		end
-	end
-	return false
+	return PopupQueue.IsPanelOpen()
 end
 
--- Calls callback(isOpen) whenever an Upgrades, Store or Blob-dex panel opens or closes.
+-- Calls callback(isOpen) when the first panel opens or the last panel closes.
 function PopupQueue.OnTopPanelChanged(callback: (boolean) -> ()): RBXScriptConnection
 	return topPanelChanged.Event:Connect(callback)
+end
+
+local bannerStack: Frame?
+function PopupQueue.TopBanners(): Frame
+	if bannerStack then
+		return bannerStack
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "TopBanners"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 4
+
+	local stack = Instance.new("Frame")
+	stack.AnchorPoint = Vector2.new(0.5, 0)
+	stack.Position = UDim2.new(0.5, 0, 0, 86)
+	stack.Size = UDim2.fromScale(0.68, 0)
+	stack.AutomaticSize = Enum.AutomaticSize.Y
+	stack.BackgroundTransparency = 1
+	stack.Visible = not PopupQueue.IsTopPanelOpen()
+	stack.Parent = gui
+
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(420, math.huge)
+	limit.Parent = stack
+
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 4)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = stack
+
+	bannerStack = stack
+	PopupQueue.OnTopPanelChanged(function(open)
+		stack.Visible = not open
+	end)
+	gui.Parent = player:WaitForChild("PlayerGui")
+	return stack
 end
 
 local function isBlocked(): boolean
@@ -233,12 +261,11 @@ local function watchPanel(panel: Instance)
 	if not panel:IsA("GuiObject") then
 		return
 	end
-	local isTop = TOP_PANELS[panel.Name] == true
 	local function refresh()
 		local wasTop = PopupQueue.IsTopPanelOpen()
 		openPanels[panel] = if panel.Visible and panel.Parent then true else nil
 		local nowTop = PopupQueue.IsTopPanelOpen()
-		if isTop and wasTop ~= nowTop then
+		if wasTop ~= nowTop then
 			topPanelChanged:Fire(nowTop)
 		end
 		-- Hide or restore the showing card in the same frame the panel changes.
