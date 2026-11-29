@@ -2,16 +2,16 @@
 -- The Mega POP: a 0.35 s wind-up, then a big burst, a screen shake and a bouncy coin number.
 --
 -- Client only and purely cosmetic. The server has already paid the coins and reset the blob
--- before any of this runs; the number shown is read from the leaderstats Cash change, never
--- sent anywhere. PopFx calls MegaPop.Play when a blob's Pops count goes up.
+-- before any of this runs. The number shown is the payout the server confirmed for this
+-- exact POP: the owner's PopPayout attribute, tagged with PopPayoutPops (the Pops count it
+-- belongs to). If the tag does not match, the text says "POP!" with no number, so another
+-- reward can never show up as POP coins. PopFx calls MegaPop.Play when Pops goes up.
 -- Numbers live in Config.MegaPop; budgets and shake math in Shared/MegaPopMath.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
@@ -33,20 +33,14 @@ export type Snapshot = {
 	mutation: string,
 }
 type Shake = { amplitude: number, startedAt: number, seed: number }
-type CashEvent = { at: number, delta: number }
 
 local MegaPop = {}
 
 local random = Random.new()
 local shakes: { Shake } = {}
-local cashLog: { [Player]: { CashEvent } } = {}
-local cashConnections: { [Player]: { RBXScriptConnection } } = {}
 local hudGui: Instance? = nil
 local started = false
 
--- How far from the POP (seconds) a Cash change still counts as its payout.
-local CASH_WINDOW = 1
-local CASH_LOG_SIZE = 8
 local TEXT_POP_SECONDS = 0.35
 local TEXT_FADE_SHARE = 0.35
 local DARK_STROKE = Color3.fromRGB(40, 24, 70)
@@ -61,67 +55,15 @@ end
 
 -- Coins ---------------------------------------------------------------------------------
 
-local function watchCash(owner: Player)
-	local connections: { RBXScriptConnection } = {}
-	cashConnections[owner] = connections
-	local function hookValue(value: Instance)
-		if value.Name ~= "Cash" or not value:IsA("IntValue") then
-			return
-		end
-		local last = value.Value
-		table.insert(
-			connections,
-			value.Changed:Connect(function(current: number)
-				local delta = current - last
-				last = current
-				if delta <= 0 then
-					return
-				end
-				local log = cashLog[owner] or {}
-				cashLog[owner] = log
-				table.insert(log, { at = os.clock(), delta = delta })
-				if #log > CASH_LOG_SIZE then
-					table.remove(log, 1)
-				end
-			end)
-		)
+-- The confirmed payout for the POP that took the owner to `pops`, or nil if the server's
+-- tag is for a different POP (or has not arrived).
+local function payoutOf(owner: Player, pops: number): number?
+	local tag = owner:GetAttribute("PopPayoutPops")
+	local payout = owner:GetAttribute("PopPayout")
+	if tag ~= pops or typeof(payout) ~= "number" or payout ~= payout or payout < 0 then
+		return nil
 	end
-	local function hookStats(folder: Instance)
-		if folder.Name == "leaderstats" then
-			table.insert(connections, folder.ChildAdded:Connect(hookValue))
-			for _, child in folder:GetChildren() do
-				hookValue(child)
-			end
-		end
-	end
-	table.insert(connections, owner.ChildAdded:Connect(hookStats))
-	local stats = owner:FindFirstChild("leaderstats")
-	if stats then
-		hookStats(stats)
-	end
-end
-
-local function unwatchCash(owner: Player)
-	for _, connection in cashConnections[owner] or {} do
-		connection:Disconnect()
-	end
-	cashConnections[owner] = nil
-	cashLog[owner] = nil
-end
-
--- The POP payout is one Cash change; take the biggest one near the POP. If none arrived
--- (no leaderstats yet), show the base payout for the popped tier and mutation.
-local function payoutOf(owner: Player, popAt: number, snapshot: Snapshot): number
-	local best = 0
-	for _, event in cashLog[owner] or {} do
-		if math.abs(event.at - popAt) <= CASH_WINDOW and event.delta > best then
-			best = event.delta
-		end
-	end
-	if best > 0 then
-		return best
-	end
-	return BlobMath.PopPayout(snapshot.tier, snapshot.mutation)
+	return payout
 end
 
 -- Payoff text ---------------------------------------------------------------------------
@@ -165,7 +107,7 @@ local function subtitleOf(owner: Player, snapshot: Snapshot): (string, Color3?)
 	return table.concat(parts, "  "), if mutation then mutation.Color else nil
 end
 
-local function showPayoff(owner: Player, snapshot: Snapshot, coins: number, isMine: boolean)
+local function showPayoff(owner: Player, snapshot: Snapshot, coins: number?, isMine: boolean)
 	local gui = hudGui
 	if not gui or not gui.Parent then
 		return
@@ -190,7 +132,7 @@ local function showPayoff(owner: Player, snapshot: Snapshot, coins: number, isMi
 	local mainHeight = if subtitle == "" then 1 else 0.62
 	local main, mainStroke = textLabel(
 		board,
-		"+" .. MegaPopMath.Commas(coins) .. " COINS!",
+		if coins then "+" .. MegaPopMath.Commas(coins) .. " COINS!" else "POP!",
 		mutationColor or Settings.TextColor,
 		0,
 		mainHeight
@@ -275,7 +217,7 @@ end
 
 -- The POP -------------------------------------------------------------------------------
 
-local function burst(owner: Player, snapshot: Snapshot, isMine: boolean, popAt: number)
+local function burst(owner: Player, snapshot: Snapshot, isMine: boolean, pops: number)
 	SoundFx.Pop(snapshot.center, isMine)
 	local camera = workspace.CurrentCamera
 	local distance = if camera
@@ -292,12 +234,11 @@ local function burst(owner: Player, snapshot: Snapshot, isMine: boolean, popAt: 
 		budget = MegaPopMath.Budget(snapshot.height, snapshot.tier, isMine),
 	})
 	addShake(MegaPopMath.ShakeAmplitude(isMine, distance, snapshot.height))
-	showPayoff(owner, snapshot, payoutOf(owner, popAt, snapshot), isMine)
+	showPayoff(owner, snapshot, payoutOf(owner, pops), isMine)
 end
 
--- Wind-up now, burst in Config.MegaPop.WindUpSeconds.
-function MegaPop.Play(owner: Player, snapshot: Snapshot, isMine: boolean)
-	local popAt = os.clock()
+-- Wind-up now, burst in Config.MegaPop.WindUpSeconds. `pops` is the owner's new Pops count.
+function MegaPop.Play(owner: Player, snapshot: Snapshot, isMine: boolean, pops: number)
 	local body = Hud.FindBlob(owner)
 	local model = body and body.Parent
 	if model and model:IsA("Model") then
@@ -306,7 +247,7 @@ function MegaPop.Play(owner: Player, snapshot: Snapshot, isMine: boolean)
 	if isMine then
 		SoundFx.WindUp(Settings.WindUpSeconds)
 	end
-	task.delay(Settings.WindUpSeconds, burst, owner, snapshot, isMine, popAt)
+	task.delay(Settings.WindUpSeconds, burst, owner, snapshot, isMine, pops)
 end
 
 -- `gui` holds the payoff text (PopFx passes the BlobHUD it already waited for).
@@ -318,11 +259,6 @@ function MegaPop.Init(gui: Instance)
 	started = true
 	MegaPopPieces.Init()
 	RunService:BindToRenderStep("MegaPopShake", Enum.RenderPriority.Camera.Value + 3, applyShake)
-	Players.PlayerAdded:Connect(watchCash)
-	Players.PlayerRemoving:Connect(unwatchCash)
-	for _, owner in Players:GetPlayers() do
-		watchCash(owner)
-	end
 end
 
 return table.freeze(MegaPop)
