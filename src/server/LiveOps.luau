@@ -139,6 +139,13 @@ local function onAdminFeast(player: Player)
 	publishFeast(endsAt)
 end
 
+-- Run the same timed Feast locally during Studio playtests.
+function LiveOps.StudioFeast()
+	if RunService:IsStudio() then
+		extendFeast(now() + settings.FeastSeconds)
+	end
+end
+
 local function checkWeeklyFeast()
 	local t = now()
 	local opens, closes = Schedule.FeastWindow(t, settings.FeastStart, settings.FeastWindowMinutes)

@@ -3,6 +3,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
@@ -88,6 +89,10 @@ require(script.Parent.Drops).Init()
 require(script.Parent.GreatGloop).Init()
 require(script.Parent.GloopRewards).Init()
 require(script.Parent.SquishPark).Init()
+
+if RunService:IsStudio() then
+	require(script.Parent.StudioTestHooks).Init()
+end
 
 if workspace:FindFirstChild("Map") then
 	warn("Feed the Giant Blob server started.")

@@ -136,12 +136,14 @@ local CASES: { { name: string, run: () -> () } } = {
 			eq(growth.total, Config.Bonuses.GrowthCap, "growth capped")
 			-- (1 + 0.3 + 1 + 1) x 3 = 9.9, capped to 8, then x2 for Double Coins = 16.
 			eq(Bonuses.Coins(entries), Config.Bonuses.CoinsCap * 2, "coins capped, then doubled")
-			-- 10 x 3 x 1.6 x 2 = 96, capped to 30, then x2 = 60. Rainbow: 800,000 x 30, then x2.
+			-- Rounded base payout times the capped stack, then doubled.
 			eq(Bonuses.Pop(entries), Config.Bonuses.PopCap * 2, "POP capped, then doubled")
-			eq(Bonuses.ApplyPop(800000, entries), 48000000, "Rainbow POP payout")
-			-- The Nibblet halves growth after the cap: 15 x 0.5.
+			local rainbow = Config.PopPayoutByTier[#Config.BlobTiers]
+			eq(Bonuses.ApplyPop(rainbow, entries), rainbow * 60, "Rainbow POP payout")
+			-- Frenzy contributes to the additive stack. Nibblet halves 22.5 before the x15 cap.
 			Bonuses.Add(entries, "growth", "Nibblet", 0.5, "multiply")
-			eq(Bonuses.Growth(entries), 7.5, "Nibblet after the cap")
+			eq(Bonuses.Growth(entries), 11.25, "Nibblet before the cap")
+			eq(Bonuses.ApplyGrowth(10, entries), 112.5, "final mass with Nibblet")
 		end,
 	},
 	{

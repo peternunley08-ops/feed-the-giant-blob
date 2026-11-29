@@ -75,7 +75,7 @@ local function recordDexDiscovery(
 	data: PlayerData.Data,
 	tier: number,
 	mutationId: string,
-	awardRewards: boolean
+	completedTierPayout: number?
 )
 	if typeof(data.DexCells) ~= "table" then
 		data.DexCells = {}
@@ -110,13 +110,15 @@ local function recordDexDiscovery(
 
 	local rewards = {}
 	local coins = 0
-	if isNew and awardRewards then
+	if isNew and completedTierPayout then
 		-- Match CoinPileAmount's per-throw rounding before applying the reward duration.
 		local food = Config.Foods[math.clamp(math.floor(data.FoodLevel), 1, #Config.Foods)]
 		local cooldown =
 			Config.ArmCooldowns[math.clamp(math.floor(data.ArmLevel), 1, #Config.ArmCooldowns)]
 		local incomePerSec = math.floor(food.Coins * BlobMath.CoinMultiplier(data.Tier)) / cooldown
-		local reward = math.max(1, math.floor(incomePerSec * Config.DexCellRewardSeconds))
+		local estimated = math.floor(incomePerSec * Config.DexCellRewardSeconds)
+		local cap = math.floor(completedTierPayout * Config.DexCellRewardPopShare)
+		local reward = math.max(1, math.min(estimated, cap))
 		if PlayerData.AddCash(owner, reward) then
 			coins = reward
 		end
@@ -145,7 +147,7 @@ local function recordDexDiscovery(
 	owner:SetAttribute("DexRowsJson", encodeJson(data.DexClaimedRows))
 	owner:SetAttribute("DexColsJson", encodeJson(data.DexClaimedCols))
 	owner:SetAttribute("DexUnlockedCount", total)
-	if isNew and awardRewards then
+	if isNew and completedTierPayout then
 		owner:SetAttribute("DexNewCellKey", key)
 		owner:SetAttribute("DexNewCellCoins", coins)
 		owner:SetAttribute("DexNewCellReward", table.concat(rewards, " + "))
@@ -162,6 +164,7 @@ local function applyTierAppearance(blob: Blob, tierName: string)
 		if not highlight then
 			highlight = Instance.new("Highlight")
 			highlight.Name = "TierHighlight"
+			highlight.Adornee = blob.body
 			highlight.DepthMode = Enum.HighlightDepthMode.Occluded
 			highlight.Parent = blob.model
 			blob.tierHighlight = highlight
@@ -324,7 +327,7 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	local nextMutation = MutationMath.Roll(rng, luckyMeter)
 	data.Mutation = nextMutation
 	data.LuckyMeter = if nextMutation == "None" then luckyMeter + 1 else 0
-	recordDexDiscovery(owner, data, data.Tier, nextMutation, true)
+	recordDexDiscovery(owner, data, data.Tier, nextMutation, tierPayout)
 	if nextMutation == "Starry" then
 		local displayName = if owner.DisplayName == "" then owner.Name else owner.DisplayName
 		starryAnnouncementId += 1
@@ -421,7 +424,7 @@ local function spawnBlob(player: Player, template: Model, previousPlot: Plot?)
 	data.LuckyMeter = sanitizeLuckyMeter(data.LuckyMeter)
 	local tierName = Config.BlobTiers[data.Tier]
 	data.TiersUnlocked[tierName] = true
-	recordDexDiscovery(player, data, data.Tier, data.Mutation, false)
+	recordDexDiscovery(player, data, data.Tier, data.Mutation, nil)
 	applyTierAppearance(blob, tierName)
 	syncDex(player, data)
 	render(player, blob, data)
@@ -601,7 +604,7 @@ function Blobs.StudioSetMutation(player: Player, mutationId: string, luckyMeter:
 	if luckyMeter ~= nil then
 		data.LuckyMeter = sanitizeLuckyMeter(luckyMeter)
 	end
-	recordDexDiscovery(player, data, data.Tier, data.Mutation, false)
+	recordDexDiscovery(player, data, data.Tier, data.Mutation, nil)
 	local blob = blobs[player]
 	if blob then
 		render(player, blob, data)
