@@ -251,6 +251,9 @@ local function track(plot: Instance)
 
 	local sign = build(plot, anchor, spawn)
 	signs[plot] = sign
+	-- Start as a free plot. refresh() returns early when the owner hasn't changed (nil to nil),
+	-- so without this a free plot would keep the empty headshot frame from build().
+	setFree(sign, true)
 	refresh(sign)
 	plot.ChildAdded:Connect(function()
 		refresh(sign)
