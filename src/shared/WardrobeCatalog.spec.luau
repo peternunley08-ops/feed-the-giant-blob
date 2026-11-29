@@ -46,6 +46,10 @@ return function()
 	)
 	check(hats.BuddyCap == true, "BuddyCap is a hat")
 	check(hats[Config.DailyDay7HatId] == true, "the day-7 streak hat is a hat")
+	-- The Great Gloop prizes are Wardrobe items (issue #80).
+	for _, prize in Config.GreatGloop.Prizes do
+		check(hats[prize.Id] == true or themes[prize.Id] == true, prize.Id .. " is a Wardrobe item")
+	end
 	-- Every theme has a pad color except Classic, which keeps the plot's own color.
 	for _, item in Config.Wardrobe.Themes do
 		local hasColor = (item :: any).Color ~= nil

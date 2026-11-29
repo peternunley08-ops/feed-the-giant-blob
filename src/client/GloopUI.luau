@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local GloopMath = require(ReplicatedStorage.Shared.GloopMath)
+local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local SoundFx = require(script.Parent.SoundFx)
 local Startup = require(script.Parent.Startup)
@@ -253,6 +254,29 @@ local function showResult(w: Widgets, state: string)
 	end)
 end
 
+-- "Thanks for helping! +12,345 coins · +1 Gloop Token · You won the Gloop Earmuffs!" under
+-- the result banner. The server already paid everything before this message arrives.
+local function showReward(w: Widgets, coins: any, tokens: any, prizeName: any)
+	if typeof(coins) ~= "number" or typeof(tokens) ~= "number" or typeof(prizeName) ~= "string" then
+		return
+	end
+	local parts = { "Thanks for helping! +" .. MegaPopMath.Commas(coins) .. " coins" }
+	if tokens > 0 then
+		table.insert(parts, ("+%d Gloop Token%s"):format(tokens, if tokens == 1 then "" else "s"))
+	end
+	if prizeName ~= "" then
+		table.insert(parts, "You won the " .. prizeName .. "!")
+	end
+	local card = banner(w.gui, "GloopReward", 48, Color3.fromRGB(70, 140, 70))
+	card.Position = UDim2.new(0.5, 0, 0, TOP + 64)
+	card.Text = table.concat(parts, "  ·  ")
+	card.Visible = true
+	SoundFx.Play(if prizeName ~= "" then "TierFanfare" else "CoinShower")
+	task.delay(RESULT_SECONDS + 2, function()
+		card:Destroy()
+	end)
+end
+
 local function addAdminButton(gui: ScreenGui)
 	if player:GetAttribute("LiveOpsAdmin") ~= true or gui:FindFirstChild("AdminGloop") then
 		return
@@ -313,6 +337,13 @@ function GloopUI.Init()
 		renderBoard(w)
 	end)
 	renderBoard(w)
+	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "GloopUI")
+	local reward = remotes and Startup.Wait(remotes, RemoteNames.GloopReward, "GloopUI")
+	if reward and reward:IsA("RemoteEvent") then
+		reward.OnClientEvent:Connect(function(coins: any, tokens: any, prizeName: any)
+			showReward(w, coins, tokens, prizeName)
+		end)
+	end
 	player:GetAttributeChangedSignal("LiveOpsAdmin"):Connect(function()
 		task.spawn(addAdminButton, w.gui)
 	end)

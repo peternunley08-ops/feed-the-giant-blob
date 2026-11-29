@@ -86,6 +86,7 @@ require(script.Parent.Wardrobe).Init()
 require(script.Parent.Drops).Init()
 -- The Great Gloop (issue #80): after LiveOps (admin list); Feeding sends it throws.
 require(script.Parent.GreatGloop).Init()
+require(script.Parent.GloopRewards).Init()
 
 if workspace:FindFirstChild("Map") then
 	warn("Feed the Giant Blob server started.")

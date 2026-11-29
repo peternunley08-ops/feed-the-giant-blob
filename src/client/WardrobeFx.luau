@@ -25,6 +25,30 @@ end
 
 -- Built for a blob 1 stud across, with y = 0 at the top of the blob.
 local HATS: { [string]: (add: Add) -> () } = {
+	-- The Great Gloop prize (issue #80): a purple band with two fluffy gloop puffs.
+	GloopEarmuffs = function(add)
+		local purple = Color3.fromRGB(143, 92, 242)
+		for index = 0, 6 do
+			local angle = index / 6 * math.pi
+			add(
+				Enum.PartType.Block,
+				Vector3.new(0.1, 0.05, 0.08),
+				CFrame.new(math.cos(angle) * 0.42, math.sin(angle) * 0.16 - 0.08, 0)
+					* CFrame.Angles(0, 0, angle + math.pi / 2),
+				purple
+			)
+		end
+		for side = -1, 1, 2 do
+			ellipsoid(
+				add(
+					Enum.PartType.Block,
+					Vector3.new(0.18, 0.24, 0.24),
+					CFrame.new(side * 0.46, -0.14, 0),
+					Color3.fromRGB(190, 160, 255)
+				)
+			)
+		end
+	end,
 	Sprout = function(add)
 		local green = Color3.fromRGB(90, 200, 80)
 		add(
@@ -479,6 +503,21 @@ local DECOR: { [string]: (add: Add) -> () } = {
 				light.Brightness = 1.5
 				light.Parent = arm
 			end
+		end
+	end,
+	-- The Great Gloop prize theme (issue #80): a small sleepy Gloop in the corner.
+	GloopPuddle = function(add)
+		local purple = Color3.fromRGB(143, 92, 242)
+		upright(add, 0.15, 5, 0.08, Color3.fromRGB(170, 130, 250))
+		ellipsoid(add(Enum.PartType.Block, Vector3.new(3, 2.6, 3), CFrame.new(0, 1.3, 0), purple))
+		local dark = Color3.fromRGB(40, 20, 60)
+		for side = -1, 1, 2 do
+			add(
+				Enum.PartType.Block,
+				Vector3.new(0.6, 0.12, 0.1),
+				CFrame.new(side * 0.55, 1.8, -1.45) * CFrame.Angles(0, 0, side * 0.25),
+				dark
+			)
 		end
 	end,
 	RainbowGate = function(add)

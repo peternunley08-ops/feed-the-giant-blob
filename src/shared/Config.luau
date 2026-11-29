@@ -923,6 +923,8 @@ local Config = {
 			{ Id = "SnowflakeBeanie", Name = "Snowflake Beanie" },
 			{ Id = "BubbleHalo", Name = "Bubble Halo" },
 			{ Id = "StarryTiara", Name = "Starry Tiara" },
+			-- The Great Gloop prize (Config.GreatGloop.Prizes); never sold.
+			{ Id = "GloopEarmuffs", Name = "Gloop Earmuffs" },
 		},
 		-- Robux themes name a PurchaseConfig.Themes key; id 0 there keeps them disabled.
 		Themes = {
@@ -952,6 +954,8 @@ local Config = {
 			{ Id = "GoldTrophy", Name = "Gold Trophy", Color = Color3.fromRGB(240, 210, 120) },
 			{ Id = "StarLantern", Name = "Star Lantern", Color = Color3.fromRGB(90, 70, 160) },
 			{ Id = "RainbowGate", Name = "Rainbow Gate", Color = Color3.fromRGB(250, 245, 255) },
+			-- The Great Gloop prize (Config.GreatGloop.Prizes); never sold.
+			{ Id = "GloopPuddle", Name = "Gloop Puddle", Color = Color3.fromRGB(170, 130, 250) },
 		},
 	},
 }

@@ -24,4 +24,5 @@ return table.freeze({
 	-- The Great Gloop (issue #80).
 	AdminGloop = "AdminGloop",
 	GloopFed = "GloopFed",
+	GloopReward = "GloopReward",
 })
