@@ -67,9 +67,8 @@ local Config = {
 		FeastSeconds = 300,
 		FeastMassMultiplier = 2,
 		AdminFeastCooldownSeconds = 60,
-		-- TODO(owner): replace 0 with your Roblox UserId (the number in your profile URL).
 		-- Only these UserIds see the Start Feast button, and the server checks it again.
-		AdminUserIds = { 0 },
+		AdminUserIds = { 12075430691 }, -- thenunion (owner)
 		FeastTopic = "GiantFeast",
 		MessagingRetryAttempts = 3,
 		MessagingRetrySeconds = 5,
