@@ -110,26 +110,30 @@ local function footprint(part: BasePart): number
 	return Vector2.new(part.Size.X, part.Size.Z).Magnitude * 0.5
 end
 
--- The drop's own reach from its center in X/Z (its hitbox's half-diagonal).
-local DROP_EXTENT = settings.HitboxSize * math.sqrt(2) * 0.5
-
 -- How close a drop's center may come to the blob's center before the blob covers it.
 local function blobReach(info: Blobs.PlotInfo): number
-	return info.blobRadius + DROP_EXTENT
+	return info.blobRadius + DropMath.DropExtent
 end
 
+-- The free ring around the blob that landing spots are sampled from.
+local function ringFor(info: Blobs.PlotInfo, pad: BasePart): DropMath.Ring
+	local center = pad.CFrame:PointToObjectSpace(info.blobCenter)
+	return { x = center.X, z = center.Z, inner = DropMath.RingInner(info.blobRadius) }
+end
+
+-- The POP pad, the spawn pad and the owner's other drops. A pad only needs its own
+-- half-diagonal plus the drop's reach (and a small PadClearance) to stay clear.
 local function blockersFor(owner: Player, info: Blobs.PlotInfo, pad: BasePart): { DropMath.Blocker }
 	local list = {
-		blocker(pad, info.blobCenter, blobReach(info) + settings.BlobClearance),
 		blocker(
 			pad,
 			info.button.Position,
-			footprint(info.button) + DROP_EXTENT + settings.PadClearance
+			footprint(info.button) + DropMath.DropExtent + settings.PadClearance
 		),
 		blocker(
 			pad,
 			info.spawn.Position,
-			footprint(info.spawn) + DROP_EXTENT + settings.PadClearance
+			footprint(info.spawn) + DropMath.DropExtent + settings.PadClearance
 		),
 	}
 	for _, drop in drops do
@@ -289,14 +293,22 @@ local function makeHitbox(drop: Drop, plot: Model): Part
 	return hitbox
 end
 
--- Drops one on the owner's plot. Returns false when there is no free spot.
+-- Drops one on the owner's plot. Returns false when there is no free spot (a big blob can
+-- leave none); the caller just waits for the next cycle.
 local function spawnDrop(owner: Player, info: Blobs.PlotInfo, pad: BasePart): boolean
 	if DropMath.TotalWeight() <= 0 then
 		return false
 	end
-	local x, z = DropMath.PickSpot(function()
-		return random:NextNumber()
-	end, pad.Size.X / 2, pad.Size.Z / 2, settings.EdgeMargin, blockersFor(owner, info, pad))
+	local x, z = DropMath.PickSpot(
+		function()
+			return random:NextNumber()
+		end,
+		pad.Size.X / 2,
+		pad.Size.Z / 2,
+		settings.EdgeMargin,
+		ringFor(info, pad),
+		blockersFor(owner, info, pad)
+	)
 	if not x or not z then
 		return false
 	end

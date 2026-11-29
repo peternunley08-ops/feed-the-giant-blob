@@ -9,6 +9,8 @@ local RunService = game:GetService("RunService")
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Bonuses = require(ReplicatedStorage.Shared.Bonuses)
 local Config = require(ReplicatedStorage.Shared.Config)
+local DropMath = require(ReplicatedStorage.Shared.DropMath)
+local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local Friends = require(script.Parent.Friends)
@@ -303,10 +305,9 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	awardTwinPop(owner, Bonuses.TwinPop(tierPayout, bonuses))
 	data.Mass = 0
 	data.Pops += 1
-	-- The Mega POP text shows this exact payout. PopPayoutPops ties it to this POP, and both
-	-- are set before the Pops attribute so they replicate with (or before) it.
-	owner:SetAttribute("PopPayout", payout)
-	owner:SetAttribute("PopPayoutPops", data.Pops)
+	-- The Mega POP text shows this exact payout. One attribute carries "pops:payout" in a
+	-- single write, so the client can never pair an amount with a different POP.
+	owner:SetAttribute("PopPayout", MegaPopMath.EncodePayout(data.Pops, payout))
 	if data.Tier >= #Config.BlobTiers then
 		data.RainbowPops += 1
 	end
@@ -459,8 +460,9 @@ export type PlotInfo = {
 	anchor: BasePart,
 	button: BasePart,
 	spawn: BasePart,
-	-- The blob's current footprint: its center and the half-diagonal of its body in X/Z,
-	-- in studs. It grows as the blob fills; Drops re-checks it every poll.
+	-- The blob's current footprint: its center and its X/Z radius in studs (half the size
+	-- for the Ball body, the half-diagonal for any other shape). It grows as the blob
+	-- fills; Drops re-checks it every poll.
 	blobCenter: Vector3,
 	blobRadius: number,
 }
@@ -478,8 +480,11 @@ function Blobs.PlotOf(owner: Player): PlotInfo?
 		button = plot.button,
 		spawn = plot.spawn,
 		blobCenter = blob.body.Position,
-		-- Half-diagonal, so a box-like shape's corners are covered too.
-		blobRadius = Vector2.new(blob.body.Size.X, blob.body.Size.Z).Magnitude * 0.5,
+		blobRadius = DropMath.BlobRadius(
+			blob.body.Size.X,
+			blob.body.Size.Z,
+			blob.body:IsA("Part") and blob.body.Shape == Enum.PartType.Ball
+		),
 	}
 end
 

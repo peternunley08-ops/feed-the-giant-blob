@@ -138,6 +138,28 @@ function MegaPopMath.Fade(age: number, life: number): number
 	return math.clamp((age - start) / (life - start), 0, 1)
 end
 
+-- The server tags each POP payout as "pops:payout" in one attribute write, so the amount and
+-- the POP it belongs to always replicate together.
+function MegaPopMath.EncodePayout(pops: number, payout: number): string
+	return ("%d:%d"):format(math.floor(pops), math.floor(payout + 0.5))
+end
+
+-- The payout for the POP that took the owner to `pops`, or nil if `value` is missing,
+-- malformed, or tagged with a different POP.
+function MegaPopMath.PayoutFor(value: any, pops: number): number?
+	if typeof(value) ~= "string" then
+		return nil
+	end
+	local popsText, payoutText = string.match(value, "^(%d+):(%d+)$")
+	if not popsText or not payoutText then
+		return nil
+	end
+	if tonumber(popsText) ~= pops then
+		return nil
+	end
+	return tonumber(payoutText)
+end
+
 -- Confetti colors for the popped tier.
 function MegaPopMath.Palette(tier: number): { Color3 }
 	local palettes = Settings.TierPalettes
