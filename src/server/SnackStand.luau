@@ -17,20 +17,47 @@ local stockWindow = -math.huge
 local stock: { string } = {}
 local allSlotsMask = bit32.lshift(1, Config.SnackStandSlots) - 1
 local initialized: { [Player]: boolean } = {}
-local active: { [Player]: { Id: string, Remaining: number, Multiplier: number } } = {}
-local sodaEndsAt: { [Player]: number } = {}
 local soda = assert(SnackStandMath.GetSpecial("FizzySoda"))
 local sprinkles = assert(SnackStandMath.GetSpecial("StarSprinkles"))
+
+type Effects = { ActiveSnackId: string, ActiveSnackUses: number, FizzySodaEndsAt: number }
 
 local function now(): number
 	return os.time() + scheduleOffset
 end
 
+local function activeSpecial(data: Effects)
+	local uses = data.ActiveSnackUses
+	if typeof(uses) == "number" and uses > 0 and uses % 1 == 0 then
+		local special = SnackStandMath.GetSpecial(data.ActiveSnackId)
+		if special and special.Kind == "MassCharges" then
+			return special
+		end
+	end
+	return nil
+end
+
+local function sodaExpiry(data: Effects, timestamp: number): number
+	local expires = data.FizzySodaEndsAt
+	return if typeof(expires) == "number"
+			and expires > timestamp
+			and expires < math.huge
+		then expires
+		else 0
+end
+
+function SnackStand.RestoreEffects(data: Effects, timestamp: number)
+	if not activeSpecial(data) then
+		data.ActiveSnackId = ""
+		data.ActiveSnackUses = 0
+	end
+	data.FizzySodaEndsAt = sodaExpiry(data, timestamp)
+end
+
 local function syncEffects(player: Player, data: PlayerData.Data)
-	local buff = active[player]
-	player:SetAttribute("ActiveSnackId", if buff then buff.Id else "")
-	player:SetAttribute("ActiveSnackUses", if buff then buff.Remaining else 0)
-	player:SetAttribute("FizzySodaEndsAt", sodaEndsAt[player] or 0)
+	player:SetAttribute("ActiveSnackId", data.ActiveSnackId)
+	player:SetAttribute("ActiveSnackUses", data.ActiveSnackUses)
+	player:SetAttribute("FizzySodaEndsAt", data.FizzySodaEndsAt)
 	player:SetAttribute("NextPopDouble", data.NextPopDouble)
 end
 
@@ -77,6 +104,7 @@ local function initializePlayer(player: Player)
 		end
 	end
 	data.NextPopDouble = data.NextPopDouble == true
+	SnackStand.RestoreEffects(data, workspace:GetServerTimeNow())
 	pruneBought(data)
 	initialized[player] = true
 	syncBag(player, data)
@@ -137,17 +165,14 @@ local function useSnack(player: Player, bagIndex: number)
 		return
 	end
 	if special.Kind == "MassCharges" then
-		local buff = active[player]
-		if buff and buff.Id ~= special.Id then
+		if data.ActiveSnackUses > 0 and data.ActiveSnackId ~= special.Id then
 			return
 		end
-		active[player] = {
-			Id = special.Id,
-			Remaining = entry.Uses + (if buff then buff.Remaining else 0),
-			Multiplier = special.Multiplier,
-		}
+		data.ActiveSnackId = special.Id
+		data.ActiveSnackUses += entry.Uses
 	elseif special.Kind == "CoinTimer" then
-		sodaEndsAt[player] = math.max(now(), sodaEndsAt[player] or 0)
+		local timestamp = workspace:GetServerTimeNow()
+		data.FizzySodaEndsAt = math.max(timestamp, sodaExpiry(data, timestamp))
 			+ assert(special.DurationSeconds, "CoinTimer requires a duration")
 	elseif special.Kind == "NextPopDouble" then
 		if data.NextPopDouble then
@@ -162,21 +187,21 @@ local function useSnack(player: Player, bagIndex: number)
 	syncEffects(player, data)
 end
 
-local function specialName(id: string): string
-	local special = SnackStandMath.GetSpecial(id)
-	return if special then special.Name else id
+local function sodaMultiplier(data: PlayerData.Data?): number
+	return if data and sodaExpiry(data, workspace:GetServerTimeNow()) > 0
+		then soda.Multiplier
+		else 1
 end
 
 -- The Snack Stand boosts the next manual throw would get, without using a charge.
 -- Returns the mass multiplier, the coin multiplier and the mass snack's name. Bonuses
 -- adds them to the other buffs (see BonusSources).
 function SnackStand.PeekThrowMultipliers(player: Player): (number, number, string?)
-	local coinMultiplier = if now() < (sodaEndsAt[player] or 0) then soda.Multiplier else 1
-	local buff = active[player]
-	if not buff then
-		return 1, coinMultiplier, nil
-	end
-	return buff.Multiplier, coinMultiplier, specialName(buff.Id)
+	local data = PlayerData.Get(player)
+	local special = data and activeSpecial(data)
+	return if special then special.Multiplier else 1,
+		sodaMultiplier(data),
+		if special then special.Name else nil
 end
 
 function SnackStand.SodaName(): string
@@ -192,20 +217,18 @@ function SnackStand.ConsumeThrowMultipliers(
 	player: Player,
 	isAuto: boolean
 ): (number, number, string?)
-	local coinMultiplier = if now() < (sodaEndsAt[player] or 0) then soda.Multiplier else 1
-	local buff = active[player]
-	if isAuto or not buff then
+	local data = PlayerData.Get(player)
+	local coinMultiplier = sodaMultiplier(data)
+	local special = data and activeSpecial(data)
+	if isAuto or not data or not special then
 		return 1, coinMultiplier, nil
 	end
-	buff.Remaining -= 1
-	if buff.Remaining == 0 then
-		active[player] = nil
+	data.ActiveSnackUses -= 1
+	if data.ActiveSnackUses == 0 then
+		data.ActiveSnackId = ""
 	end
-	local data = PlayerData.Get(player)
-	if data then
-		syncEffects(player, data)
-	end
-	return buff.Multiplier, coinMultiplier, specialName(buff.Id)
+	syncEffects(player, data)
+	return special.Multiplier, coinMultiplier, special.Name
 end
 
 function SnackStand.PeekPopMultiplier(player: Player): number
@@ -248,8 +271,6 @@ function SnackStand.Init()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		initialized[player] = nil
-		active[player] = nil
-		sodaEndsAt[player] = nil
 	end)
 	RemoteGuard.On(RemoteNames.BuySnack, 2, validateIndex(Config.SnackStandSlots), buySnack)
 	RemoteGuard.On(RemoteNames.UseSnack, 6, validateIndex(Config.SnackBagMaxSlots), useSnack)

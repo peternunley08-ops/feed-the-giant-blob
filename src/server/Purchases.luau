@@ -1,5 +1,5 @@
 --!strict
--- Server-only purchases use the player's profile to remember recent receipts.
+-- Server-only purchases acknowledge receipts after their grants are saved.
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -8,7 +8,6 @@ local RunService = game:GetService("RunService")
 assert(RunService:IsServer(), "Purchases must only be required on the server")
 
 local PlayerData = require(script.Parent.PlayerData)
-local MAX_PURCHASE_IDS = 50
 
 type Grant = (player: Player) -> boolean
 type ReceiptInfo = {
@@ -18,7 +17,6 @@ type ReceiptInfo = {
 }
 
 local productGrants: { [number]: Grant } = {}
-local processing: { [Player]: boolean } = {}
 local passCache: { [Player]: { [number]: boolean } } = {}
 local Purchases = {}
 
@@ -38,33 +36,13 @@ MarketplaceService.ProcessReceipt = function(receiptInfo: ReceiptInfo): Enum.Pro
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 
-	local data = PlayerData.Get(player)
-	if not data then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
-	if table.find(data.PurchaseIds, receiptInfo.PurchaseId) then
-		return Enum.ProductPurchaseDecision.PurchaseGranted
-	end
-
 	local grant = productGrants[receiptInfo.ProductId]
-	if not grant or processing[player] then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
-
-	-- Serialize grants for a player, including callbacks that yield, so retries cannot overlap.
-	processing[player] = true
-	local success, granted = pcall(grant, player)
-	processing[player] = nil
-	if not success or granted ~= true or PlayerData.Get(player) ~= data then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
-
-	table.insert(data.PurchaseIds, receiptInfo.PurchaseId)
-	while #data.PurchaseIds > MAX_PURCHASE_IDS do
-		table.remove(data.PurchaseIds, 1)
-	end
-
-	return Enum.ProductPurchaseDecision.PurchaseGranted
+	local saved = PlayerData.ProcessReceipt(player, receiptInfo.PurchaseId, function()
+		return grant ~= nil and grant(player)
+	end)
+	return if saved
+		then Enum.ProductPurchaseDecision.PurchaseGranted
+		else Enum.ProductPurchaseDecision.NotProcessedYet
 end
 
 function Purchases.OwnsPass(player: Player, passId: number): boolean

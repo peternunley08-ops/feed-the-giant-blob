@@ -38,6 +38,9 @@ export type Data = {
 	-- M13 Snack Stand
 	SnackBag: { { Id: string, Uses: number } },
 	SnackBought: { [string]: number },
+	ActiveSnackId: string,
+	ActiveSnackUses: number,
+	FizzySodaEndsAt: number,
 	NextPopDouble: boolean,
 	DailyStreak: number,
 	LastDailyClaim: number,
@@ -60,11 +63,13 @@ export type Data = {
 }
 type Profile = {
 	Data: Data,
+	LastSavedData: { PurchaseIds: { string }? }?,
 	IsActive: (self: Profile) -> boolean,
 	AddUserId: (self: Profile, userId: number) -> (),
 	Reconcile: (self: Profile) -> (),
 	EndSession: (self: Profile) -> (),
 	Save: (self: Profile) -> (),
+	OnLastSave: { Connect: (self: any, callback: () -> ()) -> any }?,
 	OnSessionEnd: { Connect: (self: any, callback: () -> ()) -> any },
 }
 
@@ -98,6 +103,9 @@ local TEMPLATE: Data = {
 	-- M13 Snack Stand
 	SnackBag = {},
 	SnackBought = {},
+	ActiveSnackId = "",
+	ActiveSnackUses = 0,
+	FizzySodaEndsAt = 0,
 	NextPopDouble = false,
 	DailyStreak = 0,
 	LastDailyClaim = 0,
@@ -124,6 +132,7 @@ local TEMPLATE: Data = {
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
 local loading: { [Player]: boolean } = {}
+local granting: { [Profile]: boolean } = {}
 local cashChanged = Instance.new("BindableEvent")
 
 local profileLoaded = Instance.new("BindableEvent")
@@ -142,6 +151,68 @@ function PlayerData.Save(player: Player)
 	local profile = profiles[player]
 	if profile and profile:IsActive() then
 		profile:Save()
+	end
+end
+
+local function receiptSaved(profile: Profile, purchaseId: string): boolean
+	local saved = profile.LastSavedData
+	local ids = saved and saved.PurchaseIds
+	return ids ~= nil and table.find(ids, purchaseId) ~= nil
+end
+
+function PlayerData.ConfirmReceipt(
+	profile: Profile,
+	purchaseId: string,
+	grant: () -> boolean
+): boolean
+	if not profile:IsActive() or not profile.LastSavedData then
+		return false
+	end
+	if receiptSaved(profile, purchaseId) then
+		return true
+	end
+	if not table.find(profile.Data.PurchaseIds, purchaseId) then
+		if granting[profile] then
+			return false
+		end
+		granting[profile] = true
+		local ok, granted = pcall(grant)
+		granting[profile] = nil
+		if not ok or granted ~= true or not profile:IsActive() then
+			return false
+		end
+		-- Keep the grant and ID in the same write. Roblox can replay old receipts.
+		table.insert(profile.Data.PurchaseIds, purchaseId)
+	end
+
+	profile:Save()
+	-- Save starts an asynchronous write. A failed write can leave LastSavedData unchanged.
+	for _ = 1, 10 do
+		if receiptSaved(profile, purchaseId) or not profile:IsActive() then
+			break
+		end
+		task.wait(1)
+	end
+	return receiptSaved(profile, purchaseId)
+end
+
+function PlayerData.ProcessReceipt(
+	player: Player,
+	purchaseId: string,
+	grant: () -> boolean
+): boolean
+	local profile = profiles[player]
+	return profile ~= nil
+		and ProfileStore.DataStoreState == "Access"
+		and PlayerData.ConfirmReceipt(profile, purchaseId, grant)
+end
+
+function PlayerData.StampOnLastSave(profile: Profile)
+	local onLastSave = profile.OnLastSave
+	if onLastSave then
+		onLastSave:Connect(function()
+			profile.Data.LastOnline = os.time()
+		end)
 	end
 end
 
@@ -282,6 +353,7 @@ local function loadPlayer(player: Player)
 	end)
 
 	if player.Parent == Players and profile:IsActive() then
+		PlayerData.StampOnLastSave(profile)
 		profiles[player] = profile
 		PlayerData.SyncBigBang(player, data)
 		profileLoaded:Fire(player)
