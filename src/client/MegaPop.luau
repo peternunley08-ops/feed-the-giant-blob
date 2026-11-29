@@ -250,6 +250,42 @@ function MegaPop.Play(owner: Player, snapshot: Snapshot, isMine: boolean, pops: 
 	task.delay(Settings.WindUpSeconds, burst, owner, snapshot, isMine, pops)
 end
 
+-- The Great Gloop's server-wide POP (issue #80): one giant burst everyone sees, a hard
+-- shake and "THE GLOOP POPPED!". GloopFx swells the statue for the wind-up.
+function MegaPop.PlayGloop(center: Vector3, height: number, color: Color3)
+	SoundFx.WindUp(Settings.WindUpSeconds)
+	task.delay(Settings.WindUpSeconds, function()
+		SoundFx.Pop(center, true)
+		MegaPopPieces.Burst({
+			center = center,
+			height = height,
+			tier = #Config.BlobTiers,
+			gooColor = color,
+			budget = MegaPopMath.GloopBudget(),
+		})
+		addShake(Settings.MaxShake)
+		local gui = hudGui
+		if not gui or not gui.Parent then
+			return
+		end
+		local anchor = Instance.new("Attachment")
+		anchor.Name = "GloopPopText"
+		anchor.WorldPosition = center + Vector3.yAxis * height * 0.6
+		anchor.Parent = workspace.Terrain
+		local board = Instance.new("BillboardGui")
+		board.Adornee = anchor
+		board.Size = UDim2.fromOffset(Settings.TextSize.X * 1.4, Settings.TextSize.Y)
+		board.AlwaysOnTop = true
+		board.LightInfluence = 0
+		board.Parent = gui
+		textLabel(board, "THE GLOOP POPPED!", Settings.TextColor, 0, 1)
+		task.delay(Settings.TextSeconds * 2, function()
+			board:Destroy()
+			anchor:Destroy()
+		end)
+	end)
+end
+
 -- `gui` holds the payoff text (PopFx passes the BlobHUD it already waited for).
 function MegaPop.Init(gui: Instance)
 	hudGui = gui

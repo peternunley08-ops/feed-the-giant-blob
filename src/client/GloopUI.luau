@@ -1,0 +1,325 @@
+--!strict
+-- The Great Gloop HUD (issue #80): the server-wide "wakes in 0:59" banner, the big shared
+-- progress bar with the timer and your own throws, the top 5 feeders, the result banner and
+-- the admin "Wake Gloop" button. Everything is text and bars, so it works without chat.
+--
+-- It only draws what the server's Gloop* attributes say; the server decides everything.
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local GloopMath = require(ReplicatedStorage.Shared.GloopMath)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local SoundFx = require(script.Parent.SoundFx)
+local Startup = require(script.Parent.Startup)
+
+local GloopUI = {}
+
+local settings = Config.GreatGloop
+local PURPLE = Color3.fromRGB(143, 92, 242)
+local DARK = Color3.fromRGB(40, 24, 70)
+local GOLD = Color3.fromRGB(255, 211, 65)
+local PANEL_WIDTH = 440
+local PANEL_HEIGHT = 96
+local TOP = 54 -- below the top HUD bar and the throw cooldown bar
+local ROW_HEIGHT = 22
+local RESULT_SECONDS = 6
+local BUTTON_FEEDBACK_SECONDS = 2
+
+local player = Players.LocalPlayer
+
+type Row = { n: string, p: number, u: number }
+type Widgets = {
+	gui: ScreenGui,
+	warning: TextLabel,
+	panel: Frame,
+	title: TextLabel,
+	fill: Frame,
+	percent: TextLabel,
+	mine: TextLabel,
+	odds: TextLabel,
+	board: Frame,
+	rows: { TextLabel },
+	result: TextLabel,
+}
+
+local function round(parent: GuiObject, radius: number)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius)
+	corner.Parent = parent
+end
+
+local function limit(parent: GuiObject, height: number)
+	local constraint = Instance.new("UISizeConstraint")
+	constraint.MaxSize = Vector2.new(PANEL_WIDTH, height)
+	constraint.Parent = parent
+end
+
+local function label(parent: Instance, size: UDim2, position: UDim2): TextLabel
+	local result = Instance.new("TextLabel")
+	result.BackgroundTransparency = 1
+	result.Size = size
+	result.Position = position
+	result.Font = Enum.Font.FredokaOne
+	result.TextScaled = true
+	result.TextColor3 = Color3.new(1, 1, 1)
+	result.Text = ""
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = DARK
+	stroke.Thickness = 1.5
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	stroke.Parent = result
+	result.Parent = parent
+	return result
+end
+
+-- A centered top banner (the warning and the result).
+local function banner(gui: ScreenGui, name: string, height: number, color: Color3): TextLabel
+	local result = label(gui, UDim2.new(0.92, 0, 0, height), UDim2.new(0.5, 0, 0, TOP))
+	result.Name = name
+	result.AnchorPoint = Vector2.new(0.5, 0)
+	result.BackgroundColor3 = color
+	result.BackgroundTransparency = 0.08
+	result.TextWrapped = true
+	result.Visible = false
+	round(result, 12)
+	limit(result, height)
+	return result
+end
+
+local function number(name: string): number
+	local value = ReplicatedStorage:GetAttribute(name)
+	return if typeof(value) == "number" and value == value then value else 0
+end
+
+local function clock(seconds: number): string
+	local whole = math.max(0, math.ceil(seconds))
+	return ("%d:%02d"):format(whole // 60, whole % 60)
+end
+
+local function topRows(): { Row }
+	local raw = ReplicatedStorage:GetAttribute("GloopTopJson")
+	local ok, rows = pcall(function(): any
+		return HttpService:JSONDecode(if typeof(raw) == "string" then raw else "[]")
+	end)
+	local result: { Row } = {}
+	if ok and typeof(rows) == "table" then
+		for _, row in rows do
+			if
+				typeof(row) == "table"
+				and typeof(row.n) == "string"
+				and typeof(row.p) == "number"
+				and typeof(row.u) == "number"
+			then
+				table.insert(result, { n = row.n, p = row.p, u = row.u })
+			end
+		end
+	end
+	return result
+end
+
+local function buildPanel(gui: ScreenGui, w: Widgets)
+	local panel = Instance.new("Frame")
+	panel.Name = "GloopPanel"
+	panel.AnchorPoint = Vector2.new(0.5, 0)
+	panel.Position = UDim2.new(0.5, 0, 0, TOP)
+	panel.Size = UDim2.new(0.92, 0, 0, PANEL_HEIGHT)
+	panel.BackgroundColor3 = DARK
+	panel.BackgroundTransparency = 0.15
+	panel.Visible = false
+	panel.Parent = gui
+	round(panel, 14)
+	limit(panel, PANEL_HEIGHT)
+
+	w.title = label(panel, UDim2.new(1, -16, 0, 26), UDim2.fromOffset(8, 4))
+	w.title.TextColor3 = GOLD
+	local track = Instance.new("Frame")
+	track.Position = UDim2.fromOffset(8, 34)
+	track.Size = UDim2.new(1, -16, 0, 24)
+	track.BackgroundColor3 = Color3.fromRGB(70, 50, 110)
+	track.Parent = panel
+	round(track, 12)
+	w.fill = Instance.new("Frame")
+	w.fill.Size = UDim2.fromScale(0, 1)
+	w.fill.BackgroundColor3 = PURPLE
+	w.fill.Parent = track
+	round(w.fill, 12)
+	w.percent = label(track, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0))
+	w.mine = label(panel, UDim2.new(1, -16, 0, 18), UDim2.fromOffset(8, 60))
+	w.odds = label(panel, UDim2.new(1, -16, 0, 14), UDim2.fromOffset(8, 79))
+	w.odds.TextColor3 = Color3.fromRGB(220, 205, 255)
+	w.panel = panel
+end
+
+local function buildBoard(gui: ScreenGui, w: Widgets)
+	local board = Instance.new("Frame")
+	board.Name = "GloopTop"
+	board.AnchorPoint = Vector2.new(1, 0)
+	board.Position = UDim2.new(1, -8, 0, TOP + PANEL_HEIGHT + 8)
+	board.Size = UDim2.fromOffset(190, ROW_HEIGHT * (settings.LeaderboardRows + 1) + 8)
+	board.BackgroundColor3 = DARK
+	board.BackgroundTransparency = 0.2
+	board.Visible = false
+	board.Parent = gui
+	round(board, 10)
+	local heading = label(board, UDim2.new(1, -12, 0, ROW_HEIGHT), UDim2.fromOffset(6, 4))
+	heading.Text = "Top Gloop feeders"
+	heading.TextColor3 = GOLD
+	w.rows = {}
+	for index = 1, settings.LeaderboardRows do
+		local row = label(
+			board,
+			UDim2.new(1, -12, 0, ROW_HEIGHT - 2),
+			UDim2.fromOffset(6, 4 + ROW_HEIGHT * index)
+		)
+		row.TextXAlignment = Enum.TextXAlignment.Left
+		table.insert(w.rows, row)
+	end
+	w.board = board
+end
+
+local function build(playerGui: Instance): Widgets
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "GreatGloop"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 9
+	gui.Parent = playerGui
+	-- buildPanel and buildBoard fill in the rest of the fields.
+	local w: Widgets = {
+		gui = gui,
+		warning = banner(gui, "GloopWarning", 40, PURPLE),
+		result = banner(gui, "GloopResult", 56, DARK),
+	} :: any
+	buildPanel(gui, w)
+	buildBoard(gui, w)
+	return w
+end
+
+local function renderBoard(w: Widgets)
+	local rows = topRows()
+	for index, row in w.rows do
+		local entry = rows[index]
+		row.Text = if entry then ("%d. %s  %d%%"):format(index, entry.n, entry.p) else ""
+		row.TextColor3 = if entry and entry.u == player.UserId then GOLD else Color3.new(1, 1, 1)
+	end
+end
+
+local function renderAwake(w: Widgets, now: number)
+	local fill, goal = number("GloopFill"), number("GloopGoal")
+	w.title.Text = ("THE GREAT GLOOP IS AWAKE!  %s"):format(clock(number("GloopEndsAt") - now))
+	w.fill.Size = UDim2.fromScale(math.clamp(fill / math.max(1, goal), 0, 1), 1)
+	w.percent.Text = ("%d%% full"):format(GloopMath.Percent(fill, goal))
+	local hits = player:GetAttribute("GloopHits")
+	local mine = player:GetAttribute("GloopFill")
+	local myHits = if typeof(hits) == "number" then hits else 0
+	local myFill = if typeof(mine) == "number" then mine else 0
+	w.mine.Text = if myHits > 0
+		then ("You: %d throws (%d%% of the goal)"):format(myHits, GloopMath.Percent(myFill, goal))
+		else "Throw food at its mouth from the plaza!"
+	w.odds.Text = ("Fill it: %d+ throws wins coins + a free chance: %s"):format(
+		settings.MinHits,
+		GloopMath.OddsText()
+	)
+end
+
+local function render(w: Widgets)
+	local state = ReplicatedStorage:GetAttribute("GloopState")
+	local now = workspace:GetServerTimeNow()
+	local awake = state == "Awake"
+	w.warning.Visible = state == "Warning"
+	if state == "Warning" then
+		w.warning.Text = ("The Great Gloop wakes in %s! Run to the plaza!"):format(
+			clock(number("GloopWakesAt") - now)
+		)
+	end
+	w.panel.Visible = awake
+	w.board.Visible = awake or w.result.Visible
+	if awake then
+		renderAwake(w, now)
+	end
+end
+
+local function showResult(w: Widgets, state: string)
+	local nextAt = GloopMath.MinuteLabel(number("GloopWakesAt"))
+	w.result.Text = if state == "Popped"
+		then "YOU DID IT! The Great Gloop POPPED!"
+		else ("The Gloop yawned and went back to sleep. Next time at %s!"):format(nextAt)
+	w.result.Visible = true
+	task.delay(RESULT_SECONDS, function()
+		w.result.Visible = false
+	end)
+end
+
+local function addAdminButton(gui: ScreenGui)
+	if player:GetAttribute("LiveOpsAdmin") ~= true or gui:FindFirstChild("AdminGloop") then
+		return
+	end
+	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "GloopUI")
+	local remote = remotes and Startup.Wait(remotes, RemoteNames.AdminGloop, "GloopUI")
+	if not remote or not remote:IsA("RemoteEvent") or gui:FindFirstChild("AdminGloop") then
+		return
+	end
+	-- Under the LiveOps "Start Feast" button. Hiding it is a convenience; the server checks.
+	local button = Instance.new("TextButton")
+	button.Name = "AdminGloop"
+	button.AnchorPoint = Vector2.new(0, 0.5)
+	button.Position = UDim2.new(0, 8, 0.5, 126)
+	button.Size = UDim2.fromOffset(120, 36)
+	button.BackgroundColor3 = DARK
+	button.Font = Enum.Font.FredokaOne
+	button.TextScaled = true
+	button.TextColor3 = PURPLE
+	button.Text = "Wake Gloop"
+	button.Parent = gui
+	round(button, 10)
+	local busy = false
+	button.Activated:Connect(function()
+		if busy then
+			return
+		end
+		busy = true
+		remote:FireServer()
+		button.Text = "Sent!"
+		task.wait(BUTTON_FEEDBACK_SECONDS)
+		button.Text = "Wake Gloop"
+		busy = false
+	end)
+end
+
+function GloopUI.Init()
+	local playerGui = Startup.Wait(player, "PlayerGui", "GloopUI")
+	if not playerGui then
+		return
+	end
+	local w = build(playerGui)
+	local lastState = ReplicatedStorage:GetAttribute("GloopState")
+	ReplicatedStorage:GetAttributeChangedSignal("GloopState"):Connect(function()
+		local state = ReplicatedStorage:GetAttribute("GloopState")
+		if state == lastState then
+			return
+		end
+		local previous = lastState
+		lastState = state
+		if state == "Warning" then
+			SoundFx.Play("Daily")
+		elseif previous == "Awake" and (state == "Popped" or state == "Napping") then
+			showResult(w, state)
+		end
+	end)
+	ReplicatedStorage:GetAttributeChangedSignal("GloopTopJson"):Connect(function()
+		renderBoard(w)
+	end)
+	renderBoard(w)
+	player:GetAttributeChangedSignal("LiveOpsAdmin"):Connect(function()
+		task.spawn(addAdminButton, w.gui)
+	end)
+	task.spawn(addAdminButton, w.gui)
+	RunService.Heartbeat:Connect(function()
+		render(w)
+	end)
+end
+
+return table.freeze(GloopUI)

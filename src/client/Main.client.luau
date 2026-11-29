@@ -31,20 +31,8 @@ BlobDex.Init()
 PlotSigns.Init()
 
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
 
--- The sleeping Great Gloop breathes slowly. Visual only, so it runs on each client.
-task.spawn(function()
-	local map = workspace:WaitForChild("Map", 30)
-	local gloop = map and map:WaitForChild("Gloop", 30)
-	local body = gloop and gloop:WaitForChild("Body", 30)
-	local mesh = body and body:WaitForChild("Mesh", 30)
-	if mesh and mesh:IsA("SpecialMesh") then
-		local breath =
-			TweenInfo.new(2.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
-		TweenService:Create(mesh, breath, { Scale = Vector3.new(1.04, 1.02, 1.04) }):Play()
-	end
-end)
+-- The Great Gloop breathes, wakes and POPs in GloopFx (GloopFxInit.client.luau).
 
 -- On spawn, look past your own blob toward the Gloop in the plaza.
 local player = Players.LocalPlayer

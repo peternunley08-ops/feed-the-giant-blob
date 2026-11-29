@@ -69,6 +69,29 @@ function MegaPopMath.Budget(height: number, tier: number, isMine: boolean): Budg
 	return budget
 end
 
+-- The Great Gloop's server-wide POP (issue #80): your own POP's counts x
+-- Config.GreatGloop.PopScale, shrunk to fit Config.GreatGloop.PopMaxParts.
+function MegaPopMath.GloopBudget(): Budget
+	local gloop = Config.GreatGloop
+	local mine =
+		MegaPopMath.Budget(Settings.SizeUnit * Settings.MaxSizeScale, #Config.BlobTiers, true)
+	local scale = gloop.PopScale
+	local fixed = mine.Ring + mine.Flash
+	local wanted = (mine.Confetti + mine.Coins + mine.Goo) * scale
+	local room = math.max(0, gloop.PopMaxParts - fixed)
+	local fit = if wanted > room then room / wanted else 1
+	local budget: Budget = {
+		Confetti = math.floor(mine.Confetti * scale * fit),
+		Coins = math.floor(mine.Coins * scale * fit),
+		Goo = math.floor(mine.Goo * scale * fit),
+		Ring = mine.Ring,
+		Flash = mine.Flash,
+		Total = 0,
+	}
+	budget.Total = budget.Confetti + budget.Coins + budget.Goo + budget.Ring + budget.Flash
+	return budget
+end
+
 -- The most pieces alive at once if `players` blobs all POP together (one of them yours).
 function MegaPopMath.WorstCase(players: number): number
 	local giant = Settings.SizeUnit * Settings.MaxSizeScale
