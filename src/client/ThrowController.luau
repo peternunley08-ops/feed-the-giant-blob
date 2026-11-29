@@ -2,7 +2,6 @@
 
 local Startup = require(script.Parent.Startup)
 
-local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -218,6 +217,11 @@ function ThrowController.Init()
 		return
 	end
 
+	local playerGui = Startup.Wait(player, "PlayerGui", "ThrowController")
+	if not playerGui or not playerGui:IsA("PlayerGui") then
+		return
+	end
+
 	local pendingThrow: { point: Vector2?, expiresAt: number }? = nil
 	local function throwAt(point: Vector2?)
 		pendingThrow = nil
@@ -236,14 +240,17 @@ function ThrowController.Init()
 			local position = point or camera.ViewportSize / 2
 			local ray = camera:ViewportPointToRay(position.X, position.Y)
 			local rayLength = Config.FeedRange + (ray.Origin - root.Position).Magnitude
-			local nibblets = CollectionService:GetTagged("Nibblet")
-			if #nibblets > 0 then
-				local nibbletParams = RaycastParams.new()
-				nibbletParams.FilterType = Enum.RaycastFilterType.Exclude
-				nibbletParams.FilterDescendantsInstances = { character }
-				local nibbletHit =
-					workspace:Raycast(ray.Origin, ray.Direction * rayLength, nibbletParams)
-				local nibblet = nibbletHit and nibbletHit.Instance:FindFirstAncestor("Nibblet")
+			local params = RaycastParams.new()
+			params.FilterDescendantsInstances = { root.Parent :: Model }
+			local hit = workspace:Raycast(ray.Origin, ray.Direction * rayLength, params)
+			if point and hit and hit.Instance:HasTag("PlotSpawn") then
+				local prompt = hit.Instance:FindFirstChild("BlobPopPrompt")
+				if prompt and prompt:IsA("ProximityPrompt") and prompt.Enabled then
+					return
+				end
+			end
+			if hit then
+				local nibblet = hit.Instance:FindFirstAncestor("Nibblet")
 				if
 					nibblet
 					and nibblet:IsA("Model")
@@ -259,9 +266,6 @@ function ThrowController.Init()
 				end
 			end
 			if not nibbletBody then
-				local params = RaycastParams.new()
-				params.FilterDescendantsInstances = { root.Parent :: Model }
-				local hit = workspace:Raycast(ray.Origin, ray.Direction * rayLength, params)
 				local blob = hit and hit.Instance:FindFirstAncestor("Blob")
 				local targetId = blob and blob:GetAttribute("OwnerUserId")
 				if typeof(targetId) == "number" and FoodFx.FindBlob(targetId) == blob then
@@ -316,12 +320,50 @@ function ThrowController.Init()
 		end
 	end)
 
+	local function throwFromPointer(point: Vector2)
+		local guiPoint = point - GuiService:GetGuiInset()
+		for _, object in playerGui:GetGuiObjectsAtPosition(guiPoint.X, guiPoint.Y) do
+			if object:IsA("GuiButton") or object:FindFirstAncestorWhichIsA("GuiButton") then
+				pendingThrow = nil
+				return
+			end
+		end
+		local camera = workspace.CurrentCamera
+		for _, name in { "BlobPopBillboard", "PopPadBillboard" } do
+			local billboard = playerGui:FindFirstChild(name)
+			if
+				not camera
+				or not billboard
+				or not billboard:IsA("BillboardGui")
+				or not billboard.Active
+				or not billboard.Enabled
+			then
+				continue
+			end
+			local body = billboard.Adornee
+			if body and body:IsA("BasePart") then
+				local center, visible =
+					camera:WorldToViewportPoint(body.Position + billboard.StudsOffsetWorldSpace)
+				local delta = point - Vector2.new(center.X, center.Y)
+				if
+					visible
+					and math.abs(delta.X) <= billboard.Size.X.Offset / 2
+					and math.abs(delta.Y) <= billboard.Size.Y.Offset / 2
+				then
+					pendingThrow = nil
+					return
+				end
+			end
+		end
+		throwAt(point)
+	end
+
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			throwAt(UserInputService:GetMouseLocation())
+			throwFromPointer(UserInputService:GetMouseLocation())
 		elseif input.KeyCode == Enum.KeyCode.ButtonR2 then
 			throwAt(nil)
 		end
@@ -329,15 +371,12 @@ function ThrowController.Init()
 	UserInputService.TouchTap:Connect(function(positions, processed)
 		if not processed and #positions == 1 then
 			local inset = GuiService:GetGuiInset()
-			throwAt(positions[1] + Vector2.new(inset.X, inset.Y))
+			throwFromPointer(positions[1] + inset)
 		end
 	end)
-	local playerGui = Startup.Wait(player, "PlayerGui", "ThrowController")
-	if playerGui and playerGui:IsA("PlayerGui") then
-		addCooldownBar(playerGui)
-		if UserInputService.TouchEnabled then
-			addTouchButton(playerGui, throwAt)
-		end
+	addCooldownBar(playerGui)
+	if UserInputService.TouchEnabled then
+		addTouchButton(playerGui, throwAt)
 	end
 end
 

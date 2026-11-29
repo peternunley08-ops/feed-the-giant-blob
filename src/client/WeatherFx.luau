@@ -7,6 +7,8 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 
+local PopupQueue = require(script.Parent.PopupQueue)
+
 local WeatherFx = {}
 local colors: { [string]: Color3 } = {
 	SprinkleShower = Color3.fromRGB(255, 182, 219),
@@ -15,11 +17,10 @@ local colors: { [string]: Color3 } = {
 	JellyDrizzle = Color3.fromRGB(194, 167, 255),
 }
 
-local function makeBanner(screen: ScreenGui, y: number): TextLabel
+local function makeBanner(stack: Frame, order: number): TextLabel
 	local label = Instance.new("TextLabel")
-	label.AnchorPoint = Vector2.new(0.5, 0)
-	label.Position = UDim2.new(0.5, 0, 0, y)
-	label.Size = UDim2.new(0.9, 0, 0, 32)
+	label.LayoutOrder = order
+	label.Size = UDim2.new(1, 0, 0, 32)
 	label.BackgroundColor3 = Color3.fromRGB(49, 33, 66)
 	label.BackgroundTransparency = 0.12
 	label.TextColor3 = Color3.fromRGB(255, 248, 230)
@@ -38,18 +39,14 @@ local function makeBanner(screen: ScreenGui, y: number): TextLabel
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 10)
 	corner.Parent = label
-	label.Parent = screen
+	label.Parent = stack
 	return label
 end
 
-function WeatherFx.Init(playerGui: PlayerGui): () -> ()
-	local screen = Instance.new("ScreenGui")
-	screen.Name = "SkySnacksWeather"
-	screen.DisplayOrder = 4
-	screen.ResetOnSpawn = false
-	local banner = makeBanner(screen, 86)
-	local toast = makeBanner(screen, 122)
-	screen.Parent = playerGui
+function WeatherFx.Init(_playerGui: PlayerGui): () -> ()
+	local stack = PopupQueue.TopBanners()
+	local banner = makeBanner(stack, 20)
+	local toast = makeBanner(stack, 21)
 
 	local tint = Instance.new("ColorCorrectionEffect")
 	tint.Name = "SkySnacksWeatherTint"
@@ -190,7 +187,8 @@ function WeatherFx.Init(playerGui: PlayerGui): () -> ()
 		end
 		setWeather("")
 		tint:Destroy()
-		screen:Destroy()
+		banner:Destroy()
+		toast:Destroy()
 	end
 end
 

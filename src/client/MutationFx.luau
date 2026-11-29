@@ -8,7 +8,6 @@ local TweenService = game:GetService("TweenService")
 
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
 local PopupQueue = require(script.Parent.PopupQueue)
-local Startup = require(script.Parent.Startup)
 
 type BlobState = {
 	blob: Model,
@@ -439,46 +438,10 @@ local function watchBlobs()
 end
 
 local function watchBanners()
-	local playerGui = Startup.Wait(player, "PlayerGui", "MutationFx")
-	if not playerGui then
-		return
-	end
-
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "MutationBanners"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 15
-	gui.IgnoreGuiInset = false
-	gui.Parent = playerGui
-
-	local stack = Instance.new("Frame")
-	stack.Name = "BannerStack"
-	stack.AnchorPoint = Vector2.new(0.5, 0)
-	stack.Position = UDim2.new(0.5, 0, 0, 86)
-	stack.Size = UDim2.new(0.9, 0, 0, 108)
-	stack.BackgroundTransparency = 1
-	stack.Active = false
-	stack.Parent = gui
-	-- The banners share the top-center spot with the Store, Upgrades and Blob-dex panels,
-	-- so they hide while one of them is open.
-	stack.Visible = not PopupQueue.IsTopPanelOpen()
-	PopupQueue.OnTopPanelChanged(function(open)
-		stack.Visible = not open
-	end)
-
-	local sizeLimit = Instance.new("UISizeConstraint")
-	sizeLimit.MaxSize = Vector2.new(420, 108)
-	sizeLimit.Parent = stack
-
-	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 8)
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = stack
-
-	local personalBanner, personalStroke = createBanner(stack, "PersonalMutationBanner", 1, 22)
+	local stack = PopupQueue.TopBanners()
+	local personalBanner, personalStroke = createBanner(stack, "PersonalMutationBanner", 30, 22)
 	local showPersonal = makeBannerController(personalBanner, personalStroke, PERSONAL_DURATION)
-	local starryBanner, starryStroke = createBanner(stack, "StarryServerBanner", 2, 20)
+	local starryBanner, starryStroke = createBanner(stack, "StarryServerBanner", 31, 20)
 	local showStarry = makeBannerController(starryBanner, starryStroke, STARRY_DURATION)
 
 	local lastPops = player:GetAttribute("Pops")

@@ -96,12 +96,12 @@ local MOOD_STYLES: { [Mood]: { text: string, bg: Color3, fg: Color3 }? } = {
 		fg = Color3.fromRGB(38, 26, 62),
 	},
 	Ready = {
-		text = "POP ME!",
+		text = "FULL - POP ME!",
 		bg = Color3.fromRGB(255, 211, 65),
 		fg = Color3.fromRGB(38, 26, 62),
 	},
 	Sleepy = {
-		text = "Zzz",
+		text = "Zzz - feed me to wake me!",
 		bg = Color3.fromRGB(72, 66, 128),
 		fg = Color3.fromRGB(224, 232, 255),
 	},
@@ -153,7 +153,7 @@ local function createMoodBubble(
 	billboard.Adornee = body
 	billboard.AlwaysOnTop = true
 	billboard.MaxDistance = 120
-	billboard.Size = UDim2.fromOffset(124, 112)
+	billboard.Size = UDim2.fromOffset(188, 112)
 	billboard.StudsOffsetWorldSpace = Vector3.yAxis * (body.Size.Y / 2 + 2)
 	billboard.Enabled = false
 	billboard.Parent = gui
@@ -162,7 +162,7 @@ local function createMoodBubble(
 	frame.Name = "Pill"
 	frame.AnchorPoint = Vector2.new(0.5, 0)
 	frame.Position = UDim2.new(0.5, 0, 0, 2)
-	frame.Size = UDim2.fromOffset(114, 28)
+	frame.Size = UDim2.fromScale(1, 0.25)
 	frame.BackgroundColor3 = Color3.fromRGB(30, 24, 56)
 	frame.BorderSizePixel = 0
 	frame.Active = false
@@ -525,12 +525,15 @@ local function computeMood(entry: BlobEntry, now: number, serverNow: number): Mo
 	if entry.model:GetAttribute("ReadyToPop") == true then
 		return "Ready"
 	end
+	local lastFedAttr = entry.model:GetAttribute("LastFedAt")
+	local lastFed = if typeof(lastFedAttr) == "number" then lastFedAttr else nil
+	if lastFed and serverNow - lastFed < HAPPY_SECONDS then
+		return "Happy"
+	end
 	if entry.awaySeconds >= Config.BlobSleepySeconds then
 		return "Sleepy"
 	end
 
-	local lastFedAttr = entry.model:GetAttribute("LastFedAt")
-	local lastFed = if typeof(lastFedAttr) == "number" then lastFedAttr else nil
 	local hungryRef = if lastFed then math.max(lastFed, entry.bornAt) else entry.bornAt
 	if serverNow - hungryRef >= Config.BlobHungrySeconds then
 		return "Hungry"
@@ -545,10 +548,6 @@ local function computeMood(entry: BlobEntry, now: number, serverNow: number): Mo
 		and mass / popMass >= Config.BlobStuffedRatio
 	then
 		return "Stuffed"
-	end
-
-	if lastFed and serverNow - lastFed < HAPPY_SECONDS then
-		return "Happy"
 	end
 
 	return "Idle"

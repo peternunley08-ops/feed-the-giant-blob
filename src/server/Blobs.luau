@@ -306,6 +306,9 @@ local function pop(owner: Player, blob: Blob, player: Player)
 
 	SnackStand.ConsumePopMultiplier(owner)
 	awardTwinPop(owner, Bonuses.TwinPop(tierPayout, bonuses))
+	-- Capture the full body before render resets its scale for the next tier.
+	owner:SetAttribute("LastPopCenter", blob.body.Position)
+	owner:SetAttribute("LastPopSize", blob.body.Size)
 	data.Mass = 0
 	data.Pops += 1
 	-- The Mega POP text shows this exact payout. One attribute carries "pops:payout" in a
@@ -398,7 +401,10 @@ local function spawnBlob(player: Player, template: Model, previousPlot: Plot?)
 	end
 
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Pop"
+	prompt.Name = "BlobPopPrompt"
+	prompt.ActionText = "Hold E / tap to POP!"
+	prompt.HoldDuration = Config.PopPromptHoldSeconds
+	prompt.Style = Enum.ProximityPromptStyle.Custom
 	-- The prompt sits on the spawn pad, in front of the blob, so a giant blob can never bury it.
 	prompt.MaxActivationDistance = Config.PopPromptRange
 	prompt.RequiresLineOfSight = false

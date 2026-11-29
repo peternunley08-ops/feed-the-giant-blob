@@ -55,7 +55,11 @@ local function faceBlobOnSpawn(character: Model)
 				local look = Vector3.new(toBlob.X, 0, toBlob.Z).Unit
 				local cameraPosition = root.Position - look * 16 + Vector3.yAxis * 7
 				local camera = workspace.CurrentCamera
-				camera.CFrame = CFrame.lookAt(cameraPosition, target + Vector3.yAxis * 6)
+				if camera and camera.CameraType == Enum.CameraType.Custom then
+					local focus = root.Position + Vector3.yAxis * 2
+					camera.CFrame = CFrame.lookAt(cameraPosition, focus)
+					camera.Focus = CFrame.new(focus)
+				end
 				return
 			end
 		end

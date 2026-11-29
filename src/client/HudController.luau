@@ -29,12 +29,12 @@ function HudController.FindBlob(owner: Player): BasePart?
 	return nil
 end
 
-local function findPlotPopButton(blob: Instance?): BasePart?
+local function findPlotPopPad(blob: Instance?): BasePart?
 	local plot = blob and blob.Parent
 	if not plot then
 		return nil
 	end
-	for _, button in CollectionService:GetTagged("PopButton") do
+	for _, button in CollectionService:GetTagged("PlotSpawn") do
 		if button:IsA("BasePart") and button:IsDescendantOf(plot) then
 			return button
 		end
@@ -51,17 +51,16 @@ local function findAvailablePopPrompt(blob: Instance?, root: Instance?): Proximi
 		return nil
 	end
 
-	for _, button in CollectionService:GetTagged("PopButton") do
-		if button:IsA("BasePart") and button:IsDescendantOf(plot) then
-			local prompt = button:FindFirstChildOfClass("ProximityPrompt")
-			if
-				prompt
-				and prompt.Enabled
-				and (root.Position - button.Position).Magnitude <= prompt.MaxActivationDistance
-			then
-				return prompt
-			end
-		end
+	local pad = findPlotPopPad(blob)
+	local prompt = pad and pad:FindFirstChild("BlobPopPrompt")
+	if
+		prompt
+		and prompt:IsA("ProximityPrompt")
+		and prompt.Enabled
+		and pad
+		and (root.Position - pad.Position).Magnitude <= prompt.MaxActivationDistance
+	then
+		return prompt
 	end
 	return nil
 end
@@ -78,7 +77,7 @@ function HudController.Label(parent: Instance, text: string): TextLabel
 	return label
 end
 
-local function showDailyButton(gui: ScreenGui, background: Color3)
+local function showDailyButton(stack: Frame, background: Color3)
 	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "HudController")
 	local claim = Startup.Wait(remotes, RemoteNames.ClaimDaily, "HudController")
 	if not claim or not claim:IsA("RemoteEvent") then
@@ -87,7 +86,7 @@ local function showDailyButton(gui: ScreenGui, background: Color3)
 
 	local button = Instance.new("TextButton")
 	button.Name = "DailyButton"
-	button.Position = UDim2.fromOffset(176, 86)
+	button.LayoutOrder = 12
 	button.Size = UDim2.fromOffset(96, 32)
 	button.BackgroundColor3 = background
 	button.BorderSizePixel = 0
@@ -142,14 +141,14 @@ local function showDailyButton(gui: ScreenGui, background: Color3)
 		lastClaimAt = os.clock()
 		claim:FireServer()
 	end)
-	button.Parent = gui
+	button.Parent = stack
 end
 
 local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 	local panel = Instance.new("Frame")
 	panel.Name = "PopsLeaderboard"
 	panel.AnchorPoint = Vector2.new(0, 0)
-	panel.Position = UDim2.fromOffset(8, 48)
+	panel.Position = UDim2.fromOffset(8, 86)
 	panel.Size = UDim2.new(0.28, 0, 0, 18 * (Config.LeaderboardHudRows + 1))
 	panel.BackgroundColor3 = background
 	panel.BorderSizePixel = 0
@@ -157,6 +156,11 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(160, math.huge)
 	limit.Parent = panel
+	local function fitSidebar()
+		panel.Visible = gui.AbsoluteSize.X >= 760
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitSidebar)
+	fitSidebar()
 
 	local heading = HudController.Label(panel, "Pops  Coins  Bangs")
 	heading.Size = UDim2.new(1, -8, 0, 18)
@@ -236,7 +240,7 @@ end
 
 function HudController.Init()
 	local playerGui = Startup.Wait(player, "PlayerGui", "HudController")
-	if not playerGui then
+	if not playerGui or not playerGui:IsA("PlayerGui") then
 		return
 	end
 
@@ -255,13 +259,13 @@ function HudController.Init()
 	limit.MaxSize = Vector2.new(400, 36)
 	limit.Parent = bar
 
+	local banners = require(script.Parent.PopupQueue).TopBanners()
 	showPopsLeaderboard(gui, bar.BackgroundColor3)
-	task.spawn(showDailyButton, gui, bar.BackgroundColor3)
+	task.spawn(showDailyButton, banners, bar.BackgroundColor3)
 
-	local snackStorm = HudController.Label(gui, "")
+	local snackStorm = HudController.Label(banners, "")
 	snackStorm.Name = "SnackStorm"
-	snackStorm.AnchorPoint = Vector2.new(0, 0)
-	snackStorm.Position = UDim2.fromOffset(8, 48 + 18 * (Config.LeaderboardHudRows + 1))
+	snackStorm.LayoutOrder = 23
 	snackStorm.Size = UDim2.fromOffset(96, 16)
 	snackStorm.TextScaled = false
 	snackStorm.TextSize = 12
@@ -326,7 +330,7 @@ function HudController.Init()
 	popButton.Visible = false
 	popButton.Parent = bar
 	local isPopHolding = false
-	popButton.Activated:Connect(function()
+	local function requestPop()
 		if isPopHolding then
 			return
 		end
@@ -344,7 +348,8 @@ function HudController.Init()
 			return
 		end
 		isPopHolding = true
-		task.delay(prompt.HoldDuration, function()
+		-- Give the prompt's hold update time to dispatch Triggered.
+		task.delay(prompt.HoldDuration + Config.PopPromptHoldGraceSeconds, function()
 			isPopHolding = false
 			if prompt.Parent then
 				pcall(function()
@@ -352,13 +357,17 @@ function HudController.Init()
 				end)
 			end
 		end)
-	end)
+	end
+	popButton.Activated:Connect(requestPop)
 
 	local billboard = Instance.new("BillboardGui")
-	billboard.Size = UDim2.fromOffset(128, 29)
+	billboard.Name = "BlobPopBillboard"
+	billboard.ResetOnSpawn = false
+	billboard.Active = true
+	billboard.Size = UDim2.fromOffset(156, 29)
 	billboard.AlwaysOnTop = true
 	billboard.MaxDistance = 0
-	billboard.Parent = gui
+	billboard.Parent = playerGui
 	local worldText = HudController.Label(billboard, "")
 	worldText.Size = UDim2.new(1, -8, 0, 23)
 	worldText.Position = UDim2.fromOffset(4, 0)
@@ -366,6 +375,34 @@ function HudController.Init()
 	worldText.TextSize = 13
 	worldText.BackgroundColor3 = bar.BackgroundColor3
 	worldText.BackgroundTransparency = 0.1
+	local worldPop = Instance.new("TextButton")
+	worldPop.Size = UDim2.fromScale(1, 1)
+	worldPop.BackgroundTransparency = 1
+	worldPop.Text = ""
+	worldPop.Visible = false
+	worldPop.ZIndex = 2
+	worldPop.Parent = billboard
+	worldPop.Activated:Connect(requestPop)
+
+	local padBillboard = Instance.new("BillboardGui")
+	padBillboard.Name = "PopPadBillboard"
+	padBillboard.ResetOnSpawn = false
+	padBillboard.Size = UDim2.fromOffset(180, 38)
+	padBillboard.AlwaysOnTop = true
+	padBillboard.Active = true
+	padBillboard.Enabled = false
+	padBillboard.Parent = playerGui
+	local padPop = worldPop:Clone()
+	padPop.Visible = true
+	padPop.Text = "Hold E / tap to POP!"
+	padPop.Font = Enum.Font.GothamBold
+	padPop.TextSize = 15
+	padPop.TextColor3 = bar.BackgroundColor3
+	padPop.BackgroundColor3 = Color3.fromRGB(255, 211, 65)
+	padPop.BackgroundTransparency = 0
+	padPop.Parent = padBillboard
+	padPop.Activated:Connect(requestPop)
+
 	local worldMeter = Instance.new("Frame")
 	worldMeter.Position = UDim2.fromOffset(0, 24)
 	worldMeter.Size = UDim2.new(1, 0, 0, 5)
@@ -396,10 +433,9 @@ function HudController.Init()
 		updateCoins()
 	end)
 
-	local plotMarker = HudController.Label(gui, "Your plot")
+	local plotMarker = HudController.Label(banners, "Your plot")
 	plotMarker.Name = "PlotMarker"
-	plotMarker.AnchorPoint = Vector2.new(0.5, 0)
-	plotMarker.Position = UDim2.new(0.5, 0, 0, 179)
+	plotMarker.LayoutOrder = 11
 	plotMarker.Size = UDim2.fromOffset(96, 24)
 	plotMarker.BackgroundColor3 = bar.BackgroundColor3
 	plotMarker.BackgroundTransparency = 0.1
@@ -439,12 +475,24 @@ function HudController.Init()
 			local mouth = body and body.Parent and body.Parent:FindFirstChild("Mouth")
 			local blob = body and body.Parent
 			local ready = blob ~= nil and blob:GetAttribute("ReadyToPop") == true
-			popButton.Visible = findAvailablePopPrompt(blob, root) ~= nil
+			local prompt = findAvailablePopPrompt(blob, root)
+			popButton.Visible = prompt ~= nil
+			worldPop.Visible = ready
+			billboard.Active = ready
+			local pad = prompt and prompt.Parent
+			if prompt and pad and pad:IsA("BasePart") then
+				padBillboard.Adornee = pad
+				padBillboard.StudsOffsetWorldSpace = Vector3.yAxis * (pad.Size.Y / 2 + 3)
+				padPop.Text = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+					then "Hold X to POP!"
+					else prompt.ActionText
+			end
+			padBillboard.Enabled = prompt ~= nil
 
 			local aimPart = if mouth and mouth:IsA("BasePart") then mouth else body
 			local pointPart: BasePart? = aimPart
 			if ready then
-				pointPart = findPlotPopButton(blob)
+				pointPart = findPlotPopPad(blob)
 			end
 			if pointPart and root and root:IsA("BasePart") and camera then
 				local offset = pointPart.Position - root.Position
@@ -477,7 +525,7 @@ function HudController.Init()
 					then "Tap to POP!"
 					else "Click to POP!"
 			else
-				caption.Text = if ready then "READY TO POP!" else "POP  " .. barLabel
+				caption.Text = if ready then "FULL - POP ME!" else "POP  " .. barLabel
 			end
 			caption.TextColor3 = if ready then Color3.fromRGB(255, 211, 65) else Color3.new(1, 1, 1)
 			caption.TextStrokeTransparency = if ready then 0 else 1

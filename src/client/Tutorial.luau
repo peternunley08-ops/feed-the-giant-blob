@@ -50,10 +50,10 @@ function Tutorial.Init()
 			return
 		end
 
+		local banners = require(script.Parent.PopupQueue).TopBanners()
 		local hint = Instance.new("TextLabel")
-		hint.AnchorPoint = Vector2.new(0.5, 0)
-		hint.Position = UDim2.new(0.5, 0, 0, 137)
-		hint.Size = UDim2.new(0.94, 0, 0, 34)
+		hint.LayoutOrder = 10
+		hint.Size = UDim2.new(1, 0, 0, 34)
 		hint.BackgroundColor3 = Color3.fromRGB(56, 44, 87)
 		hint.TextColor3 = Color3.new(1, 1, 1)
 		hint.Font = Enum.Font.GothamBold
@@ -67,15 +67,15 @@ function Tutorial.Init()
 		sizeLimit.Parent = hint
 		local upgradesArrow = Instance.new("TextLabel")
 		upgradesArrow.AnchorPoint = Vector2.new(0.5, 0)
-		upgradesArrow.Position = UDim2.new(0.5, 0, 0, 120)
-		upgradesArrow.Size = UDim2.fromOffset(20, 16)
+		upgradesArrow.Position = UDim2.new(0.5, 0, 0, -6)
+		upgradesArrow.Size = UDim2.fromOffset(12, 6)
 		upgradesArrow.BackgroundColor3 = hint.BackgroundColor3
 		upgradesArrow.BackgroundTransparency = 0
 		upgradesArrow.BorderSizePixel = 0
 		upgradesArrow.Text = utf8.char(0x25B2)
 		upgradesArrow.TextColor3 = Color3.new(1, 1, 1)
 		upgradesArrow.Font = Enum.Font.GothamBold
-		upgradesArrow.TextSize = 14
+		upgradesArrow.TextSize = 8
 		upgradesArrow.Visible = false
 		local buyHintShowing = false
 		local function isUpgradesPanelOpen(): boolean
@@ -124,11 +124,11 @@ function Tutorial.Init()
 			end
 			if hint.Parent == nil then
 				hint.Text = "Heading to your blob!"
-				hint.Parent = gui
+				hint.Parent = banners
 			end
 			task.wait(0.1)
 		end
-		upgradesArrow.Parent = gui
+		upgradesArrow.Parent = hint
 
 		local fed = false
 		local connection = thrown.OnClientEvent:Connect(function(thrower: Player, owner: Player)
@@ -156,7 +156,7 @@ function Tutorial.Init()
 				hint.Text = if type(message) == "function" then message() else message
 			end
 			render()
-			hint.Parent = gui
+			hint.Parent = banners
 			local start = os.clock()
 			local latched = false
 			repeat
@@ -204,13 +204,11 @@ function Tutorial.Init()
 				return full() or popped()
 			end
 		)
-		-- POP is the plot button's ProximityPrompt (gamepad: its default X button) or the
-		-- tappable POP bar.
-		local popHint = "It's FULL! Click POP!"
+		local popHint = "It's FULL! Go to the pad and click POP!"
 		if UserInputService.TouchEnabled then
-			popHint = "It's FULL! Tap POP!"
+			popHint = "It's FULL! Go to the pad and tap POP!"
 		elseif UserInputService.GamepadEnabled and not UserInputService.MouseEnabled then
-			popHint = "It's FULL! Press X to POP!"
+			popHint = "It's FULL! Go to the pad and hold X to POP!"
 		end
 		-- Watches Pops, so a POP mid-hint counts, and ends the step at once (no min hold).
 		show(function(): string

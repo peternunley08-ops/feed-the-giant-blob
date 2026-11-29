@@ -9,70 +9,89 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
-local Hud = require(script.Parent.HudController)
-
 local PopCam = {}
 
 local player = Players.LocalPlayer
-local MIN_TIER = 4
-local SWING_SECONDS = 1.5
--- PopFx holds the camera through the Mega POP wind-up; swing from the burst.
-local START_DELAY = Config.MegaPop.WindUpSeconds
-local SWING_DEGREES = 70
+local settings = Config.PopCamera
 local BIND_NAME = "PopCam"
 
-local running = false
+local restoreCamera: (() -> ())? = nil
 
 local function stop()
-	if not running then
-		return
-	end
-	running = false
-	RunService:UnbindFromRenderStep(BIND_NAME)
-	local camera = workspace.CurrentCamera
-	if camera then
-		camera.CameraType = Enum.CameraType.Custom
+	local restore = restoreCamera
+	if restore then
+		restoreCamera = nil
+		RunService:UnbindFromRenderStep(BIND_NAME)
+		restore()
 	end
 end
 
-local function swing(center: Vector3, height: number)
+local function swing(center: Vector3, size: Vector3, character: Model)
 	local camera = workspace.CurrentCamera
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if running or not camera or not root or not root:IsA("BasePart") then
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if
+		restoreCamera
+		or not camera
+		or camera.CameraType ~= Enum.CameraType.Custom
+		or player.Character ~= character
+		or not humanoid
+		or humanoid.Health <= 0
+		or not root
+		or not root:IsA("BasePart")
+	then
 		return
 	end
-	running = true
+
 	local start = camera.CFrame
+	local focus = camera.Focus
+	local subject = camera.CameraSubject
+	local cameraType = camera.CameraType
+	local offset = start.Position - center
+	local flatRadius = Vector3.new(offset.X, 0, offset.Z).Magnitude
+	local clearance = Vector2.new(size.X, size.Z).Magnitude / 2 + settings.Clearance
+	if flatRadius < clearance then
+		return
+	end
+	restoreCamera = function()
+		if camera.CameraType == Enum.CameraType.Scriptable then
+			camera.CFrame = start
+			camera.Focus = focus
+			if subject and subject.Parent then
+				camera.CameraSubject = subject
+			end
+			camera.CameraType = cameraType
+		end
+	end
 	local startTime = os.clock()
 	camera.CameraType = Enum.CameraType.Scriptable
 
-	-- Orbit around the burst at the camera's current distance, keeping the player in frame.
-	local flat = Vector3.new(1, 0, 1)
-	local offset = (start.Position - center) * flat
-	local radius = math.max(offset.Magnitude, height * 1.4, 24)
 	local baseAngle = math.atan2(offset.Z, offset.X)
-	local lift = math.max(start.Position.Y - center.Y, height * 0.4)
-
+	local radius = math.max(flatRadius, size.Y * 1.4, settings.MinRadius)
 	RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Camera.Value + 2, function()
-		local alpha = math.clamp((os.clock() - startTime) / SWING_SECONDS, 0, 1)
-		if alpha >= 1 or not root.Parent then
-			camera.CFrame = start
+		local alpha = (os.clock() - startTime) / settings.Seconds
+		if
+			alpha >= 1
+			or not root.Parent
+			or workspace.CurrentCamera ~= camera
+			or camera.CameraType ~= Enum.CameraType.Scriptable
+		then
 			stop()
 			return
 		end
-		-- 0 -> 1 -> 0, so the swing ends where it began and the hand-back is seamless.
 		local blend = math.sin(math.pi * alpha)
-		local angle = baseAngle + math.rad(SWING_DEGREES) * blend
-		local orbitPos = center
+		local angle = baseAngle + math.rad(settings.Degrees) * blend
+		local distance = flatRadius + (radius - flatRadius) * blend
+		local position = center
 			+ Vector3.new(
-				math.cos(angle) * radius,
-				lift + height * 0.2 * blend,
-				math.sin(angle) * radius
+				math.cos(angle) * distance,
+				offset.Y + size.Y * 0.2 * blend,
+				math.sin(angle) * distance
 			)
 		local lookAt = center:Lerp(root.Position, 0.35)
-		local orbit = CFrame.lookAt(orbitPos, lookAt)
-		camera.CFrame = start:Lerp(orbit, math.clamp(blend * 1.6, 0, 1))
+		local rotation = start.Rotation:Lerp(CFrame.lookAt(position, lookAt).Rotation, blend)
+		camera.CFrame = CFrame.new(position) * rotation
+		camera.Focus = focus:Lerp(CFrame.new(lookAt), blend)
 	end)
 end
 
@@ -85,7 +104,7 @@ end
 
 -- True while the swing owns the camera. MegaPop shakes on top of it instead of fighting it.
 function PopCam.IsRunning(): boolean
-	return running
+	return restoreCamera ~= nil
 end
 
 function PopCam.Init()
@@ -105,15 +124,15 @@ function PopCam.Init()
 		local poppedTier = if os.clock() - tierChangedAt < 0.5 then tierBefore else tier
 		local rose = typeof(pops) == "number" and typeof(lastPops) == "number" and pops > lastPops
 		lastPops = pops
-		if not rose or typeof(poppedTier) ~= "number" or poppedTier < MIN_TIER then
+		if not rose or typeof(poppedTier) ~= "number" or poppedTier < settings.MinTier then
 			return
 		end
-		local body = Hud.FindBlob(player)
-		if not body then
-			return
+		local center = player:GetAttribute("LastPopCenter")
+		local size = player:GetAttribute("LastPopSize")
+		local character = player.Character
+		if typeof(center) == "Vector3" and typeof(size) == "Vector3" and character then
+			task.delay(Config.MegaPop.WindUpSeconds, swing, center, size, character)
 		end
-		local center, height = body.Position, body.Size.Y
-		task.delay(START_DELAY, swing, center, height)
 	end)
 
 	player.CharacterRemoving:Connect(stop)
