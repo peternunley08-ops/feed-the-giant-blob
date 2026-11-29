@@ -13,6 +13,19 @@ Every game = one known genre + one twist + one instantly recognizable hook.
 4. **Never merge your own PR.** Claude Code reviews, the owner playtests, then it merges.
 5. **Explain in plain English** in the PR description: what changed, how to test it in Studio/UEFN.
 
+## Lean code (Ponytail ruleset, MIT, (c) 2026 DietrichGebert, github.com/DietrichGebert/ponytail)
+Write the smallest complete change. Before writing, read the code it touches and list every place it must reach (callers, config, specs). Then take the first option that fully works:
+1. Does it need to exist? Skip features nobody asked for; name them in one line.
+2. Already in this codebase (a module, helper, pattern)? Use it the way nearby code does.
+3. A Roblox/UEFN built-in or device? Use it.
+4. An installed dependency? Use it. Never add one for a few lines.
+5. Otherwise the minimum code that works. No "for later" abstractions or options.
+- Bug fix: grep every caller first, fix the root cause once in the shared code.
+- New logic with a branch, loop, money or security leaves one small spec/self-check.
+- A known shortcut gets a comment: `shortcut: <limit>, <when to upgrade>`.
+- Never cut: server validation, rate limits, save-safety, content rules, accessibility, anything the task asked for.
+- End every reply/PR with one line: what you skipped or did not check.
+
 ## Roblox (Luau) conventions
 - Project uses **Rojo**. Code lives in `src/`:
   - `src/server/` → ServerScriptService
