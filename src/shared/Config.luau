@@ -779,6 +779,8 @@ local Config = {
 		TouchRange = 8,
 		-- Tap or click grabs: the character's root must be this close to the drop.
 		TapRange = 28,
+		-- Grab requests (taps) a player may send per second (RemoteGuard).
+		GrabRatePerSecond = 4,
 		HitboxSize = 4,
 		-- Landing spot: kept away from the pad edge, the blob, the POP pad, the spawn pad and
 		-- other drops (all in studs).
@@ -788,7 +790,8 @@ local Config = {
 		DropSpacing = 7,
 		SpotTries = 30,
 		PollSeconds = 0.25,
-		-- Kinds and their weights (out of 100, so each weight is its percent chance).
+		-- Kinds and their weights (out of 100, so each weight is its percent chance). The
+		-- total must be above 0 or no drops fall; the odds panel always adds up to 100%.
 		Kinds = {
 			{ Id = "SnackPile", Name = "Snack Pile", Weight = 45 },
 			{ Id = "CoinBag", Name = "Coin Bag", Weight = 35 },

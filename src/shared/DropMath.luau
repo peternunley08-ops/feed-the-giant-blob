@@ -23,13 +23,56 @@ local function totalWeight(): number
 	return total
 end
 
--- Each kind's chance as a percent, in Config order (for the odds panel).
+-- The sum of the (non-negative) kind weights. The server spawns nothing when it is 0.
+function DropMath.TotalWeight(): number
+	return totalWeight()
+end
+
+-- Weights as percents rounded to 0.1 that always add up to exactly 100 (largest
+-- remainder), so the odds panel never shows a total of 99.9% or 100.1%.
+function DropMath.BalancedPercents(weights: { number }): { number }
+	local total = 0
+	for _, weight in weights do
+		total += math.max(weight, 0)
+	end
+	local tenths: { number } = {}
+	local remainders: { number } = {}
+	local order: { number } = {}
+	local used = 0
+	for index, weight in weights do
+		local exact = if total > 0 then math.max(weight, 0) / total * 1000 else 0
+		tenths[index] = math.floor(exact)
+		remainders[index] = exact - tenths[index]
+		used += tenths[index]
+		table.insert(order, index)
+	end
+	if total > 0 then
+		table.sort(order, function(a: number, b: number): boolean
+			return remainders[a] > remainders[b]
+		end)
+		for step = 1, 1000 - used do
+			local index = order[(step - 1) % #order + 1]
+			tenths[index] += 1
+		end
+	end
+	local percents: { number } = {}
+	for index, value in tenths do
+		percents[index] = value / 10
+	end
+	return percents
+end
+
+-- Each kind's chance as a percent, in Config order (for the odds panel). Rounded to 0.1 and
+-- balanced so the numbers shown add up to 100%.
 function DropMath.Odds(): { Odds }
-	local total = totalWeight()
+	local weights: { number } = {}
+	for index, kind in settings.Kinds do
+		weights[index] = kind.Weight
+	end
+	local percents = DropMath.BalancedPercents(weights)
 	local odds: { Odds } = {}
-	for _, kind in settings.Kinds do
-		local percent = if total > 0 then math.max(kind.Weight, 0) / total * 100 else 0
-		table.insert(odds, { id = kind.Id, name = kind.Name, percent = percent })
+	for index, kind in settings.Kinds do
+		table.insert(odds, { id = kind.Id, name = kind.Name, percent = percents[index] })
 	end
 	return odds
 end

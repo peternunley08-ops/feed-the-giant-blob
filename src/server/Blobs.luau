@@ -459,7 +459,9 @@ export type PlotInfo = {
 	anchor: BasePart,
 	button: BasePart,
 	spawn: BasePart,
-	-- The blob's current radius in studs (it grows as it fills).
+	-- The blob's current footprint: its center and the half-diagonal of its body in X/Z,
+	-- in studs. It grows as the blob fills; Drops re-checks it every poll.
+	blobCenter: Vector3,
 	blobRadius: number,
 }
 
@@ -475,7 +477,9 @@ function Blobs.PlotOf(owner: Player): PlotInfo?
 		anchor = plot.anchor,
 		button = plot.button,
 		spawn = plot.spawn,
-		blobRadius = math.max(blob.body.Size.X, blob.body.Size.Z) * 0.5,
+		blobCenter = blob.body.Position,
+		-- Half-diagonal, so a box-like shape's corners are covered too.
+		blobRadius = Vector2.new(blob.body.Size.X, blob.body.Size.Z).Magnitude * 0.5,
 	}
 end
 

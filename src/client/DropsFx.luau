@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local DropMath = require(ReplicatedStorage.Shared.DropMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local PopupQueue = require(script.Parent.PopupQueue)
 local SoundFx = require(script.Parent.SoundFx)
 local Startup = require(script.Parent.Startup)
 
@@ -554,8 +555,10 @@ local function buildOddsPanel(): () -> ()
 		for _, visual in visuals do
 			mine = mine or visual.ownerId == player.UserId
 		end
-		toggle.Visible = mine
-		if not mine then
+		-- Never share the screen with Upgrades, Store, Blob-dex or Wardrobe: hide and close.
+		local show = mine and not PopupQueue.IsPanelOpen()
+		toggle.Visible = show
+		if not show then
 			panel.Visible = false
 		end
 	end

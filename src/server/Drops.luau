@@ -105,15 +105,32 @@ local function blocker(pad: BasePart, position: Vector3, radius: number): DropMa
 	return { x = localPoint.X, z = localPoint.Z, radius = radius }
 end
 
+-- Half-diagonal of a part in X/Z: a circle that covers its corners whatever the clearance.
 local function footprint(part: BasePart): number
-	return math.max(part.Size.X, part.Size.Z) * 0.5
+	return Vector2.new(part.Size.X, part.Size.Z).Magnitude * 0.5
+end
+
+-- The drop's own reach from its center in X/Z (its hitbox's half-diagonal).
+local DROP_EXTENT = settings.HitboxSize * math.sqrt(2) * 0.5
+
+-- How close a drop's center may come to the blob's center before the blob covers it.
+local function blobReach(info: Blobs.PlotInfo): number
+	return info.blobRadius + DROP_EXTENT
 end
 
 local function blockersFor(owner: Player, info: Blobs.PlotInfo, pad: BasePart): { DropMath.Blocker }
 	local list = {
-		blocker(pad, info.anchor.Position, info.blobRadius + settings.BlobClearance),
-		blocker(pad, info.button.Position, footprint(info.button) + settings.PadClearance),
-		blocker(pad, info.spawn.Position, footprint(info.spawn) + settings.PadClearance),
+		blocker(pad, info.blobCenter, blobReach(info) + settings.BlobClearance),
+		blocker(
+			pad,
+			info.button.Position,
+			footprint(info.button) + DROP_EXTENT + settings.PadClearance
+		),
+		blocker(
+			pad,
+			info.spawn.Position,
+			footprint(info.spawn) + DROP_EXTENT + settings.PadClearance
+		),
 	}
 	for _, drop in drops do
 		if drop.owner == owner then
@@ -130,6 +147,26 @@ local function removeDrop(drop: Drop)
 	if drop.hitbox then
 		drop.hitbox:Destroy()
 	end
+end
+
+-- True when the owner's blob has grown over the drop (X/Z distance, drop extent included).
+local function isUnderBlob(drop: Drop, info: Blobs.PlotInfo): boolean
+	local offset = drop.position - info.blobCenter
+	return Vector2.new(offset.X, offset.Z).Magnitude < blobReach(info)
+end
+
+-- The shared claim gate: live, landed, not expired, on a live plot and not under the blob.
+local function isClaimable(drop: Drop, now: number): boolean
+	if drop.grabbed or drops[drop.id] ~= drop or now < drop.landsAt or now >= drop.expiresAt then
+		return false
+	end
+	local hitbox = drop.hitbox
+	local info = Blobs.PlotOf(drop.owner)
+	return hitbox ~= nil
+		and info ~= nil
+		and hitbox.Parent == info.model
+		and drop.owner.Parent == Players
+		and not isUnderBlob(drop, info)
 end
 
 -- The friend must be standing on the owner's plot; the owner just needs to be in range.
@@ -204,7 +241,7 @@ local function giveReward(recipient: Player, drop: Drop)
 end
 
 local function grab(player: Player, drop: Drop?, range: number)
-	if not drop or drop.grabbed or drops[drop.id] ~= drop or serverNow() < drop.landsAt then
+	if not drop or not isClaimable(drop, serverNow()) then
 		return
 	end
 	local root = rootOf(player)
@@ -254,6 +291,9 @@ end
 
 -- Drops one on the owner's plot. Returns false when there is no free spot.
 local function spawnDrop(owner: Player, info: Blobs.PlotInfo, pad: BasePart): boolean
+	if DropMath.TotalWeight() <= 0 then
+		return false
+	end
 	local x, z = DropMath.PickSpot(function()
 		return random:NextNumber()
 	end, pad.Size.X / 2, pad.Size.Z / 2, settings.EdgeMargin, blockersFor(owner, info, pad))
@@ -310,15 +350,19 @@ local function tick(owner: Player, now: number)
 	end
 end
 
+-- Removes drops that expired, lost their plot or hitbox, or that the growing blob now covers
+-- (the blob keeps growing after a drop lands, so the spawn-time check is not enough).
 local function sweep(now: number)
 	for _, drop in drops do
 		local hitbox = drop.hitbox
+		local info = Blobs.PlotOf(drop.owner)
 		if
 			now >= drop.expiresAt
 			or drop.owner.Parent ~= Players
 			or not hitbox
 			or not hitbox.Parent
-			or not Blobs.PlotOf(drop.owner)
+			or not info
+			or isUnderBlob(drop, info)
 		then
 			removeDrop(drop)
 		end
@@ -341,7 +385,7 @@ function Drops.Init()
 	end
 	initialized = true
 
-	RemoteGuard.On(RemoteNames.GrabDrop, 4, function(...)
+	RemoteGuard.On(RemoteNames.GrabDrop, settings.GrabRatePerSecond, function(...)
 		local id = ...
 		return select("#", ...) == 1
 			and typeof(id) == "number"

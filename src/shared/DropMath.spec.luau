@@ -46,6 +46,14 @@ local CASES: { { name: string, run: () -> () } } = {
 			eq(DropMath.FormatPercent(45), "45%", "whole percent")
 			eq(DropMath.FormatPercent(2.5), "2.5%", "one decimal")
 			eq(DropMath.GiftSnackPercent(), 50, "gift inside is half snacks")
+			-- 1:2 is 33.33% and 66.67%: shown as 33.3% + 66.7% = 100%, not 33.3% + 66.7%
+			-- rounded separately to a 99.9% or 100.1% total.
+			local split = DropMath.BalancedPercents({ 1, 2 })
+			eq(split[1], 33.3, "smaller remainder rounds down")
+			eq(split[2], 66.7, "larger remainder gets the spare tenth")
+			eq(math.round((split[1] + split[2]) * 10), 1000, "split adds to 100")
+			eq(DropMath.BalancedPercents({ 0, 0 })[1], 0, "no weight, no odds")
+			check(DropMath.TotalWeight() > 0, "Config weights are positive")
 		end,
 	},
 	{
