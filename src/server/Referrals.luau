@@ -52,10 +52,16 @@ function Referrals.TryGrant(player: Player, joinData: { [string]: any }): boolea
 	end
 	data.ReferralRewarded = true
 	data.ReferredByUserId = referrer
+	for _, id in Config.Invites.ReferralRewardIds do
+		data.Cosmetics[id] = true
+	end
+	player:SetAttribute("ReferralRewards", table.concat(Config.Invites.ReferralRewardIds, ","))
 	player:SetAttribute("ReferralRewarded", true)
 	grantItems(player)
+	-- Only set on the grant itself, so the client thanks the player once (not on every rejoin).
+	player:SetAttribute("ReferralJustGranted", os.time())
 	print(
-		`Referrals: {player.Name} joined from {referrer}'s invite and earned`,
+		`Referrals: {player.Name} joined from {referrer}'s invite and was granted`,
 		table.concat(Config.Invites.ReferralRewardIds, ", ")
 	)
 	return true
@@ -71,6 +77,7 @@ local function onDataReady(player: Player)
 	-- Players rewarded before the Buddy Cap existed get it now, once.
 	if data.ReferralRewarded then
 		grantItems(player)
+		player:SetAttribute("ReferralRewards", table.concat(Config.Invites.ReferralRewardIds, ","))
 	end
 
 	local ok, joinData = pcall(player.GetJoinData, player)
