@@ -12,66 +12,26 @@ local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Hud = require(script.Parent.HudController)
+local MegaPop = require(script.Parent.MegaPop)
+local SoundFx = require(script.Parent.SoundFx)
 
 local player = Players.LocalPlayer
 local random = Random.new()
 local gold = Color3.fromRGB(255, 211, 65)
 local PopFx = {}
 
-local function burst(center: Vector3, height: number)
-	local scale = math.clamp(height / 6, 1, 3)
-	for index = 0, 42 do
-		local coin = index > 26
-		local flash = index == 0
-		local piece = Instance.new("Part")
-		piece.Anchored = true
-		piece.CanCollide = false
-		piece.CanTouch = false
-		piece.CanQuery = false
-		piece.CastShadow = false
-		piece.Material = Enum.Material.Neon
-		piece.Color = if coin or flash then gold else Color3.fromHSV(random:NextNumber(), 0.7, 1)
-		piece.Shape = if flash
-			then Enum.PartType.Ball
-			elseif coin then Enum.PartType.Cylinder
-			else Enum.PartType.Block
-		piece.Size = if coin then Vector3.new(0.2, 1.2, 1.2) else Vector3.new(0.6, 0.25, 1)
-		if not flash then
-			piece.Size *= scale
-		end
-		local spread = Vector3.new(random:NextNumber(-18, 18), 0, random:NextNumber(-18, 18))
-			* scale
-		local coinLanding = Vector3.new(center.X, math.max(1, center.Y - 12 * scale), center.Z)
-			+ spread
-		piece.Position = if coin
-			then center + spread + Vector3.yAxis * random:NextNumber(10, 24) * scale
-			else center
-		piece.Parent = workspace
-		local duration = if flash then 0.27 else random:NextNumber(0.55, 1.25)
-		TweenService:Create(
-			piece,
-			TweenInfo.new(
-				duration,
-				if coin then Enum.EasingStyle.Quad else Enum.EasingStyle.Quart,
-				if coin then Enum.EasingDirection.In else Enum.EasingDirection.Out
-			),
-			{
-				CFrame = CFrame.new(
-					if flash
-						then center
-						elseif coin then coinLanding
-						else center + spread + Vector3.yAxis * random:NextNumber(2, 14) * scale
-				) * CFrame.Angles(
-					random:NextNumber(0, 6),
-					random:NextNumber(0, 6),
-					random:NextNumber(0, 6)
-				),
-				Size = if flash then Vector3.one * math.max(22, height * 0.5) else piece.Size,
-				Transparency = 1,
-			}
-		):Play()
-		Debris:AddItem(piece, duration)
-	end
+-- How a blob looks right now, kept while it is full so the POP uses its full size.
+local function snapshotOf(owner: Player, body: BasePart): MegaPop.Snapshot
+	local blob = body.Parent
+	local mutation = blob and blob:GetAttribute("Mutation")
+	local tier = owner:GetAttribute("Tier")
+	return {
+		center = body.Position,
+		height = body.Size.Y,
+		color = body.Color,
+		tier = if typeof(tier) == "number" then tier else 1,
+		mutation = if typeof(mutation) == "string" then mutation else "None",
+	}
 end
 
 function PopFx.Init()
@@ -79,6 +39,7 @@ function PopFx.Init()
 	if not gui then
 		return
 	end
+	MegaPop.Init(gui)
 	local thrown = Startup.Wait(
 		Startup.Wait(ReplicatedStorage, "Remotes", "PopFx"),
 		RemoteNames.FoodThrown,
@@ -128,6 +89,7 @@ function PopFx.Init()
 					TextStrokeTransparency = 1,
 				}):Play()
 				Debris:AddItem(bubble, 1)
+				SoundFx.Play("CoinDing")
 				break
 			end
 		end
@@ -137,7 +99,7 @@ function PopFx.Init()
 	local freezeUntil = 0
 	local framingOffset = Vector3.zero
 	local localBody: BasePart? = nil
-	local readyBlobs: { [Player]: { center: Vector3, height: number } } = {}
+	local readyBlobs: { [Player]: MegaPop.Snapshot } = {}
 	local readyCamera: CFrame? = nil
 	task.spawn(function()
 		while gui.Parent do
@@ -150,7 +112,7 @@ function PopFx.Init()
 				if body and blob and blob:GetAttribute("ReadyToPop") == true then
 					local snapshot = readyBlobs[owner]
 					if not snapshot or body.Size.Y >= snapshot.height then
-						readyBlobs[owner] = { center = body.Position, height = body.Size.Y }
+						readyBlobs[owner] = snapshotOf(owner, body)
 					end
 				end
 			end
@@ -222,7 +184,7 @@ function PopFx.Init()
 				if not body then
 					return
 				end
-				snapshot = { center = body.Position, height = body.Size.Y }
+				snapshot = snapshotOf(owner, body)
 			end
 			if owner == player then
 				local camera = workspace.CurrentCamera
@@ -231,11 +193,10 @@ function PopFx.Init()
 					frozen += Vector3.yAxis * math.max(0, 2 - frozen.Position.Y)
 				end
 				readyCamera = nil
-				freezeUntil = os.clock() + 0.1
-				task.delay(0.1, burst, snapshot.center, snapshot.height)
-			else
-				burst(snapshot.center, snapshot.height)
+				-- Hold the full-blob framing through the wind-up so the shrink never zooms in.
+				freezeUntil = os.clock() + Config.MegaPop.WindUpSeconds
 			end
+			MegaPop.Play(owner, snapshot, owner == player, pops :: number)
 		end)
 	end
 	Players.PlayerAdded:Connect(watch)

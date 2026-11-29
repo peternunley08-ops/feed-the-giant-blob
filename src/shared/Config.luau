@@ -1,7 +1,396 @@
 --!strict
 -- Every tunable number lives here. Change values here, not in game code.
 
+type SnackSpecial = {
+	Id: string,
+	Name: string,
+	Chance: number,
+	Kind: string,
+	Charges: number?,
+	DurationSeconds: number?,
+	Multiplier: number,
+	PriceMultiplier: number,
+}
+
 local Config = {
+	-- Client-only blob animation (src/client/BlobLife.luau). Purely visual.
+	BlobLife = table.freeze({
+		ViewDistance = 230, -- studs; farther blobs stay still
+		ScanInterval = 0.5, -- seconds between looks for new blobs
+		FlightDuration = 0.38, -- seconds a thrown food is in the air
+		-- Idle
+		BreathFrequency = 2.8, -- radians per second
+		BreathHeight = 0.047, -- fraction of height
+		WobbleFrequency = 1.8,
+		WobbleAngle = 0.022, -- radians
+		BlinkInterval = NumberRange.new(2.2, 5.6), -- seconds between blinks
+		BlinkDuration = 0.18,
+		BlinkDepth = 0.94, -- how shut the eyes get (1 = fully)
+		PupilDrift = 0.12, -- studs at template size
+		PupilDriftFrequency = 0.9,
+		PupilFadeHeight = 0.35, -- pupils fade when eyes are this squashed
+		IdleMouthHeight = 0.72,
+		-- Anticipation
+		PupilTrack = 0.29,
+		GazeSoftness = 0.7,
+		AnticipateEyes = 0.15, -- eyes widen as food nears
+		OpenWidth = 0.24,
+		OpenHeight = 0.43,
+		-- Chomp
+		Smile = Vector3.new(1.25, 0.45, 1),
+		ClosedBite = Vector3.new(1.12, 0.13, 1),
+		SatisfiedEyes = 0.44, -- happy squint height
+		SatisfiedDuration = 0.5,
+		BiteCloseDuration = 0.12, -- seconds the mouth snaps shut on each chomp
+		ReopenDuration = 0.1, -- seconds to reopen after a chomp when more food flies in
+		BiteDuration = 0.48,
+		BiteCycles = 1.5,
+		BiteSquash = 0.24,
+		BiteWobble = 0.12,
+		CrumbCount = 10,
+		CrumbLifetime = NumberRange.new(0.22, 0.42),
+		CrumbSpeed = NumberRange.new(5, 12),
+		CrumbSize = 0.28,
+		CrumbSpread = 47, -- degrees
+		ParticleLight = 0.65,
+		-- Growth spring
+		GrowthDecay = 7,
+		GrowthFrequency = 13,
+		MinGrowthRatio = 0.05,
+		-- Fullness (share of PopMass where the excitement starts)
+		FullnessStarts = 0.77,
+		FullEyes = 0.27,
+		FullMouthWidth = 0.28,
+		FullMouthHeight = 0.53,
+		TremorFrequency = 38,
+		TremorJitterFrequency = 31,
+		TremorAngle = 0.045,
+		GlowPulseFrequency = 7,
+		GlowFill = 0.3,
+		GlowColor = Color3.fromRGB(255, 235, 161),
+		-- Tier-up
+		TierDuration = 0.78,
+		TierStretch = 0.18,
+		TierLift = 1.65,
+		SweepColor = Color3.fromRGB(255, 248, 207),
+		SweepFlash = 0.85,
+		BellyDelay = 0.35, -- share of TierDuration before the belly flashes
+		RingSegments = 24,
+		RingStart = 2,
+		RingTravel = 8,
+		RingHeight = 0.35,
+		RingCoverage = 0.86,
+		RingThickness = 0.18,
+		SparkleCount = 32,
+		SparkleLifetime = NumberRange.new(0.4, 0.8),
+		SparkleSpeed = NumberRange.new(12, 24),
+		SparkleSize = 0.48,
+		SparkleSpread = 180,
+	}),
+	-- Client-only sound (src/client/SoundFx.luau). Every ID is Roblox licensed partner
+	-- audio from docs/research/2026-11-28-sound-ids.md (ProSoundEffects / APMOfficial).
+	-- Id: asset id. Volume: 0-10. PlaybackSpeed: base pitch. Jitter: random pitch +/- share.
+	-- MaxConcurrent: pool size, so rapid events never stack. MinInterval: seconds between plays.
+	-- World: 3D at the blob, else 2D. StopAfter: fade out after this many seconds.
+	Sounds = {
+		-- Alternatives: 9126229255 Whoosh By Fast Airy, 9119900791 Synth Whoosh Cartoonish 1,
+		-- 9119198140 Slide Whistle 4 (silly arc).
+		Throw = {
+			Id = 9119740811, -- Swoosh Pack High End 22 (0.7 s, short enough for rapid throws)
+			Volume = 0.45,
+			PlaybackSpeed = 1.1,
+			Jitter = 0.12,
+			MaxConcurrent = 3,
+			Group = "SFX",
+		},
+		-- Alternatives: 9119216679 Sloppy Eating 9, 9113861674 Comic Slurp 6 (cuter),
+		-- 9114171855 Drinking Gulping 2, 9114624133 Goblin Gobble 1.
+		Chomp = {
+			Id = 9114574294, -- Giant Bug Chomps 3, sped up so it sounds cute, not gross
+			Volume = 0.7,
+			PlaybackSpeed = 1.3,
+			Jitter = 0.1,
+			MaxConcurrent = 4,
+			Group = "SFX",
+			World = true,
+		},
+		-- Alternatives: 9113854528 Comic Boinks 6, 9113864076 Comic Tube Doink 1,
+		-- 9112752910 Bubble Wobble Comic Bloops 4.
+		Boing = {
+			Id = 9113854411, -- Comic Boinks 2 (the squish on the chomp jiggle)
+			Volume = 0.4,
+			PlaybackSpeed = 1,
+			Jitter = 0.15,
+			MaxConcurrent = 2,
+			MinInterval = 0.2,
+			Group = "SFX",
+			World = true,
+		},
+		-- Alternatives: 9126076030 Synth Sparkle Tone Burst Pin, 9116163687 Key Dings 11.
+		CoinDing = {
+			Id = 9126073001, -- Synth Sparkle Tone High Pitch Bell Tone Ding
+			Volume = 0.3,
+			PlaybackSpeed = 1,
+			Jitter = 0.08,
+			MaxConcurrent = 2,
+			MinInterval = 0.12,
+			Group = "SFX",
+		},
+		-- Alternatives: 9113849651 Coin Throws 3, 9113849583 Coin Throws 2.
+		CoinShower = {
+			Id = 9113849445, -- Coins Or Keys Jingle 5
+			Volume = 0.8,
+			PlaybackSpeed = 1,
+			Jitter = 0.05,
+			MaxConcurrent = 2,
+			Group = "SFX",
+			World = true,
+		},
+		-- Alternatives: 9119816710 Synth Power Up Wind Ups Rise 2, 9125805781 Rising Whoosh,
+		-- 9113436640 Big Suck Deep Groaning Build Up (growing rumble).
+		Riser = {
+			Id = 9117297453, -- Phasey Synth Power Up High Pitched Rise 2 (looped)
+			Volume = 0.35,
+			PlaybackSpeed = 0.8, -- pitch at the start of the riser; see SoundMix.RiserTopSpeed
+			MaxConcurrent = 1,
+			Group = "SFX",
+			World = true,
+		},
+		PopBalloon = {
+			Id = 9113263647, -- Balloon Pop 4
+			Volume = 0.95, -- layered with Splat, Cheer and CoinShower, so keep it under 1
+			PlaybackSpeed = 0.9,
+			Jitter = 0.05,
+			MaxConcurrent = 2,
+			Group = "SFX",
+			World = true,
+		},
+		-- Alternative: 9113663566 Cake Wet Splats 4.
+		PopSplat = {
+			Id = 9120628323, -- Web Shoot Big Juicy Splat Impact 7
+			Volume = 0.9,
+			PlaybackSpeed = 1,
+			Jitter = 0.05,
+			MaxConcurrent = 2,
+			Group = "SFX",
+			World = true,
+		},
+		PopCheer = {
+			Id = 9112766176, -- Crowd Cheer And Applause 1 (41 s, so it fades after ~3 s)
+			Volume = 0.55,
+			PlaybackSpeed = 1,
+			MaxConcurrent = 2,
+			StopAfter = 3,
+			Group = "SFX",
+			World = true,
+		},
+		-- Alternatives: 1837762472 Victory Dance (sting a), 9040172806 Small Discoveries (sting b).
+		TierFanfare = {
+			Id = 9114898840, -- Kazoo Fanfare 9
+			Volume = 0.8,
+			PlaybackSpeed = 1,
+			MaxConcurrent = 1,
+			Group = "SFX",
+			World = true,
+		},
+		-- Alternative: 9116394545 Magic Glows Soft Clusters Of Chiming Hits 1.
+		TierSparkle = {
+			Id = 9116395089, -- Magic Glows Soft Clusters Of Chiming Hits 4
+			Volume = 0.6,
+			PlaybackSpeed = 1,
+			MaxConcurrent = 1,
+			Group = "SFX",
+			World = true,
+		},
+		-- Alternatives: 9119717523 Switch Click Toggle 2, 9113649171 Button Click And Ring 1.
+		Click = {
+			Id = 9119717529, -- Switch Click On Or Off Toggle Button 1
+			Volume = 0.5,
+			PlaybackSpeed = 1,
+			Jitter = 0.06,
+			MaxConcurrent = 2,
+			MinInterval = 0.05,
+			Group = "UI",
+		},
+		-- Alternatives: 9113728756 Cash Register 5, 9117887138 Power Up Sweeteners 3.
+		Upgrade = {
+			Id = 9113728049, -- Cash Register 2
+			Volume = 0.6,
+			PlaybackSpeed = 1,
+			MaxConcurrent = 1,
+			Group = "UI",
+		},
+		-- Alternatives: 1837715911 Bouncy Block (sting), 9119447936 Sparkle Bell Wind Chimes 1.
+		Daily = {
+			Id = 9040172794, -- Small Discoveries (sting a)
+			Volume = 0.7,
+			PlaybackSpeed = 1,
+			MaxConcurrent = 1,
+			Group = "UI",
+		},
+		-- Alternatives: 9113864448 Comic Tube Doink 6, 9114381603 Fat Beeps Deep Bubble 1,
+		-- 9125745977 Plastic Bump Bonking, 9113085764 Alarm Buzzer 5 (harsher).
+		NoCoins = {
+			Id = 9113496956, -- Body Hit Comic 1 (a soft bonk)
+			Volume = 0.5,
+			PlaybackSpeed = 1.1,
+			Jitter = 0.05,
+			MaxConcurrent = 1,
+			MinInterval = 0.25,
+			Group = "UI",
+		},
+	},
+	SoundMix = table.freeze({
+		RollOffMin = 25, -- studs at full volume (about one plot)
+		RollOffMax = 140, -- studs where a world sound goes silent
+		OtherBlobVolume = 0.45, -- world sounds from other players' blobs
+		RiserStarts = 0.75, -- share of PopMass where the riser fades in
+		RiserTopSpeed = 1.35, -- riser pitch when the blob is full
+		RiserFade = 3, -- how fast the riser volume follows (per second)
+		TierDelay = 0.45, -- seconds after the POP before the tier fanfare
+		FadeSeconds = 0.6, -- fade for sounds with StopAfter
+		SfxVolume = 1,
+		UiVolume = 0.8,
+	}),
+	Music = table.freeze({
+		-- All APMOfficial. Played in order from a random start, crossfading between tracks.
+		Tracks = table.freeze({
+			9047837288, -- Playful Promenade (144 s)
+			9045344810, -- Bouncy Vision (154 s)
+			1842414898, -- Happy-Go-Lively (~119 s)
+			1841647421, -- Cartoon Capers (~269 s)
+			1835924107, -- Happy Circus (~182 s)
+			9047876673, -- Happy Adventure (~71 s)
+		}),
+		Volume = 0.25,
+		CrossfadeSeconds = 4,
+		DuckVolume = 0.35, -- share of music volume left during the POP
+		DuckSeconds = 2.5,
+		DuckFade = 6, -- how fast the duck moves (per second)
+	}),
+	-- Mega POP (src/client/MegaPop.luau + MegaPopPieces.luau, math in shared/MegaPopMath.luau).
+	-- Client-only and purely cosmetic: the server already paid the coins before any of this runs.
+	-- "Size scale" is the popped blob's height / SizeUnit, clamped to 1..MaxSizeScale.
+	MegaPop = table.freeze({
+		-- Wind-up: the blob swells, shakes and flashes white before it bursts.
+		WindUpSeconds = 0.35,
+		WindUpInflate = 0.15, -- share the blob grows during the wind-up
+		WindUpTremor = 4, -- tremble strength (BlobLife fullness is 1 when full)
+		WindUpFlash = 0.85, -- how white the body gets at the very end (0-1)
+		FlashColor = Color3.fromRGB(255, 255, 255),
+		-- Size and tier scaling
+		SizeUnit = 6, -- studs of blob height for size scale 1
+		MaxSizeScale = 4,
+		TierBoost = 0.12, -- extra effect per tier above 1 (Rainbow = +60%)
+		-- Piece counts at size scale 1, tier 1, for your own POP. Counts grow with
+		-- sqrt(size scale) x tier boost; piece size grows with size scale.
+		Confetti = 50,
+		Coins = 24,
+		Goo = 12,
+		RingSegments = 18, -- shockwave ring pieces (fixed, not scaled)
+		OtherRingSegments = 10,
+		-- Budgets. One POP never makes more than its cap, and every POP on screen together
+		-- never makes more than MaxLivePieces (8 players: 1 x 150 + 7 x 30 = 360).
+		MaxPartsPerPop = 150,
+		OtherShare = 0.2, -- other players' POPs get this share of the counts and the cap
+		MaxLivePieces = 360,
+		FarDistance = 260, -- studs from the camera; farther POPs skip the burst
+		-- Motion (studs, studs/s, seconds)
+		ConfettiSpeed = NumberRange.new(26, 52),
+		ConfettiSpread = 26,
+		ConfettiGravity = 55,
+		ConfettiDrag = 1.6,
+		ConfettiLife = NumberRange.new(1.4, 2.2),
+		ConfettiSize = Vector3.new(0.7, 0.12, 1.1),
+		CoinSpeed = NumberRange.new(38, 64),
+		CoinSpread = 18,
+		CoinGravity = 95,
+		CoinLife = NumberRange.new(1.1, 1.6),
+		CoinSize = Vector3.new(0.22, 1.4, 1.4),
+		CoinColor = Color3.fromRGB(255, 211, 65),
+		GooSpeed = NumberRange.new(14, 30),
+		GooSpread = 34,
+		GooGravity = 100,
+		GooBounce = 0.45, -- share of speed kept per bounce
+		GooLife = NumberRange.new(1.5, 2.1),
+		GooSize = NumberRange.new(0.9, 1.8),
+		FadeShare = 0.3, -- last share of each piece's life spent fading out
+		FlashSeconds = 0.28,
+		RingSeconds = 0.65,
+		RingRadius = 2.2, -- final ring radius in blob heights
+		RingThickness = 0.5,
+		RingColor = Color3.fromRGB(255, 248, 214),
+		-- Camera shake (translation only, so it never fights the camera or POP Cam)
+		ShakeEnabled = true, -- accessibility switch; reduced motion also turns it off
+		ShakeSeconds = 0.45,
+		ShakeFrequency = 26,
+		MineShake = 1.1, -- studs for your own POP at size scale 1
+		NearShake = 0.35, -- studs for another POP right next to you
+		NearDistance = 90, -- other POPs farther than this do not shake
+		MaxShake = 2,
+		PopCamShake = 0.5, -- share of the shake while POP Cam is swinging
+		-- Payoff text
+		TextSeconds = 1.8,
+		TextRise = 9, -- studs the text flies up
+		TextSize = Vector2.new(460, 150), -- pixels for your POP; others use OtherTextScale
+		OtherTextScale = 0.55,
+		TextColor = Color3.fromRGB(255, 211, 65),
+		TierTextColor = Color3.fromRGB(255, 255, 255),
+		-- Sound
+		MineVolume = 1.5, -- POP layers on your own POP
+		BoomSpeed = 0.62, -- a low, slowed copy of the balloon pop under your POP
+		BoomVolume = 0.9,
+		RiserPeakVolume = 1.6, -- riser loudness at the top of the wind-up (x its Volume)
+		RiserPeakSpeed = 1.55,
+		RiserPeakFade = 18,
+		DuckVolume = 0.2, -- music share left during your POP (Music.DuckVolume is the default)
+		DuckSeconds = 3,
+		-- Confetti colors per tier (Config.BlobTiers order)
+		TierPalettes = table.freeze({
+			table.freeze({
+				Color3.fromRGB(120, 220, 90),
+				Color3.fromRGB(200, 245, 110),
+				Color3.fromRGB(255, 236, 120),
+			}),
+			table.freeze({
+				Color3.fromRGB(80, 159, 255),
+				Color3.fromRGB(130, 220, 255),
+				Color3.fromRGB(240, 250, 255),
+			}),
+			table.freeze({
+				Color3.fromRGB(255, 120, 193),
+				Color3.fromRGB(255, 190, 225),
+				Color3.fromRGB(255, 240, 150),
+			}),
+			table.freeze({
+				Color3.fromRGB(255, 204, 62),
+				Color3.fromRGB(255, 240, 160),
+				Color3.fromRGB(255, 160, 40),
+			}),
+			table.freeze({
+				Color3.fromRGB(113, 70, 203),
+				Color3.fromRGB(60, 40, 140),
+				Color3.fromRGB(190, 160, 255),
+				Color3.fromRGB(255, 255, 255),
+			}),
+			table.freeze({
+				Color3.fromRGB(255, 90, 90),
+				Color3.fromRGB(255, 180, 60),
+				Color3.fromRGB(255, 240, 90),
+				Color3.fromRGB(90, 220, 120),
+				Color3.fromRGB(80, 170, 255),
+				Color3.fromRGB(190, 110, 255),
+			}),
+		}),
+		-- Mutation POPs: text color and label (same colors as the MutationFx banners)
+		Mutations = table.freeze({
+			Sparkly = table.freeze({ Color = Color3.fromRGB(245, 184, 36), Label = "SPARKLY POP!" }),
+			Jelly = table.freeze({ Color = Color3.fromRGB(78, 205, 196), Label = "JELLY POP!" }),
+			Frosty = table.freeze({ Color = Color3.fromRGB(92, 188, 255), Label = "FROSTY POP!" }),
+			Bubbly = table.freeze({ Color = Color3.fromRGB(238, 122, 206), Label = "BUBBLY POP!" }),
+			Starry = table.freeze({ Color = Color3.fromRGB(150, 120, 255), Label = "STARRY POP!!" }),
+		}),
+	}),
 	StartingCash = 0,
 	PlotsPerServer = 8,
 	Foods = {
@@ -15,23 +404,158 @@ local Config = {
 	ArmCooldowns = { 0.5, 0.42, 0.35, 0.3, 0.25 },
 	ArmCosts = { 0, 100, 800, 5000, 30000 },
 	BlobTiers = { "Green", "Blue", "Pink", "Gold", "Galaxy", "Rainbow" },
-	PopMassBase = 1500,
-	PopMassGrowth = 3,
+	-- The pop ladder, one entry per BlobTiers entry. Tier 6 repeats until rebirth.
+	-- PopMassByTier: mass to fill the blob. Tier 1 is 20 Apples, so the first POP is fast.
+	-- MaxScaleByTier: blob height multiplier when full, so small blobs still grow visibly.
+	-- PopPayoutByTier: fixed coins paid by the POP (tier 1 pays for the Burger).
+	PopMassByTier = { 20, 300, 2500, 15000, 80000, 400000 },
+	MaxScaleByTier = { 4, 7, 9, 11, 13, 14 },
+	PopPayoutByTier = { 75, 600, 5000, 30000, 160000, 800000 },
+	-- Tiers up to this one show the bar as "n/goal"; higher tiers show a percent.
+	PopBarCountMaxTier = 1,
+	-- POP Mutations (M11, free only — never sold for Robux or coins).
+	-- Odds sum to 100. After LuckyMeterPops consecutive "None" POPs, the next POP guarantees a mutation.
+	Mutations = {
+		{ Id = "None", Odds = 70, PayoutMultiplier = 1 },
+		{ Id = "Sparkly", Odds = 12, PayoutMultiplier = 1.5 },
+		{ Id = "Jelly", Odds = 8, PayoutMultiplier = 2 },
+		{ Id = "Frosty", Odds = 6, PayoutMultiplier = 2.5 },
+		{ Id = "Bubbly", Odds = 3.5, PayoutMultiplier = 3 },
+		{ Id = "Starry", Odds = 0.5, PayoutMultiplier = 10 },
+	},
+	LuckyMeterPops = 10,
+
+	-- Blob-dex 2.0 (M12): free discoveries and completion rewards.
+	DexCellRewardSeconds = 120,
+	DexRowRewards = table.freeze({
+		None = "ClassicCap",
+		Sparkly = "GlitterBow",
+		Jelly = "JellyCrown",
+		Frosty = "SnowflakeBeanie",
+		Bubbly = "BubbleHalo",
+		Starry = "StarryTiara",
+	} :: { [string]: string }),
+	DexColRewards = table.freeze({
+		Green = "CloverPatch",
+		Blue = "SplashFountain",
+		Pink = "CandyArch",
+		Gold = "GoldTrophy",
+		Galaxy = "StarLantern",
+		Rainbow = "RainbowGate",
+	} :: { [string]: string }),
 	TierCoinBonus = 0.5,
-	PopCoinsPerMass = 0.5,
 	PopSplashShare = 0.05,
 	PopSplashRadius = 80,
+
+	-- Blob Babies (M19): eggs and hatching are free.
+	EggEveryPops = 5,
+	EggHatchSeconds = 600,
+	MaxPendingEggs = 6,
+	BabySlots = 3,
+	BabyRarities = table.freeze({
+		table.freeze({
+			Id = "Common",
+			Odds = 60,
+			Babies = table.freeze({ "Dewdrop", "Puddle", "Sprout" }),
+			IntervalSeconds = 4,
+			MassShare = 0.25,
+			PopPayoutBonus = 0,
+		}),
+		table.freeze({
+			Id = "Uncommon",
+			Odds = 25,
+			Babies = table.freeze({ "Gumball", "Fizzlet" }),
+			IntervalSeconds = 3,
+			MassShare = 0.3,
+			PopPayoutBonus = 0,
+		}),
+		table.freeze({
+			Id = "Rare",
+			Odds = 10,
+			Babies = table.freeze({ "Mochi", "Glimmer" }),
+			IntervalSeconds = 2.5,
+			MassShare = 0.35,
+			PopPayoutBonus = 0.05,
+		}),
+		table.freeze({
+			Id = "Epic",
+			Odds = 4,
+			Babies = table.freeze({ "Bubblebuns", "Starbit" }),
+			IntervalSeconds = 2,
+			MassShare = 0.4,
+			PopPayoutBonus = 0.1,
+		}),
+		table.freeze({
+			Id = "Legendary",
+			Odds = 1,
+			Babies = table.freeze({ "Nova Bean" }),
+			IntervalSeconds = 1.5,
+			MassShare = 0.5,
+			PopPayoutBonus = 0.2,
+		}),
+	}),
 	BlobBaseSize = 6,
-	BlobMaxScale = 14,
+	-- M17: The Nibblet
+	NibbletMinSeconds = 360,
+	NibbletMaxSeconds = 600,
+	NibbletWalkSeconds = 20,
+	NibbletHitsToShoo = 3,
+	NibbletMaxStaySeconds = 45,
+	NibbletSlowMultiplier = 0.5,
+	NibbletCrumbBagSeconds = 30,
+	NibbletHitRadius = 5,
+	NibbletEscapeSeconds = 0.8,
+	NibbletEscapeStuds = 6,
+	NibbletPollSeconds = 0.25,
+	NibbletAlertSeconds = 4,
+	NibbletRewardBannerSeconds = 3.5,
+	NibbletFrontClearance = 4.5,
+	NibbletMinTargetOutward = 8,
+	NibbletTargetSide = 5,
+	NibbletStartExtraOutward = 10,
+	NibbletStartSide = 16,
 	FeedRange = 60,
+	PopPromptRange = 20,
 	AimConeDegrees = 35,
 	CooldownTolerance = 0.05,
+	-- Living Blob & Yum Combo (M14).
+	YumComboWindowMultiplier = 1.6,
+	YumComboMassPerStack = 0.01,
+	YumComboMaxBonus = 0.5,
+	BlobHungrySeconds = 15,
+	BlobSleepySeconds = 60,
+	BlobSleepyDistance = 60,
+	BlobStuffedRatio = 0.75,
+	BlobProudSeconds = 3,
 	HelperCoinShare = 0.5,
+	-- Feeding Frenzy, Best Buddies, and Twin POP
+	FrenzyWindowSeconds = 10,
+	FrenzyMultipliers = table.freeze({ 1, 1.25, 1.5, 2 }),
+	BuddyCoinBonus = 0.1,
+	BuddyCoinBonusMax = 0.3,
+	BuddyHelperShare = 0.75,
+	TwinPopWindowSeconds = 5,
+	TwinPopBonus = 0.25,
+	TestFriends = false,
 	SnackStormSeconds = 60,
 	SnackStormMassMultiplier = 3,
 	CoinPileIncomeSeconds = 300,
 	AutoThrowRequiresOnPlot = true,
+	-- Daily Streak 2.0 (M5): tier-scaling payout baseline, weekly streak savers, and Day 7 hat id.
+	DailyScaleBasePayout = 600,
+	DailyWeeklySavers = 1,
+	DailyDay7HatId = "StreakStar",
 	DailyRewards = { 100, 250, 500, 1000, 2000, 4000, 8000 },
+
+	-- Snack-While-Away (F3): an offline blob fills from empty to full (PopMass) in
+	-- OfflineFillHours. Offline time past that adds nothing, and no coins are earned offline.
+	OfflineFillHours = 4,
+	-- Away time shorter than this shows no welcome-back card.
+	OfflineCardMinSeconds = 60,
+	-- How often the server writes LastOnline into the profile (it is also written on leave).
+	OfflineStampSeconds = 60,
+	-- The card's "away for" text stops counting here (30 days).
+	OfflineShownMaxSeconds = 30 * 24 * 3600,
 
 	LeaderboardHudRows = 3,
 	LeaderboardWriteSeconds = 60,
@@ -42,21 +566,486 @@ local Config = {
 	LeaderboardBudgetReserve = 1,
 	LeaderboardShutdownSeconds = 25,
 
+	-- Hint order: throw -> fill the bar (full ~13 s) -> POP (~25 s) -> buy the Burger (~32 s).
+	-- Each number is the longest a hint waits; a hint moves on early once the player does it.
 	TutorialReachBlobSeconds = 20,
 	TutorialThrowSeconds = 6,
-	TutorialBuySeconds = 40,
-	TutorialBarSeconds = 6,
-	TutorialPopSeconds = 6,
+	TutorialBarSeconds = 15,
+	TutorialPopSeconds = 15,
+	TutorialBuySeconds = 20,
+	TutorialFriendsSeconds = 4,
 	TutorialMinHintSeconds = 2,
+
+	-- Invites (M8): when the Invite button shows, and the one-time referral reward.
+	Invites = {
+		CooldownSeconds = 300, -- the Invite button shows at most once per 5 minutes
+		ShowSeconds = 15, -- it hides by itself after this long
+		-- Brought back after a panel closes, it stays at least this long.
+		MinResumeSeconds = 3,
+		-- Ids that are Wardrobe items (BuddyCap) are granted by Referrals; BuddyBurger is
+		-- still saved for a later milestone.
+		ReferralRewardIds = { "BuddyBurger", "BuddyCap" },
+	},
+
+	-- Join popup queue: center cards open one at a time, lowest Priority first.
+	PopupQueue = {
+		GapSeconds = 0.4, -- pause between one card closing and the next opening
+		PollSeconds = 0.1, -- how often the queue checks whether it may open the next card
+		-- Startup cards arrive over a few frames; the first waits this long so priority wins.
+		StartupGatherSeconds = 1,
+		Priority = {
+			WelcomeBack = 1,
+			DailyGift = 2,
+			WhatsNew = 3,
+			Invite = 4,
+		},
+		-- A card still waiting after this long is dropped (the moment has passed).
+		StaleSeconds = {
+			Invite = 30,
+		},
+	},
+
+	-- LiveOps (M10). Every weekly publish: bump Version, set LiveOps.ReleasedOn to the
+	-- Pacific date of the publish, and rewrite LiveOps.WhatsNew.
+	Version = "0.10.0",
+	-- M13 Snack Stand
+	SnackStandRestockSeconds = 300,
+	SnackStandSlots = 3,
+	SnackBagMaxSlots = 4,
+	SnackStandMinBaseCost = 20,
+	ScheduleOffsetSeconds = 0,
+	SnackSpecials = {
+		table.freeze({
+			Id = "CrunchyCarrot",
+			Name = "Crunchy Carrot",
+			Chance = 40,
+			Kind = "MassCharges",
+			Charges = 25,
+			Multiplier = 2,
+			PriceMultiplier = 2,
+		}),
+		table.freeze({
+			Id = "FizzySoda",
+			Name = "Fizzy Soda",
+			Chance = 25,
+			Kind = "CoinTimer",
+			DurationSeconds = 30,
+			Multiplier = 2,
+			PriceMultiplier = 3,
+		}),
+		table.freeze({
+			Id = "JellyJumbo",
+			Name = "Jelly Jumbo",
+			Chance = 18,
+			Kind = "MassCharges",
+			Charges = 10,
+			Multiplier = 4,
+			PriceMultiplier = 4,
+		}),
+		table.freeze({
+			Id = "CometCupcake",
+			Name = "Comet Cupcake",
+			Chance = 12,
+			Kind = "MassCharges",
+			Charges = 3,
+			Multiplier = 10,
+			PriceMultiplier = 6,
+		}),
+		table.freeze({
+			Id = "StarSprinkles",
+			Name = "Star Sprinkles",
+			Chance = 5,
+			Kind = "NextPopDouble",
+			Charges = 1,
+			Multiplier = 2,
+			PriceMultiplier = 10,
+		}),
+	} :: { SnackSpecial },
+	LiveOps = {
+		-- The sign counts down to the first update slot after this date. If no new build
+		-- ships by then, it says "Update coming soon!" instead of a fake countdown.
+		ReleasedOn = { Year = 2026, Month = 11, Day = 28 },
+		-- Weekday: 1 = Sunday ... 7 = Saturday. Hours and minutes are Pacific time.
+		UpdateTime = { Weekday = 7, Hour = 9, Minute = 0 },
+		-- A UTC Unix time that replaces the schedule (for a skipped or moved week); 0 = off.
+		NextUpdateOverride = 0,
+		-- The automatic weekly Giant Feast: Saturday 8:30-9:00 AM Pacific on every server.
+		FeastStart = { Weekday = 7, Hour = 8, Minute = 30 },
+		FeastWindowMinutes = 30,
+		-- The admin-started Feast.
+		FeastSeconds = 300,
+		FeastMassMultiplier = 2,
+		AdminFeastCooldownSeconds = 60,
+		-- Only these UserIds see the Start Feast button, and the server checks it again.
+		AdminUserIds = { 12075430691 }, -- thenunion (owner)
+		FeastTopic = "GiantFeast",
+		MessagingRetryAttempts = 3,
+		MessagingRetrySeconds = 5,
+		-- New players finish the tutorial first; set true to test the card in Studio.
+		ShowWhatsNewToNewPlayers = false,
+		WhatsNew = {
+			"A countdown sign in the plaza shows when the next update lands.",
+			"Every Saturday at 8:30 AM Pacific: the Giant Feast! Blobs grow 2x.",
+			"Check back each Saturday for new foods, blobs and events.",
+		},
+	},
+
+	-- Preset Blob Shouts (M5.5). Players pick one of these; free text is never sent.
+	Shouts = {
+		Messages = {
+			"Feed me! 🍔",
+			"POP time! 💥",
+			"Nibblet! 👀",
+			"Thanks! 💛",
+			"3, 2, 1…",
+			"Wow! ✨",
+		},
+		CooldownSeconds = 2,
+		ShowSeconds = 3,
+	},
+	-- M16: Sky Snacks weather, aligned to UTC.
+	WeatherEverySeconds = 600,
+	WeatherOffsetSeconds = 300,
+	WeatherSeconds = 60,
+	WeatherWarningSeconds = 30,
+	WeatherSyncSeconds = 0.5,
+	WeatherPartyToastSeconds = 4,
+	WeatherCooldownFloor = 0.18,
+	WeatherCooldownMultiplier = 0.7,
+	WeatherTypes = table.freeze({
+		table.freeze({
+			Id = "SprinkleShower",
+			Name = "Sprinkle Shower",
+			Chance = 40,
+			MassMultiplier = 2,
+			CoinMultiplier = 1,
+			CooldownMultiplier = 1,
+		}),
+		table.freeze({
+			Id = "SugarBreeze",
+			Name = "Sugar Breeze",
+			Chance = 25,
+			MassMultiplier = 1,
+			CoinMultiplier = 1,
+			CooldownMultiplier = 0.7,
+		}),
+		table.freeze({
+			Id = "GoldenHour",
+			Name = "Golden Hour",
+			Chance = 25,
+			MassMultiplier = 1,
+			CoinMultiplier = 2,
+			CooldownMultiplier = 1,
+		}),
+		table.freeze({
+			Id = "JellyDrizzle",
+			Name = "Jelly Drizzle",
+			Chance = 10,
+			MassMultiplier = 1,
+			CoinMultiplier = 1,
+			CooldownMultiplier = 1,
+		}),
+	}),
+	WeatherScheduleOffsetSeconds = 0,
+	-- Central bonus caps (issue #72). Rules and math: src/shared/Bonuses.luau.
+	-- Temporary buffs (Feast, Snack Storm, weather, Snack Stand items, Frenzy, Best Buddies)
+	-- ADD their percentages. Progression (Big Bang, mutation, babies) and the Yum Combo
+	-- multiply. Each stack is capped here BEFORE paid passes; Double Coins then multiplies
+	-- after the cap, so the pass always pays exactly x2 (max with the pass = cap x 2).
+	Bonuses = {
+		-- Typical big stack: combo x1.5 x (1 + Storm 2 + Feast 1 + weather 1 + Jelly 3
+		-- + Frenzy 1) = x13.5. Comet Cupcake + full combo = 1.5 x 10 = x15.
+		GrowthCap = 15,
+		-- (1 + Buddies 0.3 + Golden Hour 1 + Fizzy Soda 1) x 4 Big Bangs 2.0 = x6.6.
+		-- With Double Coins: x13.2, at most x16.
+		CoinsCap = 8,
+		-- Starry 10 x 2 Big Bangs 1.5 x (1 + Sprinkles 1) = x30. With Double Coins: x60.
+		PopCap = 30,
+	},
+	-- The Great Gloop (M18, issue #80): the whole server feeds the giant in the plaza.
+	-- Rules and math: src/shared/GloopMath.luau. Server: src/server/GreatGloop.luau.
+	GreatGloop = {
+		-- Wakes at OffsetSeconds past each EverySeconds slot, on the UTC clock, so every
+		-- server wakes together. 3600 / 1200 = on the hour at :20. The masterplan's three a
+		-- hour (:00, :20, :40) is EverySeconds = 1200, OffsetSeconds = 0.
+		EverySeconds = 3600,
+		OffsetSeconds = 1200,
+		AwakeSeconds = 180,
+		-- The server-wide "wakes in 0:59" banner starts this long before it wakes.
+		WarningSeconds = 60,
+		-- The popped or napping result stays on screen this long.
+		ResultSeconds = 10,
+		ButtonFeedbackSeconds = 2,
+		Fx = {
+			SleepBreathSeconds = 5.2,
+			SleepSwell = 0.03,
+			AwakeBreathSeconds = 1.4,
+			AwakeSwell = 0.05,
+			FirstBlinkSeconds = 1,
+			BlinkInterval = NumberRange.new(2, 5),
+			BlinkSeconds = 0.13,
+			EyeEase = 6,
+			ChompSquash = 0.08,
+			ChompDecay = 7,
+			TrembleFrequency = 40, -- radians per second
+			PopHideSeconds = 1.2,
+			PopRegrowSeconds = 1.5,
+			BurpSeconds = 0.6,
+		},
+		-- Goal = this many seconds of every player's combined throw rate (mass per second
+		-- from their own food and arm), never below MinGoal. 90 of the 180 awake seconds.
+		GoalSeconds = 90,
+		MinGoal = 30,
+		-- The Throw remote's owner id for the Gloop. Real UserIds are positive and Studio
+		-- test players are negative, so 0 is never a player.
+		TargetId = 0,
+		-- Throws must come from within this many studs of the mouth (the plaza ring).
+		Range = 60,
+		TickSeconds = 0.25,
+		LeaderboardRows = 5,
+		-- Admins (Config.LiveOps.AdminUserIds) can wake it now, once per cooldown, on their
+		-- own server.
+		AdminCooldownSeconds = 60,
+		-- Rewards. Helpers with at least MinHits hits share the POP reward; any hit counts for
+		-- the nap thank-you. No hits (AFK) = nothing.
+		MinHits = 5,
+		-- Seconds of the helper's own throwing income, paid through Bonuses (Big Bang and
+		-- Double Coins). Floor for every helper, plus up to ShareSeconds more for feeding
+		-- MaxShareRatio times a fair share (goal / helpers) or more.
+		PopFloorSeconds = 180,
+		PopShareSeconds = 120,
+		MaxShareRatio = 2,
+		NapSeconds = 60,
+		PopTokens = 1,
+		-- Free cosmetic chances for each POP helper, in percent (shown on screen). An item
+		-- already owned turns into an extra Gloop Token instead.
+		Prizes = {
+			{ Id = "GloopEarmuffs", Name = "Gloop Earmuffs", Chance = 10 },
+			{ Id = "GloopPuddle", Name = "Gloop Puddle theme", Chance = 5 },
+		},
+		-- The giant Mega POP: piece counts are Config.MegaPop's x PopScale, capped at
+		-- PopMaxParts (kept under MegaPop.MaxLivePieces so nothing else starves).
+		PopScale = 3,
+		PopMaxParts = 300,
+		PopHeight = 60,
+	},
+	-- Surprise drops (issue #78): free gifts that fall on your plot while the bar fills.
+	-- They are free, random rewards, so the odds below are shown in the in-game info panel.
+	SurpriseDrops = {
+		-- A new drop every MinSeconds to MaxSeconds while you stand on your own plot.
+		MinSeconds = 20,
+		MaxSeconds = 40,
+		MaxPerPlot = 2,
+		-- A drop despawns this long after it lands, and starts to blink at FadeSeconds.
+		LifetimeSeconds = 20,
+		FadeSeconds = 15,
+		FallSeconds = 1.8,
+		FallHeight = 45,
+		-- Walk-in grabs: the character's root must be this close to the drop.
+		TouchRange = 8,
+		-- Tap or click grabs: the character's root must be this close to the drop.
+		TapRange = 28,
+		-- Grab requests (taps) a player may send per second (RemoteGuard).
+		GrabRatePerSecond = 4,
+		HitboxSize = 4,
+		-- Landing spot (all in studs). Spots are sampled from the ring between the blob and
+		-- the pad edge (see DropMath.PickSpot), then from the front apron when the pad is full. EdgeMargin is half the hitbox, so the drop
+		-- sits fully on the pad. The blob and the POP and spawn pads keep out only their own
+		-- footprint plus the drop's reach plus these small clearances, so drops still land on
+		-- a 40x40 pad late in the fill (DropMath.spec has the worked tier-2 check).
+		EdgeMargin = 2,
+		BlobClearance = 1,
+		PadClearance = 0.5,
+		DropSpacing = 7,
+		SpotTries = 60,
+		-- Front apron (DropMath.PickApronSpot): once the blob covers the pad (tiers 3-6 late
+		-- in the fill), drops land on the grass in front of the blob, toward PlotSpawn.
+		-- ApronOuter is measured from BlobAnchor and stays under the 53.58-stud midpoint to
+		-- the neighbor plots. ApronHalfAngle (degrees) is how far around from the outward
+		-- direction a drop may land. ApronSpawnReach keeps it within tap range of a player on
+		-- the spawn pad (TapRange minus a little slack). ApronPadClearance keeps the hitbox
+		-- off the pad and its 1.2-stud border trim. Off-pad drops sit on the ground at GroundY.
+		ApronOuter = 52,
+		ApronHalfAngle = 60,
+		ApronSpawnReach = 24,
+		ApronPadClearance = 1.7,
+		GroundY = 0,
+		-- Drop timers tick and friends may grab while standing this close (X/Z) to the
+		-- owner's BlobAnchor: the whole plot, apron included, but not a neighbor's plot.
+		PlotZoneRadius = 52,
+		PollSeconds = 0.25,
+		-- Kinds and their weights (out of 100, so each weight is its percent chance). The
+		-- total must be above 0 or no drops fall; the odds panel always adds up to 100%.
+		Kinds = {
+			{ Id = "SnackPile", Name = "Snack Pile", Weight = 45 },
+			{ Id = "CoinBag", Name = "Coin Bag", Weight = 35 },
+			{ Id = "GiftBox", Name = "Gift Box", Weight = 17 },
+			{ Id = "GoldenSnack", Name = "Golden Snack", Weight = 3 },
+		},
+		-- A Snack Pile adds this share of the current POP mass (0.06 = 6% of the bar).
+		SnackMassShare = 0.06,
+		-- A Coin Bag pays this many seconds of your normal throwing income, through Bonuses.
+		CoinIncomeSeconds = 25,
+		-- A Gift Box opens into a Snack Pile or a Coin Bag at this many times the value.
+		GiftMultiplier = 2.5,
+		GiftSnackWeight = 50,
+		GiftCoinWeight = 50,
+		-- Golden Snack: a temporary "Yum!" growth buff (adds +100% growth, see Bonuses).
+		YumName = "Yum!",
+		YumGrowthMultiplier = 2,
+		YumSeconds = 30,
+		-- Client sounds (names in Config.Sounds).
+		SnackSound = "Chomp",
+		CoinSound = "CoinShower",
+		GiftSound = "PopBalloon",
+		GoldenSound = "TierSparkle",
+		LandSound = "Boing",
+	},
+	-- M20: Big Bang rebirth and shapes
+	BigBangCoinBonus = 0.25,
+	BigBangMassGrowth = 1.4,
+	BigBangShapes = table.freeze({ "Round", "Star", "Cube", "Heart", "Cloud", "Bean" }),
+	BigBangRateLimit = 0.1,
+	SelectShapeRateLimit = 2,
+	BigBangShrinkSeconds = 0.65,
+	BigBangDotScale = 0.08,
+	BigBangFlashLeadSeconds = 0.1,
+	BigBangBlinkDelaySeconds = 0.25,
+	BigBangBlinkSeconds = 0.13,
+	BigBangFlashSeconds = 0.4,
+	BigBangBannerSeconds = 2.5,
+	-- Blob Wardrobe (M23). Names are built from these preset words only; no free text ever.
+	NamePrefixes = {
+		"Sir",
+		"Little",
+		"Captain",
+		"Princess",
+		"Big",
+		"Baby",
+		"Professor",
+		"Chef",
+		"Sunny",
+		"Bouncy",
+	},
+	NameSuffixes = {
+		"Wobble",
+		"Gloop",
+		"Jiggles",
+		"Puddin",
+		"Squish",
+		"Bloop",
+		"Mochi",
+		"Sprinkle",
+		"Noodle",
+		"Puff",
+	},
+	Wardrobe = {
+		-- Free items are owned by everyone. Others are granted by other systems via Wardrobe.Grant.
+		Hats = {
+			{ Id = "Sprout", Name = "Sprout", Free = true },
+			{ Id = "StreakStar", Name = "Streak Star" },
+			{ Id = "BuddyCap", Name = "Buddy Cap" },
+			{ Id = "GlitterBow", Name = "Glitter Bow" },
+			{ Id = "Crown", Name = "Crown" },
+			{ Id = "ChefHat", Name = "Chef Hat" },
+			{ Id = "PropellerCap", Name = "Propeller Cap" },
+			{ Id = "Flower", Name = "Flower" },
+			{ Id = "PartyHat", Name = "Party Hat" },
+			-- Blob-dex 2.0 row rewards (Config.DexRowRewards); GlitterBow is above.
+			{ Id = "ClassicCap", Name = "Classic Cap" },
+			{ Id = "JellyCrown", Name = "Jelly Crown" },
+			{ Id = "SnowflakeBeanie", Name = "Snowflake Beanie" },
+			{ Id = "BubbleHalo", Name = "Bubble Halo" },
+			{ Id = "StarryTiara", Name = "Starry Tiara" },
+			-- The Great Gloop prize (Config.GreatGloop.Prizes); never sold.
+			{ Id = "GloopEarmuffs", Name = "Gloop Earmuffs" },
+		},
+		-- Robux themes name a PurchaseConfig.Themes key; id 0 there keeps them disabled.
+		Themes = {
+			{ Id = "Classic", Name = "Classic", Free = true },
+			{ Id = "Candy", Name = "Candy", Free = true, Color = Color3.fromRGB(255, 170, 210) },
+			{
+				Id = "Galaxy",
+				Name = "Galaxy",
+				Robux = "GalaxyTheme",
+				Color = Color3.fromRGB(70, 45, 130),
+			},
+			{
+				Id = "Sunset",
+				Name = "Sunset",
+				Robux = "SunsetTheme",
+				Color = Color3.fromRGB(255, 140, 80),
+			},
+			-- Blob-dex 2.0 column rewards (Config.DexColRewards): a pad tint plus a
+			-- decoration WardrobeFx builds in the back corner of the plot.
+			{ Id = "CloverPatch", Name = "Clover Patch", Color = Color3.fromRGB(120, 200, 110) },
+			{
+				Id = "SplashFountain",
+				Name = "Splash Fountain",
+				Color = Color3.fromRGB(120, 190, 240),
+			},
+			{ Id = "CandyArch", Name = "Candy Arch", Color = Color3.fromRGB(255, 190, 220) },
+			{ Id = "GoldTrophy", Name = "Gold Trophy", Color = Color3.fromRGB(240, 210, 120) },
+			{ Id = "StarLantern", Name = "Star Lantern", Color = Color3.fromRGB(90, 70, 160) },
+			{ Id = "RainbowGate", Name = "Rainbow Gate", Color = Color3.fromRGB(250, 245, 255) },
+			-- The Great Gloop prize (Config.GreatGloop.Prizes); never sold.
+			{ Id = "GloopPuddle", Name = "Gloop Puddle", Color = Color3.fromRGB(170, 130, 250) },
+		},
+	},
 }
 
 for _, food in Config.Foods do
 	table.freeze(food)
 end
 table.freeze(Config.Foods)
+for _, sound in Config.Sounds do
+	table.freeze(sound)
+end
+table.freeze(Config.Sounds)
+table.freeze(Config.SnackSpecials)
 table.freeze(Config.ArmCooldowns)
 table.freeze(Config.ArmCosts)
 table.freeze(Config.BlobTiers)
+table.freeze(Config.PopMassByTier)
+table.freeze(Config.MaxScaleByTier)
+table.freeze(Config.PopPayoutByTier)
+for _, mutation in Config.Mutations do
+	table.freeze(mutation)
+end
+table.freeze(Config.Mutations)
 table.freeze(Config.DailyRewards)
+table.freeze(Config.Invites.ReferralRewardIds)
+table.freeze(Config.Invites)
+table.freeze(Config.LiveOps.ReleasedOn)
+table.freeze(Config.LiveOps.UpdateTime)
+table.freeze(Config.LiveOps.FeastStart)
+table.freeze(Config.LiveOps.AdminUserIds)
+table.freeze(Config.LiveOps.WhatsNew)
+table.freeze(Config.LiveOps)
+table.freeze(Config.Shouts.Messages)
+table.freeze(Config.Shouts)
+table.freeze(Config.NamePrefixes)
+table.freeze(Config.NameSuffixes)
+for _, list in { Config.Wardrobe.Hats, Config.Wardrobe.Themes } do
+	for _, item in list do
+		table.freeze(item)
+	end
+	table.freeze(list)
+end
+table.freeze(Config.Wardrobe)
+table.freeze(Config.Bonuses)
+for _, prize in Config.GreatGloop.Prizes do
+	table.freeze(prize)
+end
+table.freeze(Config.GreatGloop.Prizes)
+table.freeze(Config.GreatGloop)
+for _, kind in Config.SurpriseDrops.Kinds do
+	table.freeze(kind)
+end
+table.freeze(Config.SurpriseDrops.Kinds)
+table.freeze(Config.SurpriseDrops)
+table.freeze(Config.PopupQueue.Priority)
+table.freeze(Config.PopupQueue.StaleSeconds)
+table.freeze(Config.PopupQueue)
 
 return table.freeze(Config)

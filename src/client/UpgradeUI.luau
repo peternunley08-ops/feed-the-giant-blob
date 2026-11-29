@@ -2,18 +2,22 @@
 
 local Startup = require(script.Parent.Startup)
 
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local SoundFx = require(script.Parent.SoundFx)
 local player = Players.LocalPlayer
 local UpgradeUI = {}
 
 function UpgradeUI.Init()
 	local gui = Startup.Wait(Startup.Wait(player, "PlayerGui", "UpgradeUI"), "BlobHUD", "UpgradeUI")
-	if not gui then
+	if not gui or not gui:IsA("ScreenGui") then
 		return
 	end
 	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "UpgradeUI")
@@ -67,6 +71,40 @@ function UpgradeUI.Init()
 		end
 		wasAffordable = anyAffordable
 	end
+	local closeActionName = "BlobHUD_Close_" .. panel.Name
+	local function closeOnButtonB(
+		_: string,
+		inputState: Enum.UserInputState
+	): Enum.ContextActionResult
+		if
+			inputState ~= Enum.UserInputState.Begin
+			or not panel.Visible
+			or not gui.Enabled
+			or GuiService.MenuIsOpen
+			or UserInputService:GetFocusedTextBox()
+		then
+			return Enum.ContextActionResult.Pass
+		end
+
+		local selected = GuiService.SelectedObject
+		panel.Visible = false
+		if
+			selected
+			and (selected == toggle or selected == panel or selected:IsDescendantOf(panel))
+			and toggle.Visible
+			and toggle.Selectable
+			and toggle.Parent ~= nil
+			and gui.Enabled
+		then
+			GuiService.SelectedObject = toggle
+		end
+		return Enum.ContextActionResult.Sink
+	end
+	local function unbindCloseAction()
+		ContextActionService:UnbindAction(closeActionName)
+	end
+	panel.Destroying:Connect(unbindCloseAction)
+
 	toggle.Activated:Connect(function()
 		local opening = not panel.Visible
 		if opening then
@@ -78,7 +116,20 @@ function UpgradeUI.Init()
 		end
 		panel.Visible = opening
 	end)
-	panel:GetPropertyChangedSignal("Visible"):Connect(refreshToggle)
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		refreshToggle()
+		if panel.Visible then
+			ContextActionService:BindActionAtPriority(
+				closeActionName,
+				closeOnButtonB,
+				false,
+				Enum.ContextActionPriority.High.Value,
+				Enum.KeyCode.ButtonB
+			)
+		else
+			unbindCloseAction()
+		end
+	end)
 
 	task.spawn(function()
 		local cash =
@@ -107,6 +158,7 @@ function UpgradeUI.Init()
 			local scale = Instance.new("UIScale")
 			scale.Parent = button
 			local affordable = false
+			local isMaxed = false
 			local function refresh()
 				local nextLevel = (player:GetAttribute(attribute) :: number? or 1) + 1
 				local food = Config.Foods[nextLevel]
@@ -115,6 +167,7 @@ function UpgradeUI.Init()
 					else Config.ArmCosts[nextLevel]
 				local name = if track == "Food" and food then food.Id else "Arm " .. nextLevel
 				affordable = cost ~= nil and cash.Value >= cost
+				isMaxed = cost == nil
 				if cost then
 					local digits = string.format("%.0f", cost)
 					local formattedCost =
@@ -140,6 +193,9 @@ function UpgradeUI.Init()
 				if affordable and os.clock() - lastRequest >= 0.5 then
 					lastRequest = os.clock()
 					remote:FireServer()
+				elseif not affordable and not isMaxed then
+					-- Only a sound: the server still decides every purchase.
+					SoundFx.Play("NoCoins")
 				end
 			end)
 			cash.Changed:Connect(refresh)

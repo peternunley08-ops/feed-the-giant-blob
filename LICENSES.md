@@ -9,4 +9,4 @@ Free 3D packs downloaded on the owner's PC (`Documents\studio-assets\`, all CC0)
 - Nature Kit — https://kenney.nl/assets/nature-kit — Kenney — CC0
 
 ## Shipped
-_None yet._
+- Audio, Roblox licensed partner library. Sound effects by Pro Sound Effects (Roblox account "ProSoundEffects", creator id 7462895450) and music by APM Music (Roblox account "APMOfficial", creator id 7462718749), from the Roblox Creator Store — https://create.roblox.com/docs/en-us/audio/assets — Pro Sound Effects / APM Music — Roblox provides these free for use inside Roblox experiences only. They may **not** be downloaded or used off-platform (trailers or videos made outside Roblox need separate rights). Every shipped ID is in `src/shared/Config.luau` (`Sounds` and `Music`); all are listed and verified in docs/research/2026-11-28-sound-ids.md.

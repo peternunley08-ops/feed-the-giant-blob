@@ -1,0 +1,555 @@
+--!strict
+
+local CollectionService = game:GetService("CollectionService")
+local ContextActionService = game:GetService("ContextActionService")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local SnackStandMath = require(ReplicatedStorage.Shared.SnackStandMath)
+
+local INK = Color3.fromRGB(48, 27, 66)
+local CREAM = Color3.fromRGB(255, 249, 230)
+local PINK = Color3.fromRGB(255, 114, 170)
+local MINT = Color3.fromRGB(113, 241, 194)
+local GOLD = Color3.fromRGB(255, 216, 94)
+local CLOSE_ACTION = "CloseSnackStand"
+
+local function style(object: GuiObject, color: Color3)
+	object.BackgroundColor3 = color
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 12)
+	corner.Parent = object
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = INK
+	stroke.Thickness = 2
+	stroke.Parent = object
+end
+
+local function label(
+	parent: Instance,
+	caption: string,
+	size: UDim2,
+	position: UDim2,
+	fontSize: number
+): TextLabel
+	local text = Instance.new("TextLabel")
+	text.Size = size
+	text.Position = position
+	text.BackgroundTransparency = 1
+	text.Font = Enum.Font.GothamBold
+	text.TextColor3 = INK
+	text.TextSize = fontSize
+	text.Text = caption
+	text.Parent = parent
+	return text
+end
+
+local function button(parent: Instance, caption: string, size: UDim2, position: UDim2): TextButton
+	local control = Instance.new("TextButton")
+	control.Size = size
+	control.Position = position
+	control.Font = Enum.Font.GothamBold
+	control.TextColor3 = INK
+	control.TextSize = 14
+	control.Text = caption
+	style(control, MINT)
+	control.Parent = parent
+	return control
+end
+
+local function decode(value: any): { any }
+	if typeof(value) == "string" then
+		local ok, result = pcall(HttpService.JSONDecode, HttpService, value)
+		if ok and typeof(result) == "table" then
+			return result
+		end
+	end
+	return {}
+end
+
+local function coins(price: number): string
+	local grouped = tostring(price):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
+	return grouped .. " coins"
+end
+
+local function effect(special: typeof(Config.SnackSpecials[1])): string
+	if special.Kind == "CoinTimer" then
+		return string.format(
+			"%ds: %dx throw coins",
+			special.DurationSeconds or 0,
+			special.Multiplier
+		)
+	elseif special.Kind == "NextPopDouble" then
+		return string.format("Next POP: %dx coins", special.Multiplier)
+	end
+	return string.format("Next %d throws: %dx mass", special.Charges or 1, special.Multiplier)
+end
+
+local function makeStand(plot: Instance, anchor: BasePart, spawn: BasePart)
+	-- The main slab ends inside the grown blob's radius. Use the spawn-side ground level instead.
+	local delta = spawn.Position - anchor.Position
+	local outward = Vector3.new(delta.X, 0, delta.Z).Unit
+	local origin =
+		Vector3.new(spawn.Position.X, spawn.Position.Y - spawn.Size.Y / 2, spawn.Position.Z)
+	local base = CFrame.lookAlong(origin, outward) * CFrame.new(-9, 0, 0)
+	local model = Instance.new("Model")
+	model.Name = "SnackStand"
+
+	local function part(name: string, size: Vector3, offset: Vector3, color: Color3): Part
+		local piece = Instance.new("Part")
+		piece.Name = name
+		piece.Size = size
+		piece.CFrame = base * CFrame.new(offset)
+		piece.Color = color
+		piece.Material = Enum.Material.SmoothPlastic
+		piece.Anchored = true
+		piece.CanCollide = false
+		piece.CanTouch = false
+		piece.Parent = model
+		return piece
+	end
+
+	part("Counter", Vector3.new(7, 2.6, 3), Vector3.new(0, 1.3, 0), PINK)
+	local top = part("Countertop", Vector3.new(7.6, 0.5, 3.5), Vector3.new(0, 2.8, 0), MINT)
+	for _, x in { -3.2, 3.2 } do
+		for stripe = 0, 5 do
+			part(
+				"Post",
+				Vector3.new(0.45, 0.5, 0.45),
+				Vector3.new(x, 3.25 + stripe * 0.5, 1.2),
+				if stripe % 2 == 0 then CREAM else PINK
+			)
+		end
+	end
+	for stripe = -3, 3 do
+		part(
+			"Awning",
+			Vector3.new(1.1, 0.65, 4),
+			Vector3.new(stripe * 1.1, 6.2, 0),
+			if stripe % 2 == 0 then PINK else CREAM
+		)
+	end
+
+	local sign = Instance.new("BillboardGui")
+	sign.Size = UDim2.fromOffset(174, 76)
+	sign.StudsOffsetWorldSpace = Vector3.new(0, 5.4, 0)
+	sign.MaxDistance = 60
+	sign.AlwaysOnTop = true
+	sign.Parent = top
+	local face = label(sign, "", UDim2.fromOffset(170, 51), UDim2.fromOffset(2, 2), 18)
+	style(face, CREAM)
+	face.BackgroundTransparency = 0
+	label(face, "SNACK STAND", UDim2.new(1, 0, 0, 25), UDim2.fromOffset(0, 2), 18)
+	local countdown = label(face, "", UDim2.new(1, 0, 0, 20), UDim2.fromOffset(0, 26), 15)
+	local rare = label(sign, "RARE!", UDim2.fromOffset(74, 21), UDim2.fromOffset(50, 55), 15)
+	style(rare, GOLD)
+	rare.BackgroundTransparency = 0
+	local sparkle = Instance.new("ParticleEmitter")
+	sparkle.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparkle.Color = ColorSequence.new(GOLD)
+	sparkle.Rate = 9
+	sparkle.Lifetime = NumberRange.new(0.5, 0.9)
+	sparkle.Speed = NumberRange.new(2, 4)
+	sparkle.Parent = top
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Shop"
+	prompt.ObjectText = "Snack Stand"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 12
+	prompt.Parent = top
+	local click = Instance.new("ClickDetector")
+	click.MaxActivationDistance = 24
+	click.Parent = model
+	model.Parent = plot
+	return model, countdown, rare, sparkle, prompt, click
+end
+
+local SnackStandUI = {}
+
+function SnackStandUI.Init()
+	local player = Players.LocalPlayer
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local buy = remotes:WaitForChild(RemoteNames.BuySnack) :: RemoteEvent
+	local use = remotes:WaitForChild(RemoteNames.UseSnack) :: RemoteEvent
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "SnackStandUI"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 12
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+	local overlay = Instance.new("Frame")
+	overlay.Size = UDim2.fromScale(1, 1)
+	overlay.BackgroundColor3 = INK
+	overlay.BackgroundTransparency = 0.5
+	overlay.Active = true
+	overlay.Visible = false
+	overlay.Parent = gui
+
+	local modal = Instance.new("Frame")
+	modal.AnchorPoint = Vector2.new(0.5, 0.5)
+	modal.Position = UDim2.fromScale(0.5, 0.5)
+	modal.Size = UDim2.fromScale(0.92, 0.92)
+	style(modal, CREAM)
+	modal.Parent = overlay
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(360, 280)
+	limit.Parent = modal
+	local title =
+		label(modal, "Snack Stand", UDim2.new(1, -126, 0, 28), UDim2.fromOffset(12, 8), 21)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	local countdown = label(modal, "", title.Size, UDim2.fromOffset(12, 34), 15)
+	countdown.TextXAlignment = Enum.TextXAlignment.Left
+	local oddsToggle = button(modal, "?", UDim2.fromOffset(40, 48), UDim2.new(1, -112, 0, 12))
+	local close = button(modal, "X", UDim2.fromOffset(56, 56), UDim2.new(1, -64, 0, 8))
+	close.BackgroundColor3 = PINK
+	close.TextSize = 22
+
+	local rows = Instance.new("ScrollingFrame")
+	rows.Size = UDim2.new(1, -16, 1, -76)
+	rows.Position = UDim2.fromOffset(8, 70)
+	rows.BackgroundTransparency = 1
+	rows.BorderSizePixel = 0
+	rows.ScrollBarThickness = 5
+	rows.ScrollingDirection = Enum.ScrollingDirection.Y
+	rows.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	rows.CanvasSize = UDim2.new()
+	rows.Parent = modal
+
+	local oddsTop = 3 + Config.SnackStandSlots * 62 + 3
+	local oddsRowStep = 35
+	local oddsTotalY = #Config.SnackSpecials * oddsRowStep + 2
+	local oddsHeight = oddsTotalY + 24
+	local modalCollapsedHeight = 76 + oddsTop + 12
+	local modalExpandedHeight = 76 + oddsTop + oddsHeight + 8
+	limit.MaxSize = Vector2.new(360, modalCollapsedHeight)
+
+	local odds = Instance.new("Frame")
+	odds.Size = UDim2.new(1, -10, 0, oddsHeight)
+	odds.Position = UDim2.fromOffset(3, oddsTop)
+	odds.BackgroundTransparency = 1
+	odds.Visible = false
+	odds.Parent = rows
+	local chanceTotal = 0
+	for index, special in Config.SnackSpecials do
+		chanceTotal += special.Chance
+		local y = (index - 1) * oddsRowStep
+		local entry =
+			label(odds, special.Name, UDim2.new(1, -56, 0, 18), UDim2.fromOffset(0, y), 14)
+		entry.TextXAlignment = Enum.TextXAlignment.Left
+		local detail = label(odds, effect(special), entry.Size, UDim2.fromOffset(0, y + 16), 12)
+		detail.TextXAlignment = Enum.TextXAlignment.Left
+		label(odds, special.Chance .. "%", UDim2.fromOffset(48, 29), UDim2.new(1, -48, 0, y), 15)
+	end
+	assert(chanceTotal == 100, "Snack Stand slot chances must total 100%")
+	label(
+		odds,
+		"Total per slot: " .. chanceTotal .. "%",
+		UDim2.new(1, 0, 0, 22),
+		UDim2.fromOffset(0, oddsTotalY),
+		13
+	)
+
+	local connections: { RBXScriptConnection } = {}
+	local stockRows = {}
+	for index = 1, Config.SnackStandSlots do
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, -12, 0, 54)
+		row.Position = UDim2.fromOffset(3, 3 + (index - 1) * 62)
+		style(row, CREAM)
+		row.Parent = rows
+		local name = label(row, "", UDim2.new(1, -92, 0, 18), UDim2.fromOffset(8, 2), 15)
+		local detail = label(row, "", name.Size, UDim2.fromOffset(8, 19), 12)
+		local price = label(row, "", name.Size, UDim2.fromOffset(8, 35), 12)
+		for _, item in { name, detail, price } do
+			item.TextXAlignment = Enum.TextXAlignment.Left
+		end
+		local purchase = button(row, "Buy", UDim2.fromOffset(72, 42), UDim2.new(1, -78, 0, 6))
+		table.insert(stockRows, { Name = name, Effect = detail, Price = price, Buy = purchase })
+		table.insert(
+			connections,
+			purchase.Activated:Connect(function()
+				if purchase.Interactable then
+					buy:FireServer(index)
+				end
+			end)
+		)
+	end
+
+	local bar = Instance.new("Frame")
+	bar.AnchorPoint = Vector2.new(0.5, 1)
+	bar.Position = UDim2.new(0.5, 0, 1, -12)
+	bar.Size = UDim2.fromOffset(244, 56)
+	bar.BackgroundTransparency = 1
+	bar.Parent = gui
+	local slots = {}
+	for index = 1, Config.SnackBagMaxSlots do
+		local slot =
+			button(bar, "-", UDim2.fromOffset(56, 56), UDim2.fromOffset(4 + (index - 1) * 60, 0))
+		slot.TextScaled = true
+		slot.TextWrapped = true
+		local slotPadding = Instance.new("UIPadding")
+		slotPadding.PaddingLeft = UDim.new(0, 4)
+		slotPadding.PaddingRight = UDim.new(0, 4)
+		slotPadding.PaddingTop = UDim.new(0, 4)
+		slotPadding.PaddingBottom = UDim.new(0, 4)
+		slotPadding.Parent = slot
+		local slotLimit = Instance.new("UITextSizeConstraint")
+		slotLimit.MinTextSize = 8
+		slotLimit.MaxTextSize = 11
+		slotLimit.Parent = slot
+		table.insert(slots, slot)
+		table.insert(
+			connections,
+			slot.Activated:Connect(function()
+				if slot.Interactable then
+					use:FireServer(index)
+				end
+			end)
+		)
+	end
+	local buff = label(gui, "", UDim2.fromOffset(244, 34), UDim2.new(0.5, 0, 1, -74), 11)
+	buff.AnchorPoint = Vector2.new(0.5, 1)
+	buff.BackgroundTransparency = 0
+	style(buff, GOLD)
+	buff.Visible = false
+	local function positionHotbar()
+		-- Lift hotbar and active buff above THROW, JumpButton, and FeastBanner on narrow touch screens.
+		if
+			UserInputService.TouchEnabled
+			and gui.AbsoluteSize.X > 0
+			and gui.AbsoluteSize.X < 580
+		then
+			bar.Position = UDim2.new(0.5, 0, 1, -144)
+			buff.Position = UDim2.new(0.5, 0, 1, -206)
+		else
+			bar.Position = UDim2.new(0.5, 0, 1, -12)
+			buff.Position = UDim2.new(0.5, 0, 1, -74)
+		end
+	end
+	table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(positionHotbar))
+	local toast = label(
+		gui,
+		"Snack Stand Restocked!",
+		UDim2.fromOffset(224, 34),
+		UDim2.new(0.5, 0, 0, 188),
+		15
+	)
+	toast.AnchorPoint = Vector2.new(0.5, 0)
+	toast.BackgroundTransparency = 0
+	toast.Active = false
+	toast.ZIndex = 3
+	style(toast, GOLD)
+	toast.Visible = false
+
+	local function hide()
+		overlay.Visible = false
+		bar.Visible = true
+		ContextActionService:UnbindAction(CLOSE_ACTION)
+	end
+
+	local function show()
+		if overlay.Visible then
+			return
+		end
+		overlay.Visible = true
+		bar.Visible = false
+		buff.Visible = false
+		ContextActionService:BindActionAtPriority(CLOSE_ACTION, function(_, state)
+			if state == Enum.UserInputState.Begin then
+				hide()
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
+	end
+
+	table.insert(connections, close.Activated:Connect(hide))
+	table.insert(
+		connections,
+		oddsToggle.Activated:Connect(function()
+			odds.Visible = not odds.Visible
+			limit.MaxSize =
+				Vector2.new(360, if odds.Visible then modalExpandedHeight else modalCollapsedHeight)
+			rows.CanvasPosition = Vector2.zero
+		end)
+	)
+
+	local stand: Model?
+	local standClock: TextLabel?
+	local standRare: TextLabel?
+	local standSparkle: ParticleEmitter?
+	local hasRare = false
+	local standConnections: { RBXScriptConnection } = {}
+	local standBlob: Instance?
+	local function removeStand()
+		for _, connection in standConnections do
+			connection:Disconnect()
+		end
+		table.clear(standConnections)
+		if stand then
+			stand:Destroy()
+		end
+		stand, standClock, standRare, standSparkle, standBlob = nil, nil, nil, nil, nil
+	end
+
+	local function refresh()
+		local stock = decode(ReplicatedStorage:GetAttribute("SnackStockJson"))
+		local bag = decode(player:GetAttribute("SnackBagJson"))
+		local foodLevel = player:GetAttribute("FoodLevel") :: number? or 1
+		local mask = player:GetAttribute("SnackBoughtMask") :: number? or 0
+		hasRare = false
+		for index, row in stockRows do
+			local special = SnackStandMath.GetSpecial(stock[index] or "")
+			local bought = bit32.band(mask, bit32.lshift(1, index - 1)) ~= 0
+			local bagFull = #bag >= Config.SnackBagMaxSlots
+			row.Name.Text = if special then special.Name else "Waiting for stock"
+			row.Effect.Text = if special then effect(special) else ""
+			row.Price.Text = if special
+				then coins(SnackStandMath.Price(special.Id, foodLevel))
+				else ""
+			row.Buy.Text = if bought then "Bought" elseif bagFull then "Bag Full" else "Buy"
+			row.Buy.Interactable = special ~= nil and not bought and not bagFull
+			row.Buy.BackgroundColor3 = if row.Buy.Interactable then MINT else CREAM
+			hasRare = hasRare or (special ~= nil and special.Chance <= 12)
+		end
+		for index, slot in slots do
+			local entry = bag[index]
+			local special = entry and SnackStandMath.GetSpecial(entry.Id)
+			slot.Text = if special then special.Name else "-"
+			slot.Interactable = special ~= nil
+			slot.BackgroundColor3 = if special then MINT else CREAM
+		end
+	end
+
+	local window = ReplicatedStorage:GetAttribute("SnackStockWindow") :: number?
+	local toastUntil = 0
+	table.insert(
+		connections,
+		ReplicatedStorage:GetAttributeChangedSignal("SnackStockWindow"):Connect(function()
+			local nextWindow = ReplicatedStorage:GetAttribute("SnackStockWindow") :: number?
+			if window and nextWindow and nextWindow > window then
+				toastUntil = workspace:GetServerTimeNow() + 3
+			end
+			window = nextWindow
+		end)
+	)
+	for _, attribute in { "SnackBagJson", "SnackBoughtMask", "FoodLevel" } do
+		table.insert(connections, player:GetAttributeChangedSignal(attribute):Connect(refresh))
+	end
+	table.insert(
+		connections,
+		ReplicatedStorage:GetAttributeChangedSignal("SnackStockJson"):Connect(refresh)
+	)
+
+	local nextPlotCheck = 0
+	local lastSecond = -1
+	local lastUses, lastSoda = -1, -1
+	local lastId: string?
+	local lastPop: boolean?
+	local function update()
+		local now = workspace:GetServerTimeNow()
+		if now >= nextPlotCheck then
+			nextPlotCheck = now + 0.25
+			if
+				stand
+				and (
+					not stand:IsDescendantOf(workspace)
+					or not standBlob
+					or standBlob.Parent ~= stand.Parent
+				)
+			then
+				removeStand()
+				hide()
+			end
+			if not stand then
+				for _, plot in CollectionService:GetTagged("Plot") do
+					local blob = plot:FindFirstChild("Blob")
+					local anchor = plot:FindFirstChild("BlobAnchor")
+					local spawn = plot:FindFirstChild("PlotSpawn")
+					if
+						blob
+						and blob:GetAttribute("OwnerUserId") == player.UserId
+						and anchor
+						and anchor:IsA("BasePart")
+						and spawn
+						and spawn:IsA("BasePart")
+						and plot:IsDescendantOf(workspace)
+					then
+						local model, clock, rare, sparkle, prompt, click =
+							makeStand(plot, anchor, spawn)
+						stand, standClock, standRare, standSparkle, standBlob =
+							model, clock, rare, sparkle, blob
+						table.insert(standConnections, prompt.Triggered:Connect(show))
+						table.insert(standConnections, click.MouseClick:Connect(show))
+						lastSecond = -1
+						break
+					end
+				end
+			end
+			if standRare and standSparkle then
+				standRare.Visible = hasRare
+				standSparkle.Enabled = hasRare
+			end
+		end
+
+		local endsAt = ReplicatedStorage:GetAttribute("SnackStockEndsAt") :: number?
+		local seconds = if endsAt then math.max(0, math.ceil(endsAt - now)) else -2
+		if seconds ~= lastSecond then
+			lastSecond = seconds
+			local caption = if seconds >= 0
+				then string.format("Restock %d:%02d", seconds // 60, seconds % 60)
+				else ""
+			countdown.Text = caption
+			if standClock then
+				standClock.Text = caption
+			end
+		end
+		toast.Visible = now < toastUntil
+
+		local uses = player:GetAttribute("ActiveSnackUses") :: number? or 0
+		local id = player:GetAttribute("ActiveSnackId") :: string? or ""
+		local sodaEnd = player:GetAttribute("FizzySodaEndsAt") :: number? or 0
+		local soda = math.max(0, math.ceil(sodaEnd - now))
+		local pop = player:GetAttribute("NextPopDouble") == true
+		if uses ~= lastUses or id ~= lastId or soda ~= lastSoda or pop ~= lastPop then
+			lastUses, lastId, lastSoda, lastPop = uses, id, soda, pop
+			local captions = {}
+			local special = SnackStandMath.GetSpecial(id)
+			if uses > 0 and special then
+				table.insert(captions, string.format("%s: %d left", special.Name, uses))
+			end
+			if soda > 0 then
+				table.insert(captions, string.format("Fizzy Soda: %ds", soda))
+			end
+			if pop then
+				table.insert(captions, "Star Sprinkles: 2x next POP")
+			end
+			buff.Text = table.concat(captions, "\n")
+			buff.TextSize = if #captions == 3 then 9 else 11
+		end
+		buff.Visible = buff.Text ~= "" and not overlay.Visible
+	end
+
+	table.insert(
+		connections,
+		gui.Destroying:Connect(function()
+			ContextActionService:UnbindAction(CLOSE_ACTION)
+			for _, connection in connections do
+				connection:Disconnect()
+			end
+			removeStand()
+		end)
+	)
+	gui.Parent = player:WaitForChild("PlayerGui")
+	positionHotbar()
+	refresh()
+	update()
+	table.insert(connections, RunService.Heartbeat:Connect(update))
+end
+
+return SnackStandUI

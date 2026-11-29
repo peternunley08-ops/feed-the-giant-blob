@@ -24,6 +24,9 @@
       "$ignoreUnknownInstances": true,
       "Map": {
         "$path": "assets/Map"
+      },
+      "$properties": {
+        "StreamingEnabled": false
       }
     }
   }

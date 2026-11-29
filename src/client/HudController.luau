@@ -8,7 +8,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
+local DailyMath = require(ReplicatedStorage.Shared.DailyMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
 local player = Players.LocalPlayer
@@ -98,20 +100,46 @@ local function showDailyButton(gui: ScreenGui, background: Color3)
 	textSizeConstraint.Parent = button
 
 	local function updateButton()
-		local streak = player:GetAttribute("DailyStreak")
-		button.Text = "Daily"
-		if typeof(streak) == "number" and streak == streak and streak % 1 == 0 then
-			local nextDay = streak % #Config.DailyRewards + 1
-			local reward = string.format("%d", Config.DailyRewards[nextDay])
+		local nextReward = player:GetAttribute("DailyNextReward")
+		local amount: number? = nil
+		if
+			typeof(nextReward) == "number"
+			and nextReward == nextReward
+			and nextReward > 0
+			and nextReward < math.huge
+		then
+			amount = math.floor(nextReward)
+		else
+			local streak = player:GetAttribute("DailyStreak")
+			if typeof(streak) == "number" and streak == streak and streak % 1 == 0 then
+				local nextDay = streak % #Config.DailyRewards + 1
+				local tier = player:GetAttribute("Tier")
+				local safeTier = if typeof(tier) == "number" then tier else 1
+				amount = DailyMath.ScaledReward(Config.DailyRewards[nextDay], safeTier)
+			end
+		end
+		if amount then
+			local reward = string.format("%.0f", amount)
 			local groupedReward = reward:reverse():gsub("(%d%d%d)", "%1,"):gsub(",$", "")
 			button.Text = "Daily " .. groupedReward:reverse()
+		else
+			button.Text = "Daily"
 		end
-		button.Visible = player:GetAttribute("DailyReady") == true
+		button.Visible = player:GetAttribute("TutorialDone") == true
+			and player:GetAttribute("DailyReady") == true
 	end
+	player:GetAttributeChangedSignal("TutorialDone"):Connect(updateButton)
 	player:GetAttributeChangedSignal("DailyReady"):Connect(updateButton)
 	player:GetAttributeChangedSignal("DailyStreak"):Connect(updateButton)
+	player:GetAttributeChangedSignal("DailyNextReward"):Connect(updateButton)
+	player:GetAttributeChangedSignal("Tier"):Connect(updateButton)
 	updateButton()
+	local lastClaimAt = -math.huge
 	button.Activated:Connect(function()
+		if os.clock() - lastClaimAt < 0.5 then
+			return
+		end
+		lastClaimAt = os.clock()
 		claim:FireServer()
 	end)
 	button.Parent = gui
@@ -130,7 +158,7 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 	limit.MaxSize = Vector2.new(160, math.huge)
 	limit.Parent = panel
 
-	local heading = HudController.Label(panel, "Pops  Coins")
+	local heading = HudController.Label(panel, "Pops  Coins  Bangs")
 	heading.Size = UDim2.new(1, -8, 0, 18)
 	heading.Position = UDim2.fromOffset(4, 0)
 	heading.TextXAlignment = Enum.TextXAlignment.Left
@@ -155,10 +183,11 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 
 	task.spawn(function()
 		while gui.Parent do
-			local standings: { { name: string, displayName: string, pops: number, coins: number } } =
+			local standings: { { name: string, displayName: string, pops: number, coins: number, bigBangs: number } } =
 				{}
 			for _, member in Players:GetPlayers() do
 				local pops = member:GetAttribute("Pops")
+				local bigBangs = member:GetAttribute("BigBangs")
 				local stats = member:FindFirstChild("leaderstats")
 				local cash = stats and stats:FindFirstChild("Cash")
 				if typeof(pops) == "number" then
@@ -169,6 +198,7 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 							else member.DisplayName,
 						pops = pops,
 						coins = if cash and cash:IsA("IntValue") then cash.Value else 0,
+						bigBangs = if typeof(bigBangs) == "number" then bigBangs else 0,
 					})
 				end
 			end
@@ -187,9 +217,10 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 				local entry = standings[rank]
 				row.Text = if entry
 					then string.format(
-						"%d  %d  #%d %s",
+						"%d  %d  %d  #%d %s",
 						entry.pops,
 						entry.coins,
+						entry.bigBangs,
 						rank,
 						entry.displayName
 					)
@@ -438,13 +469,15 @@ function HudController.Init()
 			local mass = player:GetAttribute("Mass") :: number? or 0
 			local target = player:GetAttribute("PopMass") :: number? or 1
 			local progress = math.clamp(mass / math.max(target, 1), 0, 1)
-			local percent = tostring(math.floor(progress * 100)) .. "%"
+			local tierNow = player:GetAttribute("Tier") :: number? or 1
+			local barLabel =
+				BlobMath.PopLabel(mass, tierNow, player:GetAttribute("BigBangs") :: number?)
 			if popButton.Visible then
 				caption.Text = if UserInputService.TouchEnabled
 					then "Tap to POP!"
 					else "Click to POP!"
 			else
-				caption.Text = if ready then "READY TO POP!" else "POP  " .. percent
+				caption.Text = if ready then "READY TO POP!" else "POP  " .. barLabel
 			end
 			caption.TextColor3 = if ready then Color3.fromRGB(255, 211, 65) else Color3.new(1, 1, 1)
 			caption.TextStrokeTransparency = if ready then 0 else 1
@@ -459,9 +492,9 @@ function HudController.Init()
 				tierAnnouncementEndsAt = now + 1.5
 			end
 			lastPops = pops
-			local tier = player:GetAttribute("Tier")
-			local tierName = if now < tierAnnouncementEndsAt and typeof(tier) == "number"
-				then Config.BlobTiers[tier]
+			local tierName = if now < tierAnnouncementEndsAt
+					and typeof(tierNow) == "number"
+				then Config.BlobTiers[tierNow]
 				else nil
 			worldText.Text = tierName or caption.Text
 			worldText.TextColor3 = if ready and tierName == nil

@@ -1,6 +1,7 @@
 --!strict
 -- Profiles and cash changes stay on the server; ProfileStore handles saving and shutdown.
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,20 +9,54 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local ProfileStore = require(script.Parent.Packages.ProfileStore)
 
+export type EggEntry =
+	{ Id: string, DropAt: number, HatchAt: number, Rarity: string, BabyId: string }
+export type BabyEntry = { InstanceId: string, BabyId: string, Rarity: string }
+
 export type Data = {
 	Cash: number,
 	PurchaseIds: { string },
 	Tier: number,
 	Mass: number,
 	FoodLevel: number,
+	-- Blob Babies (M19).
+	Eggs: { EggEntry },
+	Babies: { BabyEntry },
+	EquippedBabies: { string },
 	ArmLevel: number,
 	Pops: number,
 	TiersUnlocked: { [string]: boolean },
+	-- POP Mutations (M11): current blob mutation, pity counter, and unlocked "Tier:Mutation" Dex cells.
+	Mutation: string,
+	LuckyMeter: number,
+	DexCells: { [string]: boolean },
+	DexClaimedRows: { [string]: boolean },
+	DexClaimedCols: { [string]: boolean },
+	Cosmetics: { [string]: boolean },
 	SnackStormEndsAt: number,
 	AutoThrow: boolean,
+	-- M13 Snack Stand
+	SnackBag: { { Id: string, Uses: number } },
+	SnackBought: { [string]: number },
+	NextPopDouble: boolean,
 	DailyStreak: number,
 	LastDailyClaim: number,
+	-- Daily Streak 2.0 (M5): weekly streak savers, Day 7 mutation flag, and unlocked cosmetics.
+	StreakSavers: number,
+	StreakSaverWeek: number,
+	GuaranteedMutation: boolean,
 	TutorialDone: boolean,
+	ReferredByUserId: number,
+	ReferralRewarded: boolean,
+	LastSeenVersion: string,
+	LastOnline: number,
+	BigBangs: number,
+	RainbowPops: number,
+	Shapes: { [string]: boolean },
+	Shape: string,
+	Equipped: { Hat: string, Theme: string, NamePrefix: number, NameSuffix: number },
+	-- The Great Gloop (issue #80): earned by POP helpers, never sold for Robux.
+	GloopTokens: number,
 }
 type Profile = {
 	Data: Data,
@@ -29,6 +64,7 @@ type Profile = {
 	AddUserId: (self: Profile, userId: number) -> (),
 	Reconcile: (self: Profile) -> (),
 	EndSession: (self: Profile) -> (),
+	Save: (self: Profile) -> (),
 	OnSessionEnd: { Connect: (self: any, callback: () -> ()) -> any },
 }
 
@@ -43,21 +79,55 @@ local TEMPLATE: Data = {
 	Tier = 1,
 	Mass = 0,
 	FoodLevel = 1,
+	-- Blob Babies (M19).
+	Eggs = {},
+	Babies = {},
+	EquippedBabies = {},
 	ArmLevel = 1,
 	Pops = 0,
 	TiersUnlocked = { Green = true },
+	-- POP Mutations (M11): mutations are free only; DexCells tracks unlocked "Tier:Mutation" keys.
+	Mutation = "None",
+	LuckyMeter = 0,
+	DexCells = { ["1:None"] = true },
+	DexClaimedRows = {},
+	DexClaimedCols = {},
+	Cosmetics = {},
 	SnackStormEndsAt = 0,
 	AutoThrow = false,
+	-- M13 Snack Stand
+	SnackBag = {},
+	SnackBought = {},
+	NextPopDouble = false,
 	DailyStreak = 0,
 	LastDailyClaim = 0,
+	-- Daily Streak 2.0 (M5): players start with a weekly saver; Cosmetics stores unlocked ids.
+	StreakSavers = Config.DailyWeeklySavers,
+	StreakSaverWeek = 0,
+	GuaranteedMutation = false,
 	TutorialDone = false,
+	-- Set once by Referrals when this player first joins through a friend's invite.
+	ReferredByUserId = 0,
+	ReferralRewarded = false,
+	LastSeenVersion = "",
+	-- os.time() of the last leave or periodic stamp; 0 means a brand-new profile (no offline fill).
+	LastOnline = 0,
+	BigBangs = 0,
+	RainbowPops = 0,
+	Shapes = { Round = true },
+	Shape = "Round",
+	-- Blob Wardrobe: what is worn. Name indexes 0 mean "no name yet".
+	-- integration: owned cosmetics share the Daily Streak 2.0 Cosmetics set above.
+	Equipped = { Hat = "", Theme = "Classic", NamePrefix = 0, NameSuffix = 0 },
+	GloopTokens = 0,
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
 local loading: { [Player]: boolean } = {}
 local cashChanged = Instance.new("BindableEvent")
 
-local PlayerData = { CashChanged = cashChanged.Event }
+local profileLoaded = Instance.new("BindableEvent")
+local PlayerData = { CashChanged = cashChanged.Event, ProfileLoaded = profileLoaded.Event }
 
 local function validCash(value: number): boolean
 	return typeof(value) == "number" and value >= 0 and value <= MAX_SAFE_CASH and value % 1 == 0
@@ -66,6 +136,13 @@ end
 function PlayerData.Get(player: Player): Data?
 	local profile = profiles[player]
 	return if profile and profile:IsActive() then profile.Data else nil
+end
+
+function PlayerData.Save(player: Player)
+	local profile = profiles[player]
+	if profile and profile:IsActive() then
+		profile:Save()
+	end
 end
 
 -- Negative whole amounts spend cash, provided the balance stays nonnegative.
@@ -92,10 +169,34 @@ function PlayerData.AddCash(player: Player, amount: number): boolean
 	return true
 end
 
+function PlayerData.SyncBigBang(player: Player, data: Data)
+	player:SetAttribute("BigBangs", data.BigBangs)
+	player:SetAttribute("RainbowPops", data.RainbowPops)
+	player:SetAttribute("Shape", data.Shape)
+	local ok, encoded = pcall(HttpService.JSONEncode, HttpService, data.Shapes)
+	player:SetAttribute("ShapesJson", if ok then encoded else nil)
+end
+
 local function newStudioProfile(): Profile
 	local data = table.clone(TEMPLATE)
+	-- These template collections are empty, so each fresh table is an independent copy.
+	data.Eggs = {}
+	data.Babies = {}
+	data.EquippedBabies = {}
+	data.DexCells = table.clone(TEMPLATE.DexCells)
+	data.DexClaimedRows = table.clone(TEMPLATE.DexClaimedRows)
+	data.DexClaimedCols = table.clone(TEMPLATE.DexClaimedCols)
+	data.Cosmetics = table.clone(TEMPLATE.Cosmetics)
 	data.PurchaseIds = table.clone(TEMPLATE.PurchaseIds)
 	data.TiersUnlocked = table.clone(TEMPLATE.TiersUnlocked)
+
+	data.SnackBag = {}
+	for index, entry in TEMPLATE.SnackBag do
+		data.SnackBag[index] = table.clone(entry)
+	end
+	data.SnackBought = table.clone(TEMPLATE.SnackBought)
+	data.Shapes = table.clone(TEMPLATE.Shapes)
+	data.Equipped = table.clone(TEMPLATE.Equipped)
 
 	local active = true
 	local sessionEnd = Instance.new("BindableEvent")
@@ -106,6 +207,7 @@ local function newStudioProfile(): Profile
 		end,
 		AddUserId = function() end,
 		Reconcile = function() end,
+		Save = function() end,
 		EndSession = function()
 			if active then
 				active = false
@@ -149,6 +251,19 @@ local function loadPlayer(player: Player)
 
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
+	local data = profile.Data
+	local owned = { Round = true } :: { [string]: boolean }
+	if typeof(data.Shapes) == "table" then
+		for _, shape in Config.BigBangShapes do
+			if data.Shapes[shape] == true then
+				owned[shape] = true
+			end
+		end
+	end
+	data.Shapes = owned
+	if typeof(data.Shape) ~= "string" or not owned[data.Shape] then
+		data.Shape = "Round"
+	end
 	if not validCash(profile.Data.Cash) then
 		profile:EndSession()
 		if player.Parent == Players then
@@ -168,6 +283,8 @@ local function loadPlayer(player: Player)
 
 	if player.Parent == Players and profile:IsActive() then
 		profiles[player] = profile
+		PlayerData.SyncBigBang(player, data)
+		profileLoaded:Fire(player)
 		cashChanged:Fire(player)
 	else
 		profile:EndSession()

@@ -2,6 +2,7 @@
 
 local Startup = require(script.Parent.Startup)
 
+local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,15 +11,26 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 local FoodFx = require(script.Parent.FoodFx)
+local SoundFx = require(script.Parent.SoundFx)
 
 local ThrowController = {}
+local GLOOP = Config.GreatGloop
 local player = Players.LocalPlayer
 local lastThrow = -math.huge
 
 local function getArmCooldown(): number?
 	local level = player:GetAttribute("ArmLevel")
-	return Config.ArmCooldowns[if typeof(level) == "number" then level else 1]
+	local base = Config.ArmCooldowns[if typeof(level) == "number" then level else 1]
+	if not base then
+		return nil
+	end
+	local weatherId = workspace:GetAttribute("Weather")
+	return WeatherMath.EffectiveCooldown(
+		base,
+		if typeof(weatherId) == "string" then weatherId else nil
+	)
 end
 
 local function addCooldownBar(playerGui: PlayerGui)
@@ -185,6 +197,17 @@ local function addTouchButton(playerGui: PlayerGui, throwAt: (Vector2?) -> ())
 	end
 end
 
+-- The Great Gloop's mouth while it is awake (issue #80), else nil. The server decides.
+local function awakeGloopMouth(): BasePart?
+	if ReplicatedStorage:GetAttribute("GloopState") ~= "Awake" then
+		return nil
+	end
+	local map = workspace:FindFirstChild("Map")
+	local gloop = map and map:FindFirstChild("Gloop")
+	local mouth = gloop and gloop:FindFirstChild("Mouth")
+	return if mouth and mouth:IsA("BasePart") then mouth else nil
+end
+
 function ThrowController.Init()
 	local remote = Startup.Wait(
 		Startup.Wait(ReplicatedStorage, "Remotes", "ThrowController"),
@@ -207,29 +230,63 @@ function ThrowController.Init()
 		end
 
 		local ownerId = player.UserId
+		local nibbletBody: BasePart? = nil
 		local camera = workspace.CurrentCamera
 		if camera then
 			local position = point or camera.ViewportSize / 2
 			local ray = camera:ViewportPointToRay(position.X, position.Y)
-			local params = RaycastParams.new()
-			params.FilterDescendantsInstances = { root.Parent :: Model }
-			local hit = workspace:Raycast(
-				ray.Origin,
-				ray.Direction * (Config.FeedRange + (ray.Origin - root.Position).Magnitude),
-				params
-			)
-			local blob = hit and hit.Instance:FindFirstAncestor("Blob")
-			local targetId = blob and blob:GetAttribute("OwnerUserId")
-			if typeof(targetId) == "number" and FoodFx.FindBlob(targetId) == blob then
-				ownerId = targetId
+			local rayLength = Config.FeedRange + (ray.Origin - root.Position).Magnitude
+			local nibblets = CollectionService:GetTagged("Nibblet")
+			if #nibblets > 0 then
+				local nibbletParams = RaycastParams.new()
+				nibbletParams.FilterType = Enum.RaycastFilterType.Exclude
+				nibbletParams.FilterDescendantsInstances = { character }
+				local nibbletHit =
+					workspace:Raycast(ray.Origin, ray.Direction * rayLength, nibbletParams)
+				local nibblet = nibbletHit and nibbletHit.Instance:FindFirstAncestor("Nibblet")
+				if
+					nibblet
+					and nibblet:IsA("Model")
+					and nibblet:HasTag("Nibblet")
+					and not nibblet:GetAttribute("Shooed")
+				then
+					local body = nibblet:FindFirstChild("Body")
+					local visitorOwnerId = nibblet:GetAttribute("OwnerUserId")
+					if body and body:IsA("BasePart") and typeof(visitorOwnerId) == "number" then
+						nibbletBody = body
+						ownerId = visitorOwnerId
+					end
+				end
+			end
+			if not nibbletBody then
+				local params = RaycastParams.new()
+				params.FilterDescendantsInstances = { root.Parent :: Model }
+				local hit = workspace:Raycast(ray.Origin, ray.Direction * rayLength, params)
+				local blob = hit and hit.Instance:FindFirstAncestor("Blob")
+				local targetId = blob and blob:GetAttribute("OwnerUserId")
+				if typeof(targetId) == "number" and FoodFx.FindBlob(targetId) == blob then
+					ownerId = targetId
+				end
 			end
 		end
 
 		local _, mouth = FoodFx.FindBlob(ownerId)
+		local range = Config.FeedRange
+		-- The awake Gloop wins when you are in its range and not aiming at a blob or a
+		-- Nibblet you are near (so the THROW button works from anywhere on the plaza).
+		local gloopMouth = if nibbletBody then nil else awakeGloopMouth()
+		if gloopMouth and (gloopMouth.Position - root.Position).Magnitude <= GLOOP.Range then
+			local nearOwn = mouth ~= nil and (mouth.Position - root.Position).Magnitude <= range
+			if ownerId == player.UserId and not nearOwn or not mouth then
+				ownerId = GLOOP.TargetId
+				mouth = gloopMouth
+				range = GLOOP.Range
+			end
+		end
 		if not mouth then
 			return
 		end
-		local aim = mouth.Position - root.Position
+		local aim = (nibbletBody or mouth).Position - root.Position
 		if aim.Magnitude == 0 then
 			return
 		end
@@ -239,6 +296,10 @@ function ThrowController.Init()
 		end
 		lastThrow = now
 		remote:FireServer(ownerId, aim.Unit)
+		-- The server drops throws from out of range, so stay quiet for those.
+		if aim.Magnitude <= range then
+			SoundFx.Play("Throw")
+		end
 	end
 
 	RunService.Heartbeat:Connect(function()

@@ -1,0 +1,62 @@
+{
+  "ClassName": "Model",
+  "Properties": {"Tags": ["SquishPark"]},
+  "Children": [
+    {
+      "Name": "Floor",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": true, "Shape": "Cylinder", "Size": [1, 38, 38], "Color": [0.62, 0.93, 0.8], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [-66.52, 0.5, -27.55, 0, -1, 0, 1, 0, 0, 0, 0, 1]}
+    },
+    {
+      "Name": "SmallPad",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": true, "Shape": "Cylinder", "Size": [0.6, 6, 6], "Color": [1, 0.62, 0.25], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [-59.0, 1.3, -35.26, 0, -1, 0, 1, 0, 0, 0, 0, 1], "Tags": ["BouncePad"], "Attributes": {"BouncePower": {"Float64": 70}}}
+    },
+    {
+      "Name": "MediumPad",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": true, "Shape": "Cylinder", "Size": [0.6, 7, 7], "Color": [0.35, 0.75, 1], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [-66.65, 1.3, -16.78, 0, -1, 0, 1, 0, 0, 0, 0, 1], "Tags": ["BouncePad"], "Attributes": {"BouncePower": {"Float64": 120}}}
+    },
+    {
+      "Name": "MegaPad",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": true, "Shape": "Cylinder", "Size": [0.6, 9, 9], "Color": [1, 0.35, 0.75], "Material": "Neon", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [-74.84, 1.3, -30.99, 0, -1, 0, 1, 0, 0, 0, 0, 1], "Tags": ["BouncePad"], "Attributes": {"BouncePower": {"Float64": 205}}}
+    },
+    {
+      "Name": "WobbleBall",
+      "ClassName": "Part",
+      "Properties": {"Anchored": false, "CanCollide": true, "Shape": "Ball", "Size": [9, 9, 9], "Color": [0.7, 0.45, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [-60.98, 6.0, -25.25, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Tags": ["WobbleBall"]}
+    },
+    {
+      "Name": "FlopButton",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": true, "Shape": "Cylinder", "Size": [1.2, 5, 5], "Color": [1, 0.25, 0.3], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [-68.01, 1.6, -42.24, 0, -1, 0, 1, 0, 0, 0, 0, 1]},
+      "Children": [
+        {
+          "Name": "FlopPrompt",
+          "ClassName": "ProximityPrompt",
+          "Properties": {"ActionText": "Flop!", "ObjectText": "Flop button", "HoldDuration": 0, "MaxActivationDistance": 14, "RequiresLineOfSight": false}
+        }
+      ]
+    },
+    {
+      "Name": "Sign",
+      "ClassName": "Part",
+      "Properties": {"Anchored": true, "CanCollide": false, "CanQuery": false, "CanTouch": false, "CastShadow": false, "Transparency": 1, "Size": [1, 1, 1], "CFrame": [-66.52, 16, -27.55, 1, 0, 0, 0, 1, 0, 0, 0, 1]},
+      "Children": [
+        {
+          "Name": "SignGui",
+          "ClassName": "BillboardGui",
+          "Properties": {"Size": {"UDim2": [[24, 0], [6, 0]]}, "LightInfluence": 0, "MaxDistance": 300},
+          "Children": [
+            {
+              "Name": "Label",
+              "ClassName": "TextLabel",
+              "Properties": {"Size": {"UDim2": [[1, 0], [1, 0]]}, "BackgroundTransparency": 1, "Text": "Squish Park!", "TextScaled": true, "TextColor3": [1, 0.6, 0.85], "TextStrokeTransparency": 0, "TextStrokeColor3": [0.25, 0.1, 0.4], "Font": "FredokaOne"}
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

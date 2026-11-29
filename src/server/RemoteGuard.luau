@@ -62,10 +62,14 @@ function RemoteGuard.On(
 	assert(remote, "Unknown remote: " .. name)
 	assert(not counters[name], "Remote already registered: " .. name)
 	assert(
-		maxPerSecond > 0 and maxPerSecond < math.huge and maxPerSecond % 1 == 0,
-		"maxPerSecond must be a positive finite integer"
+		maxPerSecond > 0
+			and maxPerSecond < math.huge
+			and (maxPerSecond < 1 or maxPerSecond % 1 == 0),
+		"maxPerSecond must be positive and finite, and a whole number for rates above 1"
 	)
 
+	local capacity = math.max(1, maxPerSecond)
+	local windowSeconds = capacity / maxPerSecond
 	local windows: { [Player]: RateWindow } = {}
 	counters[name] = windows
 
@@ -80,14 +84,14 @@ function RemoteGuard.On(
 			windows[player] = window
 		end
 
-		-- A bounded ring records attempts in a rolling second, including invalid requests.
+		-- A bounded ring records attempts in a rolling window, including invalid requests.
 		local now = os.clock()
 		local oldest = window.times[window.nextIndex]
-		if oldest and now - oldest < 1 then
+		if oldest and now - oldest < windowSeconds then
 			return
 		end
 		window.times[window.nextIndex] = now
-		window.nextIndex = window.nextIndex % maxPerSecond + 1
+		window.nextIndex = window.nextIndex % capacity + 1
 
 		local ok, valid = pcall(validate, ...)
 		if not ok or valid ~= true or player.Parent ~= Players then
