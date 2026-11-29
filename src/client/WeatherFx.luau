@@ -20,7 +20,7 @@ local colors: { [string]: Color3 } = {
 local function makeBanner(stack: Frame, order: number): TextLabel
 	local label = Instance.new("TextLabel")
 	label.LayoutOrder = order
-	label.Size = UDim2.new(0.9, 0, 0, 32)
+	label.Size = UDim2.new(1, 0, 0, 32)
 	label.BackgroundColor3 = Color3.fromRGB(49, 33, 66)
 	label.BackgroundTransparency = 0.12
 	label.TextColor3 = Color3.fromRGB(255, 248, 230)

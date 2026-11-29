@@ -33,7 +33,7 @@ function NibbletFx.Init(lifetime: Instance)
 
 	local banner = label(PopupQueue.TopBanners())
 	banner.LayoutOrder = 35
-	banner.Size = UDim2.new(1, -24, 0, 34)
+	banner.Size = UDim2.new(1, 0, 0, 34)
 	banner.Visible = false
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(336, 34)

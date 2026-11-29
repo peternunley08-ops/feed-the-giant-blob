@@ -348,7 +348,8 @@ function HudController.Init()
 			return
 		end
 		isPopHolding = true
-		task.delay(prompt.HoldDuration, function()
+		-- Give the prompt's hold update time to dispatch Triggered.
+		task.delay(prompt.HoldDuration + Config.PopPromptHoldGraceSeconds, function()
 			isPopHolding = false
 			if prompt.Parent then
 				pcall(function()

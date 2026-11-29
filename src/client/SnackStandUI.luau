@@ -2,10 +2,12 @@
 
 local CollectionService = game:GetService("CollectionService")
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local PopupQueue = require(script.Parent.PopupQueue)
@@ -176,6 +178,8 @@ end
 local SnackStandUI = {}
 
 function SnackStandUI.Init()
+	-- Snacks are the only hotbar items in this game.
+	pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Backpack, false)
 	local player = Players.LocalPlayer
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local buy = remotes:WaitForChild(RemoteNames.BuySnack) :: RemoteEvent
@@ -331,7 +335,7 @@ function SnackStandUI.Init()
 	table.insert(
 		connections,
 		UserInputService.InputBegan:Connect(function(input, processed)
-			if processed or UserInputService:GetFocusedTextBox() then
+			if processed or GuiService.MenuIsOpen or UserInputService:GetFocusedTextBox() then
 				return
 			end
 			local index = table.find(SLOT_KEYS, input.KeyCode)
@@ -346,7 +350,7 @@ function SnackStandUI.Init()
 	style(buff, GOLD)
 	buff.Visible = false
 	local function positionHotbar()
-		-- Lift hotbar and active buff above THROW, JumpButton, and FeastBanner on narrow touch screens.
+		-- Lift hotbar and active buff above THROW and JumpButton on narrow touch screens.
 		if
 			UserInputService.TouchEnabled
 			and gui.AbsoluteSize.X > 0

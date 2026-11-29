@@ -155,8 +155,8 @@ local function showWhatsNew()
 	PopupQueue.Request("WhatsNew", drawWhatsNew, nil, suspendWhatsNew)
 end
 
--- Bottom center stays clear of the top HUD bars, shop panels and tutorial hints.
-local banner = label(PopupQueue.TopBanners(), "", UDim2.new(0.9, 0, 0, 44), UDim2.new())
+-- The feast banner shares the top stack with the other notices.
+local banner = label(PopupQueue.TopBanners(), "", UDim2.new(1, 0, 0, 44), UDim2.new())
 banner.Name = "FeastBanner"
 banner.LayoutOrder = 22
 banner.BackgroundTransparency = 0.1

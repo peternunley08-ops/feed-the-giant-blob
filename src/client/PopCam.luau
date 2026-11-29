@@ -9,8 +9,6 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
-local Hud = require(script.Parent.HudController)
-
 local PopCam = {}
 
 local player = Players.LocalPlayer
@@ -31,11 +29,14 @@ end
 local function swing(center: Vector3, size: Vector3, character: Model)
 	local camera = workspace.CurrentCamera
 	local root = character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if
 		restoreCamera
 		or not camera
 		or camera.CameraType ~= Enum.CameraType.Custom
 		or player.Character ~= character
+		or not humanoid
+		or humanoid.Health <= 0
 		or not root
 		or not root:IsA("BasePart")
 	then
@@ -126,10 +127,11 @@ function PopCam.Init()
 		if not rose or typeof(poppedTier) ~= "number" or poppedTier < settings.MinTier then
 			return
 		end
-		local body = Hud.FindBlob(player)
+		local center = player:GetAttribute("LastPopCenter")
+		local size = player:GetAttribute("LastPopSize")
 		local character = player.Character
-		if body and character then
-			task.delay(Config.MegaPop.WindUpSeconds, swing, body.Position, body.Size, character)
+		if typeof(center) == "Vector3" and typeof(size) == "Vector3" and character then
+			task.delay(Config.MegaPop.WindUpSeconds, swing, center, size, character)
 		end
 	end)
 

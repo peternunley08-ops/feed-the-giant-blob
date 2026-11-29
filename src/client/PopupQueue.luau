@@ -91,7 +91,7 @@ function PopupQueue.TopBanners(): Frame
 	local stack = Instance.new("Frame")
 	stack.AnchorPoint = Vector2.new(0.5, 0)
 	stack.Position = UDim2.new(0.5, 0, 0, 86)
-	stack.Size = UDim2.fromScale(0.68, 0)
+	stack.Size = UDim2.new(1, -24, 0, 0)
 	stack.AutomaticSize = Enum.AutomaticSize.Y
 	stack.BackgroundTransparency = 1
 	stack.Visible = not PopupQueue.IsTopPanelOpen()

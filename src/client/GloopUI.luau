@@ -79,7 +79,7 @@ end
 
 -- A centered top banner (the warning and the result).
 local function banner(name: string, height: number, color: Color3): TextLabel
-	local result = label(PopupQueue.TopBanners(), UDim2.new(0.92, 0, 0, height), UDim2.new())
+	local result = label(PopupQueue.TopBanners(), UDim2.new(1, 0, 0, height), UDim2.new())
 	result.Name = name
 	result.LayoutOrder = 24
 	result.BackgroundColor3 = color
@@ -127,7 +127,7 @@ local function buildPanel(w: Widgets)
 	panel.Name = "GloopPanel"
 	panel.AnchorPoint = Vector2.new(0.5, 0)
 	panel.LayoutOrder = 24
-	panel.Size = UDim2.new(0.92, 0, 0, PANEL_HEIGHT)
+	panel.Size = UDim2.new(1, 0, 0, PANEL_HEIGHT)
 	panel.BackgroundColor3 = DARK
 	panel.BackgroundTransparency = 0.15
 	panel.Visible = false

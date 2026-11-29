@@ -175,7 +175,7 @@ function BlobDex.Init()
 
 	local toast = label(PopupQueue.TopBanners(), "", 60, 14)
 	toast.LayoutOrder = 34
-	toast.Size = UDim2.new(0.9, 0, 0, 60)
+	toast.Size = UDim2.new(1, 0, 0, 60)
 	toast.ZIndex = 10
 	toast.Active = false
 	toast.Visible = false

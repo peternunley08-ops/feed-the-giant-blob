@@ -53,7 +53,7 @@ function Tutorial.Init()
 		local banners = require(script.Parent.PopupQueue).TopBanners()
 		local hint = Instance.new("TextLabel")
 		hint.LayoutOrder = 10
-		hint.Size = UDim2.new(0.94, 0, 0, 34)
+		hint.Size = UDim2.new(1, 0, 0, 34)
 		hint.BackgroundColor3 = Color3.fromRGB(56, 44, 87)
 		hint.TextColor3 = Color3.new(1, 1, 1)
 		hint.Font = Enum.Font.GothamBold
@@ -67,15 +67,15 @@ function Tutorial.Init()
 		sizeLimit.Parent = hint
 		local upgradesArrow = Instance.new("TextLabel")
 		upgradesArrow.AnchorPoint = Vector2.new(0.5, 0)
-		upgradesArrow.Position = UDim2.new(0.5, 0, 0, -16)
-		upgradesArrow.Size = UDim2.fromOffset(20, 16)
+		upgradesArrow.Position = UDim2.new(0.5, 0, 0, -6)
+		upgradesArrow.Size = UDim2.fromOffset(12, 6)
 		upgradesArrow.BackgroundColor3 = hint.BackgroundColor3
 		upgradesArrow.BackgroundTransparency = 0
 		upgradesArrow.BorderSizePixel = 0
 		upgradesArrow.Text = utf8.char(0x25B2)
 		upgradesArrow.TextColor3 = Color3.new(1, 1, 1)
 		upgradesArrow.Font = Enum.Font.GothamBold
-		upgradesArrow.TextSize = 14
+		upgradesArrow.TextSize = 8
 		upgradesArrow.Visible = false
 		local buyHintShowing = false
 		local function isUpgradesPanelOpen(): boolean

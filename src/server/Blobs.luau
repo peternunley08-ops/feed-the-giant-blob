@@ -306,6 +306,9 @@ local function pop(owner: Player, blob: Blob, player: Player)
 
 	SnackStand.ConsumePopMultiplier(owner)
 	awardTwinPop(owner, Bonuses.TwinPop(tierPayout, bonuses))
+	-- Capture the full body before render resets its scale for the next tier.
+	owner:SetAttribute("LastPopCenter", blob.body.Position)
+	owner:SetAttribute("LastPopSize", blob.body.Size)
 	data.Mass = 0
 	data.Pops += 1
 	-- The Mega POP text shows this exact payout. One attribute carries "pops:payout" in a

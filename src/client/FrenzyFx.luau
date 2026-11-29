@@ -283,7 +283,7 @@ function FrenzyFx.Init()
 			local message = Instance.new("TextLabel")
 			banner = message
 			message.LayoutOrder = 32
-			message.Size = UDim2.new(1, -24, 0, 34)
+			message.Size = UDim2.new(1, 0, 0, 34)
 			message.TextWrapped = true
 			message.Text =
 				string.format("TWIN POP! %s (+%d%%)", names, math.round(Config.TwinPopBonus * 100))

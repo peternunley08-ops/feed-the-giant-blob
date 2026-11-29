@@ -243,18 +243,11 @@ function ThrowController.Init()
 			local params = RaycastParams.new()
 			params.FilterDescendantsInstances = { root.Parent :: Model }
 			local hit = workspace:Raycast(ray.Origin, ray.Direction * rayLength, params)
-			if
-				point
-				and hit
-				and (
-					hit.Instance:HasTag("PopButton")
-					or (
-						hit.Instance:HasTag("PlotSpawn")
-						and hit.Instance:FindFirstChild("BlobPopPrompt")
-					)
-				)
-			then
-				return
+			if point and hit and hit.Instance:HasTag("PlotSpawn") then
+				local prompt = hit.Instance:FindFirstChild("BlobPopPrompt")
+				if prompt and prompt:IsA("ProximityPrompt") and prompt.Enabled then
+					return
+				end
 			end
 			if hit then
 				local nibblet = hit.Instance:FindFirstAncestor("Nibblet")
@@ -328,7 +321,8 @@ function ThrowController.Init()
 	end)
 
 	local function throwFromPointer(point: Vector2)
-		for _, object in playerGui:GetGuiObjectsAtPosition(point.X, point.Y) do
+		local guiPoint = point - GuiService:GetGuiInset()
+		for _, object in playerGui:GetGuiObjectsAtPosition(guiPoint.X, guiPoint.Y) do
 			if object:IsA("GuiButton") or object:FindFirstAncestorWhichIsA("GuiButton") then
 				pendingThrow = nil
 				return

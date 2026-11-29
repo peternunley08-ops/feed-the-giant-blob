@@ -525,6 +525,7 @@ local Config = {
 	FeedRange = 60,
 	PopPromptRange = 20,
 	PopPromptHoldSeconds = 0.35,
+	PopPromptHoldGraceSeconds = 0.08,
 	AimConeDegrees = 35,
 	CooldownTolerance = 0.05,
 	-- Living Blob & Yum Combo (M14).
