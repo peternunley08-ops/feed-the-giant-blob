@@ -50,14 +50,16 @@ type Drop = {
 }
 
 local TAG = "SurpriseDrop"
--- How far above the pad a character may be and still count as standing on the plot (jumps).
-local STAND_HEIGHT = 14
-
+local NO_WEIGHTS = "all drop weights are zero"
+local NO_SPOT = "no free landing spot"
 local settings = Config.SurpriseDrops
 local Drops = {}
 local random = Random.new()
 local drops: { [number]: Drop } = {}
 local dueAt: { [Player]: number } = {}
+type StudioWait = { since: number, reason: string, warned: boolean }
+local studioWaits: { [Player]: StudioWait } = {}
+local isStudio = RunService:IsStudio()
 local lastId = 0
 local initialized = false
 
@@ -94,7 +96,7 @@ local function isOnPlot(anchor: BasePart, pad: BasePart, position: Vector3): boo
 	end
 	local localY = pad.CFrame:PointToObjectSpace(position).Y
 	local halfY = pad.Size.Y / 2
-	return localY >= -halfY - settings.HitboxSize and localY <= halfY + STAND_HEIGHT
+	return localY >= -halfY - settings.HitboxSize and localY <= halfY + settings.StandHeight
 end
 
 local function countFor(owner: Player): number
@@ -359,15 +361,14 @@ local function landingSpot(owner: Player, info: Blobs.PlotInfo, pad: BasePart): 
 	return Vector3.new(world.X, settings.GroundY + settings.HitboxSize / 2, world.Z)
 end
 
--- Drops one on the owner's plot. Returns false when there is no free spot (a big blob can
--- leave none); the caller just waits for the next cycle.
-local function spawnDrop(owner: Player, info: Blobs.PlotInfo, pad: BasePart): boolean
+-- Drops one on the owner's plot. Returns a reason when the attempt has to be skipped.
+local function spawnDrop(owner: Player, info: Blobs.PlotInfo, pad: BasePart): string?
 	if DropMath.TotalWeight() <= 0 then
-		return false
+		return NO_WEIGHTS
 	end
 	local position = landingSpot(owner, info, pad)
 	if not position then
-		return false
+		return NO_SPOT
 	end
 	local kind = DropMath.KindForRoll(random:NextNumber())
 	local now = serverNow()
@@ -386,34 +387,68 @@ local function spawnDrop(owner: Player, info: Blobs.PlotInfo, pad: BasePart): bo
 	}
 	drops[drop.id] = drop
 	drop.hitbox = makeHitbox(drop, info.model)
-	return true
+	return nil
 end
 
 -- Works out whether `owner` gets a drop now. Drops wait for the tutorial's first POP, a
 -- blob that is not full and the owner standing on their own plot (pad or apron).
-local function tick(owner: Player, now: number)
+local function tick(owner: Player, now: number): string?
 	local data = PlayerData.Get(owner)
 	local info = Blobs.PlotOf(owner)
 	local pad = if info then padOf(info.model) else nil
 	if not data or not info or not pad then
 		dueAt[owner] = nil
-		return
+		return if not data
+			then "player data missing"
+			elseif not info then "plot missing"
+			else "pad missing"
+	end
+	if data.Pops < 1 then
+		return "first POP required"
+	end
+	if data.Mass >= BlobMath.PopMass(data.Tier, data.BigBangs) then
+		return "blob full"
 	end
 	local root = rootOf(owner)
-	if
-		data.Pops < 1
-		or data.Mass >= BlobMath.PopMass(data.Tier, data.BigBangs)
-		or not root
-		or not isOnPlot(info.anchor, pad, root.Position)
-	then
-		return
+	if not root then
+		return "no living character"
+	end
+	if not isOnPlot(info.anchor, pad, root.Position) then
+		return "owner outside plot"
 	end
 	local due = dueAt[owner]
 	if not due then
 		dueAt[owner] = now + nextDelay()
-	elseif now >= due and countFor(owner) < settings.MaxPerPlot then
-		spawnDrop(owner, info, pad)
-		dueAt[owner] = now + nextDelay()
+		return nil
+	end
+	if now < due then
+		-- Keep a failed attempt visible through the delay before the next try.
+		local wait = studioWaits[owner]
+		local reason = if wait then wait.reason else nil
+		return if reason == NO_SPOT or reason == NO_WEIGHTS then reason else nil
+	end
+	if countFor(owner) >= settings.MaxPerPlot then
+		return "plot at drop limit"
+	end
+	local failure = spawnDrop(owner, info, pad)
+	dueAt[owner] = now + nextDelay()
+	return failure
+end
+
+local function warnIfWaiting(owner: Player, now: number, reason: string?)
+	local wait = studioWaits[owner]
+	if wait and wait.warned then
+		return
+	end
+	if not reason then
+		studioWaits[owner] = nil
+		return
+	end
+	if not wait or wait.reason ~= reason then
+		studioWaits[owner] = { since = now, reason = reason, warned = false }
+	elseif now - wait.since >= settings.StudioWarningSeconds then
+		wait.warned = true
+		warn(("Drops: waiting — %s (%s)"):format(reason, owner.Name))
 	end
 end
 
@@ -443,7 +478,7 @@ function Drops.StudioDropNow(player: Player): boolean
 	if not RunService:IsStudio() or not info or not pad then
 		return false
 	end
-	return spawnDrop(player, info, pad)
+	return spawnDrop(player, info, pad) == nil
 end
 
 function Drops.Init()
@@ -465,6 +500,7 @@ function Drops.Init()
 
 	Players.PlayerRemoving:Connect(function(player)
 		dueAt[player] = nil
+		studioWaits[player] = nil
 		for _, drop in drops do
 			if drop.owner == player then
 				removeDrop(drop)
@@ -477,7 +513,10 @@ function Drops.Init()
 			local now = serverNow()
 			sweep(now)
 			for _, owner in Players:GetPlayers() do
-				tick(owner, now)
+				local reason = tick(owner, now)
+				if isStudio then
+					warnIfWaiting(owner, now, reason)
+				end
 			end
 			task.wait(settings.PollSeconds)
 		end
