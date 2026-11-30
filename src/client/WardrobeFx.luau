@@ -91,6 +91,19 @@ local HATS: { [string]: (add: Add) -> () } = {
 			GOLD
 		)
 	end,
+	GlacierSpark = function(add)
+		local ice = Color3.fromRGB(170, 220, 255)
+		for index = 0, 5 do
+			local arm = add(
+				Enum.PartType.Block,
+				Vector3.new(0.5, 0.06, 0.12),
+				CFrame.new(0, 0.22, 0) * CFrame.Angles(0, 0, index * math.pi / 3),
+				GOLD
+			)
+			arm.Material = Enum.Material.Neon
+		end
+		add(Enum.PartType.Ball, Vector3.one * 0.22, CFrame.new(0, 0.22, 0), ice)
+	end,
 	BuddyCap = function(add)
 		local blue = Color3.fromRGB(60, 140, 240)
 		ellipsoid(

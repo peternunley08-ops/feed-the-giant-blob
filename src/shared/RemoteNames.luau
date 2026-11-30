@@ -26,4 +26,5 @@ return table.freeze({
 	AdminGloop = "AdminGloop",
 	GloopFed = "GloopFed",
 	GloopReward = "GloopReward",
+	CollectSnowflake = "CollectSnowflake",
 })
