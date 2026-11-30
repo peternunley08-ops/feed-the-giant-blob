@@ -175,7 +175,7 @@ function WeatherFx.Init(_playerGui: PlayerGui): () -> ()
 			if followAccum < followInterval then
 				return
 			end
-			followAccum = 0
+			followAccum %= followInterval -- keep the remainder so low FPS still hits the Hz
 			local part = emitterPart
 			local camera = workspace.CurrentCamera
 			if part and camera then

@@ -296,7 +296,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if snowFollowAccum < snowFollowInterval then
 		return
 	end
-	snowFollowAccum = 0
+	snowFollowAccum %= snowFollowInterval -- keep the remainder so low FPS still hits the Hz
 	local camera = workspace.CurrentCamera
 	if camera then
 		snowCloud.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 40, 0))

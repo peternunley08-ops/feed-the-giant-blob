@@ -99,6 +99,6 @@ render()
 task.spawn(function()
 	while gui.Parent do
 		render()
-		task.wait(1)
+		task.wait(Config.LiveOps.PollSeconds)
 	end
 end)

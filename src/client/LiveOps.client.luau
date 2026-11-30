@@ -241,6 +241,6 @@ task.spawn(showAdminButton)
 task.spawn(function()
 	while banner.Parent do
 		renderBanner()
-		task.wait(1)
+		task.wait(Config.LiveOps.PollSeconds)
 	end
 end)

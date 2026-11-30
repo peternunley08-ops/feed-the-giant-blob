@@ -743,6 +743,8 @@ local Config = {
 		}),
 	} :: { SnackSpecial },
 	LiveOps = {
+		-- Countdown/banner refresh cadence; under 1 s so displayed seconds never skip.
+		PollSeconds = 0.25,
 		-- The sign counts down to the first update slot after this date. If no new build
 		-- ships by then, it says "Update coming soon!" instead of a fake countdown.
 		ReleasedOn = { Year = 2026, Month = 11, Day = 28 },
