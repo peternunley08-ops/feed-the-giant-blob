@@ -298,7 +298,14 @@ local function refreshSnow()
 end
 player:GetAttributeChangedSignal("LowGraphics"):Connect(refreshSnow)
 refreshSnow()
-RunService.RenderStepped:Connect(function()
+local snowFollowInterval = 1 / Config.Performance.SnowCameraFollowHz
+local snowFollowAccum = 0
+RunService.Heartbeat:Connect(function(dt)
+	snowFollowAccum += dt
+	if snowFollowAccum < snowFollowInterval then
+		return
+	end
+	snowFollowAccum %= snowFollowInterval -- keep the remainder so low FPS still hits the Hz
 	local camera = workspace.CurrentCamera
 	if camera then
 		snowCloud.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 40, 0))

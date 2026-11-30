@@ -124,6 +124,19 @@ function SettingsUI.Init()
 	local pendingSfx = readSfx()
 	local pendingLow = readLow()
 
+	-- A server echo only resets a row after taps go quiet, so a late echo of an older
+	-- tap can't rewind a newer one. Requests arrive in order, so the server ends on the last tap.
+	local lastTap = { MusicVolume = -math.huge, SfxVolume = -math.huge, LowGraphics = -math.huge }
+	local function settled(field: string): boolean
+		return os.clock() - lastTap[field] >= Config.Settings.EchoQuietSeconds
+	end
+
+	local function resync()
+		pendingMusic = if settled("MusicVolume") then readMusic() else pendingMusic
+		pendingSfx = if settled("SfxVolume") then readSfx() else pendingSfx
+		pendingLow = if settled("LowGraphics") then readLow() else pendingLow
+	end
+
 	local function refresh()
 		musicRow.Text = "Music: " .. pendingMusic
 		sfxRow.Text = "Sound effects: " .. pendingSfx
@@ -133,30 +146,52 @@ function SettingsUI.Init()
 	musicRow.Activated:Connect(function()
 		pendingMusic = SettingsMath.NextVolume(pendingMusic)
 		refresh()
+		lastTap.MusicVolume = os.clock()
 		remote:FireServer("MusicVolume", pendingMusic)
+		-- If the rate limit dropped a tap, nothing echoes; snap back to the server value.
+		task.delay(Config.Settings.EchoQuietSeconds + 0.05, function()
+			resync()
+			refresh()
+		end)
 	end)
 	sfxRow.Activated:Connect(function()
 		pendingSfx = SettingsMath.NextVolume(pendingSfx)
 		refresh()
+		lastTap.SfxVolume = os.clock()
 		remote:FireServer("SfxVolume", pendingSfx)
+		task.delay(Config.Settings.EchoQuietSeconds + 0.05, function()
+			resync()
+			refresh()
+		end)
 	end)
 	gfxRow.Activated:Connect(function()
 		pendingLow = not pendingLow
 		refresh()
+		lastTap.LowGraphics = os.clock()
 		remote:FireServer("LowGraphics", pendingLow)
+		task.delay(Config.Settings.EchoQuietSeconds + 0.05, function()
+			resync()
+			refresh()
+		end)
 	end)
 
 	player:GetAttributeChangedSignal("MusicVolume"):Connect(function()
-		pendingMusic = readMusic()
-		refresh()
+		if settled("MusicVolume") then
+			pendingMusic = readMusic()
+			refresh()
+		end
 	end)
 	player:GetAttributeChangedSignal("SfxVolume"):Connect(function()
-		pendingSfx = readSfx()
-		refresh()
+		if settled("SfxVolume") then
+			pendingSfx = readSfx()
+			refresh()
+		end
 	end)
 	player:GetAttributeChangedSignal("LowGraphics"):Connect(function()
-		pendingLow = readLow()
-		refresh()
+		if settled("LowGraphics") then
+			pendingLow = readLow()
+			refresh()
+		end
 	end)
 
 	local closeActionName = "BlobHUD_Close_" .. panel.Name
