@@ -28,6 +28,10 @@ local pendingHelpers: { [Player]: { Helper } } = {}
 local function refreshHelpers(player: Player, data: PlayerData.Data)
 	local previous = activeHelpers[player] or {}
 	local helpers: { Helper } = {}
+	local ownedById: { [string]: BabyEntry } = {}
+	for _, baby in data.Babies do
+		ownedById[baby.InstanceId] = baby
+	end
 	for _, id in data.EquippedBabies do
 		local existing: Helper? = nil
 		for _, helper in previous do
@@ -40,13 +44,11 @@ local function refreshHelpers(player: Player, data: PlayerData.Data)
 			table.insert(helpers, existing)
 			continue
 		end
-		for _, baby in data.Babies do
-			if baby.InstanceId == id then
-				local rarity = BabyMath.GetRarity(baby.Rarity)
-				if rarity then
-					table.insert(helpers, { id = id, rarity = rarity })
-				end
-				break
+		local baby = ownedById[id]
+		if baby then
+			local rarity = BabyMath.GetRarity(baby.Rarity)
+			if rarity then
+				table.insert(helpers, { id = id, rarity = rarity })
 			end
 		end
 	end
