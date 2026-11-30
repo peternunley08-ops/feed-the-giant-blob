@@ -35,7 +35,7 @@ After week 1, follow the ranked backlog below in order unless analytics say othe
 | 5 | **“What’s new” every Saturday** | Retention | S | Already in LiveOps; discipline on copy + `ReleasedOn` |
 | 6 | **Merge Blobmas Village + daily advent** | Session length, retention | L | **Owner:** publish place with village map; tune dates in Config |
 | 7 | **Lifetime + weekly leaderboards in plaza** | Virality, session length | M | Ordered DataStores; no PII beyond Roblox name |
-| 8 | **Enable monetization** (2x coins pass, Snack Storm, themes from `PurchaseConfig` when IDs set) | Retention (whales) | M | **Owner:** create passes/products in Hub, paste IDs; odds UI already required for any paid random later |
+| 8 | **Enable monetization** (2x coins pass, Snack Storm, themes from `PurchaseConfig` when IDs set) | Retention (whales) | M | **Owner decision — off at launch (no Robux for now).** If turned on later: create passes/products in Hub, paste IDs; any paid random reward must show odds |
 | 9 | **Buddy Burger referral milestone** | Virality | S | Grant food item when Config marks milestone; already stubbed in Referrals |
 | 10 | **Mega POP schedule** (rare server-wide event using `MegaPop` math) | Virality, session length | L | Server announce + confetti; no off-platform promo |
 
