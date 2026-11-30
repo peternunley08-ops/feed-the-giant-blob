@@ -59,6 +59,8 @@ export type Data = {
 	InviterThanksTriggered: boolean,
 	InviterThanksDay: number,
 	InviterThanksToday: number,
+	-- Pacific day index of the last blob baby gift this player gave (idea #22).
+	BabyGiftDay: number,
 	-- Rewarded friends who joined from this player's invite, and whether the Buddy Burger was given.
 	ReferralJoins: number,
 	BuddyBurgerGiven: boolean,
@@ -139,6 +141,7 @@ local TEMPLATE: Data = {
 	InviterThanksTriggered = false,
 	InviterThanksDay = 0,
 	InviterThanksToday = 0,
+	BabyGiftDay = 0,
 	ReferralJoins = 0,
 	BuddyBurgerGiven = false,
 	LastSeenVersion = "",

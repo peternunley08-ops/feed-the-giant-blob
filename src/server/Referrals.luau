@@ -65,7 +65,8 @@ local function writeCapState(data: PlayerData.Data, state: ReferralThanksMath.Ca
 	data.InviterThanksToday = state.Count
 end
 
-local function showInviterToast(inviter: Player, text: string)
+-- Shows a banner through the InviterThanksFx client (also used by the baby gift).
+function Referrals.ShowToast(inviter: Player, text: string)
 	local id = (toastIds[inviter] or 0) + 1
 	toastIds[inviter] = id
 	inviter:SetAttribute("InviterThanksToast", text)
@@ -85,7 +86,7 @@ local function tryGrantBuddyBurger(inviter: Player, data: PlayerData.Data)
 		return
 	end
 	data.BuddyBurgerGiven = true
-	showInviterToast(inviter, `Your friends joined! You got a {burger.Name}!`)
+	Referrals.ShowToast(inviter, `Your friends joined! You got a {burger.Name}!`)
 end
 
 local function countJoin(inviter: Player)
@@ -127,7 +128,7 @@ local function grantInviterCoins(
 		return false
 	end
 	writeCapState(inviterData, nextState)
-	showInviterToast(inviter, `Your friend {friendName} got their first POP! +{coins}`)
+	Referrals.ShowToast(inviter, `Your friend {friendName} got their first POP! +{coins}`)
 	return true
 end
 

@@ -712,6 +712,17 @@ local Config = {
 		}) :: SnackSpecial,
 	},
 
+	-- Blob baby gift (idea #22): once per Pacific day a player can leave a friend a blob baby.
+	BabyGift = {
+		FriendCoins = 150,
+		GiverCoins = 50,
+		-- The client prompt shows closer than the server accepts, so lag never rejects a tap.
+		PromptDistance = 14,
+		MaxDistance = 30,
+		PollSeconds = 2,
+		HoldSeconds = 0.4, -- prompt hold, so a stray tap does not use up today's gift
+	},
+
 	-- Invites (M8): when the Invite button shows, and the one-time referral reward.
 	Invites = {
 		CooldownSeconds = 300, -- the Invite button shows at most once per 5 minutes
