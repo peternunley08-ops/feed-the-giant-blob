@@ -337,4 +337,8 @@ function FrenzyFx.Init()
 	end)
 end
 
+function FrenzyFx.BurstConfetti(center: Vector3)
+	confetti(center)
+end
+
 return table.freeze(FrenzyFx)

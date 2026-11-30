@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Hud = require(script.Parent.HudController)
 local MegaPop = require(script.Parent.MegaPop)
+local FrenzyFx = require(script.Parent.FrenzyFx)
 local SoundFx = require(script.Parent.SoundFx)
 
 local player = Players.LocalPlayer
@@ -133,6 +134,10 @@ function PopFx.Init()
 				snapshot = snapshotOf(owner, body)
 			end
 			MegaPop.Play(owner, snapshot, owner == player, pops :: number)
+			local hourEnds = ReplicatedStorage:GetAttribute("MegaPopHourEndsAt")
+			if typeof(hourEnds) == "number" and hourEnds > workspace:GetServerTimeNow() then
+				FrenzyFx.BurstConfetti(snapshot.center)
+			end
 		end)
 	end
 	Players.PlayerAdded:Connect(watch)

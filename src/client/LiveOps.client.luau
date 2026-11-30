@@ -6,11 +6,14 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local Schedule = require(ReplicatedStorage.Shared.Schedule)
 local PopupQueue = require(script.Parent.PopupQueue)
 local Startup = require(script.Parent.Startup)
+local FrenzyFx = require(script.Parent.FrenzyFx)
 
 local WHATS_NEW_CLOSE_ACTION = "LiveOpsWhatsNewClose"
 local CARD_WIDTH = 380
@@ -166,29 +169,60 @@ local bannerLimit = Instance.new("UISizeConstraint")
 bannerLimit.MaxSize = Vector2.new(340, 44)
 bannerLimit.Parent = banner
 
+local MEGA_POP_PURPLE = Color3.fromRGB(143, 88, 255)
+
 local lastBannerSeconds = -1
 local function renderBanner()
-	local endsAt = ReplicatedStorage:GetAttribute("FeastEndsAt")
-	local left = if typeof(endsAt) == "number" then endsAt - workspace:GetServerTimeNow() else 0
-	if left <= 0 or left ~= left or left == math.huge then
-		banner.Visible = false
-		lastBannerSeconds = -1
+	local now = workspace:GetServerTimeNow()
+	local feastLeft = 0
+	local feastEndsAt = ReplicatedStorage:GetAttribute("FeastEndsAt")
+	if typeof(feastEndsAt) == "number" then
+		feastLeft = feastEndsAt - now
+	end
+	if feastLeft > 0 and feastLeft == feastLeft and feastLeft ~= math.huge then
+		banner.BackgroundColor3 = ORANGE
+		banner.Visible = true
+		local whole = math.ceil(feastLeft)
+		if whole ~= lastBannerSeconds then
+			lastBannerSeconds = whole
+			banner.Text = ("GIANT FEAST! %dx growth %d:%02d"):format(
+				Config.LiveOps.FeastMassMultiplier,
+				whole // 60,
+				whole % 60
+			)
+		end
 		return
 	end
-	banner.Visible = true
-	local whole = math.ceil(left)
-	if whole == lastBannerSeconds then
+
+	local hourEndsAt = ReplicatedStorage:GetAttribute("MegaPopHourEndsAt")
+	local hourLeft = if typeof(hourEndsAt) == "number" then hourEndsAt - now else 0
+	if hourLeft > 0 and hourLeft == hourLeft and hourLeft ~= math.huge then
+		banner.BackgroundColor3 = MEGA_POP_PURPLE
+		banner.Visible = true
+		local whole = math.ceil(hourLeft)
+		if whole ~= lastBannerSeconds then
+			lastBannerSeconds = whole
+			banner.Text = ("MEGA POP HOUR! %d:%02d left"):format(whole // 60, whole % 60)
+		end
 		return
 	end
-	lastBannerSeconds = whole
-	local value = ("GIANT FEAST! %dx growth %d:%02d"):format(
-		Config.LiveOps.FeastMassMultiplier,
-		whole // 60,
-		whole % 60
-	)
-	if banner.Text ~= value then
-		banner.Text = value
+
+	local nextAt = ReplicatedStorage:GetAttribute("MegaPopHourNextAt")
+	local untilHour = if typeof(nextAt) == "number" then nextAt - now else 0
+	local countdown = Schedule.FormatCountdown(untilHour)
+	if countdown then
+		banner.BackgroundColor3 = MEGA_POP_PURPLE
+		banner.Visible = true
+		local value = "Mega POP Hour in " .. countdown
+		if banner.Text ~= value then
+			lastBannerSeconds = -1
+			banner.Text = value
+		end
+		return
 	end
+
+	banner.Visible = false
+	lastBannerSeconds = -1
 end
 
 local adminButton: TextButton? = nil
@@ -243,4 +277,39 @@ task.spawn(function()
 		renderBanner()
 		task.wait(Config.LiveOps.PollSeconds)
 	end
+end)
+
+local lastHourId = ReplicatedStorage:GetAttribute("MegaPopHourId")
+ReplicatedStorage:GetAttributeChangedSignal("MegaPopHourId"):Connect(function()
+	local id = ReplicatedStorage:GetAttribute("MegaPopHourId")
+	if typeof(id) ~= "number" or id == lastHourId then
+		return
+	end
+	lastHourId = id
+	local toast = label(
+		PopupQueue.TopBanners(),
+		Config.MegaPopHour.AnnounceMessage,
+		UDim2.new(1, 0, 0, 34),
+		UDim2.new()
+	)
+	toast.LayoutOrder = 31
+	toast.BackgroundTransparency = 0.12
+	toast.BackgroundColor3 = MEGA_POP_PURPLE
+	local map = workspace:FindFirstChild("Map")
+	local plaza = map and map:FindFirstChild("Plaza")
+	if plaza and plaza:IsA("Model") then
+		FrenzyFx.BurstConfetti(plaza:GetPivot().Position + Vector3.yAxis * 6)
+	end
+	task.delay(Config.MegaPopHour.AnnounceSeconds, function()
+		if toast.Parent then
+			TweenService:Create(
+				toast,
+				TweenInfo.new(0.35),
+				{ TextTransparency = 1, BackgroundTransparency = 1 }
+			):Play()
+			task.delay(0.35, function()
+				toast:Destroy()
+			end)
+		end
+	end)
 end)

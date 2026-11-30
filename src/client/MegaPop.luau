@@ -26,6 +26,14 @@ local CoinCounter = require(script.Parent.Dopamine.CoinCounter)
 local Settings = Config.MegaPop
 local mutationLooks = (Settings.Mutations :: any) :: { [string]: { Color: Color3, Label: string } }
 
+local function effectScale(): number
+	local endsAt = ReplicatedStorage:GetAttribute("MegaPopHourEndsAt")
+	if typeof(endsAt) == "number" and endsAt > workspace:GetServerTimeNow() then
+		return Config.MegaPopHour.EffectScale
+	end
+	return 1
+end
+
 -- What the blob looked like just before it popped (PopFx keeps this while it is full).
 export type Snapshot = {
 	center: Vector3,
@@ -220,7 +228,7 @@ local function burst(owner: Player, snapshot: Snapshot, isMine: boolean, pops: n
 		height = snapshot.height,
 		tier = snapshot.tier,
 		gooColor = snapshot.color,
-		budget = MegaPopMath.Budget(snapshot.height, snapshot.tier, isMine),
+		budget = MegaPopMath.Budget(snapshot.height, snapshot.tier, isMine, effectScale()),
 		vacuum = isMine and Config.Dopamine.Enabled,
 	})
 	addShake(MegaPopMath.ShakeAmplitude(isMine, distance, snapshot.height))

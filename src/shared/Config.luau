@@ -808,6 +808,20 @@ local Config = {
 		},
 	},
 
+	-- Mega POP Hour: every day at a fixed Pacific time, every POP's Mega POP effect is boosted.
+	MegaPopHour = table.freeze({
+		StartHour = 19,
+		StartMinute = 0,
+		WindowMinutes = 10,
+		-- Multiplier on MegaPopMath grow during the window (more confetti, coins and goo).
+		EffectScale = 1.5,
+		-- Added to workspace:GetServerTimeNow() on the server only. In Studio, set this so
+		-- "now" lands inside 7:00-7:10 PM Pacific (e.g. shift forward by an hour).
+		TimeOffsetSeconds = 0,
+		AnnounceMessage = "MEGA POP HOUR! Every POP goes extra mega!",
+		AnnounceSeconds = 5,
+	}),
+
 	-- Preset Blob Shouts (M5.5). Players pick one of these; free text is never sent.
 	Shouts = {
 		Messages = {
