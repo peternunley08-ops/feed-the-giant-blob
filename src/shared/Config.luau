@@ -856,10 +856,10 @@ local Config = {
 		-- The popped or napping result stays on screen this long.
 		ResultSeconds = 10,
 		ButtonFeedbackSeconds = 2,
-		-- Peek strip under the HUD bar; DisplayOrder 0 keeps panels on top (see BoostsChip).
+		-- Peek strip in the 6px gap under the Upgrades row (y 80) and above TopBanners (y 86).
 		WarningHudDisplayOrder = 0,
-		WarningHudOffsetY = 48,
-		WarningHudHeight = 32,
+		WarningHudOffsetY = 82,
+		WarningHudHeight = 22,
 		Fx = {
 			SleepBreathSeconds = 5.2,
 			SleepSwell = 0.03,
