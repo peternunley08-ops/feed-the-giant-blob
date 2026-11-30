@@ -51,6 +51,8 @@ local state: State = "Sleeping"
 local round = 0
 local fill = 0
 local goal = settings.MinGoal
+local solo = false
+local goalRates: { number } = {}
 local endsAt = 0
 local resultUntil = 0
 -- The scheduled wake already run (so a round that pops early does not restart itself).
@@ -99,13 +101,13 @@ local function rateOf(player: Player): number
 	return if food and cooldown then GloopMath.Rate(food.Mass, cooldown) else 0
 end
 
--- Scale the goal using the loaded profiles of players in the server.
-local function currentGoal(): number
-	local rates: { number } = {}
-	for _, player in Players:GetPlayers() do
-		table.insert(rates, rateOf(player))
+-- Snapshot the loaded profiles for goal scaling.
+local function refreshGoalRates(players: { Player })
+	table.clear(goalRates)
+	for _, player in players do
+		table.insert(goalRates, rateOf(player))
 	end
-	return GloopMath.Goal(rates)
+	goal = GloopMath.Goal(goalRates, solo)
 end
 
 local function publishTop()
@@ -148,9 +150,11 @@ local function wake(closesAt: number)
 	round += 1
 	fill = 0
 	contributions = {}
-	goal = currentGoal()
+	local players = Players:GetPlayers()
+	solo = #players <= 1
+	refreshGoalRates(players)
 	endsAt = closesAt
-	for _, player in Players:GetPlayers() do
+	for _, player in players do
 		resetPlayer(player)
 	end
 	topJson = ""
@@ -187,9 +191,8 @@ function GreatGloop.Feed(player: Player, mass: number): boolean
 		return false
 	end
 	if fill == 0 then
-		-- The first throw requires a loaded profile. Include profiles that became ready after wake,
-		-- then keep the goal fixed once players start contributing.
-		goal = currentGoal()
+		-- Include profiles that became ready after wake, then freeze the rate snapshot.
+		refreshGoalRates(Players:GetPlayers())
 	end
 	local entry = contributions[player]
 	if not entry then
@@ -305,7 +308,15 @@ function GreatGloop.Init()
 		end)
 	end
 
-	Players.PlayerAdded:Connect(resetPlayer)
+	Players.PlayerAdded:Connect(function(player: Player)
+		resetPlayer(player)
+		-- A round can become multiplayer once. Departures never switch it back.
+		if solo and GreatGloop.IsAwake() and #Players:GetPlayers() >= 2 then
+			solo = false
+			goal = GloopMath.Goal(goalRates, solo)
+			publishFill()
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		-- Their fill stays in the bar; they just can't be paid after leaving.
 		contributions[player] = nil
