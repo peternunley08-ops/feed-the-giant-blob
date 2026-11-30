@@ -28,7 +28,7 @@ local STALE_SECONDS = settings.StaleSeconds :: { [string]: number }
 
 -- Panels that block cards: ScreenGui name -> panel names inside it.
 local BLOCKING_PANELS: { [string]: { [string]: boolean } } = {
-	BlobHUD = { UpgradesPanel = true, Store = true, ["Blob-dex"] = true },
+	BlobHUD = { UpgradesPanel = true, Store = true, ["Blob-dex"] = true, Codes = true },
 	Wardrobe = { Panel = true },
 }
 type Entry = {

@@ -73,7 +73,7 @@ local function rewardText(
 end
 
 function BlobDex.Init()
-	local panel = StoreUI.CreatePanel("Blob-dex", 105)
+	local panel = StoreUI.CreatePanel("Blob-dex", 80, 76)
 	if not panel then
 		return
 	end
