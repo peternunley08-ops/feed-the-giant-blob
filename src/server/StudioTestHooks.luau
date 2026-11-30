@@ -6,6 +6,7 @@ local Babies = require(script.Parent.Babies)
 local Drops = require(script.Parent.Drops)
 local GreatGloop = require(script.Parent.GreatGloop)
 local LiveOps = require(script.Parent.LiveOps)
+local VillageTree = require(script.Parent.VillageTree)
 local Weather = require(script.Parent.Weather)
 
 local StudioTestHooks = {}
@@ -56,6 +57,11 @@ function StudioTestHooks.Init()
 	watch(server, "TestWakeGloop", function(value)
 		if value == true and not GreatGloop.WakeNow() then
 			warn("[StudioTestHooks] Wait until the Great Gloop is sleeping.")
+		end
+	end)
+	watch(server, "TestVillageTreeThrows", function(value)
+		if typeof(value) == "number" and not VillageTree.StudioAddThrows(value) then
+			warn("[StudioTestHooks] Set TestVillageTreeThrows to a positive throw count.")
 		end
 	end)
 

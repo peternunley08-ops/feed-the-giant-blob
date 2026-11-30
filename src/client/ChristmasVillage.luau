@@ -1,6 +1,7 @@
 --!strict
 -- Blobmas Village: a walk-through snowy cottage square (issue #130). Cosmetic only.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlobmasParts = require(script.Parent.BlobmasParts)
@@ -83,8 +84,11 @@ function ChristmasVillage.build(decorFolder: Folder): number
 		return p
 	end
 
-	local function bulb(cframe: CFrame, color: Color3, size: number): Part
+	local function bulb(cframe: CFrame, color: Color3, size: number, tag: boolean?): Part
 		local p = rawBulb(cframe, color, size)
+		if tag ~= false then
+			CollectionService:AddTag(p, "VillageTreeBulb")
+		end
 		bump(p)
 		return p
 	end
@@ -151,7 +155,8 @@ function ChristmasVillage.build(decorFolder: Folder): number
 			y += h * 0.82
 		end
 		disc(base, y, 1, 5.5, SNOW, Enum.Material.Snow)
-		bulb(base * CFrame.new(0, y + 2.8, 0), GOLD, 2.6)
+		local star = bulb(base * CFrame.new(0, y + 2.8, 0), GOLD, 2.6)
+		CollectionService:AddTag(star, "VillageTreeStar")
 	end
 
 	centralTree(origin)

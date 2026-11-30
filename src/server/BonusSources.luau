@@ -24,6 +24,7 @@ local LiveOps = require(script.Parent.LiveOps)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 local SnackStand = require(script.Parent.SnackStand)
+local VillageTree = require(script.Parent.VillageTree)
 local Weather = require(script.Parent.Weather)
 
 local PUBLISH_SECONDS = 0.5
@@ -88,6 +89,7 @@ end
 -- Server-wide buffs: the Giant Feast and the current weather.
 local function addWorld(list: { Bonuses.Entry })
 	Bonuses.Add(list, "growth", "Giant Feast", LiveOps.MassMultiplier(), "add")
+	Bonuses.Add(list, "growth", "Lit Tree", VillageTree.MassMultiplier(), "add")
 	local weather = Weather.Current()
 	if weather then
 		Bonuses.Add(list, "growth", weather.Name, Weather.MassMultiplier(), "add")

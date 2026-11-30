@@ -228,6 +228,14 @@ local Config = {
 			MaxConcurrent = 1,
 			Group = "UI",
 		},
+		TreeLit = {
+			Id = 9119447936, -- Sparkle Bell Wind Chimes 1
+			Volume = 0.65,
+			PlaybackSpeed = 1.05,
+			MaxConcurrent = 1,
+			Group = "SFX",
+			World = true,
+		},
 		-- Alternatives: 9113864448 Comic Tube Doink 6, 9114381603 Fat Beeps Deep Bubble 1,
 		-- 9125745977 Plastic Bump Bonking, 9113085764 Alarm Buzzer 5 (harsher).
 		NoCoins = {
@@ -1100,6 +1108,23 @@ local Config = {
 			Radius = 45,
 			Seed = 2512,
 			SkipMargin = 8,
+			-- Server-wide Light the Tree goal (issue #134).
+			Tree = {
+				TreeTarget = 48,
+				-- Each extra player on the server scales the meter target (see VillageTreeMath).
+				TargetPlayerFactor = function(players: number): number
+					return 1 + 0.35 * (players - 1)
+				end,
+				TargetMin = 32,
+				TargetMax = 240,
+				BoostMultiplier = 2,
+				BoostSeconds = 45,
+				CooldownSeconds = 12,
+				ProgressAttribute = "VillageTreeProgress",
+				TargetAttribute = "VillageTreeTarget",
+				LitAttribute = "VillageTreeLit",
+				AttributePublishSeconds = 0.5,
+			},
 		},
 	},
 }
@@ -1157,6 +1182,7 @@ table.freeze(Config.SurpriseDrops)
 table.freeze(Config.PopupQueue.Priority)
 table.freeze(Config.PopupQueue.StaleSeconds)
 table.freeze(Config.PopupQueue)
+table.freeze(Config.Season.Village.Tree)
 table.freeze(Config.Season.Village)
 table.freeze(Config.Season)
 

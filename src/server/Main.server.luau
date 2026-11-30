@@ -78,6 +78,7 @@ Babies.Init(Blobs.AddMass)
 Rewards.Init()
 require(script.Parent.Referrals).Init()
 LiveOps.Init()
+require(script.Parent.VillageTree).Init()
 require(script.Parent.Shouts).Init()
 SnackStand.Init()
 -- After SnackStand, Weather and LiveOps: publishes each player's BoostsJson for the HUD.
