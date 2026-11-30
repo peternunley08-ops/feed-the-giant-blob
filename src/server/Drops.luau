@@ -6,7 +6,7 @@ The server owns everything that matters: when a drop falls, where it lands, what
 and who may grab it. Each drop is an invisible, anchored hitbox tagged "SurpriseDrop" on the
 owner's plot; clients draw the parachute, bounce, bob and sparkle around it (DropsFx).
 
-Grabbing: walk into it (Touched, then a distance check against the character's root) or tap
+Grabbing: walk into it (Touched, plus a 0.25 s poll, then a distance check against the character's root) or tap
 it (the GrabDrop remote, rate-limited by RemoteGuard, with its own distance check). The plot
 owner can grab, and so can a friend standing on the owner's plot; then both get the reward.
 
@@ -471,6 +471,16 @@ local function sweep(now: number)
 	end
 end
 
+-- Touched only fires on movement, so a drop that lands on you, or that you stand next to,
+-- would never be collected. Poll walk-in range too (grab re-checks everything).
+local function touchSweep()
+	for _, player in Players:GetPlayers() do
+		for _, drop in drops do
+			grab(player, drop, settings.TouchRange)
+		end
+	end
+end
+
 -- Studio only: drop one on `player`'s plot right away (skips the timer and the checks).
 function Drops.StudioDropNow(player: Player): boolean
 	local info = Blobs.PlotOf(player)
@@ -512,6 +522,7 @@ function Drops.Init()
 		while true do
 			local now = serverNow()
 			sweep(now)
+			touchSweep()
 			for _, owner in Players:GetPlayers() do
 				local reason = tick(owner, now)
 				if isStudio then
