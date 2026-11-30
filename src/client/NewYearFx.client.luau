@@ -17,14 +17,19 @@ local BURST_SPREAD = 20
 
 local player = Players.LocalPlayer
 
--- Level 0 is Automatic, which always plays; a manual level below the minimum skips the show.
+-- SavedQualityLevel 0 is Automatic, which always plays; a manual level below the minimum skips the show.
 local function qualityAllows(): boolean
-	local level = settings().Rendering.QualityLevel.Value
-	return level == 0 or level >= FX.NewYearMinQualityLevel
+	local ok, level = pcall(function()
+		return UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value
+	end)
+	return ok and (level == 0 or level >= FX.NewYearMinQualityLevel)
 end
 
 local function show(root: BasePart)
 	for _ = 1, FX.NewYearBurstsPerShow do
+		if not root.Parent then
+			return
+		end
 		local offset = Vector3.new(
 			math.random(-BURST_SPREAD, BURST_SPREAD),
 			BURST_HEIGHT,
