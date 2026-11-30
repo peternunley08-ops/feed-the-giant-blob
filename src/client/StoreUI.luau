@@ -26,14 +26,18 @@ function StoreUI.AddButton(parent: Instance, label: string): TextButton
 	return button
 end
 
-function StoreUI.CreatePanel(name: string, offset: number): ScrollingFrame?
+function StoreUI.CreatePanel(name: string, position: number | Frame): ScrollingFrame?
 	local gui = Startup.Wait(Startup.Wait(player, "PlayerGui", "StoreUI"), "BlobHUD", "StoreUI")
 	if not gui or not gui:IsA("ScreenGui") then
 		return nil
 	end
-	local toggle = StoreUI.AddButton(gui, name)
-	toggle.AnchorPoint = Vector2.new(0.5, 0)
-	toggle.Position = UDim2.new(0.5, offset, 0, 48)
+	local toggle = StoreUI.AddButton(if typeof(position) == "number" then gui else position, name)
+	if typeof(position) == "number" then
+		toggle.AnchorPoint = Vector2.new(0.5, 0)
+		toggle.Position = UDim2.new(0.5, position, 0, 48)
+	else
+		toggle.LayoutOrder = 8
+	end
 	toggle.Size = UDim2.fromOffset(88, 32)
 
 	local panel = Instance.new("ScrollingFrame")

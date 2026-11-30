@@ -56,7 +56,8 @@ function RemoteGuard.On(
 	name: string,
 	maxPerSecond: number,
 	validate: (...any) -> boolean,
-	handler: (player: Player, ...any) -> ()
+	handler: (player: Player, ...any) -> (),
+	onRateLimited: ((player: Player) -> ())?
 )
 	local remote = remotes[name]
 	assert(remote, "Unknown remote: " .. name)
@@ -88,6 +89,9 @@ function RemoteGuard.On(
 		local now = os.clock()
 		local oldest = window.times[window.nextIndex]
 		if oldest and now - oldest < windowSeconds then
+			if onRateLimited then
+				onRateLimited(player)
+			end
 			return
 		end
 		window.times[window.nextIndex] = now

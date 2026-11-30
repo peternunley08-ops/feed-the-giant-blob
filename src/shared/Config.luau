@@ -12,7 +12,16 @@ type SnackSpecial = {
 	PriceMultiplier: number,
 }
 
+export type CodeReward = { Coins: number?, WardrobeItem: string? }
+
 local Config = {
+	Codes = table.freeze({
+		BLOBMAS = table.freeze({ Coins = 500 } :: CodeReward),
+	} :: { [string]: CodeReward }),
+	RedeemCodeRateLimit = 1,
+	RedeemCodeMaxLength = 64,
+	RedeemCodeToastSeconds = 3,
+
 	-- Client-only blob animation (src/client/BlobLife.luau). Purely visual.
 	BlobLife = table.freeze({
 		ViewDistance = 230, -- studs; farther blobs stay still
