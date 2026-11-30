@@ -337,8 +337,6 @@ function FrenzyFx.Init()
 	end)
 end
 
-function FrenzyFx.BurstConfetti(center: Vector3)
-	confetti(center)
-end
+FrenzyFx.Confetti = confetti -- also used by NewYearFx
 
 return table.freeze(FrenzyFx)

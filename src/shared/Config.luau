@@ -813,12 +813,14 @@ local Config = {
 		StartHour = 19,
 		StartMinute = 0,
 		WindowMinutes = 10,
+		-- Minutes before the window when the top banner starts a countdown tease.
+		TeaseMinutes = 30,
 		-- Multiplier on MegaPopMath grow during the window (more confetti, coins and goo).
 		EffectScale = 1.5,
 		-- Added to workspace:GetServerTimeNow() on the server only. In Studio, set this so
 		-- "now" lands inside 7:00-7:10 PM Pacific (e.g. shift forward by an hour).
 		TimeOffsetSeconds = 0,
-		AnnounceMessage = "MEGA POP HOUR! Every POP goes extra mega!",
+		AnnounceMessage = "MEGA POP HOUR! Mega POPs are extra big!",
 		AnnounceSeconds = 5,
 	}),
 

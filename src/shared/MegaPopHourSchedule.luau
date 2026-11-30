@@ -69,9 +69,6 @@ function MegaPopHourSchedule.SecondsUntilOpen(
 	if t >= opens and t < closes then
 		return 0
 	end
-	if t < opens then
-		return opens - t
-	end
 	return opens - t
 end
 
