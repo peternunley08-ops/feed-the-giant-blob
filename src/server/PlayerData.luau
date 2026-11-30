@@ -131,6 +131,8 @@ local TEMPLATE: Data = {
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
+-- Weak keys: ended Studio fallback profiles are not kept alive by this registry.
+local studioMemoryProfiles: { [Profile]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local loading: { [Player]: boolean } = {}
 local granting: { [Profile]: boolean } = {}
 local cashChanged = Instance.new("BindableEvent")
@@ -165,7 +167,10 @@ function PlayerData.ConfirmReceipt(
 	purchaseId: string,
 	grant: () -> boolean
 ): boolean
-	if not profile:IsActive() or not profile.LastSavedData then
+	if typeof(purchaseId) ~= "string" or purchaseId == "" then
+		return false
+	end
+	if studioMemoryProfiles[profile] or not profile:IsActive() or not profile.LastSavedData then
 		return false
 	end
 	if receiptSaved(profile, purchaseId) then
@@ -271,16 +276,33 @@ local function newStudioProfile(): Profile
 
 	local active = true
 	local sessionEnd = Instance.new("BindableEvent")
+	-- Plain callbacks, not a BindableEvent: deferred signals would stamp after the final snapshot.
+	local lastSaveCallbacks: { () -> () } = {}
+	local lastSavedData: { PurchaseIds: { string }?, Cash: number, LastOnline: number } = {
+		PurchaseIds = table.clone(data.PurchaseIds),
+		Cash = data.Cash,
+		LastOnline = data.LastOnline,
+	}
+	local function snapshotLastSaved()
+		lastSavedData.PurchaseIds = table.clone(data.PurchaseIds)
+		lastSavedData.Cash = data.Cash
+		lastSavedData.LastOnline = data.LastOnline
+	end
 	return {
 		Data = data,
+		LastSavedData = lastSavedData,
 		IsActive = function()
 			return active
 		end,
 		AddUserId = function() end,
 		Reconcile = function() end,
-		Save = function() end,
+		Save = snapshotLastSaved,
 		EndSession = function()
 			if active then
+				for _, callback in table.clone(lastSaveCallbacks) do
+					task.spawn(callback) -- runs now; an error stays inside the callback
+				end
+				snapshotLastSaved()
 				active = false
 				sessionEnd:Fire()
 				task.defer(function()
@@ -288,6 +310,26 @@ local function newStudioProfile(): Profile
 				end)
 			end
 		end,
+		OnLastSave = {
+			Connect = function(_: any, callback: () -> ())
+				local function registration()
+					callback()
+				end
+				table.insert(lastSaveCallbacks, registration)
+				local connection = { Connected = true }
+				function connection.Disconnect()
+					if not connection.Connected then
+						return
+					end
+					connection.Connected = false
+					local index = table.find(lastSaveCallbacks, registration)
+					if index then
+						table.remove(lastSaveCallbacks, index)
+					end
+				end
+				return connection
+			end,
+		},
 		OnSessionEnd = sessionEnd.Event,
 	}
 end
@@ -318,6 +360,7 @@ local function loadPlayer(player: Player)
 		end
 		warn("Studio save session failed. Playing with a temporary profile that will not be saved.")
 		profile = newStudioProfile()
+		studioMemoryProfiles[profile] = true
 	end
 
 	profile:AddUserId(player.UserId)
