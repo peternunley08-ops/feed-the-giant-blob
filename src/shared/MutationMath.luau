@@ -67,11 +67,12 @@ local function pickWeighted(rng: Random, excludeNone: boolean): string?
 	return lastId
 end
 
-function MutationMath.Roll(rng: Random, luckyMeter: number): string
+function MutationMath.Roll(rng: Random, luckyMeter: number, forced: boolean?): string
+	-- Day 7 sets `forced` so the next POP uses the same no-None roll as the Lucky Meter.
 	local pity = typeof(luckyMeter) == "number"
 		and luckyMeter == luckyMeter
 		and luckyMeter >= Config.LuckyMeterPops
-	if pity then
+	if pity or forced == true then
 		local guaranteed = pickWeighted(rng, true)
 		if guaranteed then
 			return guaranteed

@@ -322,9 +322,14 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	local tierName = Config.BlobTiers[data.Tier]
 	data.TiersUnlocked[tierName] = true
 	local luckyMeter = sanitizeLuckyMeter(data.LuckyMeter)
-	local nextMutation = MutationMath.Roll(rng, luckyMeter)
+	local forcedMutation = data.GuaranteedMutation == true
+	local nextMutation = MutationMath.Roll(rng, luckyMeter, forcedMutation)
 	data.Mutation = nextMutation
 	data.LuckyMeter = if nextMutation == "None" then luckyMeter + 1 else 0
+	if forcedMutation and nextMutation ~= "None" then
+		data.GuaranteedMutation = false
+		owner:SetAttribute("GuaranteedMutation", false)
+	end
 	recordDexDiscovery(owner, data, data.Tier, nextMutation, tierPayout)
 	if nextMutation == "Starry" then
 		local displayName = if owner.DisplayName == "" then owner.Name else owner.DisplayName
