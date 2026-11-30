@@ -977,6 +977,8 @@ local Config = {
 		Range = 60,
 		TickSeconds = 0.25,
 		LeaderboardRows = 5,
+		-- Squad chip (issue #23): friends feeding with you, under the top board. Max friend rows.
+		SquadMaxFriends = 3,
 		-- Admins (Config.LiveOps.AdminUserIds) can wake it now, once per cooldown, on their
 		-- own server.
 		AdminCooldownSeconds = 60,
