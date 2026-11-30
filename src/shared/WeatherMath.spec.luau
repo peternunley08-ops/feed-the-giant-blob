@@ -44,6 +44,32 @@ local CASES: { { name: string, run: () -> () } } = {
 			)
 		end,
 	},
+	{
+		name = "rollover at the exact start and right after an event",
+		run = function()
+			local after = NEXT_EVENT_START + Config.WeatherEverySeconds
+			eq(
+				WeatherMath.NextScheduledStart(NEXT_EVENT_START),
+				after,
+				"exact start rolls to the next slot"
+			)
+			eq(
+				WeatherMath.NextScheduledStart(NEXT_EVENT_START + Config.WeatherSeconds),
+				after,
+				"right after the event"
+			)
+			local warning = NEXT_EVENT_START - Config.WeatherWarningSeconds
+			check(not WeatherMath.HasPopperScheduleGap(warning), "refuse during the warning")
+		end,
+	},
+	{
+		name = "huge finite clock returns without recursion",
+		run = function()
+			local start = WeatherMath.NextScheduledStart(1e20)
+			check(start == start and start ~= math.huge, "finite next start")
+			WeatherMath.HasPopperScheduleGap(1e20)
+		end,
+	},
 }
 
 return function(): number
