@@ -44,6 +44,22 @@ function StudioTestHooks.Init()
 	end
 
 	local server = script.Parent
+	watch(server, "TestAdventTime", function(value)
+		if value == false then
+			workspace:SetAttribute("StudioAdventTime", nil)
+		elseif
+			typeof(value) == "number"
+			and value % 1 == 0
+			and value >= 0
+			and value < 253402300800
+		then
+			workspace:SetAttribute("StudioAdventTime", value)
+		else
+			warn(
+				"[StudioTestHooks] Use a whole UTC Unix timestamp, or false to reset the advent date."
+			)
+		end
+	end)
 	watch(server, "TestWeather", function(value)
 		if value ~= false and (typeof(value) ~= "string" or not Weather.StudioStart(value)) then
 			warn("[StudioTestHooks] Use a weather name or ID from Config.WeatherTypes.")

@@ -24,8 +24,11 @@ local function run()
 
 	local maxScale = Layout.COTTAGE_MAX_SCALE
 	for _, slot in slots do
-		if not Layout.isInsideMap(slot.position) then
-			fail("cottage outside map at " .. tostring(slot.position))
+		if not Layout.cottageFacesTree(slot.position, slot.yaw, village.Center) then
+			fail("cottage front must face the tree at " .. tostring(slot.position))
+		end
+		if not Layout.cottageInsideMap(slot.position, slot.yaw, maxScale) then
+			fail("cottage footprint outside map at " .. tostring(slot.position))
 		end
 		if Layout.isNearPlotLane(slot.position) then
 			fail("cottage center on a plot lane at " .. tostring(slot.position))
@@ -74,6 +77,15 @@ local function run()
 	end
 	if not Layout.cottageOverlapsPlotPad(examplePos, 0, maxScale, Vector3.new(140, 0, 0)) then
 		fail("footprint spec should catch pad clip at (119, 0, 22.5)")
+	end
+
+	local laneClipPos = Vector3.new(105.58, 0, 0)
+	if not Layout.cottageNearPlotLaneWithFootprint(laneClipPos, 0, maxScale) then
+		fail("footprint spec should catch lane edge clip at (105.58, 0, 0)")
+	end
+	-- Off-centre encroachment that point sampling missed (footprint 29.96 studs from the lane end).
+	if not Layout.cottageNearPlotLaneWithFootprint(Vector3.new(104.05, 0, -1.84), 0, maxScale) then
+		fail("footprint spec should catch off-centre lane clip at (104.05, 0, -1.84)")
 	end
 
 	if not Layout.cellInVillage(village.Center, village.Center, exclusion) then

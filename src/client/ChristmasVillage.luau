@@ -4,6 +4,7 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AdventBoard = require(script.Parent.AdventBoard)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.ChristmasVillageLayout)
@@ -139,7 +140,7 @@ function ChristmasVillage.build(decorFolder: Folder): number
 		for i, width in { 14, 10.5, 7 } do
 			local w, h = width, 4.2
 			disc(base, y, h, w, if i == 2 then PINE_DARK else PINE)
-			local tierRadius = w / 2 + 0.6
+			local tierRadius = w / 2 + 0.475
 			for b = 0, 7 do
 				local angle = b / 8 * 2 * math.pi + rng:NextNumber(-0.2, 0.2)
 				bulb(
@@ -220,6 +221,29 @@ function ChristmasVillage.build(decorFolder: Folder): number
 			SNOW,
 			Enum.Material.Snow
 		)
+		-- Gable ends: a mirrored wedge pair per end. The base sits inside the snow lid and the
+		-- apex tucks ~0.3 studs into the roof underside (h + 0.751 + 0.172d at the ridge).
+		local gableHalfDepth = d * 0.44
+		local gableBottom = h + 0.3
+		local gableH = (h + 0.751 + 0.172 * d + 0.3) - gableBottom
+		for _, side in { -1, 1 } do
+			for _, half in { -1, 1 } do
+				part(
+					Enum.PartType.Wedge,
+					Vector3.new(0.3, gableH, gableHalfDepth),
+					base
+						* CFrame.new(
+							side * (w / 2 + 0.05),
+							gableBottom + gableH / 2,
+							half * gableHalfDepth / 2
+						)
+						-- Wedge is tallest at local +Z; turn the +Z half so its tall edge meets the ridge.
+						* CFrame.Angles(0, if half > 0 then math.pi else 0, 0),
+					SNOW,
+					Enum.Material.Snow
+				)
+			end
+		end
 		part(
 			BlobmasParts.Block,
 			Vector3.new(1.5 * scale, 2.8 * scale, 0.25),
@@ -281,8 +305,8 @@ function ChristmasVillage.build(decorFolder: Folder): number
 		Enum.Material.Ice
 	)
 
-	local function stall(signText: string, offset: Vector3)
-		local base = origin * CFrame.new(offset.X, 0, offset.Z)
+	local function stall(signText: string, position: Vector3)
+		local base = CFrame.new(position)
 		part(BlobmasParts.Block, Vector3.new(4.5, 2.8, 3), base * CFrame.new(0, 1.4, 0), TIMBER)
 		local awningW = 5
 		local stripeCount = 6
@@ -293,7 +317,7 @@ function ChristmasVillage.build(decorFolder: Folder): number
 			part(
 				BlobmasParts.Block,
 				Vector3.new(stripeW, 0.65, 1.05),
-				base * CFrame.new(x, 3.65, -1.55) * CFrame.Angles(math.rad(-18), 0, 0),
+				base * CFrame.new(x, 3.12, -1.55) * CFrame.Angles(math.rad(-18), 0, 0),
 				stripe
 			)
 		end
@@ -317,8 +341,9 @@ function ChristmasVillage.build(decorFolder: Folder): number
 		label.Parent = gui
 	end
 
-	stall("Hot Cocoa", Vector3.new(-20, 0, 12))
-	stall("Cookies", Vector3.new(-8, 0, 20))
+	local cocoaPosition, cookiesPosition = Layout.stallPositions(center)
+	stall("Hot Cocoa", cocoaPosition)
+	stall("Cookies", cookiesPosition)
 
 	-- Fire pit with warm light
 	local pitBase = origin * CFrame.new(6, 0, 22)
@@ -382,7 +407,7 @@ function ChristmasVillage.build(decorFolder: Folder): number
 		part(
 			BlobmasParts.Block,
 			Vector3.new(0.2, 0.25, span.Magnitude),
-			CFrame.lookAt(mid, mid + span) * CFrame.new(0, 0, -span.Magnitude / 2),
+			CFrame.lookAt(mid, mid + span),
 			FENCE_WHITE
 		)
 	end
@@ -436,7 +461,7 @@ function ChristmasVillage.build(decorFolder: Folder): number
 				part(
 					BlobmasParts.Block,
 					Vector3.new(0.08, 0.08, len),
-					CFrame.lookAt((p0 + p1) / 2, p1) * CFrame.new(0, 0, -len / 2),
+					CFrame.lookAt((p0 + p1) / 2, p1),
 					Color3.fromRGB(40, 40, 45)
 				)
 			end
@@ -444,7 +469,7 @@ function ChristmasVillage.build(decorFolder: Folder): number
 	end
 
 	-- Welcome arch facing the plaza
-	local archBase = CFrame.new(center + toPlaza * 44)
+	local archBase = CFrame.new(center + toPlaza * 43.5)
 	archBase = CFrame.lookAt(archBase.Position, center) * CFrame.new(0, 0, 0)
 	part(BlobmasParts.Block, Vector3.new(1.2, 7.5, 1.2), archBase * CFrame.new(-5, 3.75, 0), TIMBER)
 	part(BlobmasParts.Block, Vector3.new(1.2, 7.5, 1.2), archBase * CFrame.new(5, 3.75, 0), TIMBER)
@@ -469,6 +494,7 @@ function ChristmasVillage.build(decorFolder: Folder): number
 	signLabel.TextStrokeColor3 = RED
 	signLabel.TextStrokeTransparency = 0
 	signLabel.Parent = signGui
+	AdventBoard.mount(villageFolder, archBase)
 
 	local total = 0
 	for _, d in villageFolder:GetDescendants() do
