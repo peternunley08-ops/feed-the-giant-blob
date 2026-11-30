@@ -10,6 +10,7 @@ local FrenzyBoardHUD = {}
 local player = Players.LocalPlayer
 local BACKGROUND = Color3.fromRGB(30, 24, 56)
 local GOLD = Color3.fromRGB(255, 214, 90)
+local NAME_CHARS = 9
 
 type RowData = { u: number, n: string, f: number }
 type Payload = { m: string, rows: { RowData } }
@@ -19,6 +20,13 @@ local function formatFed(amount: number): string
 	local reversed = string.reverse(text)
 	local grouped = string.gsub(reversed, "(%d%d%d)", "%1,")
 	return string.reverse((string.gsub(grouped, ",$", "")))
+end
+
+local function shortName(name: string): string
+	if #name <= NAME_CHARS then
+		return name
+	end
+	return string.sub(name, 1, NAME_CHARS) .. "…"
 end
 
 local function decode(raw: unknown): Payload?
@@ -58,17 +66,17 @@ function FrenzyBoardHUD.Init()
 
 	local panel = Instance.new("Frame")
 	panel.Name = "Board"
-	-- Right side, under the friend chip (y 124 + 38). Clears Daily (top) and Boosts (left, y 164+).
+	-- Right edge x 268–356 (88px); below friend chip, clears Boosts column at x 264.
 	panel.AnchorPoint = Vector2.new(1, 0)
 	panel.Position = UDim2.new(1, -4, 0, 166)
-	panel.Size = UDim2.fromOffset(112, 18 * (Config.FrenzyBoardRows + 1) + 4)
+	panel.Size = UDim2.fromOffset(88, 18 * (Config.FrenzyBoardRows + 1) + 4)
 	panel.BackgroundColor3 = BACKGROUND
 	panel.BackgroundTransparency = 0.1
 	panel.BorderSizePixel = 0
 	panel.Visible = false
 	panel.Parent = gui
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(120, math.huge)
+	limit.MaxSize = Vector2.new(88, math.huge)
 	limit.Parent = panel
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 6)
@@ -92,7 +100,7 @@ function FrenzyBoardHUD.Init()
 	for index = 1, Config.FrenzyBoardRows do
 		local row = Instance.new("TextLabel")
 		row.BackgroundTransparency = 1
-		row.Position = UDim2.fromOffset(6, 16 + 18 * index)
+		row.Position = UDim2.fromOffset(6, 2 + 18 * index)
 		row.Size = UDim2.new(1, -12, 0, 16)
 		row.Font = Enum.Font.GothamBold
 		row.TextColor3 = Color3.new(1, 1, 1)
@@ -116,10 +124,10 @@ function FrenzyBoardHUD.Init()
 		panel.Visible = true
 		if payload.m == "winner" then
 			local winner = payload.rows[1]
-			heading.Text = "Frenzy winner"
+			heading.Text = "Winner"
 			for index, row in rows do
 				if index == 1 and winner then
-					row.Text = string.format("#1 %s  %s", winner.n, formatFed(winner.f))
+					row.Text = string.format("#1 %s %s", shortName(winner.n), formatFed(winner.f))
 					row.TextColor3 = GOLD
 				else
 					row.Text = ""
@@ -127,11 +135,12 @@ function FrenzyBoardHUD.Init()
 			end
 			return
 		end
-		heading.Text = "Frenzy feeders"
+		heading.Text = "Feeders"
 		for index, rowLabel in rows do
 			local entry = payload.rows[index]
 			if entry then
-				rowLabel.Text = string.format("#%d %s  %s", index, entry.n, formatFed(entry.f))
+				rowLabel.Text =
+					string.format("#%d %s %s", index, shortName(entry.n), formatFed(entry.f))
 				rowLabel.TextColor3 = if entry.u == player.UserId then GOLD else Color3.new(1, 1, 1)
 			else
 				rowLabel.Text = ""

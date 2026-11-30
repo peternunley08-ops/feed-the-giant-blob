@@ -11,7 +11,7 @@ end
 function Ranking.Top(entries: { Entry }, limit: number): { Entry }
 	local rows: { Entry } = {}
 	for _, entry in entries do
-		if entry.fed > 0 and entry.userId > 0 and entry.name ~= "" then
+		if entry.fed > 0 and entry.userId ~= 0 and entry.name ~= "" then
 			table.insert(rows, entry)
 		end
 	end

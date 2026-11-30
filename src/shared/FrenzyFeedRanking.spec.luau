@@ -16,6 +16,9 @@ return function()
 	local two = Ranking.Top({ { userId = 9, fed = 1, name = "Solo" } }, 3)
 	assert(#two == 1 and two[1].userId == 9, "Fewer than three players")
 
+	local studio = Ranking.Top({ { userId = -1, fed = 5, name = "Studio" } }, 3)
+	assert(#studio == 1 and studio[1].userId == -1, "Studio negative user ids count")
+
 	local left = Ranking.WithoutUser({
 		{ userId = 1, fed = 10, name = "Stay" },
 		{ userId = 2, fed = 99, name = "Gone" },

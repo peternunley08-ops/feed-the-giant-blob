@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local FrenzyBoardEpisode = require(ReplicatedStorage.Shared.FrenzyBoardEpisode)
 local FrenzyFeedRanking = require(ReplicatedStorage.Shared.FrenzyFeedRanking)
 
 local FrenzyBoard = {}
@@ -19,7 +20,8 @@ type Episode = {
 }
 
 local episodes: { [Player]: Episode } = {}
-local winnerClearToken: { [Player]: number } = {}
+local winnerClearToken: FrenzyBoardEpisode.Tokens = {}
+local boardOwner: { [Player]: Player } = {}
 
 local function displayName(player: Player): string
 	local name = player.DisplayName
@@ -40,11 +42,24 @@ local function entriesFor(_owner: Player, episode: Episode): { FrenzyFeedRanking
 	return rows
 end
 
-local function setJson(players: { Player }, json: string?)
+local function setJsonForEpisode(owner: Player, players: { Player }, json: string?)
 	for _, participant in players do
-		if participant.Parent == Players then
+		if
+			participant.Parent == Players
+			and (participant == owner or boardOwner[participant] == owner)
+		then
 			participant:SetAttribute("FrenzyBoardJson", json)
 		end
+	end
+end
+
+local function releaseBoard(player: Player, owner: Player)
+	if boardOwner[player] ~= owner then
+		return
+	end
+	boardOwner[player] = nil
+	if player.Parent == Players then
+		player:SetAttribute("FrenzyBoardJson", nil)
 	end
 end
 
@@ -53,9 +68,11 @@ local function clearEpisode(owner: Player)
 	if not episode then
 		return
 	end
-	setJson(episode.participants, nil)
+	for _, participant in episode.participants do
+		releaseBoard(participant, owner)
+	end
 	episodes[owner] = nil
-	winnerClearToken[owner] = (winnerClearToken[owner] or 0) + 1
+	FrenzyBoardEpisode.onOwnerRemoved(winnerClearToken, owner.UserId)
 end
 
 local function publish(owner: Player, mode: string, force: boolean)
@@ -82,7 +99,7 @@ local function publish(owner: Player, mode: string, force: boolean)
 	end
 	episode.lastJson = json
 	episode.lastPublish = now
-	setJson(episode.participants, json)
+	setJsonForEpisode(owner, episode.participants, json)
 end
 
 local function ensure(owner: Player): Episode
@@ -101,25 +118,52 @@ local function ensure(owner: Player): Episode
 	return episode
 end
 
+local function feederInOtherLiveEpisode(thrower: Player, owner: Player): boolean
+	local otherOwner = boardOwner[thrower]
+	if not otherOwner or otherOwner == owner then
+		return false
+	end
+	local other = episodes[otherOwner]
+	return other ~= nil and other.active
+end
+
 function FrenzyBoard.OnFrenzyCount(owner: Player, count: number)
+	local existing = episodes[owner]
+	if not existing and count < 2 then
+		return
+	end
 	local episode = ensure(owner)
 	local wasActive = episode.active
-	episode.active = count >= 2
-	if episode.active and not wasActive then
+	local transition = FrenzyBoardEpisode.onFrenzyCount(wasActive, count, 2)
+	episode.active = transition.nowActive
+	if transition.cancelPendingWinnerClear then
+		FrenzyBoardEpisode.bumpWinnerClearToken(winnerClearToken, owner.UserId)
+	end
+	if transition.clearParticipantBoards then
+		setJsonForEpisode(owner, episode.participants, nil)
+		for _, participant in episode.participants do
+			if participant ~= owner then
+				boardOwner[participant] = nil
+			end
+		end
+		if owner.Parent == Players then
+			owner:SetAttribute("FrenzyBoardJson", nil)
+		end
+	end
+	if transition.resetLiveFeed then
 		table.clear(episode.fed)
 		episode.lastJson = nil
 		episode.participants = { owner }
 	end
-	if not episode.active and wasActive then
+	if transition.beginWinnerHold then
 		publish(owner, "winner", true)
-		local token = (winnerClearToken[owner] or 0) + 1
-		winnerClearToken[owner] = token
+		local token = FrenzyBoardEpisode.beginWinnerHold(winnerClearToken, owner.UserId)
 		task.delay(Config.FrenzyBoardWinnerSeconds, function()
-			if winnerClearToken[owner] == token then
+			if FrenzyBoardEpisode.shouldClearWinnerBoard(winnerClearToken, owner.UserId, token) then
 				clearEpisode(owner)
 			end
 		end)
-	elseif episode.active then
+	elseif transition.nowActive then
 		publish(owner, "live", false)
 	end
 end
@@ -137,14 +181,18 @@ function FrenzyBoard.OnThrow(owner: Player, thrower: Player, mass: number)
 			break
 		end
 	end
-	if not seen then
+	if not seen and not feederInOtherLiveEpisode(thrower, owner) then
 		table.insert(episode.participants, thrower)
+		boardOwner[thrower] = owner
 	end
 	publish(owner, "live", false)
 end
 
 function FrenzyBoard.OnPlayerRemoving(player: Player)
-	episodes[player] = nil
+	if episodes[player] then
+		clearEpisode(player)
+	end
+	winnerClearToken[player.UserId] = nil
 	for owner, episode in episodes do
 		local removed = episode.fed[player] ~= nil
 		if removed then
@@ -153,6 +201,7 @@ function FrenzyBoard.OnPlayerRemoving(player: Player)
 		local index = table.find(episode.participants, player)
 		if index then
 			table.remove(episode.participants, index)
+			releaseBoard(player, owner)
 		end
 		if removed and episode.active then
 			publish(owner, "live", true)
