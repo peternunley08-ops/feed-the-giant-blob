@@ -48,6 +48,7 @@ function Tutorial.Init()
 		hint.TextColor3 = Color3.new(1, 1, 1)
 		hint.Font = Enum.Font.GothamBold
 		hint.TextScaled = true
+		hint.TextWrapped = true -- two lines at 15 px instead of one squeezed line
 		local limit = Instance.new("UITextSizeConstraint")
 		limit.MaxTextSize = 15
 		limit.Parent = hint
