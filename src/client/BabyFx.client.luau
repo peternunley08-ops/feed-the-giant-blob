@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local visuals: { [Player]: { Part } } = {}
 local bodies: { [Player]: BasePart } = {}
+local babyRarities: { [Player]: { [string]: string } } = {}
 local dirtyPlayers: { [Player]: boolean } = {}
 local playerConnections: { [Player]: { RBXScriptConnection } } = {}
 local plotConnections: { [Instance]: { RBXScriptConnection } } = {}
@@ -20,6 +21,30 @@ local function equippedIds(player: Player): { string }
 	end
 	local ok, decoded = pcall(HttpService.JSONDecode, HttpService, raw)
 	return if ok and typeof(decoded) == "table" then decoded else {}
+end
+
+local function refreshBabyRarities(player: Player)
+	local map: { [string]: string } = {}
+	local raw = player:GetAttribute("BabiesJson")
+	if typeof(raw) == "string" then
+		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, raw)
+		if ok and typeof(decoded) == "table" then
+			for _, baby in decoded do
+				if
+					typeof(baby) == "table"
+					and typeof(baby.InstanceId) == "string"
+					and typeof(baby.Rarity) == "string"
+				then
+					map[baby.InstanceId] = baby.Rarity
+				end
+			end
+		end
+	end
+	if next(map) then
+		babyRarities[player] = map
+	else
+		babyRarities[player] = nil
+	end
 end
 
 local function makeBaby(player: Player, id: string, rarity: string?): Part
@@ -159,22 +184,7 @@ local function refreshVisuals(player: Player)
 		return
 	end
 
-	local rarities: { [string]: string } = {}
-	local raw = player:GetAttribute("BabiesJson")
-	if typeof(raw) == "string" then
-		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, raw)
-		if ok and typeof(decoded) == "table" then
-			for _, baby in decoded do
-				if
-					typeof(baby) == "table"
-					and typeof(baby.InstanceId) == "string"
-					and typeof(baby.Rarity) == "string"
-				then
-					rarities[baby.InstanceId] = baby.Rarity
-				end
-			end
-		end
-	end
+	local rarities = babyRarities[player] or {}
 	for index = 1, count do
 		local id = ids[index]
 		local rarity = rarities[id]
@@ -200,8 +210,12 @@ local function watchPlayer(player: Player)
 	end
 	playerConnections[player] = {
 		player:GetAttributeChangedSignal("EquippedBabiesJson"):Connect(invalidateEquipment),
-		player:GetAttributeChangedSignal("BabiesJson"):Connect(invalidateEquipment),
+		player:GetAttributeChangedSignal("BabiesJson"):Connect(function()
+			refreshBabyRarities(player)
+			invalidateEquipment()
+		end),
 	}
+	refreshBabyRarities(player)
 	invalidatePlots()
 end
 
@@ -219,6 +233,7 @@ Players.PlayerRemoving:Connect(function(player)
 		end
 	end
 	bodies[player] = nil
+	babyRarities[player] = nil
 	dirtyPlayers[player] = nil
 	refreshVisuals(player)
 end)
