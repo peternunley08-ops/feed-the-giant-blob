@@ -93,7 +93,7 @@ local CASES: { { name: string, run: () -> () } } = {
 			eq(opens, opensAt, "opens 23:55 Pacific")
 			eq(closes, opens + WINDOW_MINUTES * 60, "closes after midnight Pacific")
 			eq(
-				MegaPopHourSchedule.IsActive(opens + 120, LATE_NIGHT, WINDOW_MINUTES, 0),
+				MegaPopHourSchedule.IsActive(opens + 420, LATE_NIGHT, WINDOW_MINUTES, 0),
 				true,
 				"active after midnight"
 			)
@@ -108,7 +108,7 @@ local CASES: { { name: string, run: () -> () } } = {
 				"one second to open"
 			)
 			eq(
-				MegaPopHourSchedule.IsActive(1796094300, DAILY_7PM, WINDOW_MINUTES, -900),
+				MegaPopHourSchedule.IsActive(1796093400, DAILY_7PM, WINDOW_MINUTES, 900),
 				true,
 				"time shift into window"
 			)
