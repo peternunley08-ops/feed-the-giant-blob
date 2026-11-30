@@ -60,6 +60,10 @@ export type Data = {
 	Equipped: { Hat: string, Theme: string, NamePrefix: number, NameSuffix: number },
 	-- The Great Gloop (issue #80): earned by POP helpers, never sold for Robux.
 	GloopTokens: number,
+	-- Settings panel (issue #140).
+	MusicVolume: string,
+	SfxVolume: string,
+	LowGraphics: boolean,
 }
 type Profile = {
 	Data: Data,
@@ -128,6 +132,9 @@ local TEMPLATE: Data = {
 	-- integration: owned cosmetics share the Daily Streak 2.0 Cosmetics set above.
 	Equipped = { Hat = "", Theme = "Classic", NamePrefix = 0, NameSuffix = 0 },
 	GloopTokens = 0,
+	MusicVolume = Config.Settings.DefaultMusicVolume,
+	SfxVolume = Config.Settings.DefaultSfxVolume,
+	LowGraphics = Config.Settings.DefaultLowGraphics,
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}

@@ -117,7 +117,10 @@ function UpgradeUI.Init()
 		local opening = not panel.Visible
 		if opening then
 			for _, sibling in gui:GetChildren() do
-				if sibling:IsA("ScrollingFrame") then
+				if
+					sibling:IsA("ScrollingFrame")
+					or (sibling:IsA("GuiObject") and sibling.Name == "SettingsPanel")
+				then
 					sibling.Visible = false
 				end
 			end

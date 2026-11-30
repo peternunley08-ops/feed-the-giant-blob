@@ -3,11 +3,15 @@
 -- of grass, string lights on the plots, candy-cane lamps on the paths and a Santa hat
 -- for the Great Gloop. Cosmetic only and built on each client, so gameplay is untouched.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ClientSettings = require(script.Parent.ClientSettings)
 local Startup = require(script.Parent.Startup)
+
+local player = Players.LocalPlayer
 
 local SEASON = Config.Season
 if not SEASON.Christmas then
@@ -289,6 +293,11 @@ snow.SpreadAngle = Vector2.new(15, 15)
 snow.Acceleration = Vector3.new(1.5, 0, 0.8)
 snow.RotSpeed = NumberRange.new(-40, 40)
 snow.Parent = snowCloud
+local function refreshSnow()
+	snow.Enabled = not ClientSettings.LowGraphics()
+end
+player:GetAttributeChangedSignal("LowGraphics"):Connect(refreshSnow)
+refreshSnow()
 local snowFollowInterval = 1 / Config.Performance.SnowCameraFollowHz
 local snowFollowAccum = 0
 RunService.Heartbeat:Connect(function(dt)

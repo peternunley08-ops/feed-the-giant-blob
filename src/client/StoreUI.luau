@@ -113,7 +113,10 @@ function StoreUI.CreatePanel(name: string, offset: number): ScrollingFrame?
 			for _, sibling in gui:GetChildren() do
 				if
 					sibling:IsA("ScrollingFrame")
-					or (sibling:IsA("GuiObject") and sibling.Name == "UpgradesPanel")
+					or (
+						sibling:IsA("GuiObject")
+						and (sibling.Name == "UpgradesPanel" or sibling.Name == "SettingsPanel")
+					)
 				then
 					sibling.Visible = false
 				end

@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local SettingsMath = require(ReplicatedStorage.Shared.SettingsMath)
 local Hud = require(script.Parent.HudController)
 
 type SoundEvent = {
@@ -311,7 +312,26 @@ local function updateRiser(now: number, dt: number)
 end
 
 -- Background music: two Sounds take turns so each track crossfades into the next.
-local musicOn = true
+local function volumeAttr(name: string, default: string): string
+	local value = player:GetAttribute(name)
+	return if SettingsMath.ValidVolume(value) then value else default
+end
+
+local function musicLevel(): string
+	return volumeAttr("MusicVolume", Config.Settings.DefaultMusicVolume)
+end
+
+local function sfxLevel(): string
+	return volumeAttr("SfxVolume", Config.Settings.DefaultSfxVolume)
+end
+
+local function musicAudible(): boolean
+	return SettingsMath.Scale(musicLevel()) > 0
+end
+
+local function musicScale(): number
+	return SettingsMath.Scale(musicLevel())
+end
 local trackIndex = random:NextInteger(1, #Music.Tracks)
 local decks: { Sound } = {}
 local live = 1
@@ -341,22 +361,31 @@ local function finishCrossfade()
 	live = 3 - live
 	trackIndex = nextTrack(trackIndex)
 	fadeStartedAt = nil
-	decks[live].Volume = Music.Volume
+	decks[live].Volume = Music.Volume * musicScale()
 	cueNext()
 end
 
 local function updateMusic(now: number, dt: number)
 	local duckTarget = if now < duckUntil then duckLevel else 1
 	duck += (duckTarget - duck) * (1 - math.exp(-Music.DuckFade * dt))
-	if not musicOn then
+	if not musicAudible() then
+		local current = decks[live]
+		if current.IsPlaying then
+			current:Pause()
+		end
+		local other = decks[3 - live]
+		if other.IsPlaying then
+			other:Pause()
+		end
 		return
 	end
+	local gain = Music.Volume * musicScale()
 	local current = decks[live]
 	local startedAt = fadeStartedAt
 	if startedAt then
 		local progress = math.clamp((now - startedAt) / Music.CrossfadeSeconds, 0, 1)
-		current.Volume = Music.Volume * (1 - progress)
-		decks[3 - live].Volume = Music.Volume * progress
+		current.Volume = gain * (1 - progress)
+		decks[3 - live].Volume = gain * progress
 		if progress >= 1 then
 			finishCrossfade()
 		end
@@ -368,24 +397,32 @@ local function updateMusic(now: number, dt: number)
 	end
 end
 
-local function setMusic(enabled: boolean)
-	musicOn = enabled
-	-- Kept for this session only; saving it across visits would need server data.
-	player:SetAttribute("MusicOn", enabled)
+local function applyMusicPlayback()
 	if fadeStartedAt then
-		finishCrossfade()
+		if not musicAudible() then
+			finishCrossfade()
+		else
+			-- Keep the in-progress crossfade; Heartbeat applies the new scale.
+			return
+		end
 	end
 	local current = decks[live]
-	if not enabled then
+	if not musicAudible() then
 		current:Pause()
 		return
 	end
-	current.Volume = Music.Volume
+	current.Volume = Music.Volume * musicScale()
 	if current.TimePosition > 0 then
 		current:Resume()
-	else
+	elseif not current.IsPlaying then
 		current:Play()
 	end
+end
+
+local function refreshMixVolumes()
+	local scale = SettingsMath.Scale(sfxLevel())
+	groups.SFX.Volume = Mix.SfxVolume * scale
+	groups.UI.Volume = Mix.UiVolume * scale
 end
 
 local function buildMusic()
@@ -397,7 +434,7 @@ local function buildMusic()
 		deck.Parent = SoundService
 		-- If a track ends before the crossfade could start, move straight on.
 		deck.Ended:Connect(function()
-			if musicOn and index == live and not fadeStartedAt then
+			if musicAudible() and index == live and not fadeStartedAt then
 				startCrossfade(os.clock())
 			end
 		end)
@@ -405,36 +442,6 @@ local function buildMusic()
 	end
 	decks[live].SoundId = assetId(Music.Tracks[trackIndex])
 	cueNext()
-end
-
-local function addMusicButton(gui: Instance)
-	local button = Instance.new("TextButton")
-	button.Name = "MusicButton"
-	button.AnchorPoint = Vector2.new(1, 0)
-	button.Position = UDim2.new(1, -8, 0, 86)
-	-- 76 wide so it clears the Daily button (ends at x = 272) on a 360 px phone.
-	button.Size = UDim2.fromOffset(76, 32)
-	button.BackgroundColor3 = Color3.fromRGB(56, 44, 87)
-	button.BorderSizePixel = 0
-	button.Font = Enum.Font.GothamBold
-	button.TextScaled = true
-	button.TextColor3 = Color3.new(1, 1, 1)
-	local textSizeConstraint = Instance.new("UITextSizeConstraint")
-	textSizeConstraint.MaxTextSize = 14
-	textSizeConstraint.Parent = button
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, 4)
-	padding.PaddingRight = UDim.new(0, 4)
-	padding.Parent = button
-	local function refresh()
-		button.Text = if musicOn then "Music: On" else "Music: Off"
-	end
-	button.Activated:Connect(function()
-		setMusic(not musicOn)
-		refresh()
-	end)
-	refresh()
-	button.Parent = gui
 end
 
 -- One click for every HUD button, including ones other modules add later.
@@ -523,15 +530,16 @@ function SoundFx.Init()
 	buildMusic()
 	table.insert(all, decks[live])
 	preload(all, "Sound")
-	musicOn = player:GetAttribute("MusicOn") ~= false
-	if musicOn then
-		decks[live]:Play()
-	end
+	applyMusicPlayback()
+	refreshMixVolumes()
+	player:GetAttributeChangedSignal("MusicVolume"):Connect(applyMusicPlayback)
+	player:GetAttributeChangedSignal("SfxVolume"):Connect(refreshMixVolumes)
 
 	RunService.Heartbeat:Connect(function(dt)
 		local now = os.clock()
 		local hush = if now < hushUntil then Config.Dopamine.HushVolume else 1
-		groups.SFX.Volume = Mix.SfxVolume * hush
+		local sfxScale = SettingsMath.Scale(sfxLevel())
+		groups.SFX.Volume = Mix.SfxVolume * sfxScale * hush
 		updateTimed(now)
 		updateRiser(now, dt)
 		updateMusic(now, dt)
@@ -544,7 +552,6 @@ function SoundFx.Init()
 		local gui = Startup.Wait(Startup.Wait(player, "PlayerGui", "SoundFx"), "BlobHUD", "SoundFx")
 		if gui then
 			hookClicks(gui)
-			addMusicButton(gui)
 		end
 	end)
 end

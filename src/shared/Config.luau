@@ -1089,6 +1089,18 @@ local Config = {
 		},
 	},
 
+	-- Settings panel (issue #140): per-player volume and low-graphics mode.
+	Settings = table.freeze({
+		DefaultMusicVolume = "Full",
+		DefaultSfxVolume = "Full",
+		DefaultLowGraphics = false,
+		EchoQuietSeconds = 1, -- after the last tap on a row, accept the server value again
+		VolumeScale = table.freeze({
+			Off = 0,
+			Low = 0.45,
+			Full = 1,
+		}),
+	}),
 	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).
 	-- Set Christmas = false after the holidays to bring back the green map.
 	Season = {
