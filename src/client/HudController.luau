@@ -264,7 +264,7 @@ function HudController.Init()
 	local banners = require(script.Parent.PopupQueue).TopBanners()
 	showPopsLeaderboard(gui, bar.BackgroundColor3)
 	task.spawn(showDailyButton, banners, bar.BackgroundColor3)
-	task.spawn(require(script.Parent.CodesUI).Init, banners)
+	task.spawn(require(script.Parent.CodesUI).Init, gui)
 
 	local snackStorm = HudController.Label(banners, "")
 	snackStorm.Name = "SnackStorm"

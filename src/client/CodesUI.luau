@@ -1,6 +1,8 @@
 --!strict
 
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
@@ -15,17 +17,18 @@ local MESSAGES: { [string]: string } = {
 	["rate-limited"] = "Give it a moment, then try again.",
 }
 
-function CodesUI.Init(stack: Frame)
+function CodesUI.Init(gui: ScreenGui)
 	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "CodesUI")
 	local remote = Startup.Wait(remotes, RemoteNames.RedeemCode, "CodesUI")
 	if not remote or not remote:IsA("RemoteEvent") then
 		return
 	end
-	local panel = StoreUI.CreatePanel("Codes", stack)
-	if not panel then
+	local panel, toggle = StoreUI.CreatePanel("Codes", 147, 50)
+	if not panel or not toggle then
 		return
 	end
 	panel.Size = UDim2.new(0.9, 0, 1, -100)
+	panel.Selectable = false
 
 	local input = Instance.new("TextBox")
 	input.Name = "Code"
@@ -38,9 +41,12 @@ function CodesUI.Init(stack: Frame)
 	input.PlaceholderText = "Enter a code"
 	input.Text = ""
 	input.ClearTextOnFocus = false
+	input.Selectable = true
 	input.LayoutOrder = 1
 	input.ZIndex = 4
 	input.Parent = panel
+	panel.BackgroundColor3 = input.BackgroundColor3
+	panel.BackgroundTransparency = 0
 
 	local redeem = StoreUI.AddButton(panel, "Redeem")
 	redeem.LayoutOrder = 2
@@ -51,7 +57,7 @@ function CodesUI.Init(stack: Frame)
 
 	local toast = Instance.new("TextLabel")
 	toast.Name = "RedeemToast"
-	toast.Size = UDim2.new(1, 0, 0, 44)
+	toast.Size = UDim2.new(1, 0, 0, 60)
 	toast.BackgroundColor3 = input.BackgroundColor3
 	toast.TextColor3 = input.TextColor3
 	toast.Font = input.Font
@@ -74,6 +80,48 @@ function CodesUI.Init(stack: Frame)
 	end)
 	close.Activated:Connect(function()
 		panel.Visible = false
+	end)
+
+	local playerGui = gui.Parent :: PlayerGui
+	local hudDisplayOrder = gui.DisplayOrder
+	local openedWithGamepad = false
+	playerGui.ChildAdded:Connect(function(child)
+		if panel.Visible and child.Name == "BoostsHUD" and child:IsA("ScreenGui") then
+			child.Enabled = false
+		end
+	end)
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		local open = panel.Visible
+		gui.DisplayOrder = if open then 11 else hudDisplayOrder
+		local boosts = playerGui:FindFirstChild("BoostsHUD")
+		if boosts and boosts:IsA("ScreenGui") then
+			boosts.Enabled = not open
+		end
+
+		local gamepad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+		if open then
+			openedWithGamepad = gamepad
+			if gamepad then
+				GuiService.SelectedObject = input
+			end
+		else
+			input:ReleaseFocus()
+			if gamepad or openedWithGamepad then
+				GuiService.SelectedObject = toggle
+			end
+		end
+	end)
+	UserInputService.InputBegan:Connect(function(key)
+		-- A focused TextBox can consume B before the shared close action sees it.
+		if
+			key.KeyCode == Enum.KeyCode.ButtonB
+			and panel.Visible
+			and gui.Enabled
+			and input:IsFocused()
+			and not GuiService.MenuIsOpen
+		then
+			panel.Visible = false
+		end
 	end)
 
 	local toastId = 0
