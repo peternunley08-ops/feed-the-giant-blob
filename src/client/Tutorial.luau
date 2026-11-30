@@ -43,7 +43,7 @@ function Tutorial.Init()
 		local banners = require(script.Parent.PopupQueue).TopBanners()
 		local hint = Instance.new("TextLabel")
 		hint.LayoutOrder = 9
-		hint.Size = UDim2.new(1, 0, 0, 34)
+		hint.Size = UDim2.fromOffset(180, 34) -- fixed width so a 360 px phone keeps the Music button (x 276) clear
 		hint.BackgroundColor3 = Color3.fromRGB(56, 44, 87)
 		hint.TextColor3 = Color3.new(1, 1, 1)
 		hint.Font = Enum.Font.GothamBold
@@ -51,9 +51,6 @@ function Tutorial.Init()
 		local limit = Instance.new("UITextSizeConstraint")
 		limit.MaxTextSize = 15
 		limit.Parent = hint
-		local sizeLimit = Instance.new("UISizeConstraint")
-		sizeLimit.MaxSize = Vector2.new(400, 34)
-		sizeLimit.Parent = hint
 
 		local from = Instance.new("Attachment")
 		from.Parent = workspace.Terrain
