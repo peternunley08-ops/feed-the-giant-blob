@@ -656,6 +656,13 @@ local Config = {
 	TutorialFriendsSeconds = 4,
 	TutorialMinHintSeconds = 2,
 
+	-- Inviter thank-you (issue #150): coins when a referred friend gets their first POP.
+	Referrals = {
+		InviterThanksCoins = 250,
+		InviterThanksPerDay = 5,
+		InviterThanksToastSeconds = 4,
+	},
+
 	-- Invites (M8): when the Invite button shows, and the one-time referral reward.
 	Invites = {
 		CooldownSeconds = 300, -- the Invite button shows at most once per 5 minutes
@@ -1125,6 +1132,7 @@ for _, mutation in Config.Mutations do
 end
 table.freeze(Config.Mutations)
 table.freeze(Config.DailyRewards)
+table.freeze(Config.Referrals)
 table.freeze(Config.Invites.ReferralRewardIds)
 table.freeze(Config.Invites)
 table.freeze(Config.LiveOps.ReleasedOn)
