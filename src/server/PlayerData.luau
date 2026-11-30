@@ -131,7 +131,8 @@ local TEMPLATE: Data = {
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
-local studioMemoryProfiles: { [Profile]: boolean } = {}
+-- Weak keys: ended Studio fallback profiles are not kept alive by this registry.
+local studioMemoryProfiles: { [Profile]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local loading: { [Player]: boolean } = {}
 local granting: { [Profile]: boolean } = {}
 local cashChanged = Instance.new("BindableEvent")
@@ -275,7 +276,8 @@ local function newStudioProfile(): Profile
 
 	local active = true
 	local sessionEnd = Instance.new("BindableEvent")
-	local lastSave = Instance.new("BindableEvent")
+	-- Plain callbacks, not a BindableEvent: deferred signals would stamp after the final snapshot.
+	local lastSaveCallbacks: { () -> () } = {}
 	local lastSavedData: { PurchaseIds: { string }?, Cash: number, LastOnline: number } = {
 		PurchaseIds = table.clone(data.PurchaseIds),
 		Cash = data.Cash,
@@ -297,19 +299,28 @@ local function newStudioProfile(): Profile
 		Save = snapshotLastSaved,
 		EndSession = function()
 			if active then
-				lastSave:Fire()
+				for _, callback in table.clone(lastSaveCallbacks) do
+					task.spawn(callback) -- runs now; an error stays inside the callback
+				end
 				snapshotLastSaved()
 				active = false
 				sessionEnd:Fire()
 				task.defer(function()
 					sessionEnd:Destroy()
-					lastSave:Destroy()
 				end)
 			end
 		end,
 		OnLastSave = {
 			Connect = function(_: any, callback: () -> ())
-				return lastSave.Event:Connect(callback)
+				table.insert(lastSaveCallbacks, callback)
+				return {
+					Disconnect = function()
+						local index = table.find(lastSaveCallbacks, callback)
+						if index then
+							table.remove(lastSaveCallbacks, index)
+						end
+					end,
+				}
 			end,
 		},
 		OnSessionEnd = sessionEnd.Event,
