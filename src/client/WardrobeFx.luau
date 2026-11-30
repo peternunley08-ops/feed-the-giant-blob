@@ -538,7 +538,7 @@ local DECOR: { [string]: (add: Add) -> () } = {
 	end,
 }
 
-type Worn = { hat: Model?, hatId: string, size: number }
+type Worn = { hat: Model?, hatId: string, size: number, body: BasePart?, propeller: BasePart? }
 local worn: { [Player]: Worn } = {}
 local padColors: { [BasePart]: Color3 } = {}
 local themedPads: { [Player]: BasePart } = {}
@@ -658,12 +658,22 @@ local function update(owner: Player, clock: number)
 	end
 	local hatId = owner:GetAttribute("Hat")
 	hatId = if typeof(hatId) == "string" then hatId else ""
-	local body = Hud.FindBlob(owner)
+	local blob = state.body and state.body.Parent
+	if
+		not state.body
+		or not state.body:IsDescendantOf(workspace)
+		or not blob
+		or blob:GetAttribute("OwnerUserId") ~= owner.UserId
+	then
+		state.body = Hud.FindBlob(owner)
+		state.propeller = nil
+	end
+	local body = state.body
 	if hatId ~= state.hatId or (state.hat and not body) then
 		if state.hat then
 			state.hat:Destroy()
 		end
-		state.hat, state.hatId, state.size = nil, hatId, 1
+		state.hat, state.hatId, state.size, state.propeller = nil, hatId, 1, nil
 	end
 	if not body or hatId == "" then
 		return
@@ -671,6 +681,7 @@ local function update(owner: Player, clock: number)
 	if not state.hat then
 		state.hat = buildHat(hatId)
 		state.size = 1
+		state.propeller = nil
 		if state.hat then
 			state.hat.Parent = workspace
 		end
@@ -687,14 +698,18 @@ local function update(owner: Player, clock: number)
 	end
 	local top = body.CFrame * CFrame.new(0, body.Size.Y * 0.47, 0)
 	hat:PivotTo(top)
-	local propeller = hat:FindFirstChild("Propeller")
-	if propeller and propeller:IsA("BasePart") then
+	if not state.propeller or not state.propeller.Parent then
+		local found = hat:FindFirstChild("Propeller")
+		state.propeller = if found and found:IsA("BasePart") then found else nil
+	end
+	local propeller = state.propeller
+	if propeller then
 		propeller.CFrame = top * CFrame.new(0, 0.21 * size, 0) * CFrame.Angles(0, clock * 12, 0)
 	end
 end
 
 local function watch(owner: Player)
-	worn[owner] = { hat = nil, hatId = "", size = 1 }
+	worn[owner] = { hat = nil, hatId = "", size = 1, body = nil, propeller = nil }
 	owner:GetAttributeChangedSignal("Theme"):Connect(function()
 		applyTheme(owner)
 	end)

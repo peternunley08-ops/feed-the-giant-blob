@@ -627,12 +627,17 @@ function DropsFx.Init()
 	for _, hitbox in CollectionService:GetTagged(TAG) do
 		addVisual(hitbox)
 	end
-	RunService.RenderStepped:Connect(function()
+	local oddsAccum = 0
+	RunService.RenderStepped:Connect(function(dt)
 		local now = workspace:GetServerTimeNow()
 		for _, visual in visuals do
 			animate(visual, now)
 		end
-		refreshOdds()
+		oddsAccum += dt
+		if oddsAccum >= 0.2 then
+			oddsAccum = 0
+			refreshOdds()
+		end
 	end)
 end
 

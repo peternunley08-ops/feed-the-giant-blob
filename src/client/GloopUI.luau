@@ -252,13 +252,13 @@ local function renderAwake(w: Widgets, now: number)
 		else "Throw food at its mouth from the plaza!"
 end
 
-local function render(w: Widgets)
+local function render(w: Widgets, now: number, refreshTimers: boolean)
 	local state = ReplicatedStorage:GetAttribute("GloopState")
-	local now = workspace:GetServerTimeNow()
 	local awake = state == "Awake"
 	local show = player:GetAttribute("TutorialDone") == true and not PopupQueue.IsTopPanelOpen()
+	local wasWarning, wasPanel = w.warning.Visible, w.panel.Visible
 	w.warning.Visible = state == "Warning"
-	if w.warning.Visible then
+	if (refreshTimers or not wasWarning) and w.warning.Visible then
 		w.warning.Text = ("The Great Gloop wakes in %s! Run to the plaza!"):format(
 			clock(number("GloopWakesAt") - now)
 		)
@@ -270,7 +270,12 @@ local function render(w: Widgets)
 		reward.Visible = show
 	end
 	if w.panel.Visible then
-		renderAwake(w, now)
+		if refreshTimers or not wasPanel then
+			renderAwake(w, now)
+		else
+			local fill, goal = number("GloopFill"), number("GloopGoal")
+			w.fill.Size = UDim2.fromScale(math.clamp(fill / math.max(1, goal), 0, 1), 1)
+		end
 	end
 end
 
@@ -280,7 +285,7 @@ local function showResult(w: Widgets, state: string)
 		then "YOU DID IT! The Great Gloop POPPED!"
 		else ("The Gloop yawned and went back to sleep. Next time at %s!"):format(nextAt)
 	w.resultUntil = workspace:GetServerTimeNow() + settings.ResultSeconds
-	render(w)
+	render(w, workspace:GetServerTimeNow(), true)
 end
 
 -- "Thanks for helping! +12,345 coins · +1 Gloop Token · You won the Gloop Earmuffs!" under
@@ -300,7 +305,7 @@ local function showReward(w: Widgets, coins: any, tokens: any, prizeName: any)
 	card.LayoutOrder = 25
 	card.Text = table.concat(parts, "  ·  ")
 	w.rewards[card] = true
-	render(w)
+	render(w, workspace:GetServerTimeNow(), true)
 	SoundFx.Play(if prizeName ~= "" then "TierFanfare" else "CoinShower")
 	task.delay(settings.ResultSeconds + 2, function()
 		w.rewards[card] = nil
@@ -351,7 +356,7 @@ function GloopUI.Init()
 	end
 	local w = build(playerGui)
 	PopupQueue.OnTopPanelChanged(function()
-		render(w)
+		render(w, workspace:GetServerTimeNow(), true)
 	end)
 	local lastState = ReplicatedStorage:GetAttribute("GloopState")
 	ReplicatedStorage:GetAttributeChangedSignal("GloopState"):Connect(function()
@@ -382,8 +387,23 @@ function GloopUI.Init()
 		task.spawn(addAdminButton, w.gui)
 	end)
 	task.spawn(addAdminButton, w.gui)
+	local lastSecond = -1
+	local dirty = false -- text that is not a timer (percent, my throws) redraws as soon as it changes
+	local function markDirty()
+		dirty = true
+	end
+	ReplicatedStorage:GetAttributeChangedSignal("GloopFill"):Connect(markDirty)
+	player:GetAttributeChangedSignal("GloopHits"):Connect(markDirty)
+	player:GetAttributeChangedSignal("GloopFill"):Connect(markDirty)
 	RunService.Heartbeat:Connect(function()
-		render(w)
+		local now = workspace:GetServerTimeNow()
+		local second = math.floor(now)
+		local refreshTimers = second ~= lastSecond or dirty
+		dirty = false
+		if refreshTimers then
+			lastSecond = second
+		end
+		render(w, now, refreshTimers)
 	end)
 end
 
