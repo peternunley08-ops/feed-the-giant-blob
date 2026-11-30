@@ -44,13 +44,13 @@ end
 
 -- Adds the offline mass for `lastOnline` and stamps LastOnline to now.
 -- Returns the away seconds, the mass gained and whether the blob is now full.
-local function fill(
-	player: Player,
-	data: PlayerData.Data,
-	lastOnline: number
+function OfflineFill.Apply(
+	data: { Tier: number, BigBangs: number, Mass: number, LastOnline: number },
+	lastOnline: number,
+	player: Player?
 ): (number, number, boolean)
 	local now = os.time()
-	local popMass = BlobMath.PopMass(data.Tier)
+	local popMass = BlobMath.PopMass(data.Tier, data.BigBangs)
 	local away = 0
 	if
 		typeof(lastOnline) == "number"
@@ -72,7 +72,9 @@ local function fill(
 	if gain > 0 then
 		-- Blobs.AddMass caps at PopMass and redraws the blob. Without a spawned blob
 		-- (no free plot) it does nothing, so the same cap is applied to the data here.
-		Blobs.AddMass(player, gain)
+		if player then
+			Blobs.AddMass(player, gain)
+		end
 		if data.Mass == before then
 			data.Mass = math.min(before + gain, popMass)
 		end
@@ -87,7 +89,7 @@ local function onProfileReady(player: Player)
 	end
 	tracked[player] = data
 	local lastOnline = savedLastOnline(data)
-	local away, massGained, full = fill(player, data, lastOnline)
+	local away, massGained, full = OfflineFill.Apply(data, lastOnline, player)
 	-- LastOnline 0 is a brand-new profile: no card.
 	if lastOnline ~= 0 and away >= Config.OfflineCardMinSeconds then
 		report(player, away, massGained, full)
@@ -102,7 +104,7 @@ function OfflineFill.StudioReplay(player: Player, secondsAgo: number)
 		return
 	end
 	local lastOnline = os.time() - secondsAgo
-	local away, massGained, full = fill(player, data, lastOnline)
+	local away, massGained, full = OfflineFill.Apply(data, lastOnline, player)
 	if away >= Config.OfflineCardMinSeconds then
 		report(player, away, massGained, full)
 	end
@@ -114,13 +116,6 @@ local function stampAll()
 		if PlayerData.Get(player) == data then
 			data.LastOnline = now
 		end
-	end
-end
-
-local function stampTrackedOnShutdown()
-	local now = os.time()
-	for _, data in tracked do
-		data.LastOnline = now
 	end
 end
 
@@ -136,17 +131,9 @@ function OfflineFill.Init()
 		task.defer(onProfileReady, player)
 	end
 
-	-- ProfileStore saves this same data table after PlayerData ends the session, so the
-	-- stamp is included whichever PlayerRemoving handler runs first.
 	Players.PlayerRemoving:Connect(function(player)
-		local data = tracked[player]
 		tracked[player] = nil
-		if data then
-			data.LastOnline = os.time()
-		end
 	end)
-
-	game:BindToClose(stampTrackedOnShutdown)
 
 	task.spawn(function()
 		while true do
