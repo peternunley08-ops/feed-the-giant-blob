@@ -46,6 +46,8 @@ function Tutorial.Init()
 		hint.Size = UDim2.fromOffset(180, 34) -- fixed width so a 360 px phone keeps the Music button (x 276) clear
 		hint.BackgroundColor3 = Color3.fromRGB(56, 44, 87)
 		hint.TextColor3 = Color3.new(1, 1, 1)
+		hint.TextStrokeColor3 = Color3.fromRGB(30, 24, 56)
+		hint.TextStrokeTransparency = 0.35
 		hint.Font = Enum.Font.GothamBold
 		hint.TextScaled = true
 		hint.TextWrapped = true -- two lines at 15 px instead of one squeezed line

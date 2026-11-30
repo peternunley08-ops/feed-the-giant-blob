@@ -14,6 +14,8 @@ local function label(parent: Instance): TextLabel
 	local text = Instance.new("TextLabel")
 	text.BackgroundColor3 = Color3.fromRGB(71, 49, 104)
 	text.TextColor3 = Color3.new(1, 1, 1)
+	text.TextStrokeColor3 = Color3.fromRGB(30, 24, 56)
+	text.TextStrokeTransparency = 0.35
 	text.Font = Enum.Font.GothamBold
 	text.TextScaled = true
 	text.Active = false

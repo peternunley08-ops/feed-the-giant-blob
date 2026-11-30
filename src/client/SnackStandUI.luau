@@ -184,8 +184,10 @@ local function makeStand(plot: Instance, anchor: BasePart, spawn: BasePart)
 	face.BackgroundTransparency = 0
 	label(face, "SNACK STAND", UDim2.new(1, 0, 0, 25), UDim2.fromOffset(0, 2), 18)
 	local countdown = label(face, "", UDim2.new(1, 0, 0, 20), UDim2.fromOffset(0, 26), 15)
-	local rare = label(sign, "RARE!", UDim2.fromOffset(74, 21), UDim2.fromOffset(50, 55), 15)
+	local rare = label(sign, "Rare stock", UDim2.fromOffset(88, 21), UDim2.fromOffset(44, 55), 13)
 	style(rare, GOLD)
+	rare.TextStrokeColor3 = INK
+	rare.TextStrokeTransparency = 0.35
 	rare.BackgroundTransparency = 0
 	local sparkle = Instance.new("ParticleEmitter")
 	sparkle.Texture = "rbxasset://textures/particles/sparkles_main.dds"
