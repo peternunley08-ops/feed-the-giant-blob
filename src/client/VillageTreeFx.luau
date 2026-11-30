@@ -51,10 +51,9 @@ local function waitForTaggedStar(root: Instance, component: string): BasePart?
 				return inst
 			end
 		end
-		local added = CollectionService:GetInstanceAddedSignal(STAR_TAG):Wait()
-		if added:IsA("BasePart") and added:IsDescendantOf(root) then
-			return added
-		end
+		-- Poll instead of Wait() on the tag signal: that Wait has no timeout, so a star that
+		-- never appears would hang here forever and the warning below would never print.
+		task.wait(0.25)
 	end
 	warn(("[%s] Timed out waiting for %s under %s"):format(component, STAR_TAG, root:GetFullName()))
 	return nil
