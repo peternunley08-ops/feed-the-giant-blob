@@ -15,6 +15,7 @@ local PopupQueue = require(script.Parent.PopupQueue)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local SnackStandMath = require(ReplicatedStorage.Shared.SnackStandMath)
+local SnackStandOffers = require(ReplicatedStorage.Shared.SnackStandOffers)
 
 local INK = Color3.fromRGB(48, 27, 66)
 local CREAM = Color3.fromRGB(255, 249, 230)
@@ -504,24 +505,7 @@ function SnackStandUI.Init()
 			then boughtMask.Mask
 			else 0
 		hasRare = false
-		type Offer = { id: string, slot: number, remaining: number }
-		local offers: { Offer } = {}
-		local offersById: { [string]: Offer } = {}
-		for index, id in stock do
-			local bought = bit32.band(mask, bit32.lshift(1, index - 1)) ~= 0
-			local offer = offersById[id]
-			if not offer then
-				offer = { id = id, slot = index, remaining = 0 }
-				offersById[id] = offer
-				table.insert(offers, offer)
-			end
-			if not bought then
-				if offer.remaining == 0 then
-					offer.slot = index
-				end
-				offer.remaining += 1
-			end
-		end
+		local offers = SnackStandOffers.Build(stock, mask)
 		odds.Position = UDim2.fromOffset(3, 6 + math.max(1, #offers) * 62)
 		for index, row in stockRows do
 			local offer = offers[index]
@@ -532,13 +516,10 @@ function SnackStandUI.Init()
 			local bagFull = #bag >= Config.SnackBagMaxSlots
 			row.Name.Text = if special then special.Name else "Waiting for stock"
 			row.Effect.Text = if special then effect(special) else ""
-			if offer and offer.remaining > 1 then
-				row.Name.Text ..= string.format(" (%d left)", offer.remaining)
-			end
 			row.Price.Text = if special
 				then coins(SnackStandMath.Price(special.Id, foodLevel))
 				else ""
-			row.Buy.Text = if bought then "Bought" elseif bagFull then "Bag Full" else "Buy"
+			row.Buy.Text = SnackStandOffers.BuyCaption(offer, bagFull)
 			row.Buy.Interactable = special ~= nil
 				and not bought
 				and not bagFull
