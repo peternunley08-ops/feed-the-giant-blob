@@ -53,12 +53,9 @@ local function tryCollect(player: Player, index: number): boolean
 		Wardrobe.Grant(player, Config.SnowflakeHuntHatId)
 	end
 	PlayerData.Save(player)
-	publish(player)(ReplicatedStorage.Remotes[RemoteNames.CollectSnowflake] :: RemoteEvent):FireClient(
-		player,
-		index,
-		Config.SnowflakeHunt.CoinsPerFlake,
-		done
-	)
+	publish(player)
+	local remote = ReplicatedStorage.Remotes[RemoteNames.CollectSnowflake] :: RemoteEvent
+	remote:FireClient(player, index, Config.SnowflakeHunt.CoinsPerFlake, done)
 	return true
 end
 
@@ -75,11 +72,7 @@ local function makeFlake(index: number, position: Vector3, parent: Instance)
 	part.CFrame = CFrame.new(position) * CFrame.Angles(0, index, 0)
 	part:SetAttribute("FlakeIndex", index)
 	CollectionService:AddTag(part, TAG)
-	local light = Instance.new("PointLight")
-	light.Brightness = 1
-	light.Range = 10
-	light.Color = GOLD
-	light.Parent = part
+	-- No PointLight: Neon already glows, and the village caps its lights.
 	part.Touched:Connect(function(hit: BasePart)
 		local character = hit:FindFirstAncestorOfClass("Model")
 		local toucher = character and Players:GetPlayerFromCharacter(character)

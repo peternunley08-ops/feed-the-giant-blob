@@ -43,10 +43,18 @@ local function fadeFlake(flake: BasePart)
 	flake.CanTouch = false
 end
 
+local function currentMask(): number
+	local value = player:GetAttribute("SnowflakeMask")
+	return if typeof(value) == "number" then value else 0
+end
+
 local function refresh(mask: number)
 	local count = SnowflakeHuntMath.collectedCount(mask)
-	chip.Text = ("Snowflakes %d/%d"):format(count, Config.SnowflakeHunt.Count)
-	chip.Visible = count > 0
+	-- Always shown so players know the hunt exists; the finished line names the prize.
+	chip.Text = if SnowflakeHuntMath.isComplete(mask)
+		then ("Glacier Spark unlocked! Snowflakes %d/%d"):format(count, Config.SnowflakeHunt.Count)
+		else ("Find golden snowflakes %d/%d"):format(count, Config.SnowflakeHunt.Count)
+	chip.Visible = true
 	for _, flake in CollectionService:GetTagged(TAG) do
 		if flake:IsA("BasePart") then
 			local index = flake:GetAttribute("FlakeIndex")
@@ -61,6 +69,9 @@ local function hookFlake(flake: BasePart)
 	local index = flake:GetAttribute("FlakeIndex")
 	if typeof(index) ~= "number" then
 		return
+	end
+	if SnowflakeHuntMath.isCollected(currentMask(), index) then
+		fadeFlake(flake) -- replicated after the player already collected it
 	end
 	flake.Touched:Connect(function(hit: BasePart)
 		local character = player.Character
@@ -79,27 +90,21 @@ for _, flake in CollectionService:GetTagged(TAG) do
 end
 CollectionService:GetInstanceAddedSignal(TAG):Connect(hookFlake)
 
-local mask = player:GetAttribute("SnowflakeMask")
-if typeof(mask) == "number" then
-	refresh(mask)
-end
-player
-	:GetAttributeChangedSignal("SnowflakeMask")
-	:Connect(function()
-		local value = player:GetAttribute("SnowflakeMask")
-		if typeof(value) == "number" then
-			refresh(value)
-		end
-	end)(ReplicatedStorage.Remotes[RemoteNames.CollectSnowflake] :: RemoteEvent).OnClientEvent
-	:Connect(function(index: number, _coins: number, finished: boolean)
-		for _, flake in CollectionService:GetTagged(TAG) do
-			if flake:IsA("BasePart") and flake:GetAttribute("FlakeIndex") == index then
-				fadeFlake(flake)
-				if finished then
-					FrenzyFx.Confetti(flake.Position)
-				end
-				break
+refresh(currentMask())
+player:GetAttributeChangedSignal("SnowflakeMask"):Connect(function()
+	refresh(currentMask())
+end)
+
+local remote = ReplicatedStorage.Remotes[RemoteNames.CollectSnowflake] :: RemoteEvent
+remote.OnClientEvent:Connect(function(index: number, _coins: number, finished: boolean)
+	for _, flake in CollectionService:GetTagged(TAG) do
+		if flake:IsA("BasePart") and flake:GetAttribute("FlakeIndex") == index then
+			fadeFlake(flake)
+			if finished then
+				FrenzyFx.Confetti(flake.Position)
 			end
+			break
 		end
-		SoundFx.CoinDing(1)
-	end)
+	end
+	SoundFx.CoinDing(1)
+end)

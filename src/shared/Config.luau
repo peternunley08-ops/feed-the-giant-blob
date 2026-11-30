@@ -1352,6 +1352,5 @@ table.freeze(Config.Season.Village)
 table.freeze(Config.Season)
 table.freeze(Config.Performance)
 table.freeze(Config.NewYear)
-table.freeze(Config.SnowflakeHunt)
 
 return table.freeze(Config)

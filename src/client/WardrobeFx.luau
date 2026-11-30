@@ -93,7 +93,8 @@ local HATS: { [string]: (add: Add) -> () } = {
 	end,
 	GlacierSpark = function(add)
 		local ice = Color3.fromRGB(170, 220, 255)
-		for index = 0, 5 do
+		-- Each centred bar is two arms, so 3 bars make the six-point star.
+		for index = 0, 2 do
 			local arm = add(
 				Enum.PartType.Block,
 				Vector3.new(0.5, 0.06, 0.12),

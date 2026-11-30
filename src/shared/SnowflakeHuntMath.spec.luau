@@ -24,6 +24,19 @@ return function()
 		mask = SnowflakeHuntMath.collect(mask, i)
 	end
 	assert(SnowflakeHuntMath.isComplete(mask), "full mask")
+	assert(SnowflakeHuntMath.collect(mask, 4) == mask, "collecting twice changes nothing")
+
+	-- Trust boundary: the remote passes whatever the client sent.
+	assert(
+		SnowflakeHuntMath.validIndex(1) and SnowflakeHuntMath.validIndex(Config.SnowflakeHunt.Count),
+		"ends valid"
+	)
+	for _, bad in
+		{ 0, Config.SnowflakeHunt.Count + 1, -1, 1.5, 0 / 0, math.huge, -math.huge, "1", false }
+	do
+		assert(not SnowflakeHuntMath.validIndex(bad :: any), `rejects {tostring(bad)}`)
+	end
+	assert(not SnowflakeHuntMath.validIndex(nil :: any), "rejects nil")
 
 	print("SnowflakeHuntMath.spec: passed")
 end
