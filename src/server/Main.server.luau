@@ -5,7 +5,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local PlayerData = require(script.Parent.PlayerData)
 local BigBang = require(script.Parent.BigBang)
@@ -22,25 +21,13 @@ local SnackStand = require(script.Parent.SnackStand)
 -- Initialize receipt handling without registering placeholder products.
 require(script.Parent.Purchases)
 -- Create contract remotes; feature modules will register validated, rate-limited handlers.
-local RemoteGuard = require(script.Parent.RemoteGuard)
-
-RemoteGuard.On(RemoteNames.TutorialDone, 1, function(...)
-	return select("#", ...) == 0
-end, function(player)
-	local data = PlayerData.Get(player)
-	if data then
-		data.TutorialDone = true
-		player:SetAttribute("TutorialDone", true)
-	end
-end)
+require(script.Parent.RemoteGuard)
 
 local function updateLeaderstats(player: Player)
 	local data = PlayerData.Get(player)
 	if not data then
 		return
 	end
-
-	player:SetAttribute("TutorialDone", data.TutorialDone)
 
 	local leaderstats = player:FindFirstChild("leaderstats")
 	if not leaderstats then

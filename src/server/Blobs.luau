@@ -311,6 +311,8 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	owner:SetAttribute("LastPopSize", blob.body.Size)
 	data.Mass = 0
 	data.Pops += 1
+	data.TutorialDone = true
+	owner:SetAttribute("TutorialDone", true)
 	-- The Mega POP text shows this exact payout. One attribute carries "pops:payout" in a
 	-- single write, so the client can never pair an amount with a different POP.
 	owner:SetAttribute("PopPayout", MegaPopMath.EncodePayout(data.Pops, payout))
