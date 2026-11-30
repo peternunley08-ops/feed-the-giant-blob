@@ -18,8 +18,11 @@ function SuperBite.HelpText(): string
 end
 
 function SuperBite.Play(position: Vector3)
+	if not Settings.Enabled then
+		return
+	end
 	local point, stars = anchor, emitter
-	if not point or not stars then
+	if not point or not point.Parent or not stars or not stars.Parent then
 		point = Instance.new("Attachment")
 		point.Name = "SuperBite"
 		point.Parent = workspace.Terrain

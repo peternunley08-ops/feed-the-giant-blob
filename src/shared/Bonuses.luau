@@ -15,13 +15,14 @@ STACKING RULES
    items, Feeding Frenzy and the Best Buddies coin bonus. Feast (+100%) and Storm (+200%) give
    1 + 1 + 2 = x4, not 2 x 3 = x6. Every buff always adds something you can see.
 2. Permanent progression MULTIPLIES: Big Bang, the POP mutation and equipped baby helpers.
-   The Yum Combo multiplies too, because the player earns it by clicking (a skill bonus).
+   The Yum Combo (a skill bonus) and free server-rolled Super Bites multiply too.
 3. Paid passes MULTIPLY last (Double Coins), AFTER the cap. They carry afterRounding = true:
    the pass doubles the rounded, capped amount, so a pass owner always gets exactly 2x what
    the same stack pays without it. A cap never eats into a paid pass.
 4. Growth slow-downs (the Nibblet) multiply the growth stack before the cap.
-5. Each kind has a cap in Config.Bonuses. Growth is capped after all growth effects. Coin and
-   POP stacks are capped before the Double Coins pass, which doubles the rounded payout.
+5. Each kind has a cap in Config.Bonuses. Growth is capped after all growth effects (including
+   Super Bite). Coin and POP stacks are capped before the Double Coins pass, which doubles the
+   rounded payout.
 
 Why the caps are where they are (worked through in Bonuses.spec):
 - Growth x15. A typical big stack is max combo x1.5 x (1 + Storm 2 + Feast 1 + weather 1

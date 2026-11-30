@@ -49,6 +49,8 @@ export type ThrowContext = {
 	snackCoins: number,
 	-- The Nibblet slow-down on the blob being fed (1 when there is none).
 	nibblet: number,
+	-- Server-rolled Super Bite growth multiplier (nil or 1 when not a crit).
+	superBite: number?,
 }
 
 -- Golden Snack "Yum!" buffs from Surprise drops (issue #78): player -> end time.
@@ -141,6 +143,9 @@ function BonusSources.Throw(data: PlayerData.Data, context: ThrowContext): { Bon
 	addWorld(list)
 	Bonuses.Add(list, "growth", context.snackMassName or "Snack", context.snackMass, "add")
 	Bonuses.Add(list, "growth", "Nibblet", context.nibblet, "multiply")
+	if context.superBite then
+		Bonuses.Add(list, "growth", "Super Bite", context.superBite, "multiply")
+	end
 
 	Bonuses.Add(list, "coins", "Best Buddies", 1 + context.buddyBonus, "add")
 	Bonuses.Add(list, "coins", SnackStand.SodaName(), context.snackCoins, "add")

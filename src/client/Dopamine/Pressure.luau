@@ -19,6 +19,9 @@ function Pressure.Amount(fullness: number): number?
 end
 
 function Pressure.Meter(fill: Frame): (boolean) -> ()
+	if not Settings.Enabled then
+		return function() end
+	end
 	local stripes = Instance.new("Frame")
 	stripes.Name = "PressureStripes"
 	stripes.Size = UDim2.fromScale(1, 1)
