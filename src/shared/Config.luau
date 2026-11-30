@@ -690,6 +690,7 @@ local Config = {
 	Version = "0.10.0",
 	-- M13 Snack Stand
 	SnackStandRestockSeconds = 300,
+	SnackStockToastSeconds = 3,
 	SnackStandSlots = 3,
 	SnackBagMaxSlots = 4,
 	SnackStandMinBaseCost = 20,
