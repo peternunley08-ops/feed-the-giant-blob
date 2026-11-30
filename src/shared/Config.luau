@@ -1251,7 +1251,6 @@ for _, mutation in Config.Mutations do
 	table.freeze(mutation)
 end
 table.freeze(Config.Mutations)
-table.freeze(Config.Badges)
 table.freeze(Config.DailyRewards)
 table.freeze(Config.Referrals)
 table.freeze(Config.Invites.ReferralRewardIds)

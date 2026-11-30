@@ -57,7 +57,10 @@ function Badges.CheckMilestones(player: Player, data: PlayerData.Data)
 	then
 		table.insert(earned, "DexRowClaimed")
 	end
-	if BadgesMath.StreakDay7(data.DailyStreak, #Config.DailyRewards) then
+	-- The streak wraps to 1 after day 7, so the day-7 hat also proves it for older saves.
+	local hasDay7Hat = typeof(data.Cosmetics) == "table"
+		and data.Cosmetics[Config.DailyDay7HatId] == true
+	if BadgesMath.StreakDay7(data.DailyStreak, #Config.DailyRewards) or hasDay7Hat then
 		table.insert(earned, "StreakDay7")
 	end
 	if #earned == 0 then
