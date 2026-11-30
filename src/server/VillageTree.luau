@@ -11,9 +11,7 @@ local VillageTreeMath = require(ReplicatedStorage.Shared.VillageTreeMath)
 local VillageTree = {}
 
 local treeSettings = Config.Season.Village.Tree
-local progressAttr = treeSettings.ProgressAttribute
-local targetAttr = treeSettings.TargetAttribute
-local litAttr = treeSettings.LitAttribute
+local stateAttr = treeSettings.StateAttribute
 
 local progress = 0
 local litCount = 0
@@ -76,9 +74,7 @@ local function publish()
 	publishedTarget = target
 	publishedLit = litCount
 	lastPublish = t
-	workspace:SetAttribute(progressAttr, progress)
-	workspace:SetAttribute(targetAttr, target)
-	workspace:SetAttribute(litAttr, litCount)
+	workspace:SetAttribute(stateAttr, Vector3.new(progress, target, litCount))
 	pendingPublish = false
 end
 
@@ -134,9 +130,7 @@ function VillageTree.Init()
 	publishedTarget = currentTarget()
 	publishedLit = 0
 	lastPublish = now()
-	workspace:SetAttribute(progressAttr, 0)
-	workspace:SetAttribute(targetAttr, publishedTarget)
-	workspace:SetAttribute(litAttr, 0)
+	workspace:SetAttribute(stateAttr, Vector3.new(0, publishedTarget, 0))
 
 	Players.PlayerAdded:Connect(function()
 		markDirty()

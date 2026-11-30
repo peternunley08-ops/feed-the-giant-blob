@@ -1120,9 +1120,8 @@ local Config = {
 				BoostMultiplier = 2,
 				BoostSeconds = 45,
 				CooldownSeconds = 12,
-				ProgressAttribute = "VillageTreeProgress",
-				TargetAttribute = "VillageTreeTarget",
-				LitAttribute = "VillageTreeLit",
+				-- One Vector3 attribute (progress, target, lit count) so each publish is a single write.
+				StateAttribute = "VillageTreeState",
 				AttributePublishSeconds = 0.5,
 			},
 		},

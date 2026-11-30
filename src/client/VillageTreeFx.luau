@@ -67,9 +67,7 @@ function VillageTreeFx.Init(_playerGui: PlayerGui): () -> ()
 	end
 
 	local tree = season.Village.Tree
-	local progressAttr = tree.ProgressAttribute
-	local targetAttr = tree.TargetAttribute
-	local litAttr = tree.LitAttribute
+	local stateAttr = tree.StateAttribute
 	local destroyed = false
 	local connections: { RBXScriptConnection } = {}
 
@@ -178,20 +176,22 @@ function VillageTreeFx.Init(_playerGui: PlayerGui): () -> ()
 		end
 	end
 
-	local function refreshMeter()
-		local target = workspace:GetAttribute(targetAttr)
-		local prog = workspace:GetAttribute(progressAttr)
-		if typeof(target) ~= "number" or target <= 0 or typeof(prog) ~= "number" then
-			return
-		end
-		local ratio = math.clamp(prog / target, 0, 1)
-		barFill.Size = UDim2.fromScale(ratio, 1)
+	-- State is Vector3(progress, target, lit count), published as one attribute.
+	local function readState(): Vector3?
+		local state = workspace:GetAttribute(stateAttr)
+		return if typeof(state) == "Vector3" then state else nil
 	end
 
-	local lastLit = workspace:GetAttribute(litAttr)
-	if typeof(lastLit) ~= "number" then
-		lastLit = 0
+	local function refreshMeter()
+		local state = readState()
+		if not state or state.Y <= 0 then
+			return
+		end
+		barFill.Size = UDim2.fromScale(math.clamp(state.X / state.Y, 0, 1), 1)
 	end
+
+	local initial = readState()
+	local lastLit = if initial then initial.Z else 0
 
 	local function onLit()
 		local treeCfg = season.Village.Tree
@@ -209,15 +209,11 @@ function VillageTreeFx.Init(_playerGui: PlayerGui): () -> ()
 
 	table.insert(
 		connections,
-		workspace:GetAttributeChangedSignal(progressAttr):Connect(refreshMeter)
-	)
-	table.insert(connections, workspace:GetAttributeChangedSignal(targetAttr):Connect(refreshMeter))
-	table.insert(
-		connections,
-		workspace:GetAttributeChangedSignal(litAttr):Connect(function()
-			local id = workspace:GetAttribute(litAttr)
-			if typeof(id) == "number" and id > lastLit then
-				lastLit = id
+		workspace:GetAttributeChangedSignal(stateAttr):Connect(function()
+			refreshMeter()
+			local state = readState()
+			if state and state.Z > lastLit then
+				lastLit = state.Z
 				onLit()
 			end
 		end)
