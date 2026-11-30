@@ -57,6 +57,7 @@ end
 BlobMath.Init()
 require(script.Parent.Friends).Init()
 Blobs.Init()
+require(script.Parent.BlobMoods).Init()
 require(script.Parent.OfflineFill).Init()
 Weather.Init()
 BigBang.Init()

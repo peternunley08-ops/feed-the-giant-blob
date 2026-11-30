@@ -630,6 +630,10 @@ local Config = {
 	BlobSleepyDistance = 60,
 	BlobStuffedRatio = 0.75,
 	BlobProudSeconds = 3,
+	BlobHappySeconds = 3, -- happy right after a feed
+	BlobFrenzyHappyFeeders = 3, -- this many frenzy feeders keep the blob happy
+	BlobMoodRefreshSeconds = 2, -- server rescans which player owns which blob
+	BlobMoodTickSeconds = 0.25, -- server mood and owner-distance check rate
 	HelperCoinShare = 0.5,
 	Party = table.freeze({ MinFriends = 3, HelperCoinBonus = 0.05 }),
 	-- Feeding Frenzy, Best Buddies, and Twin POP
