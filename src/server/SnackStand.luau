@@ -63,8 +63,13 @@ end
 
 local function syncBag(player: Player, data: PlayerData.Data)
 	player:SetAttribute("SnackBagJson", HttpService:JSONEncode(data.SnackBag))
-	player:SetAttribute("SnackBoughtMaskWindow", stockWindow)
-	player:SetAttribute("SnackBoughtMask", data.SnackBought[tostring(stockWindow)] or 0)
+	player:SetAttribute(
+		"SnackBoughtMaskJson",
+		HttpService:JSONEncode({
+			Window = stockWindow,
+			Mask = data.SnackBought[tostring(stockWindow)] or 0,
+		})
+	)
 end
 
 local function pruneBought(data: PlayerData.Data)
@@ -273,7 +278,17 @@ end
 function SnackStand.StudioSetWindowOffset(seconds: number)
 	if RunService:IsStudio() and seconds % 1 == 0 then
 		scheduleOffset = seconds
-		refreshStock(now())
+		local timestamp = now()
+		local window = SnackStandMath.WindowIndex(timestamp)
+		if window == stockWindow then
+			publishSnapshot({
+				Window = stockWindow,
+				EndsAt = SnackStandMath.NextRestockAt(timestamp),
+				Stock = stock,
+			})
+		else
+			refreshStock(timestamp)
+		end
 	end
 end
 

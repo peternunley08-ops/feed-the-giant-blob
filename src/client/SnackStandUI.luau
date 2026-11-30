@@ -494,12 +494,15 @@ function SnackStandUI.Init()
 		local stock = if snapshot then snapshot.Stock else {}
 		local bag = decode(player:GetAttribute("SnackBagJson"))
 		local foodLevel = player:GetAttribute("FoodLevel") :: number? or 1
-		local maskWindow = player:GetAttribute("SnackBoughtMaskWindow") :: number?
-		local mask = player:GetAttribute("SnackBoughtMask") :: number? or 0
+		local boughtMask = decode(player:GetAttribute("SnackBoughtMaskJson"))
+		local maskWindow = boughtMask.Window
 		local maskReady = snapshotWindow ~= nil
 			and typeof(maskWindow) == "number"
 			and maskWindow % 1 == 0
 			and maskWindow == snapshotWindow
+		local mask = if maskReady and typeof(boughtMask.Mask) == "number"
+			then boughtMask.Mask
+			else 0
 		hasRare = false
 		type Offer = { id: string, slot: number, remaining: number }
 		local offers: { Offer } = {}
@@ -553,7 +556,7 @@ function SnackStandUI.Init()
 		end
 	end
 
-	for _, attribute in { "SnackBagJson", "SnackBoughtMask", "SnackBoughtMaskWindow", "FoodLevel" } do
+	for _, attribute in { "SnackBagJson", "SnackBoughtMaskJson", "FoodLevel" } do
 		table.insert(connections, player:GetAttributeChangedSignal(attribute):Connect(refresh))
 	end
 	table.insert(
