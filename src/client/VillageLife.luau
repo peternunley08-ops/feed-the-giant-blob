@@ -40,6 +40,8 @@ local UPRIGHT = BlobmasParts.UPRIGHT
 
 local POND_ICE_SURFACE_Y = 0.42
 local POND_RIM_RADIUS = 6.6 -- snow rim disc is 13 studs across (ChristmasVillage pond)
+local PLAZA_HALF = 28 -- snow square is 56 x 56 (ChristmasVillage)
+local PLAZA_SURFACE_Y = 0.355 -- top of the 0.35-thick square centred at y = 0.18
 local WARM_FIRE = Color3.fromRGB(255, 235, 210)
 local EYE_OFFSETS = { -0.22, 0.22 }
 local STAND_SIZE = Vector3.new(1.15, 1.05, 1.15)
@@ -238,8 +240,30 @@ function VillageLife.start(parts: VillageLifeParts)
 		smokeEnabled[i] = smoke.Enabled
 	end
 
+	-- Fire crackle: a looped 3D sound that fades out at the warm-glow radius.
+	local crackleAnchor = Instance.new("Part")
+	crackleAnchor.Name = "FireCrackle"
+	crackleAnchor.Anchored = true
+	crackleAnchor.CanCollide = false
+	crackleAnchor.CanQuery = false
+	crackleAnchor.CanTouch = false
+	crackleAnchor.Transparency = 1
+	crackleAnchor.Size = Vector3.new(1, 1, 1)
+	crackleAnchor.Position = parts.firePit + Vector3.new(0, 1, 0)
+	local crackle = Instance.new("Sound")
+	crackle.SoundId = "rbxassetid://" .. tostring(cfg.FireCrackleSoundId)
+	crackle.Volume = cfg.FireCrackleVolume
+	crackle.Looped = true
+	crackle.RollOffMode = Enum.RollOffMode.InverseTapered
+	crackle.RollOffMinDistance = 4
+	crackle.RollOffMaxDistance = cfg.FireWarmRadius
+	crackle.Parent = crackleAnchor
+	crackleAnchor.Parent = parts.villageFolder
+	crackle:Play()
+
 	local villagers = buildVillagers(parts, cfg)
 	local pondFlat = flatGround(parts.pondCenter)
+	local plazaFlat = flatGround(parts.center)
 	local clock = 0
 	local villageNear = true
 
@@ -293,8 +317,15 @@ function VillageLife.start(parts: VillageLifeParts)
 			if villager.kind == "walk" then
 				local pos, yaw, sitting = VillageLifeMath.routePositionAtTime(villager.route, t)
 				-- Walkers crossing the pond (ice and its snow rim) ride on the surface, not in it.
-				if (flatGround(pos) - pondFlat).Magnitude <= POND_RIM_RADIUS then
+				local flatPos = flatGround(pos)
+				local fromPlaza = flatPos - plazaFlat
+				if (flatPos - pondFlat).Magnitude <= POND_RIM_RADIUS then
 					pos = Vector3.new(pos.X, POND_ICE_SURFACE_Y, pos.Z)
+				elseif
+					math.abs(fromPlaza.X) <= PLAZA_HALF and math.abs(fromPlaza.Z) <= PLAZA_HALF
+				then
+					-- On the snow square, stand on its top instead of the grass under it.
+					pos = Vector3.new(pos.X, PLAZA_SURFACE_Y, pos.Z)
 				end
 				villager.lastSitting = poseVillager(
 					villager.body,
