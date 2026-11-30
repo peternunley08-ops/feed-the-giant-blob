@@ -170,9 +170,9 @@ function ChristmasVillage.build(decorFolder: Folder): number
 			base * CFrame.new(0, 2.4, wallZ) * CFrame.Angles(0, math.rad(90), 0),
 			Color3.fromRGB(30, 110, 55)
 		)
-		bulb(base * CFrame.new(0.9, 2.5, wallZ), RED, 0.55, false)
-		bulb(base * CFrame.new(-0.9, 2.5, wallZ), RED, 0.55, false)
-		bulb(base * CFrame.new(0, 3.5, wallZ), GOLD, 0.5, false)
+		bulb(base * CFrame.new(0.9, 2.5, wallZ), RED, 0.55, true)
+		bulb(base * CFrame.new(-0.9, 2.5, wallZ), RED, 0.55, true)
+		bulb(base * CFrame.new(0, 3.5, wallZ), GOLD, 0.5, true)
 	end
 
 	local function cottage(slot: Layout.CottageSlot, index: number)
@@ -426,7 +426,7 @@ function ChristmasVillage.build(decorFolder: Folder): number
 			local drop = sag * (1 - (2 * t - 1) ^ 2)
 			local p = a:Lerp(b, t) + Vector3.new(0, stringY - drop, 0)
 			table.insert(points, p)
-			bulb(CFrame.new(p), BULBS[(i + j) % #BULBS + 1], 0.65)
+			bulb(CFrame.new(p), BULBS[(i + j) % #BULBS + 1], 0.65, true)
 		end
 		for j = 1, #points - 1 do
 			local p0, p1 = points[j], points[j + 1]
@@ -450,7 +450,7 @@ function ChristmasVillage.build(decorFolder: Folder): number
 	part(BlobmasParts.Block, Vector3.new(1.2, 7.5, 1.2), archBase * CFrame.new(5, 3.75, 0), TIMBER)
 	part(BlobmasParts.Block, Vector3.new(11, 1.2, 1.4), archBase * CFrame.new(0, 7.5, 0), RED)
 	for j = 0, 10 do
-		bulb(archBase * CFrame.new(-5 + j, 6.2, 0), pick(rng, BULBS), 0.55)
+		bulb(archBase * CFrame.new(-5 + j, 6.2, 0), pick(rng, BULBS), 0.55, true)
 	end
 	local signAnchor = part(BlobmasParts.Block, Vector3.one, archBase * CFrame.new(0, 8.6, 0), RED)
 	signAnchor.Transparency = 1
