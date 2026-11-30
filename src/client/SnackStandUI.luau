@@ -85,16 +85,28 @@ local function readSnapshot(): StockSnapshot?
 	local window = raw.Window
 	local endsAt = raw.EndsAt
 	local stock = raw.Stock
-	if
-		typeof(window) == "number"
-		and window % 1 == 0
-		and typeof(endsAt) == "number"
-		and typeof(stock) == "table"
-		and #stock >= 1
-	then
-		return { Window = window, EndsAt = endsAt, Stock = stock }
+	if typeof(window) ~= "number" or window % 1 ~= 0 then
+		return nil
 	end
-	return nil
+	if
+		typeof(endsAt) ~= "number"
+		or endsAt <= 0
+		or endsAt ~= endsAt
+		or endsAt >= math.huge
+		or endsAt <= -math.huge
+	then
+		return nil
+	end
+	if typeof(stock) ~= "table" or #stock ~= Config.SnackStandSlots then
+		return nil
+	end
+	for index = 1, Config.SnackStandSlots do
+		local id = stock[index]
+		if typeof(id) ~= "string" or not SnackStandMath.GetSpecial(id) then
+			return nil
+		end
+	end
+	return { Window = window, EndsAt = endsAt, Stock = stock :: { string } }
 end
 
 local function coins(price: number): string
@@ -284,6 +296,8 @@ function SnackStandUI.Init()
 	)
 
 	local connections: { RBXScriptConnection } = {}
+	local snapshotWindow: number? = nil
+	local snapshotEndsAt = 0
 	local stockRows = {}
 	for index = 1, Config.SnackStandSlots do
 		local row = Instance.new("Frame")
@@ -310,8 +324,8 @@ function SnackStandUI.Init()
 		table.insert(
 			connections,
 			purchase.Activated:Connect(function()
-				if purchase.Interactable then
-					buy:FireServer(offer.Slot)
+				if purchase.Interactable and snapshotWindow then
+					buy:FireServer(snapshotWindow, offer.Slot)
 				end
 			end)
 		)
@@ -457,15 +471,10 @@ function SnackStandUI.Init()
 		stand, standClock, standRare, standSparkle, standBlob = nil, nil, nil, nil, nil
 	end
 
-	local snapshotWindow: number? = nil
-	local snapshotEndsAt = 0
 	local toastUntil = 0
 
 	local function restockingAt(now: number): boolean
-		if not snapshotWindow or snapshotEndsAt <= 0 then
-			return false
-		end
-		return now >= snapshotEndsAt and SnackStandMath.WindowIndex(now) > snapshotWindow
+		return snapshotEndsAt > 0 and now >= snapshotEndsAt
 	end
 
 	local function refresh()
@@ -477,12 +486,20 @@ function SnackStandUI.Init()
 			end
 			snapshotWindow = snapshot.Window
 			snapshotEndsAt = snapshot.EndsAt
+		else
+			snapshotWindow = nil
+			snapshotEndsAt = 0
 		end
 		local restocking = restockingAt(now)
 		local stock = if snapshot then snapshot.Stock else {}
 		local bag = decode(player:GetAttribute("SnackBagJson"))
 		local foodLevel = player:GetAttribute("FoodLevel") :: number? or 1
+		local maskWindow = player:GetAttribute("SnackBoughtMaskWindow") :: number?
 		local mask = player:GetAttribute("SnackBoughtMask") :: number? or 0
+		local maskReady = snapshotWindow ~= nil
+			and typeof(maskWindow) == "number"
+			and maskWindow % 1 == 0
+			and maskWindow == snapshotWindow
 		hasRare = false
 		type Offer = { id: string, slot: number, remaining: number }
 		local offers: { Offer } = {}
@@ -519,7 +536,11 @@ function SnackStandUI.Init()
 				then coins(SnackStandMath.Price(special.Id, foodLevel))
 				else ""
 			row.Buy.Text = if bought then "Bought" elseif bagFull then "Bag Full" else "Buy"
-			row.Buy.Interactable = special ~= nil and not bought and not bagFull and not restocking
+			row.Buy.Interactable = special ~= nil
+				and not bought
+				and not bagFull
+				and not restocking
+				and maskReady
 			row.Buy.BackgroundColor3 = if row.Buy.Interactable then MINT else CREAM
 			hasRare = hasRare or (special ~= nil and special.Chance <= 12)
 		end
@@ -532,7 +553,7 @@ function SnackStandUI.Init()
 		end
 	end
 
-	for _, attribute in { "SnackBagJson", "SnackBoughtMask", "FoodLevel" } do
+	for _, attribute in { "SnackBagJson", "SnackBoughtMask", "SnackBoughtMaskWindow", "FoodLevel" } do
 		table.insert(connections, player:GetAttributeChangedSignal(attribute):Connect(refresh))
 	end
 	table.insert(

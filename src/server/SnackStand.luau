@@ -63,6 +63,7 @@ end
 
 local function syncBag(player: Player, data: PlayerData.Data)
 	player:SetAttribute("SnackBagJson", HttpService:JSONEncode(data.SnackBag))
+	player:SetAttribute("SnackBoughtMaskWindow", stockWindow)
 	player:SetAttribute("SnackBoughtMask", data.SnackBought[tostring(stockWindow)] or 0)
 end
 
@@ -121,7 +122,12 @@ end
 
 local function publishSnapshot(snapshot: StockSnapshot)
 	assertSnapshot(snapshot)
-	ReplicatedStorage:SetAttribute("SnackStockSnapshotJson", HttpService:JSONEncode(snapshot))
+	local published = {
+		Window = snapshot.Window,
+		EndsAt = snapshot.EndsAt - scheduleOffset,
+		Stock = snapshot.Stock,
+	}
+	ReplicatedStorage:SetAttribute("SnackStockSnapshotJson", HttpService:JSONEncode(published))
 end
 
 local function refreshStock(timestamp: number)
@@ -145,11 +151,13 @@ local function refreshStock(timestamp: number)
 	end
 end
 
-local function buySnack(player: Player, slotIndex: number)
+local function buySnack(player: Player, clientWindow: number, slotIndex: number)
 	local timestamp = now()
 	local liveWindow = SnackStandMath.WindowIndex(timestamp)
 	if liveWindow ~= stockWindow then
 		refreshStock(timestamp)
+	end
+	if clientWindow ~= stockWindow then
 		return
 	end
 	initializePlayer(player)
@@ -288,7 +296,15 @@ function SnackStand.Init()
 	Players.PlayerRemoving:Connect(function(player)
 		initialized[player] = nil
 	end)
-	RemoteGuard.On(RemoteNames.BuySnack, 2, validateIndex(Config.SnackStandSlots), buySnack)
+	local validateBuy = function(window: any, slotIndex: any, ...: any): boolean
+		return select("#", ...) == 0
+			and typeof(window) == "number"
+			and window % 1 == 0
+			and window < math.huge
+			and window > -math.huge
+			and validateIndex(Config.SnackStandSlots)(slotIndex)
+	end
+	RemoteGuard.On(RemoteNames.BuySnack, 2, validateBuy, buySnack)
 	RemoteGuard.On(RemoteNames.UseSnack, 6, validateIndex(Config.SnackBagMaxSlots), useSnack)
 	task.spawn(function()
 		while true do
