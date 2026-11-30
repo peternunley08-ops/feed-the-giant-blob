@@ -141,12 +141,11 @@ local function refreshStock(timestamp: number)
 	if window == stockWindow then
 		return
 	end
-	stockWindow = window
-	stock = SnackStandMath.StockForWindow(window)
+	local nextStock = SnackStandMath.StockForWindow(window)
 	publishSnapshot({
 		Window = window,
 		EndsAt = SnackStandMath.NextRestockAt(timestamp),
-		Stock = stock,
+		Stock = nextStock,
 	})
 	for player in initialized do
 		local data = PlayerData.Get(player)
@@ -155,6 +154,9 @@ local function refreshStock(timestamp: number)
 			syncBag(player, data)
 		end
 	end
+	-- Commit only after every player is synced. A throw before that retries next tick.
+	stock = nextStock
+	stockWindow = window
 end
 
 local function buySnack(player: Player, clientWindow: number, slotIndex: number)

@@ -262,9 +262,10 @@ local function step()
 		setState("Sleeping")
 	end
 	if clock.phase == "Awake" and clock.wakesAt ~= lastScheduledWake then
-		lastScheduledWake = clock.wakesAt
-		-- A server that starts mid-wake joins in with the time that is left.
+		-- Remember the slot only after wake returns. A throw while waking players
+		-- must not skip this hour on the next tick.
 		wake(clock.endsAt)
+		lastScheduledWake = clock.wakesAt
 		return
 	end
 	local wanted: State = if clock.phase == "Warning" then "Warning" else "Sleeping"
