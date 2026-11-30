@@ -3,6 +3,7 @@
 local Startup = require(script.Parent.Startup)
 local PlotSigns = require(script.Parent.PlotSigns)
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -27,6 +28,45 @@ function Tutorial.Step(mass: number, goal: number, pickedUp: boolean): "Grab" | 
 	return if pickedUp or mass > 0 then "Feed" else "Grab"
 end
 
+local function findPlotPopPad(blob: Instance): BasePart?
+	local plot = blob.Parent
+	if not plot then
+		return nil
+	end
+	for _, button in CollectionService:GetTagged("PopButton") do
+		if button:IsA("BasePart") and button:IsDescendantOf(plot) then
+			return button
+		end
+	end
+	return nil
+end
+
+local function popPromptInRange(blob: Instance, root: BasePart): boolean
+	if blob:GetAttribute("ReadyToPop") ~= true then
+		return false
+	end
+	local pad = findPlotPopPad(blob)
+	local prompt = pad and pad:FindFirstChild("BlobPopPrompt")
+	if not prompt or not prompt:IsA("ProximityPrompt") or not prompt.Enabled or not pad then
+		return false
+	end
+	return (root.Position - pad.Position).Magnitude <= prompt.MaxActivationDistance
+end
+
+local function popHintText(inRange: boolean): string
+	local input = UserInputService.PreferredInput
+	if inRange then
+		return if input == Enum.PreferredInput.Touch
+			then "FULL! Tap POP!"
+			elseif input == Enum.PreferredInput.Gamepad then "FULL! Hold X to POP!"
+			else "FULL! Hold E or click POP!"
+	end
+	return if input == Enum.PreferredInput.Touch
+		then "FULL! Walk to the yellow POP pad!"
+		elseif input == Enum.PreferredInput.Gamepad then "FULL! Go to the yellow POP pad!"
+		else "FULL! Go to the yellow POP pad!"
+end
+
 function Tutorial.Init()
 	if started then
 		return
@@ -35,7 +75,12 @@ function Tutorial.Init()
 	task.spawn(function()
 		local gui =
 			Startup.Wait(Startup.Wait(player, "PlayerGui", "Tutorial"), "BlobHUD", "Tutorial")
-		if not gui or player:GetAttribute("TutorialDone") == true then
+		-- TutorialDone is nil until the profile loads; wait so veterans never enter the tutorial path.
+		local loadDeadline = os.clock() + 20 -- same bound as Startup.Wait
+		while player:GetAttribute("TutorialDone") == nil and os.clock() < loadDeadline do
+			task.wait(0.1)
+		end
+		if not gui or player:GetAttribute("TutorialDone") ~= false then
 			firstPopStepsOver = true
 			return
 		end
@@ -51,6 +96,7 @@ function Tutorial.Init()
 		hint.TextWrapped = true -- two lines at 15 px instead of one squeezed line
 		local limit = Instance.new("UITextSizeConstraint")
 		limit.MaxTextSize = 15
+		limit.MinTextSize = 12
 		limit.Parent = hint
 
 		local from = Instance.new("Attachment")
@@ -90,13 +136,14 @@ function Tutorial.Init()
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			local goal = player:GetAttribute("PopMass") :: number?
 			if
-				spawn
+				blob
+				and spawn
 				and mouth
 				and mouth:IsA("BasePart")
 				and root
 				and root:IsA("BasePart")
 				and goal
-				and player:GetAttribute("TutorialDone") == false
+				and player:GetAttribute("TutorialDone") ~= true
 			then
 				local mass = player:GetAttribute("Mass") :: number? or 0
 				local offset = mouth.Position - spawn.Position
@@ -107,6 +154,7 @@ function Tutorial.Init()
 				pickedUp = pickedUp or (root.Position - pilePosition).Magnitude <= guide.PickupRange
 
 				local step = Tutorial.Step(mass, goal, pickedUp)
+				local popPad = if step == "Pop" then findPlotPopPad(blob) else nil
 				local input = UserInputService.PreferredInput
 				if step == "Grab" then
 					hint.Text = "Grab food → throw it at your blob!"
@@ -122,16 +170,19 @@ function Tutorial.Init()
 						.. "  "
 						.. BlobMath.PopLabel(mass, tier, player:GetAttribute("BigBangs") :: number?)
 				else
-					hint.Text = if input == Enum.PreferredInput.Touch
-						then "FULL! Tap POP!"
-						elseif input == Enum.PreferredInput.Gamepad then "FULL! Hold X to POP!"
-						else "FULL! Hold E or click POP!"
+					hint.Text = popHintText(popPromptInRange(blob, root))
 				end
 
 				from.WorldPosition = root.Position
-				target.WorldPosition = if step == "Grab" then pilePosition else mouth.Position
+				if step == "Grab" then
+					target.WorldPosition = pilePosition
+				elseif step == "Pop" and popPad then
+					target.WorldPosition = popPad.Position
+				else
+					target.WorldPosition = mouth.Position
+				end
 				pile.Enabled = step == "Grab"
-				beam.Enabled = step ~= "Pop"
+				beam.Enabled = step ~= "Pop" or (popPad ~= nil and not popPromptInRange(blob, root))
 				hint.Parent = banners
 			else
 				hint.Parent = nil
@@ -140,11 +191,60 @@ function Tutorial.Init()
 			end
 			task.wait(guide.RefreshSeconds)
 		end
+
+		firstPopStepsOver = true
 		from:Destroy()
 		target:Destroy()
 		pile:Destroy()
+
+		local foodLevel = player:GetAttribute("FoodLevel") :: number? or 1
+		local nextFood = Config.Foods[foodLevel + 1]
+		local cash =
+			Startup.Wait(Startup.Wait(player, "leaderstats", "Tutorial"), "Cash", "Tutorial")
+		if
+			nextFood
+			and cash
+			and cash:IsA("IntValue")
+			and (player:GetAttribute("FoodLevel") :: number? or 1) <= foodLevel
+		then
+			local upgradesArrow = Instance.new("TextLabel")
+			upgradesArrow.AnchorPoint = Vector2.new(0.5, 0)
+			upgradesArrow.Position = UDim2.new(0.5, 0, 0, -6)
+			upgradesArrow.Size = UDim2.fromOffset(12, 6)
+			upgradesArrow.BackgroundColor3 = hint.BackgroundColor3
+			upgradesArrow.BorderSizePixel = 0
+			upgradesArrow.Text = utf8.char(0x25B2)
+			upgradesArrow.TextColor3 = Color3.new(1, 1, 1)
+			upgradesArrow.Font = Enum.Font.GothamBold
+			upgradesArrow.TextSize = 8
+			upgradesArrow.Visible = true
+			upgradesArrow.Parent = hint
+			local buyDeadline = os.clock() + 45
+			while
+				os.clock() < buyDeadline
+				and (player:GetAttribute("FoodLevel") :: number? or 1) <= foodLevel
+			do
+				local panel = gui:FindFirstChild("UpgradesPanel")
+				local panelOpen = panel ~= nil and panel:IsA("GuiObject") and panel.Visible
+				upgradesArrow.Visible = not panelOpen
+				if cash.Value >= nextFood.Cost then
+					hint.Text = "Buy " .. nextFood.Id .. " in Upgrades!"
+				else
+					hint.Text = string.format(
+						"Earn %d coins for %s (%d/%d)",
+						nextFood.Cost,
+						nextFood.Id,
+						cash.Value,
+						nextFood.Cost
+					)
+				end
+				hint.Parent = if panelOpen then nil else banners
+				task.wait(0.25)
+			end
+			upgradesArrow:Destroy()
+		end
+
 		hint:Destroy()
-		firstPopStepsOver = true
 	end)
 end
 
