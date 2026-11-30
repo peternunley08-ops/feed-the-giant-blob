@@ -30,6 +30,7 @@ local TOTALS_LINE_HEIGHT = 14
 local SUBTITLE_HEIGHT = 11
 local ROW_HEIGHT = 14
 local MAX_ROWS = 4
+local PINNED_ROW = "Lit Tree"
 local BACKGROUND = Color3.fromRGB(30, 24, 56)
 local GOLD = Color3.fromRGB(255, 214, 92)
 
@@ -157,11 +158,39 @@ function BoostsChip.Init()
 
 		local rowTop = y
 		local items = summary.items
-		local shown = math.min(#items, MAX_ROWS)
+		local pinned: Bonuses.SummaryItem? = nil
+		local others: { Bonuses.SummaryItem } = {}
+		for _, item in items do
+			if item.name == PINNED_ROW then
+				pinned = item
+			else
+				table.insert(others, item)
+			end
+		end
+		local display: { Bonuses.SummaryItem? } = {}
+		local displayCount = #items
+		if #items <= MAX_ROWS then
+			display = items
+		elseif pinned then
+			local slots = MAX_ROWS - 2
+			displayCount = math.min(slots, #others) + 1
+			for index = 1, math.min(slots, #others) do
+				display[index] = others[index]
+			end
+			display[MAX_ROWS - 1] = pinned
+		else
+			displayCount = MAX_ROWS - 1
+			for index = 1, MAX_ROWS - 1 do
+				display[index] = items[index]
+			end
+		end
+		local overflow = #items - displayCount
+		local shown = if overflow > 0 then MAX_ROWS else displayCount
 		for index, row in rows do
-			local item = items[index]
-			if index == MAX_ROWS and #items > MAX_ROWS then
-				row.Text = string.format("+%d more", #items - MAX_ROWS + 1)
+			local item = display[index]
+			if index == MAX_ROWS and overflow > 0 then
+				row.Text = string.format("+%d more", overflow)
+				row.Visible = true
 			else
 				row.Text = if item then chipRowName(item.name) .. "  " .. item.effect else ""
 			end

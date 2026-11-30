@@ -50,6 +50,9 @@ return function()
 	for _, prize in Config.GreatGloop.Prizes do
 		check(hats[prize.Id] == true or themes[prize.Id] == true, prize.Id .. " is a Wardrobe item")
 	end
+	for _, id in Config.Season.Advent.DoorCosmetics do
+		check(hats[id] == true or themes[id] == true, id .. " is an advent cosmetic")
+	end
 	-- Every theme has a pad color except Classic, which keeps the plot's own color.
 	for _, item in Config.Wardrobe.Themes do
 		local hasColor = (item :: any).Color ~= nil

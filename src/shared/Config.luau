@@ -228,6 +228,14 @@ local Config = {
 			MaxConcurrent = 1,
 			Group = "UI",
 		},
+		TreeLit = {
+			Id = 9119447936, -- Sparkle Bell Wind Chimes 1
+			Volume = 0.65,
+			PlaybackSpeed = 1.05,
+			MaxConcurrent = 1,
+			Group = "SFX",
+			World = true,
+		},
 		-- Alternatives: 9113864448 Comic Tube Doink 6, 9114381603 Fat Beeps Deep Bubble 1,
 		-- 9125745977 Plastic Bump Bonking, 9113085764 Alarm Buzzer 5 (harsher).
 		NoCoins = {
@@ -1093,10 +1101,94 @@ local Config = {
 	-- Set Christmas = false after the holidays to bring back the green map.
 	Season = {
 		Christmas = true,
+		Advent = table.freeze({
+			DoorCoins = table.freeze({
+				100,
+				150,
+				200,
+				250,
+				300,
+				350,
+				400,
+				450,
+				500,
+				550,
+				600,
+				650,
+				700,
+				750,
+				800,
+				850,
+				900,
+				950,
+				1000,
+				1100,
+				1200,
+				1300,
+				1400,
+				1500,
+			}),
+			DoorCosmetics = table.freeze({
+				[7] = "SnowflakeBeanie",
+				[14] = "GlitterBow",
+				[24] = "StarryTiara",
+			}),
+			GiftCoins = 5000,
+			ClaimsPerSecond = 1,
+			RefreshSeconds = 1,
+			ToastSeconds = 4,
+		}),
 		-- One prop per free grid cell fills the empty grass. Raise to cut the part count (~3.9k at 24).
 		DecorCellSize = 28,
 		DecorSeed = 1225,
 		SnowPerSecond = 28,
+		Village = {
+			Center = Vector3.new(208, 0, 86),
+			Radius = 45,
+			Seed = 2512,
+			SkipMargin = 8,
+			-- Server-wide Light the Tree goal (issue #134).
+			Tree = {
+				TreeTarget = 48,
+				-- Each extra player on the server scales the meter target (see VillageTreeMath).
+				TargetPlayerFactor = function(players: number): number
+					return 1 + 0.35 * (players - 1)
+				end,
+				TargetMin = 32,
+				TargetMax = 240,
+				BoostMultiplier = 2,
+				BoostSeconds = 45,
+				CooldownSeconds = 12,
+				-- One Vector3 attribute (progress, target, lit count) so each publish is a single write.
+				StateAttribute = "VillageTreeState",
+				AttributePublishSeconds = 0.5,
+			},
+			-- Village life dynamics (issue #132, VillageLife.luau).
+			SleepDistance = 220,
+			TwinkleSpeed = 3.2,
+			TwinkleSpacing = 14,
+			SmokeRateMin = 1.5,
+			SmokeRateMax = 7,
+			SmokePulseSpeed = 1.8,
+			FireWarmRadius = 14,
+			FireWarmStrength = 0.22,
+			FireCrackleSoundId = 9112780193, -- Fireplace Constant Burning Flame 1 (SFX), looped
+			FireCrackleVolume = 0.45,
+			PondFriction = 0.02,
+			PondFrictionWeight = 100,
+			VillagerWalkSpeed = 2.8,
+			VillagerSkatePeriod = 28,
+			VillagerSkateRadius = 4.2,
+			StallPromptDistance = 8,
+			StallPromptHeight = 3,
+			StallFeedbackInterval = 1,
+			CocoaYumSeconds = 20,
+			CocoaCooldownSeconds = 300,
+			CookieCooldownSeconds = 600,
+			CookieCoinsPerTier = 20,
+			CookieMinCoins = 20,
+			CookieMaxCoins = 120,
+		},
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
 	Performance = {
@@ -1158,6 +1250,8 @@ table.freeze(Config.SurpriseDrops)
 table.freeze(Config.PopupQueue.Priority)
 table.freeze(Config.PopupQueue.StaleSeconds)
 table.freeze(Config.PopupQueue)
+table.freeze(Config.Season.Village.Tree)
+table.freeze(Config.Season.Village)
 table.freeze(Config.Season)
 table.freeze(Config.Performance)
 
