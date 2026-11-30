@@ -78,6 +78,25 @@ local function decode(value: any): { any }
 	return {}
 end
 
+type StockSnapshot = { Window: number, EndsAt: number, Stock: { string } }
+
+local function readSnapshot(): StockSnapshot?
+	local raw = decode(ReplicatedStorage:GetAttribute("SnackStockSnapshotJson"))
+	local window = raw.Window
+	local endsAt = raw.EndsAt
+	local stock = raw.Stock
+	if
+		typeof(window) == "number"
+		and window % 1 == 0
+		and typeof(endsAt) == "number"
+		and typeof(stock) == "table"
+		and #stock >= 1
+	then
+		return { Window = window, EndsAt = endsAt, Stock = stock }
+	end
+	return nil
+end
+
 local function coins(price: number): string
 	local grouped = tostring(price):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
 	return grouped .. " coins"
@@ -438,8 +457,29 @@ function SnackStandUI.Init()
 		stand, standClock, standRare, standSparkle, standBlob = nil, nil, nil, nil, nil
 	end
 
+	local snapshotWindow: number? = nil
+	local snapshotEndsAt = 0
+	local toastUntil = 0
+
+	local function restockingAt(now: number): boolean
+		if not snapshotWindow or snapshotEndsAt <= 0 then
+			return false
+		end
+		return now >= snapshotEndsAt and SnackStandMath.WindowIndex(now) > snapshotWindow
+	end
+
 	local function refresh()
-		local stock = decode(ReplicatedStorage:GetAttribute("SnackStockJson"))
+		local now = workspace:GetServerTimeNow()
+		local snapshot = readSnapshot()
+		if snapshot then
+			if snapshotWindow and snapshot.Window > snapshotWindow then
+				toastUntil = now + Config.SnackStockToastSeconds
+			end
+			snapshotWindow = snapshot.Window
+			snapshotEndsAt = snapshot.EndsAt
+		end
+		local restocking = restockingAt(now)
+		local stock = if snapshot then snapshot.Stock else {}
 		local bag = decode(player:GetAttribute("SnackBagJson"))
 		local foodLevel = player:GetAttribute("FoodLevel") :: number? or 1
 		local mask = player:GetAttribute("SnackBoughtMask") :: number? or 0
@@ -479,7 +519,7 @@ function SnackStandUI.Init()
 				then coins(SnackStandMath.Price(special.Id, foodLevel))
 				else ""
 			row.Buy.Text = if bought then "Bought" elseif bagFull then "Bag Full" else "Buy"
-			row.Buy.Interactable = special ~= nil and not bought and not bagFull
+			row.Buy.Interactable = special ~= nil and not bought and not bagFull and not restocking
 			row.Buy.BackgroundColor3 = if row.Buy.Interactable then MINT else CREAM
 			hasRare = hasRare or (special ~= nil and special.Chance <= 12)
 		end
@@ -492,28 +532,17 @@ function SnackStandUI.Init()
 		end
 	end
 
-	local window = ReplicatedStorage:GetAttribute("SnackStockWindow") :: number?
-	local toastUntil = 0
-	table.insert(
-		connections,
-		ReplicatedStorage:GetAttributeChangedSignal("SnackStockWindow"):Connect(function()
-			local nextWindow = ReplicatedStorage:GetAttribute("SnackStockWindow") :: number?
-			if window and nextWindow and nextWindow > window then
-				toastUntil = workspace:GetServerTimeNow() + 3
-			end
-			window = nextWindow
-		end)
-	)
 	for _, attribute in { "SnackBagJson", "SnackBoughtMask", "FoodLevel" } do
 		table.insert(connections, player:GetAttributeChangedSignal(attribute):Connect(refresh))
 	end
 	table.insert(
 		connections,
-		ReplicatedStorage:GetAttributeChangedSignal("SnackStockJson"):Connect(refresh)
+		ReplicatedStorage:GetAttributeChangedSignal("SnackStockSnapshotJson"):Connect(refresh)
 	)
 
 	local nextPlotCheck = 0
 	local lastSecond = -1
+	local lastRestocking = false
 	local lastUses, lastSoda = -1, -1
 	local lastId: string?
 	local lastPop: boolean?
@@ -563,16 +592,28 @@ function SnackStandUI.Init()
 			end
 		end
 
-		local endsAt = ReplicatedStorage:GetAttribute("SnackStockEndsAt") :: number?
-		local seconds = if endsAt then math.max(0, math.ceil(endsAt - now)) else -2
-		if seconds ~= lastSecond then
+		local seconds = if snapshotEndsAt > 0
+			then math.max(0, math.ceil(snapshotEndsAt - now))
+			else -2
+		local restocking = restockingAt(now)
+		if seconds ~= lastSecond or restocking ~= lastRestocking then
+			local wasRestocking = lastRestocking
 			lastSecond = seconds
-			local caption = if seconds >= 0
-				then string.format("Restock %d:%02d", seconds // 60, seconds % 60)
+			lastRestocking = restocking
+			local caption = if restocking
+				then "Restocking..."
+				elseif seconds >= 0 then string.format(
+					"Restock %d:%02d",
+					seconds // 60,
+					seconds % 60
+				)
 				else ""
 			countdown.Text = caption
 			if standClock then
 				standClock.Text = caption
+			end
+			if restocking ~= wasRestocking then
+				refresh()
 			end
 		end
 		toast.Visible = now < toastUntil
