@@ -62,6 +62,7 @@ local visuals: { [Instance]: Visual } = {}
 local popped: { [number]: boolean } = {}
 local friendOf: { [number]: boolean } = {}
 local grabRemote: RemoteEvent? = nil
+local requestGrab: (Visual) -> () = function() end
 
 local function piece(
 	model: Model,
@@ -80,7 +81,8 @@ local function piece(
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanTouch = false
-	part.CanQuery = false
+	-- Queryable so a click on the drop itself lands on it (ThrowController -> TryGrab).
+	part.CanQuery = true
 	part.CastShadow = false
 	part.Parent = model
 	return part
@@ -270,9 +272,7 @@ local function buildTag(visual: Visual, adornee: BasePart)
 	corner.CornerRadius = UDim.new(0.4, 0)
 	corner.Parent = grab
 	grab.Activated:Connect(function()
-		if grabRemote then
-			grabRemote:FireServer(visual.id)
-		end
+		requestGrab(visual)
 	end)
 	grab.Parent = gui
 	gui.Parent = player:FindFirstChildOfClass("PlayerGui")
@@ -471,6 +471,34 @@ local function floatText(position: Vector3, text: string, color: Color3)
 		gui:Destroy()
 		anchor:Destroy()
 	end)
+end
+
+-- Asks the server to grab; out of tap range it shows "Get closer!" instead of doing nothing.
+requestGrab = function(visual: Visual)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") or not grabRemote then
+		return
+	end
+	if (root.Position - visual.position).Magnitude > settings.TapRange then
+		floatText(visual.position, "Get closer!", Color3.new(1, 1, 1))
+		return
+	end
+	grabRemote:FireServer(visual.id)
+end
+
+-- A click that hit part of a drop's art grabs that drop. True when the click was consumed.
+function DropsFx.TryGrab(hit: Instance): boolean
+	for _, visual in visuals do
+		if hit:IsDescendantOf(visual.model) then
+			if canGrab(visual.ownerId) then
+				requestGrab(visual)
+				return true
+			end
+			return false
+		end
+	end
+	return false
 end
 
 local function onReward(position: any, text: any, kind: any, isGift: any)

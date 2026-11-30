@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 local FoodFx = require(script.Parent.FoodFx)
+local DropsFx = require(script.Parent.DropsFx)
 local SoundFx = require(script.Parent.SoundFx)
 
 local ThrowController = {}
@@ -243,11 +244,15 @@ function ThrowController.Init()
 			local params = RaycastParams.new()
 			params.FilterDescendantsInstances = { root.Parent :: Model }
 			local hit = workspace:Raycast(ray.Origin, ray.Direction * rayLength, params)
-			if point and hit and hit.Instance:HasTag("PlotSpawn") then
+			if point and hit and hit.Instance:HasTag("PopButton") then
 				local prompt = hit.Instance:FindFirstChild("BlobPopPrompt")
 				if prompt and prompt:IsA("ProximityPrompt") and prompt.Enabled then
 					return
 				end
+			end
+			-- Clicking a Surprise drop grabs it instead of throwing food.
+			if point and hit and DropsFx.TryGrab(hit.Instance) then
+				return
 			end
 			if hit then
 				local nibblet = hit.Instance:FindFirstAncestor("Nibblet")

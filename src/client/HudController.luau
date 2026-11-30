@@ -36,7 +36,7 @@ local function findPlotPopPad(blob: Instance?): BasePart?
 	if not plot then
 		return nil
 	end
-	for _, button in CollectionService:GetTagged("PlotSpawn") do
+	for _, button in CollectionService:GetTagged("PopButton") do
 		if button:IsA("BasePart") and button:IsDescendantOf(plot) then
 			return button
 		end

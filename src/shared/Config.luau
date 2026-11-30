@@ -596,7 +596,8 @@ local Config = {
 	NibbletStartExtraOutward = 10,
 	NibbletStartSide = 16,
 	FeedRange = 60,
-	PopPromptRange = 20,
+	-- Measured from the PopButton beside the blob; 64 reaches the spawn pad (60 studs away).
+	PopPromptRange = 64,
 	PopPromptHoldSeconds = 0.35,
 	PopPromptHoldGraceSeconds = 0.08,
 	AimConeDegrees = 35,

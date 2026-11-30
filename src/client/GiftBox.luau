@@ -277,6 +277,8 @@ local function buildGiftBoxModel(baseCFrame: CFrame, onActivate: () -> ()): Mode
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Open"
 	prompt.ObjectText = "Day 1 Gift"
+	-- E is the POP key at the blob, so the gift uses F.
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
 	prompt.MaxActivationDistance = 18
 	prompt.RequiresLineOfSight = false
 	prompt.HoldDuration = 0
