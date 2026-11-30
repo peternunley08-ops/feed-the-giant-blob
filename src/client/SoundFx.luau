@@ -122,7 +122,13 @@ end
 
 -- Plays one event. `at` places a world sound; `volumeScale` makes it louder or quieter and
 -- `speedScale` shifts its pitch (both default to 1).
-function SoundFx.Play(name: string, at: Vector3?, volumeScale: number?, speedScale: number?)
+function SoundFx.Play(
+	name: string,
+	at: Vector3?,
+	volumeScale: number?,
+	speedScale: number?,
+	fixedPitch: boolean?
+)
 	local pool = pools[name]
 	if not pool then
 		return
@@ -134,7 +140,7 @@ function SoundFx.Play(name: string, at: Vector3?, volumeScale: number?, speedSca
 	end
 	pool.lastPlayed = now
 	local voice = takeVoice(pool)
-	local jitter = event.Jitter or 0
+	local jitter = if fixedPitch then 0 else event.Jitter or 0
 	voice.volume = event.Volume * (volumeScale or 1)
 	voice.sound.Volume = voice.volume
 	voice.sound.PlaybackSpeed = event.PlaybackSpeed
@@ -163,9 +169,19 @@ function SoundFx.PlayIfQuiet(name: string, seconds: number)
 	end
 end
 
-function SoundFx.Chomp(at: Vector3, isMine: boolean)
+local function comboPitch(hits: number): number
+	local steps = Config.Dopamine.ComboSteps
+	return 2 ^ (steps[math.clamp(hits, 1, #steps)] / 12)
+end
+
+function SoundFx.CoinDing(note: number)
+	SoundFx.Play("CoinDing", nil, nil, comboPitch(note), true)
+end
+
+function SoundFx.Chomp(at: Vector3, isMine: boolean, hits: number?)
 	local scale = if isMine then 1 else Mix.OtherBlobVolume
-	SoundFx.Play("Chomp", at, scale)
+	local pitch = if Config.Dopamine.Enabled and hits and hits > 0 then comboPitch(hits) else nil
+	SoundFx.Play("Chomp", at, scale, pitch, pitch ~= nil)
 	SoundFx.Play("Boing", at, scale)
 end
 
@@ -176,6 +192,13 @@ local duckUntil = 0
 local duckLevel = Music.DuckVolume
 local riserMutedUntil = 0
 local riserPeakUntil = 0
+local hushUntil = 0
+
+function SoundFx.HitStop(seconds: number)
+	riserPeakUntil = 0
+	hushUntil = math.max(hushUntil, os.clock() + seconds)
+	riserMutedUntil = math.max(riserMutedUntil, hushUntil)
+end
 
 -- Lowers the music to `level` (share of its volume) for `seconds`. A deeper or longer duck
 -- already running wins, so overlapping POPs never pop the music back up early.
@@ -325,10 +348,6 @@ end
 local function updateMusic(now: number, dt: number)
 	local duckTarget = if now < duckUntil then duckLevel else 1
 	duck += (duckTarget - duck) * (1 - math.exp(-Music.DuckFade * dt))
-	local musicGroup = groups.Music
-	if musicGroup then
-		musicGroup.Volume = duck
-	end
 	if not musicOn then
 		return
 	end
@@ -511,9 +530,12 @@ function SoundFx.Init()
 
 	RunService.Heartbeat:Connect(function(dt)
 		local now = os.clock()
+		local hush = if now < hushUntil then Config.Dopamine.HushVolume else 1
+		groups.SFX.Volume = Mix.SfxVolume * hush
 		updateTimed(now)
 		updateRiser(now, dt)
 		updateMusic(now, dt)
+		groups.Music.Volume = duck * hush
 	end)
 	watchTiers()
 	watchLocalRewards()

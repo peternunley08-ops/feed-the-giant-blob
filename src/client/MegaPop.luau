@@ -20,6 +20,8 @@ local Hud = require(script.Parent.HudController)
 local MegaPopPieces = require(script.Parent.MegaPopPieces)
 local PopCam = require(script.Parent.PopCam)
 local SoundFx = require(script.Parent.SoundFx)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
+local CoinCounter = require(script.Parent.Dopamine.CoinCounter)
 
 local Settings = Config.MegaPop
 local mutationLooks = (Settings.Mutations :: any) :: { [string]: { Color: Color3, Label: string } }
@@ -44,14 +46,6 @@ local started = false
 local TEXT_POP_SECONDS = 0.35
 local TEXT_FADE_SHARE = 0.35
 local DARK_STROKE = Color3.fromRGB(40, 24, 70)
-
-local function reducedMotion(): boolean
-	local ok, value = pcall(function(): any
-		local gameSettings: any = UserSettings():GetService("UserGameSettings")
-		return gameSettings.ReducedMotion
-	end)
-	return ok and value == true
-end
 
 -- Coins ---------------------------------------------------------------------------------
 
@@ -172,7 +166,7 @@ end
 -- Camera shake --------------------------------------------------------------------------
 
 local function addShake(amplitude: number)
-	if amplitude <= 0 or not Settings.ShakeEnabled or reducedMotion() then
+	if amplitude <= 0 or not Settings.ShakeEnabled or PopImpact.ReducedMotion() then
 		return
 	end
 	table.insert(shakes, {
@@ -227,6 +221,7 @@ local function burst(owner: Player, snapshot: Snapshot, isMine: boolean, pops: n
 		tier = snapshot.tier,
 		gooColor = snapshot.color,
 		budget = MegaPopMath.Budget(snapshot.height, snapshot.tier, isMine),
+		vacuum = isMine and Config.Dopamine.Enabled,
 	})
 	addShake(MegaPopMath.ShakeAmplitude(isMine, distance, snapshot.height))
 	showPayoff(owner, snapshot, payoutOf(owner, pops), isMine)
@@ -242,7 +237,33 @@ function MegaPop.Play(owner: Player, snapshot: Snapshot, isMine: boolean, pops: 
 	if isMine then
 		SoundFx.WindUp(Settings.WindUpSeconds)
 	end
-	task.delay(Settings.WindUpSeconds, burst, owner, snapshot, isMine, pops)
+	local hitStop = if Config.Dopamine.Enabled then Config.Dopamine.HitStop else 0
+	if isMine and Config.Dopamine.Enabled then
+		CoinCounter.Hold(Settings.WindUpSeconds + hitStop + Config.Dopamine.CoinBounceSeconds)
+	end
+	local character = owner.Character
+	task.delay(Settings.WindUpSeconds, function()
+		if hitStop > 0 then
+			if isMine then
+				SoundFx.HitStop(hitStop)
+			end
+			task.wait(hitStop)
+		end
+		if isMine and Config.Dopamine.Enabled then
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if
+				character
+				and owner.Character == character
+				and character.Parent
+				and humanoid
+				and humanoid.Health > 0
+			then
+				PopImpact.Play()
+			end
+			CoinCounter.Hold(Config.Dopamine.CoinBounceSeconds)
+		end
+		burst(owner, snapshot, isMine, pops)
+	end)
 end
 
 -- The Great Gloop's server-wide POP (issue #80): one giant burst everyone sees, a hard

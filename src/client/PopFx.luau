@@ -48,7 +48,7 @@ function PopFx.Init()
 		return
 	end
 	thrown.OnClientEvent:Connect(function(thrower: Player, owner: Player, foodId: string)
-		if thrower ~= player then
+		if Config.Dopamine.Enabled or thrower ~= player then
 			return
 		end
 		local body = Hud.FindBlob(owner)

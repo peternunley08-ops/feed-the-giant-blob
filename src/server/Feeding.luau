@@ -300,8 +300,12 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 		math.max(now, (lastThrow[player] or -math.huge) + Weather.EffectiveCooldown(cooldown))
 	Blobs.AddMass(owner, mass)
 	markBlobFed(owner)
-	PlayerData.AddCash(player, coins)
-	foodThrown:FireAllClients(player, owner, food.Id)
+	local credited = PlayerData.AddCash(player, coins)
+	-- Argument four belongs to Baby Helper throws. These are results of this exact bite.
+	foodThrown:FireAllClients(player, owner, food.Id, nil, {
+		hits = if auto then 0 else combo[player],
+		coins = if credited then coins else 0,
+	})
 	return true
 end
 
@@ -354,7 +358,7 @@ local function throwAtGloop(player: Player, aim: Vector3): boolean
 	if not GreatGloop.Feed(player, food.Mass * comboMultiplier) then
 		return false
 	end
-	gloopFed:FireAllClients(player, food.Id)
+	gloopFed:FireAllClients(player, food.Id, combo[player])
 	return true
 end
 

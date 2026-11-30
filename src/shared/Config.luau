@@ -268,6 +268,43 @@ local Config = {
 		DuckSeconds = 2.5,
 		DuckFade = 6, -- how fast the duck moves (per second)
 	}),
+	Dopamine = table.freeze({
+		Enabled = true,
+		HitStop = 0.09,
+		HushVolume = 0.08,
+		FovKick = 8,
+		FovLimit = 120,
+		FovIn = 0.08,
+		FovOut = 0.24,
+		FlashBrightness = 0.12,
+		FlashSeconds = 0.16,
+		FlashInterval = 0.4,
+		ComboSteps = table.freeze({ 0, 2, 4, 7, 9 }),
+		ComboTiers = table.freeze({
+			{ Hits = 10, Color = Color3.fromRGB(255, 212, 59) },
+			{ Hits = 25, Color = Color3.fromRGB(255, 146, 110) },
+			{ Hits = 50, Color = Color3.fromRGB(255, 109, 190) },
+		}),
+		LabelColor = Color3.fromRGB(255, 255, 231),
+		LabelPool = 8,
+		LabelSize = Vector2.new(120, 38),
+		LabelSeconds = 0.65,
+		LabelOffset = Vector3.new(0, 2, 0),
+		LabelDrift = 3,
+		LabelArc = 3,
+		CoinBounceSeconds = 0.5,
+		CoinBounce = 0.4,
+		CoinLaunch = 0.42,
+		CoinGravityScale = 2,
+		CoinStagger = 0.4,
+		CoinFlight = 0.46,
+		CoinArc = 8,
+		DingInterval = 0.13,
+		CashReplicationGrace = 0.08,
+		CashRollSeconds = 0.48,
+		CashPulse = 0.22,
+	}),
+
 	-- Mega POP (src/client/MegaPop.luau + MegaPopPieces.luau, math in shared/MegaPopMath.luau).
 	-- Client-only and purely cosmetic: the server already paid the coins before any of this runs.
 	-- "Size scale" is the popped blob's height / SizeUnit, clamped to 1..MaxSizeScale.

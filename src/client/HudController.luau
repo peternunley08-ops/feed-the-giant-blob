@@ -1,6 +1,7 @@
 --!strict
 
 local Startup = require(script.Parent.Startup)
+local CoinCounter = require(script.Parent.Dopamine.CoinCounter)
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -424,13 +425,7 @@ function HudController.Init()
 		if not cash or not cash:IsA("IntValue") then
 			return
 		end
-		local function updateCoins()
-			local digits = string.format("%.0f", cash.Value)
-			local grouped = digits:reverse():gsub("(%d%d%d)", "%1,")
-			coins.Text = "Coins  " .. grouped:reverse():gsub("^(-?),", "%1")
-		end
-		cash.Changed:Connect(updateCoins)
-		updateCoins()
+		CoinCounter.Bind(coins, cash)
 	end)
 
 	local plotMarker = HudController.Label(banners, "Your plot")

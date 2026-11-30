@@ -12,6 +12,7 @@ local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
 local BlobLife = require(script.Parent.BlobLife)
 local SoundFx = require(script.Parent.SoundFx)
+local FloatLabel = require(script.Parent.Dopamine.FloatLabel)
 
 local FoodFx = {}
 -- Candy-bright procedural snacks, about 1 stud across at scale 1. Each is built once,
@@ -347,6 +348,8 @@ function FoodFx.FlyTo(hand: BasePart, foodId: string, target: BasePart, scale: n
 	return target:IsDescendantOf(workspace)
 end
 
+type Bite = { hits: number, coins: number }
+
 function FoodFx.Init()
 	local remote = Startup.Wait(
 		Startup.Wait(ReplicatedStorage, "Remotes", "FoodFx"),
@@ -356,7 +359,7 @@ function FoodFx.Init()
 	if not remote or not remote:IsA("RemoteEvent") then
 		return
 	end
-	remote.OnClientEvent:Connect(function(thrower: any, owner: any, foodId: any, babyId: any)
+	remote.OnClientEvent:Connect(function(thrower, owner, foodId, babyId, bite: Bite?)
 		if
 			typeof(thrower) ~= "Instance"
 			or not thrower:IsA("Player")
@@ -450,7 +453,12 @@ function FoodFx.Init()
 		local arrived = mouth:IsDescendantOf(workspace)
 		BlobLife.Land(blob, root, arrived)
 		if arrived then
-			SoundFx.Chomp(mouth.Position, owner == Players.LocalPlayer)
+			local ownBite = if thrower == Players.LocalPlayer then bite else nil
+			SoundFx.Chomp(mouth.Position, owner == Players.LocalPlayer, ownBite and ownBite.hits)
+			if Config.Dopamine.Enabled and ownBite and ownBite.coins > 0 then
+				FloatLabel.Coins(BlobLife.MouthPosition(blob, mouth), ownBite.coins, ownBite.hits)
+				SoundFx.Play("CoinDing")
+			end
 		end
 		food:Destroy()
 	end)
