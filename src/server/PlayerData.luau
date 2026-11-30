@@ -43,6 +43,7 @@ export type Data = {
 	FizzySodaEndsAt: number,
 	NextPopDouble: boolean,
 	DailyStreak: number,
+	AdventDoors: { Year: number, Mask: number, GiftClaimed: boolean },
 	LastDailyClaim: number,
 	-- Daily Streak 2.0 (M5): weekly streak savers, Day 7 mutation flag, and unlocked cosmetics.
 	StreakSavers: number,
@@ -108,6 +109,7 @@ local TEMPLATE: Data = {
 	FizzySodaEndsAt = 0,
 	NextPopDouble = false,
 	DailyStreak = 0,
+	AdventDoors = { Year = 0, Mask = 0, GiftClaimed = false },
 	LastDailyClaim = 0,
 	-- Daily Streak 2.0 (M5): players start with a weekly saver; Cosmetics stores unlocked ids.
 	StreakSavers = Config.DailyWeeklySavers,
@@ -258,6 +260,7 @@ local function newStudioProfile(): Profile
 	data.DexClaimedRows = table.clone(TEMPLATE.DexClaimedRows)
 	data.DexClaimedCols = table.clone(TEMPLATE.DexClaimedCols)
 	data.Cosmetics = table.clone(TEMPLATE.Cosmetics)
+	data.AdventDoors = table.clone(TEMPLATE.AdventDoors)
 	data.PurchaseIds = table.clone(TEMPLATE.PurchaseIds)
 	data.TiersUnlocked = table.clone(TEMPLATE.TiersUnlocked)
 
