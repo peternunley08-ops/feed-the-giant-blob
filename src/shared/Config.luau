@@ -1124,6 +1124,16 @@ local Config = {
 		},
 	},
 
+	-- Weekly Limited Blob: one Wardrobe item is "Limited this week", earned free by POPping.
+	-- The week turns over with Config.LiveOps.UpdateTime (Saturday 9 AM Pacific). The item for a
+	-- week is Rotation[weekId % #Rotation + 1]; ids must be Wardrobe hats or themes.
+	WeeklyLimited = {
+		PopsNeeded = 10,
+		Rotation = { "Crown", "ChefHat", "PropellerCap", "Flower", "PartyHat" },
+		-- How often servers re-check the week for players who stay online across the reset.
+		RefreshSeconds = 30,
+	},
+
 	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).
 	-- Set Christmas = false after the holidays to bring back the green map.
 	Season = {
