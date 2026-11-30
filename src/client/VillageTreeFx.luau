@@ -13,6 +13,7 @@ local Startup = require(script.Parent.Startup)
 local STAR_TAG = "VillageTreeStar"
 local BULB_TAG = "VillageTreeBulb"
 local FLASH_SECONDS = 1.4
+local WAIT_SECONDS = 20
 
 local VillageTreeFx = {}
 
@@ -42,6 +43,23 @@ local function makeToast(stack: Frame, order: number): TextLabel
 	return label
 end
 
+local function waitForTaggedStar(root: Instance, component: string): BasePart?
+	local deadline = os.clock() + WAIT_SECONDS
+	while os.clock() < deadline do
+		for _, inst in CollectionService:GetTagged(STAR_TAG) do
+			if inst:IsA("BasePart") and inst:IsDescendantOf(root) then
+				return inst
+			end
+		end
+		local added = CollectionService:GetInstanceAddedSignal(STAR_TAG):Wait()
+		if added:IsA("BasePart") and added:IsDescendantOf(root) then
+			return added
+		end
+	end
+	warn(("[%s] Timed out waiting for %s under %s"):format(component, STAR_TAG, root:GetFullName()))
+	return nil
+end
+
 function VillageTreeFx.Init(_playerGui: PlayerGui): () -> ()
 	local season = Config.Season
 	if not season.Christmas then
@@ -60,9 +78,13 @@ function VillageTreeFx.Init(_playerGui: PlayerGui): () -> ()
 		return function() end
 	end
 
-	local star = CollectionService:GetTagged(STAR_TAG)[1]
-	if not (star and star:IsA("BasePart")) then
-		warn("[VillageTreeFx] Missing VillageTreeStar tag.")
+	local village = Startup.Wait(decor, "BlobmasVillage", "VillageTreeFx")
+	if not village or destroyed then
+		return function() end
+	end
+
+	local star = waitForTaggedStar(village, "VillageTreeFx")
+	if not star or destroyed then
 		return function() end
 	end
 
@@ -129,9 +151,30 @@ function VillageTreeFx.Init(_playerGui: PlayerGui): () -> ()
 	local toastUntil = 0
 	local flashUntil = 0
 	local bulbDefaults: { [BasePart]: number } = {}
-	for _, inst in CollectionService:GetTagged(BULB_TAG) do
-		if inst:IsA("BasePart") then
-			bulbDefaults[inst] = inst.Transparency
+
+	local function bindStar(nextStar: BasePart)
+		star = nextStar
+		billboard.Adornee = nextStar
+		billboard.Parent = nextStar
+		burst.Parent = nextStar
+	end
+
+	local function restoreBulbs()
+		for part, default in bulbDefaults do
+			if part.Parent then
+				part.Transparency = default
+			end
+		end
+		table.clear(bulbDefaults)
+	end
+
+	local function beginFlash()
+		restoreBulbs()
+		for _, inst in CollectionService:GetTagged(BULB_TAG) do
+			if inst:IsA("BasePart") and village:IsAncestorOf(inst) then
+				bulbDefaults[inst] = inst.Transparency
+				inst.Transparency = 0.15
+			end
 		end
 	end
 
@@ -152,8 +195,8 @@ function VillageTreeFx.Init(_playerGui: PlayerGui): () -> ()
 
 	local function onLit()
 		local treeCfg = season.Village.Tree
-		toast.Text = ("The tree is lit! Everyone gets ×%d growth for %ds"):format(
-			treeCfg.BoostMultiplier,
+		toast.Text = ("The tree is lit! Everyone gets +%d%% growth for %ds"):format(
+			math.round((treeCfg.BoostMultiplier - 1) * 100),
 			treeCfg.BoostSeconds
 		)
 		toastUntil = workspace:GetServerTimeNow() + Config.WeatherPartyToastSeconds
@@ -161,6 +204,7 @@ function VillageTreeFx.Init(_playerGui: PlayerGui): () -> ()
 		burst:Emit(80)
 		SoundFx.Play("TreeLit", star.Position)
 		flashUntil = workspace:GetServerTimeNow() + FLASH_SECONDS
+		beginFlash()
 	end
 
 	table.insert(
@@ -178,6 +222,15 @@ function VillageTreeFx.Init(_playerGui: PlayerGui): () -> ()
 			end
 		end)
 	)
+	table.insert(
+		connections,
+		CollectionService:GetInstanceAddedSignal(STAR_TAG):Connect(function(inst)
+			if destroyed or not inst:IsA("BasePart") or not village:IsAncestorOf(inst) then
+				return
+			end
+			bindStar(inst)
+		end)
+	)
 	refreshMeter()
 
 	table.insert(
@@ -187,12 +240,10 @@ function VillageTreeFx.Init(_playerGui: PlayerGui): () -> ()
 			if toast.Visible and t >= toastUntil then
 				toast.Visible = false
 			end
-			local flashing = t < flashUntil
-			for part, default in bulbDefaults do
-				if part.Parent then
-					part.Transparency = if flashing then 0.15 else default
-				end
+			if t >= flashUntil and next(bulbDefaults) ~= nil then
+				restoreBulbs()
 			end
+			local flashing = t < flashUntil
 			if flashing then
 				starIcon.TextColor3 = Color3.fromRGB(255, 245, 170)
 			else
@@ -203,6 +254,7 @@ function VillageTreeFx.Init(_playerGui: PlayerGui): () -> ()
 
 	return function()
 		destroyed = true
+		restoreBulbs()
 		for _, connection in connections do
 			connection:Disconnect()
 		end

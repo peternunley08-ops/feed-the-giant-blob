@@ -19,8 +19,10 @@ local progress = 0
 local litCount = 0
 local boostEndsAt = 0
 local cooldownUntil = 0
+local cycleTarget: number? = nil
 local publishedProgress = -1
 local publishedTarget = -1
+local publishedLit = -1
 local lastPublish = -math.huge
 local pendingPublish = false
 
@@ -30,6 +32,18 @@ end
 
 local function currentTarget(): number
 	return VillageTreeMath.throwTarget(#Players:GetPlayers())
+end
+
+local function effectiveTarget(): number
+	local live = currentTarget()
+	if progress <= 0 then
+		cycleTarget = nil
+		return live
+	end
+	if not cycleTarget then
+		cycleTarget = live
+	end
+	return math.max(live, cycleTarget)
 end
 
 function VillageTree.MassMultiplier(): number
@@ -45,27 +59,35 @@ end
 
 local function publish(force: boolean?)
 	local t = now()
-	if not force and t - lastPublish < treeSettings.AttributePublishSeconds then
+	local target = effectiveTarget()
+	local dirty = publishedProgress ~= progress
+		or publishedTarget ~= target
+		or publishedLit ~= litCount
+	if not dirty and not force then
+		pendingPublish = false
 		return
 	end
-	local target = currentTarget()
-	if publishedProgress ~= progress or publishedTarget ~= target or force then
-		publishedProgress = progress
-		publishedTarget = target
-		lastPublish = t
-		workspace:SetAttribute(progressAttr, progress)
-		workspace:SetAttribute(targetAttr, target)
+	if not force and t - lastPublish < treeSettings.AttributePublishSeconds then
+		pendingPublish = true
+		return
 	end
+	publishedProgress = progress
+	publishedTarget = target
+	publishedLit = litCount
+	lastPublish = t
+	workspace:SetAttribute(progressAttr, progress)
+	workspace:SetAttribute(targetAttr, target)
+	workspace:SetAttribute(litAttr, litCount)
 	pendingPublish = false
 end
 
 local function lightTree()
 	progress = 0
+	cycleTarget = nil
 	litCount += 1
 	local endsAt = now() + treeSettings.BoostSeconds
 	boostEndsAt = endsAt
 	cooldownUntil = now() + treeSettings.CooldownSeconds
-	workspace:SetAttribute(litAttr, litCount)
 	publish(true)
 end
 
@@ -78,8 +100,11 @@ local function registerThrow()
 		return
 	end
 	progress += 1
+	if progress == 1 then
+		cycleTarget = currentTarget()
+	end
 	markDirty()
-	if progress >= currentTarget() then
+	if progress >= effectiveTarget() then
 		lightTree()
 	end
 end
@@ -104,8 +129,12 @@ function VillageTree.Init()
 		return
 	end
 
+	publishedProgress = 0
+	publishedTarget = currentTarget()
+	publishedLit = 0
+	lastPublish = now()
 	workspace:SetAttribute(progressAttr, 0)
-	workspace:SetAttribute(targetAttr, currentTarget())
+	workspace:SetAttribute(targetAttr, publishedTarget)
 	workspace:SetAttribute(litAttr, 0)
 
 	Players.PlayerAdded:Connect(function()

@@ -6,38 +6,28 @@ Tests for VillageTreeMath (issue #134). Run from the Studio command bar:
 ]]
 
 local VillageTreeMath = require(script.Parent.VillageTreeMath)
-local Config = require(script.Parent.Config)
 
 local function fail(msg: string)
 	error("VillageTreeMath.spec: " .. msg, 2)
 end
 
 local function run()
-	local tree = Config.Season.Village.Tree
-	local solo = VillageTreeMath.throwTarget(1)
-	local expectedSolo = math.clamp(
-		math.floor(tree.TreeTarget * tree.TargetPlayerFactor(1) + 0.5),
-		tree.TargetMin,
-		tree.TargetMax
-	)
-	if solo ~= expectedSolo then
-		fail(("solo target %d != %d"):format(solo, expectedSolo))
+	local cases = {
+		{ players = 0, expected = 48 },
+		{ players = 1, expected = 48 },
+		{ players = 2, expected = 65 },
+		{ players = 8, expected = 166 },
+		{ players = 12, expected = 233 },
+		{ players = 13, expected = 240 },
+	}
+	for _, case in cases do
+		local target = VillageTreeMath.throwTarget(case.players)
+		if target ~= case.expected then
+			fail(("%d players: target %d != %d"):format(case.players, target, case.expected))
+		end
 	end
 
-	local many = VillageTreeMath.throwTarget(8)
-	if many < solo then
-		fail("8-player target should be at least the solo target")
-	end
-	if many > tree.TargetMax then
-		fail("target must respect TargetMax")
-	end
-
-	local zero = VillageTreeMath.throwTarget(0)
-	if zero ~= solo then
-		fail("zero players should use solo scaling")
-	end
-
-	print("VillageTreeMath.spec: solo=" .. solo .. " eight=" .. many)
+	print("VillageTreeMath.spec: all player counts passed")
 end
 
 return run

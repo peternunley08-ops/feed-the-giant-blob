@@ -380,6 +380,7 @@ local function throwAtGloop(player: Player, aim: Vector3): boolean
 	if not GreatGloop.Feed(player, mass) then
 		return false
 	end
+	VillageTree.OnThrow(player)
 	gloopFed:FireAllClients(player, food.Id, combo[player], crit)
 	return true
 end
