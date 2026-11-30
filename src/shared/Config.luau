@@ -699,6 +699,7 @@ local Config = {
 		PromptDistance = 14,
 		MaxDistance = 30,
 		PollSeconds = 2,
+		HoldSeconds = 0.4, -- prompt hold, so a stray tap does not use up today's gift
 	},
 
 	-- Invites (M8): when the Invite button shows, and the one-time referral reward.
