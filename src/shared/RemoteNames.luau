@@ -6,6 +6,7 @@ return table.freeze({
 	BuyArm = "BuyArm",
 	SetAutoThrow = "SetAutoThrow",
 	ClaimDaily = "ClaimDaily",
+	ClaimAdvent = "ClaimAdvent",
 	TutorialDone = "TutorialDone",
 	HatchEgg = "HatchEgg",
 	EquipBaby = "EquipBaby",

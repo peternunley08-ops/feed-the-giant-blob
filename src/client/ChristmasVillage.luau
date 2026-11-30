@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AdventBoard = require(script.Parent.AdventBoard)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.ChristmasVillageLayout)
@@ -448,6 +449,7 @@ function ChristmasVillage.build(decorFolder: Folder): number
 	signLabel.TextStrokeColor3 = RED
 	signLabel.TextStrokeTransparency = 0
 	signLabel.Parent = signGui
+	AdventBoard.mount(villageFolder, archBase)
 
 	local total = 0
 	for _, d in villageFolder:GetDescendants() do
