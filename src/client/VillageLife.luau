@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local ChristmasVillage = require(script.Parent.ChristmasVillage)
 local Config = require(ReplicatedStorage.Shared.Config)
+local ChristmasVillageLayout = require(ReplicatedStorage.Shared.ChristmasVillageLayout)
 local VillageLifeMath = require(ReplicatedStorage.Shared.VillageLifeMath)
 
 type VillageLifeParts = ChristmasVillage.VillageLifeParts
@@ -19,6 +20,7 @@ type WalkVillager = {
 	scarf: Part,
 	route: VillageLifeMath.Route,
 	timeOffset: number,
+	lastSitting: boolean?,
 }
 
 type SkateVillager = {
@@ -35,6 +37,12 @@ local SNOW = BlobmasParts.SNOW
 local COAL = BlobmasParts.COAL
 local BULBS = BlobmasParts.BULBS
 local UPRIGHT = BlobmasParts.UPRIGHT
+
+local POND_ICE_SURFACE_Y = 0.42
+local WARM_FIRE = Color3.fromRGB(255, 235, 210)
+local EYE_OFFSETS = { -0.22, 0.22 }
+local STAND_SIZE = Vector3.new(1.15, 1.05, 1.15)
+local SIT_SIZE = Vector3.new(1.2, 0.85, 1.2)
 
 local VillageLife = {}
 
@@ -80,12 +88,12 @@ end
 local function attachSnowBlob(parent: Instance, scarfColor: Color3): (Part, { Part }, Part)
 	local body = decorPart(parent)
 	body.Shape = Enum.PartType.Ball
-	body.Size = Vector3.new(1.15, 1.05, 1.15)
+	body.Size = STAND_SIZE
 	body.Color = SNOW
 	body.Material = Enum.Material.Snow
 
 	local eyes: { Part } = {}
-	for _, x in { -0.22, 0.22 } do
+	for _, x in EYE_OFFSETS do
 		local eye = decorPart(parent)
 		eye.Shape = Enum.PartType.Ball
 		eye.Size = Vector3.new(0.22, 0.26, 0.18)
@@ -112,17 +120,26 @@ local function poseVillager(
 	pos: Vector3,
 	yaw: number,
 	sitting: boolean,
-	waddleT: number
-)
+	waddleT: number,
+	lastSitting: boolean?
+): boolean
 	local bounce = if sitting then 0 else math.sin(waddleT * 9) * 0.07
 	local height = if sitting then 0.42 else 0.58 + bounce
-	local size = if sitting then Vector3.new(1.2, 0.85, 1.2) else Vector3.new(1.15, 1.05, 1.15)
-	body.Size = size
+	local size = if sitting then SIT_SIZE else STAND_SIZE
+	if lastSitting ~= sitting then
+		body.Size = size
+	end
 	body.CFrame = CFrame.new(pos.X, height, pos.Z) * CFrame.Angles(0, yaw, 0)
-	for i, x in { -0.22, 0.22 } do
+	for i, x in ipairs(EYE_OFFSETS) do
 		eyes[i].CFrame = body.CFrame * CFrame.new(x, 0.18, -0.42)
 	end
 	scarf.CFrame = body.CFrame * CFrame.new(0, -0.05, -0.38) * UPRIGHT
+	return sitting
+end
+
+local function stepOutFromDoor(door: Vector3, cottageYaw: number, studs: number): Vector3
+	local awayFromCenter = CFrame.Angles(0, cottageYaw, 0).LookVector
+	return flatGround(door + awayFromCenter * studs)
 end
 
 local function buildVillagers(
@@ -135,11 +152,16 @@ local function buildVillagers(
 	villagersFolder.Parent = parts.villageFolder
 
 	local doors = parts.doors
-	local tree = flatGround(parts.tree)
+	local center = flatGround(parts.center)
 	local fire = flatGround(parts.firePit)
 	local pond = flatGround(parts.pondCenter)
 	local speed = cfg.VillagerWalkSpeed
 	local specs: { Villager } = {}
+
+	local slots = ChristmasVillageLayout.cottageSlots(parts.center)
+	local treeVisit = center + Vector3.new(9, 0, 0)
+	local fireVisit = fire + (center - fire).Unit * 4.5
+	local pondVisit = pond + (center - pond).Unit * 5.5
 
 	local function walkVillager(waypoints: { Vector3 }, pauses: { number })
 		local body, eyes, scarf = attachSnowBlob(villagersFolder, BULBS[rng:NextInteger(1, #BULBS)])
@@ -150,6 +172,7 @@ local function buildVillagers(
 			scarf = scarf,
 			route = makeRoute(waypoints, pauses, speed),
 			timeOffset = rng:NextNumber(0, 12),
+			lastSitting = nil,
 		})
 	end
 
@@ -158,10 +181,10 @@ local function buildVillagers(
 	local d3 = flatGround(doors[3])
 	local d4 = flatGround(doors[4])
 
-	walkVillager({ d1, tree, fire }, { 0, 0, 3 })
-	walkVillager({ d2, tree }, { 0, 1.5 })
-	walkVillager({ d3, pond, tree }, { 0, 2.5, 0 })
-	walkVillager({ d4, fire, tree }, { 0, 3, 0 })
+	walkVillager({ stepOutFromDoor(d1, slots[1].yaw, 5), treeVisit, fireVisit }, { 0, 0, 3 })
+	walkVillager({ stepOutFromDoor(d2, slots[2].yaw, 5), treeVisit }, { 0, 1.5 })
+	walkVillager({ stepOutFromDoor(d3, slots[3].yaw, 5), pondVisit, treeVisit }, { 0, 2.5, 0 })
+	walkVillager({ stepOutFromDoor(d4, slots[4].yaw, 5), fireVisit, treeVisit }, { 0, 3, 0 })
 
 	local body, eyes, scarf = attachSnowBlob(villagersFolder, BULBS[rng:NextInteger(1, #BULBS)])
 	table.insert(specs, {
@@ -175,7 +198,19 @@ local function buildVillagers(
 	return specs
 end
 
+local function clearWarmTint(warmTint: ColorCorrectionEffect)
+	warmTint.Enabled = false
+	warmTint.TintColor = Color3.new(1, 1, 1)
+	warmTint.Brightness = 0
+	warmTint.Saturation = 0
+end
+
 function VillageLife.start(parts: VillageLifeParts)
+	if parts.villageFolder:GetAttribute("VillageLifeStarted") then
+		return
+	end
+	parts.villageFolder:SetAttribute("VillageLifeStarted", true)
+
 	local cfg = Config.Season.Village
 	local bulbBaseColors: { Color3 } = {}
 	for _, b in parts.bulbs do
@@ -193,28 +228,45 @@ function VillageLife.start(parts: VillageLifeParts)
 
 	local warmTint = Instance.new("ColorCorrectionEffect")
 	warmTint.Name = "BlobmasVillageFireWarm"
-	warmTint.Enabled = true
-	warmTint.TintColor = Color3.fromRGB(255, 235, 210)
-	warmTint.Brightness = 0
-	warmTint.Saturation = 0
+	clearWarmTint(warmTint)
 	warmTint.Contrast = 0
 	warmTint.Parent = Lighting
 
+	local smokeEnabled: { boolean } = {}
+	for i, smoke in parts.chimneySmokes do
+		smokeEnabled[i] = smoke.Enabled
+	end
+
 	local villagers = buildVillagers(parts, cfg)
 	local clock = 0
+	local villageNear = true
 
-	RunService.Heartbeat:Connect(function(dt)
+	local heartbeat = RunService.Heartbeat:Connect(function(dt)
 		clock += dt
 		local cam = workspace.CurrentCamera
 		if not cam then
 			return
 		end
 		local camPos = cam.CFrame.Position
-		if (flatGround(camPos) - flatGround(parts.center)).Magnitude > cfg.SleepDistance then
-			warmTint.Brightness = 0
-			warmTint.Saturation = 0
+		local nearVillage = (flatGround(camPos) - flatGround(parts.center)).Magnitude
+			<= cfg.SleepDistance
+		if not nearVillage then
+			clearWarmTint(warmTint)
+			if villageNear then
+				for i, smoke in parts.chimneySmokes do
+					smokeEnabled[i] = smoke.Enabled
+					smoke.Enabled = false
+				end
+			end
+			villageNear = false
 			return
 		end
+		if not villageNear then
+			for i, smoke in parts.chimneySmokes do
+				smoke.Enabled = smokeEnabled[i]
+			end
+		end
+		villageNear = true
 
 		local bulbCount = #parts.bulbs
 		for i, bulb in parts.bulbs do
@@ -226,8 +278,7 @@ function VillageLife.start(parts: VillageLifeParts)
 				cfg.TwinkleSpacing
 			)
 			local base = bulbBaseColors[i]
-			local tinted = base:Lerp(Color3.new(1, 1, 1), 1 - wave)
-			bulb.Color = tinted
+			bulb.Color = base:Lerp(Color3.new(1, 1, 1), 1 - wave)
 		end
 
 		for i, smoke in parts.chimneySmokes do
@@ -239,7 +290,16 @@ function VillageLife.start(parts: VillageLifeParts)
 			local t = clock + villager.timeOffset
 			if villager.kind == "walk" then
 				local pos, yaw, sitting = VillageLifeMath.routePositionAtTime(villager.route, t)
-				poseVillager(villager.body, villager.eyes, villager.scarf, pos, yaw, sitting, t)
+				villager.lastSitting = poseVillager(
+					villager.body,
+					villager.eyes,
+					villager.scarf,
+					pos,
+					yaw,
+					sitting,
+					t,
+					villager.lastSitting
+				)
 			else
 				local pos, yaw = VillageLifeMath.circlePositionAtTime(
 					parts.pondCenter,
@@ -247,14 +307,45 @@ function VillageLife.start(parts: VillageLifeParts)
 					t,
 					cfg.VillagerSkatePeriod
 				)
-				poseVillager(villager.body, villager.eyes, villager.scarf, pos, yaw, false, t)
+				pos = Vector3.new(pos.X, POND_ICE_SURFACE_Y, pos.Z)
+				poseVillager(
+					villager.body,
+					villager.eyes,
+					villager.scarf,
+					pos,
+					yaw,
+					false,
+					t,
+					false
+				)
 			end
 		end
 
 		local fireDist = (flatGround(camPos) - flatGround(parts.firePit)).Magnitude
 		local warm = math.clamp(1 - fireDist / cfg.FireWarmRadius, 0, 1)
-		warmTint.Brightness = warm * 0.06
-		warmTint.Saturation = warm * cfg.FireWarmStrength
+		if warm <= 0 then
+			clearWarmTint(warmTint)
+		else
+			warmTint.Enabled = true
+			warmTint.TintColor = Color3.new(1, 1, 1):Lerp(WARM_FIRE, warm)
+			warmTint.Brightness = warm * 0.06
+			warmTint.Saturation = warm * cfg.FireWarmStrength
+		end
+	end)
+
+	local function teardown()
+		heartbeat:Disconnect()
+		if warmTint.Parent then
+			clearWarmTint(warmTint)
+			warmTint:Destroy()
+		end
+	end
+
+	parts.villageFolder.Destroying:Connect(teardown)
+	parts.villageFolder.AncestryChanged:Connect(function()
+		if not parts.villageFolder:IsDescendantOf(game) then
+			teardown()
+		end
 	end)
 end
 

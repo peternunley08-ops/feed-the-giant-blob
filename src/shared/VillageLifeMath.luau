@@ -33,7 +33,8 @@ function VillageLifeMath.routePositionAtTime(route: Route, t: number): (Vector3,
 			local to = Vector3.new(wp[toIdx].X, 0, wp[toIdx].Z)
 			local pos = from:Lerp(to, u)
 			local flat = to - from
-			local yaw = if flat.Magnitude > 1e-4 then math.atan2(flat.X, flat.Z) else 0
+			-- Snow-blob eyes sit on local −Z; add π so walkers face travel.
+			local yaw = if flat.Magnitude > 1e-4 then math.atan2(flat.X, flat.Z) + math.pi else 0
 			return pos, yaw, false
 		end
 		acc += leg
@@ -55,7 +56,8 @@ function VillageLifeMath.circlePositionAtTime(
 ): (Vector3, number)
 	local angle = if period > 0 then (t / period) * 2 * math.pi else 0
 	local pos = center + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
-	local yaw = angle + math.pi / 2
+	local tangent = Vector3.new(-math.sin(angle), 0, math.cos(angle))
+	local yaw = math.atan2(tangent.X, tangent.Z) + math.pi
 	return pos, yaw
 end
 

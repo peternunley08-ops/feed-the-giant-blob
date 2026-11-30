@@ -151,14 +151,15 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 		for i, width in { 14, 10.5, 7 } do
 			local w, h = width, 4.2
 			disc(base, y, h, w, if i == 2 then PINE_DARK else PINE)
+			local tierRadius = w / 2 + 0.6
 			for b = 0, 7 do
 				local angle = b / 8 * 2 * math.pi + rng:NextNumber(-0.2, 0.2)
 				bulb(
 					base
 						* CFrame.new(
-							math.cos(angle) * w * 0.42,
+							math.cos(angle) * tierRadius,
 							y + h / 2,
-							math.sin(angle) * w * 0.42
+							math.sin(angle) * tierRadius
 						),
 					pick(rng, BULBS),
 					0.95
@@ -167,7 +168,7 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 			y += h * 0.82
 		end
 		disc(base, y, 1, 5.5, SNOW, Enum.Material.Snow)
-		bulb(base * CFrame.new(0, y + 2.8, 0), GOLD, 2.6)
+		bulb(base * CFrame.new(0, y + 1 + 1.3, 0), GOLD, 2.6)
 	end
 
 	centralTree(origin)
@@ -176,7 +177,7 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 		part(
 			BlobmasParts.Cylinder,
 			Vector3.new(0.35, 2.4, 2.4),
-			base * CFrame.new(0, 2.4, wallZ) * BlobmasParts.UPRIGHT,
+			base * CFrame.new(0, 2.4, wallZ) * CFrame.Angles(0, math.rad(90), 0),
 			Color3.fromRGB(30, 110, 55)
 		)
 		bulb(base * CFrame.new(0.9, 2.5, wallZ), RED, 0.55)
@@ -213,10 +214,24 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 			SNOW,
 			Enum.Material.Snow
 		)
-
 		local frontZ = -d / 2 - 0.12
+		local backZ = d / 2 + 0.12
 		local doorPos = (base * CFrame.new(0, 0, frontZ)).Position
 		table.insert(doors, Vector3.new(doorPos.X, 0, doorPos.Z))
+		part(
+			BlobmasParts.Block,
+			Vector3.new(w + 0.35, 1.15, 0.35),
+			base * CFrame.new(0, h + 0.55, frontZ + 0.2),
+			SNOW,
+			Enum.Material.Snow
+		)
+		part(
+			BlobmasParts.Block,
+			Vector3.new(w + 0.35, 1.15, 0.35),
+			base * CFrame.new(0, h + 0.55, backZ),
+			SNOW,
+			Enum.Material.Snow
+		)
 		part(
 			BlobmasParts.Block,
 			Vector3.new(1.5 * scale, 2.8 * scale, 0.25),
@@ -280,32 +295,30 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 		ICE_BLUE,
 		Enum.Material.Ice
 	)
+	-- Collision sheet flush with plaza ground (Y=0); visual ice sits higher.
 	local pondIce = collidePart(
 		BlobmasParts.Cylinder,
-		Vector3.new(0.1, 10, 10),
-		pondBase * CFrame.new(0, 0.32, 0) * BlobmasParts.UPRIGHT,
+		Vector3.new(0.05, 11, 11),
+		pondBase * CFrame.new(0, 0.025, 0) * BlobmasParts.UPRIGHT,
 		ICE_BLUE,
 		Enum.Material.Ice
 	)
 	pondIce.Name = "PondIce"
+	pondIce.CanQuery = false
 
 	local function stall(signText: string, offset: Vector3)
 		local base = origin * CFrame.new(offset.X, 0, offset.Z)
-		collidePart(
-			BlobmasParts.Block,
-			Vector3.new(4.5, 2.8, 3),
-			base * CFrame.new(0, 1.4, 0),
-			TIMBER
-		)
-		for i = 0, 5 do
-			local t = i / 5
+		part(BlobmasParts.Block, Vector3.new(4.5, 2.8, 3), base * CFrame.new(0, 1.4, 0), TIMBER)
+		local awningW = 5
+		local stripeCount = 6
+		local stripeW = awningW / stripeCount
+		for i = 0, stripeCount - 1 do
 			local stripe = if i % 2 == 0 then STRIPE_RED else STRIPE_WHITE
+			local x = -awningW / 2 + stripeW * (i + 0.5)
 			part(
 				BlobmasParts.Block,
-				Vector3.new(5, 0.65, 1.05),
-				base
-					* CFrame.new(0, 3.4 + t * 0.05, -1.55 + t * 0.15)
-					* CFrame.Angles(math.rad(-18), 0, 0),
+				Vector3.new(stripeW, 0.65, 1.05),
+				base * CFrame.new(x, 3.65, -1.55) * CFrame.Angles(math.rad(-18), 0, 0),
 				stripe
 			)
 		end
@@ -334,7 +347,7 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 
 	-- Fire pit with warm light
 	local pitBase = origin * CFrame.new(6, 0, 22)
-	collidePart(
+	part(
 		BlobmasParts.Cylinder,
 		Vector3.new(0.5, 4.5, 4.5),
 		pitBase * CFrame.new(0, 0.3, 0) * BlobmasParts.UPRIGHT,
@@ -342,7 +355,7 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 	)
 	for i = 0, 7 do
 		local angle = i / 8 * 2 * math.pi
-		collidePart(
+		part(
 			BlobmasParts.Block,
 			Vector3.new(0.7, 1.2, 0.7),
 			pitBase * CFrame.new(math.cos(angle) * 2.6, 0.6, math.sin(angle) * 2.6),
@@ -360,24 +373,14 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 
 	-- Benches
 	local function bench(at: CFrame)
-		collidePart(
-			BlobmasParts.Block,
-			Vector3.new(4, 0.45, 1.2),
-			at * CFrame.new(0, 0.55, 0),
-			TIMBER
-		)
-		collidePart(
+		part(BlobmasParts.Block, Vector3.new(4, 0.45, 1.2), at * CFrame.new(0, 0.55, 0), TIMBER)
+		part(
 			BlobmasParts.Block,
 			Vector3.new(0.35, 1.1, 1.2),
 			at * CFrame.new(-1.7, 0.35, 0),
 			TIMBER
 		)
-		collidePart(
-			BlobmasParts.Block,
-			Vector3.new(0.35, 1.1, 1.2),
-			at * CFrame.new(1.7, 0.35, 0),
-			TIMBER
-		)
+		part(BlobmasParts.Block, Vector3.new(0.35, 1.1, 1.2), at * CFrame.new(1.7, 0.35, 0), TIMBER)
 	end
 	bench(origin * CFrame.new(-6, 0, -20) * CFrame.Angles(0, math.rad(25), 0))
 	bench(origin * CFrame.new(10, 0, -18) * CFrame.Angles(0, math.rad(-15), 0))
@@ -385,29 +388,37 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 	-- Picket fence along the plaza-facing edge
 	local toPlaza = (Vector3.new(0, 0, 0) - center).Unit
 	local fenceStart = center + toPlaza * 38 + Vector3.new(-toPlaza.Z, 0, toPlaza.X) * 14
+	local fencePosts: { Vector3 } = {}
 	for i = 0, 10 do
 		local t = i / 10
 		local pos = fenceStart + (toPlaza * -1) * (t * 22) + toPlaza * (t * 4)
-		local post = collidePart(
+		table.insert(fencePosts, pos)
+		collidePart(
 			BlobmasParts.Block,
 			Vector3.new(0.35, 2.4, 0.35),
 			CFrame.new(pos + Vector3.new(0, 1.2, 0)),
 			FENCE_WHITE
 		)
-		if i < 10 then
-			part(
-				BlobmasParts.Block,
-				Vector3.new(2.2, 0.25, 0.2),
-				CFrame.new(pos + toPlaza * -1.1 + Vector3.new(0, 1.8, 0)),
-				FENCE_WHITE
-			)
-		end
-		_ = post
+	end
+	for i = 1, #fencePosts - 1 do
+		local a, b = fencePosts[i], fencePosts[i + 1]
+		local span = b - a
+		local mid = (a + b) / 2 + Vector3.new(0, 1.8, 0)
+		part(
+			BlobmasParts.Block,
+			Vector3.new(0.2, 0.25, span.Magnitude),
+			CFrame.lookAt(mid, mid + span) * CFrame.new(0, 0, -span.Magnitude / 2),
+			FENCE_WHITE
+		)
 	end
 
 	-- Lamp posts near paths through the village
+	local lampInset = 1.5
+	local lamp1Offset = Vector3.new(28, 0, 36)
+	local lamp1Flat = Vector3.new(lamp1Offset.X, 0, lamp1Offset.Z)
+	local lamp1 = center + lamp1Flat.Unit * math.max(0, lamp1Flat.Magnitude - lampInset)
 	local lampSpots = {
-		center + Vector3.new(28, 0, 36),
+		lamp1,
 		center + Vector3.new(38, 0, 8),
 		center + Vector3.new(12, 0, 38),
 		center + Vector3.new(-2, 0, 32),
@@ -430,32 +441,38 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 	for i = 1, #slots do
 		local a = slots[i].position
 		local b = slots[i % #slots + 1].position
-		local mid = (a + b) / 2 + Vector3.new(0, 8.5, 0)
 		local span = (b - a).Magnitude
 		local count = math.max(4, math.floor(span / 2.5))
+		local stringY = 8
+		local sag = 1.4
+		local points: { Vector3 } = {}
 		for j = 0, count do
 			local t = j / count
-			local p = a:Lerp(b, t) + Vector3.new(0, 7 + math.sin(t * math.pi) * 2.5, 0)
+			local drop = sag * (1 - (2 * t - 1) ^ 2)
+			local p = a:Lerp(b, t) + Vector3.new(0, stringY - drop, 0)
+			table.insert(points, p)
 			bulb(CFrame.new(p), BULBS[(i + j) % #BULBS + 1], 0.65)
 		end
-		_ = mid
+		for j = 1, #points - 1 do
+			local p0, p1 = points[j], points[j + 1]
+			local seg = p1 - p0
+			local len = seg.Magnitude
+			if len > 0.05 then
+				part(
+					BlobmasParts.Block,
+					Vector3.new(0.08, 0.08, len),
+					CFrame.lookAt((p0 + p1) / 2, p1) * CFrame.new(0, 0, -len / 2),
+					Color3.fromRGB(40, 40, 45)
+				)
+			end
+		end
 	end
 
 	-- Welcome arch facing the plaza
 	local archBase = CFrame.new(center + toPlaza * 44)
 	archBase = CFrame.lookAt(archBase.Position, center) * CFrame.new(0, 0, 0)
-	collidePart(
-		BlobmasParts.Block,
-		Vector3.new(1.2, 7.5, 1.2),
-		archBase * CFrame.new(-5, 3.75, 0),
-		TIMBER
-	)
-	collidePart(
-		BlobmasParts.Block,
-		Vector3.new(1.2, 7.5, 1.2),
-		archBase * CFrame.new(5, 3.75, 0),
-		TIMBER
-	)
+	part(BlobmasParts.Block, Vector3.new(1.2, 7.5, 1.2), archBase * CFrame.new(-5, 3.75, 0), TIMBER)
+	part(BlobmasParts.Block, Vector3.new(1.2, 7.5, 1.2), archBase * CFrame.new(5, 3.75, 0), TIMBER)
 	part(BlobmasParts.Block, Vector3.new(11, 1.2, 1.4), archBase * CFrame.new(0, 7.5, 0), RED)
 	for j = 0, 10 do
 		bulb(archBase * CFrame.new(-5 + j, 6.2, 0), pick(rng, BULBS), 0.55)
