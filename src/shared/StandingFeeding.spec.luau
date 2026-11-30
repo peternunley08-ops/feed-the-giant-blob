@@ -14,14 +14,6 @@ local function eq(actual: any, expected: any, label: string)
 	end
 end
 
-local function sourceNames(summary: Bonuses.Summary): { string }
-	local names: { string } = {}
-	for _, item in summary.items do
-		table.insert(names, item.name)
-	end
-	return names
-end
-
 local function hasSource(summary: Bonuses.Summary, name: string): boolean
 	for _, item in summary.items do
 		if item.name == name then
@@ -68,7 +60,28 @@ local CASES: { { name: string, run: () -> () } } = {
 			eq(#summary.items, 0, "no summary items")
 			eq(summary.growth, 1, "growth neutral")
 			eq(summary.coins, 1, "coins neutral")
-			eq(sourceNames(summary), {}, "no feeding names")
+		end,
+	},
+	{
+		name = "plot blob pick uses owner blob, not a stranger's active boosts",
+		run = function()
+			local userId = 42
+			local foreignAttrs = { frenzyMultiplier = 1.25, buddyBonusPercent = 30 }
+			local ownAttrs = { frenzyMultiplier = 1, buddyBonusPercent = 0 }
+			local picked = StandingFeeding.SelectOwnedBlob({
+				{ ownerUserId = 99, blob = foreignAttrs },
+				{ ownerUserId = userId, blob = ownAttrs },
+			}, userId)
+			eq(picked, ownAttrs, "selected own plot blob")
+
+			local entries: { Bonuses.Entry } = {}
+			StandingFeeding.Append(entries, {
+				yumCombo = 0,
+				ownBlob = picked,
+			})
+			local summary = Bonuses.Summarize(entries)
+			eq(hasSource(summary, "Feeding Frenzy"), false, "no foreign frenzy on chip")
+			eq(hasSource(summary, "Best Buddies"), false, "no foreign buddies on chip")
 		end,
 	},
 }

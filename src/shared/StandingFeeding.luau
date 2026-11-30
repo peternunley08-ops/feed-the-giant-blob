@@ -18,6 +18,21 @@ export type Input = {
 	ownBlob: OwnBlobAttrs?,
 }
 
+export type BlobCandidate<T> = {
+	ownerUserId: number,
+	blob: T,
+}
+
+-- Same owner match as BonusSources.findBlob uses on tagged plot blobs.
+function StandingFeeding.SelectOwnedBlob<T>(candidates: { BlobCandidate<T> }, userId: number): T?
+	for _, candidate in candidates do
+		if candidate.ownerUserId == userId then
+			return candidate.blob
+		end
+	end
+	return nil
+end
+
 local function appendOwnBlob(list: { Bonuses.Entry }, attrs: OwnBlobAttrs)
 	local frenzy = attrs.frenzyMultiplier
 	if typeof(frenzy) == "number" then

@@ -114,15 +114,19 @@ end
 
 local function findBlob(owner: Player): Model?
 	local map = workspace:FindFirstChild("Map")
+	local candidates: { StandingFeeding.BlobCandidate<Model> } = {}
 	for _, plot in CollectionService:GetTagged("Plot") do
 		if map and plot:IsA("Model") and plot:IsDescendantOf(map) then
 			local blob = plot:FindFirstChild("Blob")
-			if blob and blob:IsA("Model") and blob:GetAttribute("OwnerUserId") == owner.UserId then
-				return blob
+			if blob and blob:IsA("Model") then
+				local ownerId = blob:GetAttribute("OwnerUserId")
+				if typeof(ownerId) == "number" then
+					table.insert(candidates, { ownerUserId = ownerId, blob = blob })
+				end
 			end
 		end
 	end
-	return nil
+	return StandingFeeding.SelectOwnedBlob(candidates, owner.UserId)
 end
 
 local function ownBlobAttrs(player: Player): StandingFeeding.OwnBlobAttrs?
@@ -237,6 +241,7 @@ local published: { [Player]: string } = {}
 local checking: { [Player]: boolean } = {}
 local blobWatched: { [Player]: Model? } = {}
 local blobWatchDisconnect: { [Player]: () -> () } = {}
+local comboWatchDisconnect: { [Player]: () -> () } = {}
 local publish: (Player) -> ()
 
 local function disconnectBlobWatch(player: Player)
@@ -271,9 +276,12 @@ local function ensureBlobWatch(player: Player)
 end
 
 local function watchPlayer(player: Player)
-	player:GetAttributeChangedSignal("YumCombo"):Connect(function()
+	local conn = player:GetAttributeChangedSignal("YumCombo"):Connect(function()
 		task.spawn(publish, player)
 	end)
+	comboWatchDisconnect[player] = function()
+		conn:Disconnect()
+	end
 end
 
 publish = function(player: Player)
@@ -303,6 +311,11 @@ function BonusSources.Init()
 		checking[player] = nil
 		yumEndsAt[player] = nil
 		disconnectBlobWatch(player)
+		local disconnectCombo = comboWatchDisconnect[player]
+		if disconnectCombo then
+			disconnectCombo()
+			comboWatchDisconnect[player] = nil
+		end
 	end)
 	Players.PlayerAdded:Connect(watchPlayer)
 	for _, player in Players:GetPlayers() do

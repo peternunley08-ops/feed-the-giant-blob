@@ -38,7 +38,10 @@ local MANUAL_THROW = {
 local function chipTotals(summary: Bonuses.Summary): string
 	local parts: { string } = {}
 	if summary.growth ~= 1 then
-		table.insert(parts, "Self-feed growth ×" .. Bonuses.FormatMult(summary.growth))
+		table.insert(
+			parts,
+			"Growth (manual throws, active now) ×" .. Bonuses.FormatMult(summary.growth)
+		)
 	end
 	if summary.coins ~= 1 then
 		table.insert(parts, "Coins ×" .. Bonuses.FormatMult(summary.coins))
