@@ -69,10 +69,12 @@ end
 
 function Weather.TriggerPartyPopper(player: Player): boolean
 	local now = workspace:GetServerTimeNow()
+	local scheduleNow = now + scheduleOffset()
 	if
 		now < studioWeatherEndsAt
 		or now < partyEndsAt
-		or WeatherMath.StateAt(now + scheduleOffset()).active
+		or WeatherMath.StateAt(scheduleNow).active
+		or not WeatherMath.HasPopperScheduleGap(scheduleNow)
 	then
 		return false
 	end

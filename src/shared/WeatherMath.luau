@@ -47,6 +47,30 @@ function WeatherMath.StateAt(now: number): {
 	return { active = nil, endsAt = 0, warning = nil, startsAt = 0 }
 end
 
+function WeatherMath.NextScheduledStart(now: number): number
+	local interval = Config.WeatherEverySeconds
+	local offset = Config.WeatherOffsetSeconds
+	local index = math.floor((now - offset) / interval)
+	local start = index * interval + offset
+	local finish = start + Config.WeatherSeconds
+	local nextStart = start + interval
+
+	if now < finish then
+		return nextStart
+	end
+	if now < nextStart then
+		return nextStart
+	end
+	if now < nextStart + Config.WeatherSeconds then
+		return nextStart + interval
+	end
+	return WeatherMath.NextScheduledStart(nextStart + Config.WeatherSeconds)
+end
+
+function WeatherMath.HasPopperScheduleGap(now: number): boolean
+	return WeatherMath.NextScheduledStart(now) - now >= Config.WeatherSeconds
+end
+
 function WeatherMath.Get(id: string): Definition?
 	for _, definition in Config.WeatherTypes do
 		if definition.Id == id then
