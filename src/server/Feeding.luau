@@ -34,6 +34,11 @@ local autoThrowRetryAt: { [Player]: number } = {}
 local pendingEnable: { [Player]: {} } = {}
 local autoPass = PurchaseConfig.Passes.AutoThrower
 local aimThreshold = math.cos(math.rad(Config.AimConeDegrees))
+local biteRandom = Random.new()
+
+local function rollSuperBite(): boolean
+	return Config.Dopamine.Enabled and biteRandom:NextNumber() < Config.Dopamine.CritChance
+end
 
 local function syncAttributes(player: Player)
 	local data = PlayerData.Get(player)
@@ -278,7 +283,8 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 		elseif Friends.AreFriends(owner, player) then Config.BuddyHelperShare
 		else Config.HelperCoinShare
 	local snackMass, snackCoins, snackName = SnackStand.ConsumeThrowMultipliers(player, auto)
-	-- Every growth and coin bonus is combined (and capped) in one place: Bonuses.
+	local crit = rollSuperBite()
+	-- Every growth and coin bonus (including Super Bite) is combined and capped in one place: Bonuses.
 	local bonuses = BonusSources.Throw(data, {
 		thrower = player,
 		isOwner = isOwner,
@@ -290,6 +296,7 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 		snackMassName = snackName,
 		snackCoins = snackCoins,
 		nibblet = Nibblet.GrowthMultiplier(owner),
+		superBite = if crit then Config.Dopamine.CritGrowth else 1,
 	})
 	local mass = Bonuses.ApplyGrowth(food.Mass, bonuses)
 	local baseCoins = math.floor(food.Coins * BlobMath.CoinMultiplier(data.Tier))
@@ -305,14 +312,15 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	foodThrown:FireAllClients(player, owner, food.Id, nil, {
 		hits = if auto then 0 else combo[player],
 		coins = if credited then coins else 0,
+		crit = crit,
 	})
 	return true
 end
 
 -- A throw at the Great Gloop (issue #80). Manual only, so AFK auto-throwers never help.
 -- The server checks: awake, alive, within Config.GreatGloop.Range of the mouth, aimed at it
--- and on the shared arm cooldown. Fill = food mass x Yum Combo; no coins per throw (the
--- Gloop pays its helpers at the end).
+-- and on the shared arm cooldown. Fill = food mass x Yum Combo (and Super Bite), capped in
+-- Bonuses; no coins per throw (the Gloop pays its helpers at the end).
 local function throwAtGloop(player: Player, aim: Vector3): boolean
 	local data = PlayerData.Get(player)
 	local now = os.clock()
@@ -355,10 +363,17 @@ local function throwAtGloop(player: Player, aim: Vector3): boolean
 	local comboMultiplier = bumpCombo(player, cooldown, now)
 	lastThrow[player] =
 		math.max(now, (lastThrow[player] or -math.huge) + Weather.EffectiveCooldown(cooldown))
-	if not GreatGloop.Feed(player, food.Mass * comboMultiplier) then
+	local crit = rollSuperBite()
+	local gloopBonuses: { Bonuses.Entry } = {}
+	Bonuses.Add(gloopBonuses, "growth", "Yum Combo", comboMultiplier, "multiply")
+	if crit then
+		Bonuses.Add(gloopBonuses, "growth", "Super Bite", Config.Dopamine.CritGrowth, "multiply")
+	end
+	local mass = Bonuses.ApplyGrowth(food.Mass, gloopBonuses)
+	if not GreatGloop.Feed(player, mass) then
 		return false
 	end
-	gloopFed:FireAllClients(player, food.Id, combo[player])
+	gloopFed:FireAllClients(player, food.Id, combo[player], crit)
 	return true
 end
 

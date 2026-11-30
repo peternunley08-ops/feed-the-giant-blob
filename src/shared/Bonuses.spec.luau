@@ -223,6 +223,31 @@ local CASES: { { name: string, run: () -> () } } = {
 			eq(Bonuses.ReadSummary({ growth = "4" }), nil, "bad summary rejected")
 		end,
 	},
+	{
+		name = "Super Bite multiplies growth inside GrowthCap and leaves coins unchanged",
+		run = function()
+			local normal = list(function(e)
+				Bonuses.Add(e, "growth", "Yum Combo", 1.5, "multiply")
+				Bonuses.Add(e, "coins", "Best Buddies", 1.2, "add")
+			end)
+			local crit = table.clone(normal)
+			Bonuses.Add(crit, "growth", "Super Bite", Config.Dopamine.CritGrowth, "multiply")
+			eq(
+				Bonuses.ApplyGrowth(10, crit),
+				Bonuses.ApplyGrowth(10, normal) * Config.Dopamine.CritGrowth,
+				"Super Bite doubles uncapped growth"
+			)
+			eq(
+				Bonuses.ApplyCoins(10, 1, crit),
+				Bonuses.ApplyCoins(10, 1, normal),
+				"coins unchanged"
+			)
+
+			local capped = list(everything)
+			Bonuses.Add(capped, "growth", "Super Bite", Config.Dopamine.CritGrowth, "multiply")
+			eq(Bonuses.Growth(capped), Config.Bonuses.GrowthCap, "Super Bite still obeys GrowthCap")
+		end,
+	},
 }
 
 return function()

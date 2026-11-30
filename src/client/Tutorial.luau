@@ -2,6 +2,7 @@
 
 local HudController = require(script.Parent.HudController)
 local Startup = require(script.Parent.Startup)
+local SuperBite = require(script.Parent.Dopamine.SuperBite)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -52,7 +53,7 @@ function Tutorial.Init()
 
 		local banners = require(script.Parent.PopupQueue).TopBanners()
 		local hint = Instance.new("TextLabel")
-		hint.LayoutOrder = 10
+		hint.LayoutOrder = 9
 		hint.Size = UDim2.new(1, 0, 0, 34)
 		hint.BackgroundColor3 = Color3.fromRGB(56, 44, 87)
 		hint.TextColor3 = Color3.new(1, 1, 1)
@@ -78,6 +79,7 @@ function Tutorial.Init()
 		upgradesArrow.TextSize = 8
 		upgradesArrow.Visible = false
 		local buyHintShowing = false
+		local oddsHint: TextLabel? = nil
 		local function isUpgradesPanelOpen(): boolean
 			local panel = gui:FindFirstChild("UpgradesPanel")
 			return panel ~= nil and panel:IsA("GuiObject") and panel.Visible
@@ -85,6 +87,9 @@ function Tutorial.Init()
 		local function refreshVisibility()
 			local isDone = player:GetAttribute("TutorialDone") == true
 			hint.Visible = not isDone
+			if oddsHint then
+				oddsHint.Visible = not isDone
+			end
 			upgradesArrow.Visible = buyHintShowing and not isDone and not isUpgradesPanelOpen()
 		end
 		local visibilityConnection =
@@ -179,9 +184,38 @@ function Tutorial.Init()
 		elseif UserInputService.GamepadEnabled and not UserInputService.MouseEnabled then
 			throwHint = "Press the right trigger to throw food!"
 		end
+		if Config.Dopamine.Enabled and player:GetAttribute("TutorialDone") ~= true and not fed then
+			local pill = Instance.new("TextLabel")
+			pill.Name = "SuperBiteOdds"
+			pill.LayoutOrder = 10
+			pill.Size = UDim2.new(1, 0, 0, 26)
+			pill.BackgroundColor3 = Color3.fromRGB(44, 34, 72)
+			pill.TextColor3 = Config.Dopamine.CritColor
+			pill.Font = Enum.Font.GothamBold
+			pill.Text = SuperBite.HelpText()
+			pill.TextScaled = true
+			pill.TextWrapped = true
+			local oddsTextLimit = Instance.new("UITextSizeConstraint")
+			oddsTextLimit.MaxTextSize = 13
+			oddsTextLimit.Parent = pill
+			local oddsSizeLimit = Instance.new("UISizeConstraint")
+			oddsSizeLimit.MaxSize = Vector2.new(400, 26)
+			oddsSizeLimit.Parent = pill
+			local oddsPadding = Instance.new("UIPadding")
+			oddsPadding.PaddingLeft = UDim.new(0, 8)
+			oddsPadding.PaddingRight = UDim.new(0, 8)
+			oddsPadding.Parent = pill
+			pill.Parent = banners
+			oddsHint = pill
+			refreshVisibility()
+		end
 		show(throwHint, Config.TutorialThrowSeconds, function()
 			return fed
 		end)
+		if oddsHint then
+			oddsHint:Destroy()
+			oddsHint = nil
+		end
 		connection:Disconnect()
 
 		local function popped(): boolean

@@ -19,6 +19,7 @@ local Schedule = require(ReplicatedStorage.Shared.Schedule)
 local FoodFx = require(script.Parent.FoodFx)
 local MegaPop = require(script.Parent.MegaPop)
 local SoundFx = require(script.Parent.SoundFx)
+local SuperBite = require(script.Parent.Dopamine.SuperBite)
 local Startup = require(script.Parent.Startup)
 
 local GloopFx = {}
@@ -308,7 +309,7 @@ local function onStateChanged(r: Rig)
 	end
 end
 
-local function onFed(thrower: any, foodId: any, hits: number?)
+local function onFed(thrower: any, foodId: any, hits: number?, crit: boolean?)
 	local r = rig
 	if
 		not r
@@ -330,7 +331,11 @@ local function onFed(thrower: any, foodId: any, hits: number?)
 	end
 	if FoodFx.FlyTo(hand, foodId, r.mouth, FOOD_SCALE) then
 		chomp = math.max(chomp, fx.ChompSquash)
-		SoundFx.Chomp(r.mouth.Position, thrower == player, if thrower == player then hits else nil)
+		local isMine = thrower == player
+		SoundFx.Chomp(r.mouth.Position, isMine, if isMine then hits else nil)
+		if Config.Dopamine.Enabled and isMine and crit then
+			SuperBite.Play(r.mouth.Position)
+		end
 	end
 end
 
