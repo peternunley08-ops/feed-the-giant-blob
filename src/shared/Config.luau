@@ -871,6 +871,12 @@ local Config = {
 			PopHideSeconds = 1.2,
 			PopRegrowSeconds = 1.5,
 			BurpSeconds = 0.6,
+			YawnOpenSeconds = 0.32,
+			YawnHoldSeconds = 0.6,
+			YawnSettleSeconds = 0.38,
+			YawnSquash = 0.07,
+			YawnSoundVolume = 0.32,
+			YawnSoundSpeed = 1.15,
 		},
 		-- Goal = this many seconds of every player's combined throw rate (mass per second
 		-- from their own food and arm), never below MinGoal. 90 of the 180 awake seconds.
