@@ -246,7 +246,7 @@ function SnackStandUI.Init()
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	local countdown = label(modal, "", title.Size, UDim2.fromOffset(12, 34), 15)
 	countdown.TextXAlignment = Enum.TextXAlignment.Left
-	local oddsToggle = button(modal, "?", UDim2.fromOffset(40, 48), UDim2.new(1, -112, 0, 12))
+	local oddsToggle = button(modal, "?", UDim2.fromOffset(44, 48), UDim2.new(1, -116, 0, 12))
 	local close = button(modal, "X", UDim2.fromOffset(56, 56), UDim2.new(1, -64, 0, 8))
 	close.BackgroundColor3 = PINK
 	close.TextSize = 22
@@ -357,7 +357,7 @@ function SnackStandUI.Init()
 		slotPadding.PaddingBottom = UDim.new(0, 4)
 		slotPadding.Parent = slot
 		local slotLimit = Instance.new("UITextSizeConstraint")
-		slotLimit.MinTextSize = 8
+		slotLimit.MinTextSize = 12
 		slotLimit.MaxTextSize = 11
 		slotLimit.Parent = slot
 		table.insert(slots, slot)

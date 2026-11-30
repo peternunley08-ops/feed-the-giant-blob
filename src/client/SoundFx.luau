@@ -413,7 +413,7 @@ local function addMusicButton(gui: Instance)
 	button.AnchorPoint = Vector2.new(1, 0)
 	button.Position = UDim2.new(1, -8, 0, 86)
 	-- 76 wide so it clears the Daily button (ends at x = 272) on a 360 px phone.
-	button.Size = UDim2.fromOffset(76, 32)
+	button.Size = UDim2.fromOffset(76, 44)
 	button.BackgroundColor3 = Color3.fromRGB(56, 44, 87)
 	button.BorderSizePixel = 0
 	button.Font = Enum.Font.GothamBold
@@ -421,6 +421,7 @@ local function addMusicButton(gui: Instance)
 	button.TextColor3 = Color3.new(1, 1, 1)
 	local textSizeConstraint = Instance.new("UITextSizeConstraint")
 	textSizeConstraint.MaxTextSize = 14
+	textSizeConstraint.MinTextSize = 12
 	textSizeConstraint.Parent = button
 	local padding = Instance.new("UIPadding")
 	padding.PaddingLeft = UDim.new(0, 4)

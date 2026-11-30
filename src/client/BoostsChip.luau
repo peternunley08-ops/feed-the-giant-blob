@@ -66,7 +66,7 @@ local function makeLabel(
 		else Enum.TextTruncate.AtEnd
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = size
-	limit.MinTextSize = minSize or 8
+	limit.MinTextSize = minSize or 12
 	limit.Parent = label
 	label.Parent = parent
 	return label

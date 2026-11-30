@@ -184,9 +184,9 @@ function FrenzyFx.Init()
 
 	local chip = Instance.new("TextLabel")
 	-- At 360 px this sits between the left HUD column and the Babies button.
-	chip.Position = UDim2.new(1, -98, 0, 124)
+	chip.Position = UDim2.new(1, -174, 0, 124)
 	chip.AnchorPoint = Vector2.new(1, 0)
-	chip.Size = UDim2.fromOffset(100, 38)
+	chip.Size = UDim2.fromOffset(100, 44)
 	style(chip)
 	chip.Parent = gui
 

@@ -269,7 +269,7 @@ local function buildTag(visual: Visual)
 	local grab = visual.button
 	grab.AnchorPoint = Vector2.new(0.5, 0)
 	grab.Position = UDim2.new(0.5, 0, 0, 28)
-	grab.Size = UDim2.fromOffset(84, 32)
+	grab.Size = UDim2.fromOffset(84, 44)
 	grab.BackgroundColor3 = GOLD
 	grab.TextColor3 = INK
 	grab.Font = Enum.Font.GothamBlack
@@ -561,7 +561,7 @@ local function buildOddsPanel(): () -> ()
 	local toggle = Instance.new("TextButton")
 	toggle.AnchorPoint = Vector2.new(1, 0.5)
 	toggle.Position = UDim2.new(1, -12, 0.7, 0)
-	toggle.Size = UDim2.fromOffset(112, 30)
+	toggle.Size = UDim2.fromOffset(112, 44)
 	toggle.BackgroundColor3 = INK
 	toggle.TextColor3 = Color3.new(1, 1, 1)
 	toggle.Font = Enum.Font.GothamBold

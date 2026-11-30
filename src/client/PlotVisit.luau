@@ -169,8 +169,8 @@ local function build()
 	button.Name = "VisitBiggest"
 	button.Text = "Visit Biggest"
 	button.AnchorPoint = Vector2.new(0, 0)
-	button.Position = UDim2.new(0, 8, 0.5, 24)
-	button.Size = UDim2.fromOffset(84, 34)
+	button.Position = UDim2.new(0, 8, 0.5, 30)
+	button.Size = UDim2.fromOffset(84, 44)
 	button.BackgroundColor3 = Color3.fromRGB(60, 150, 230)
 	button.Font = Enum.Font.FredokaOne
 	button.TextScaled = true
@@ -183,6 +183,7 @@ local function build()
 	corner.Parent = button
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 16
+	limit.MinTextSize = 12
 	limit.Parent = button
 
 	button.Activated:Connect(function()

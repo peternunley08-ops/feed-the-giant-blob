@@ -51,6 +51,7 @@ function Tutorial.Init()
 		hint.TextWrapped = true -- two lines at 15 px instead of one squeezed line
 		local limit = Instance.new("UITextSizeConstraint")
 		limit.MaxTextSize = 15
+		limit.MinTextSize = 12
 		limit.Parent = hint
 
 		local from = Instance.new("Attachment")

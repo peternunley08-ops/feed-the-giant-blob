@@ -73,7 +73,7 @@ local function rewardText(
 end
 
 function BlobDex.Init()
-	local panel = StoreUI.CreatePanel("Blob-dex", 80, 76)
+	local panel = StoreUI.CreatePanel("Blob-dex", 78, 76)
 	if not panel then
 		return
 	end
@@ -161,7 +161,7 @@ function BlobDex.Init()
 		heading.TextScaled = true
 		local headingLimit = Instance.new("UITextSizeConstraint")
 		headingLimit.MaxTextSize = 11
-		headingLimit.MinTextSize = 8
+		headingLimit.MinTextSize = 12
 		headingLimit.Parent = heading
 	end
 	for index, mutation in Config.Mutations do
