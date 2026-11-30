@@ -162,6 +162,10 @@ local function wake(closesAt: number)
 end
 
 local function finish(popped: boolean)
+	-- Feed and the tick can both notice a full bar. Pay once.
+	if state ~= "Awake" then
+		return
+	end
 	resultUntil = now() + settings.ResultSeconds
 	publishTop()
 	publishFill()
@@ -198,6 +202,10 @@ function GreatGloop.Feed(player: Player, mass: number): boolean
 	fill += mass
 	player:SetAttribute("GloopHits", entry.hits)
 	player:SetAttribute("GloopFill", math.floor(entry.fill))
+	-- Close on the throw that fills the bar, so a throw in the next tick cannot add hits.
+	if fill >= goal then
+		finish(true)
+	end
 	return true
 end
 
