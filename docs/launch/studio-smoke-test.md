@@ -4,7 +4,7 @@ Quick pass before you merge or publish. About 15–20 minutes. All steps are in 
 
 ## 1. Open the place file
 
-1. In File Explorer, open `builds/feed-the-giant-blob-MAIN.rbxl` from the **game-studio** repo (or your usual Rojo-connected place if the map is newer).
+1. In File Explorer, open `builds/feed-the-giant-blob-MAIN.rbxl` from the **game-studio** repo. It is rebuilt from `main` after every merge, so it already contains `RunAllSpecs`. (If you are testing an unmerged branch, connect Rojo to that branch instead.)
 2. **Good:** Studio loads the plaza with no missing-script errors in Output before you press Play.
 
 ## 2. Run every shared spec
@@ -15,7 +15,14 @@ Quick pass before you merge or publish. About 15–20 minutes. All steps are in 
    `require(game.ReplicatedStorage.Shared.RunAllSpecs)()`
 
 3. **Good:** Output lists `PASS` for each spec, ends with `N passed, 0 failed`, and the command returns `0`. The `0` shows as a result line under the Command Bar; scroll Output to see every line. Any `FAIL` line means stop: copy that Output line into a GitHub issue before playtesting.
-4. The 3 client specs (Tutorial, CoinCounter, Pressure) run on their own during Play. `AuditSaves.spec` is a server spec: run it only during Play, from the server Command Bar, as its own header says.
+4. `RunAllSpecs` does not run the 3 client specs or the server save spec. Run those by hand while the game is playing (step 3):
+   - Client Command Bar (the default during Play Solo), one at a time:
+     - `require(game.Players.LocalPlayer.PlayerScripts.Client["Tutorial.spec"])()`
+     - `require(game.Players.LocalPlayer.PlayerScripts.Client.Dopamine["CoinCounter.spec"])()`
+     - `require(game.Players.LocalPlayer.PlayerScripts.Client.Dopamine["Pressure.spec"])()`
+   - Server Command Bar (click **Current: Client** on the Test tab to switch to **Server**):
+     - `require(game.ServerScriptService.Server["AuditSaves.spec"])()`
+   - **Good:** no red error in Output after each line.
 
 ## 3. Play Solo
 
