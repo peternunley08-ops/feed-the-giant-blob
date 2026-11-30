@@ -10,7 +10,7 @@ local FrenzyBoardHUD = {}
 local player = Players.LocalPlayer
 local BACKGROUND = Color3.fromRGB(30, 24, 56)
 local GOLD = Color3.fromRGB(255, 214, 90)
-local NAME_CHARS = 9
+local NAME_CHARS = 7
 
 type RowData = { u: number, n: string, f: number }
 type Payload = { m: string, rows: { RowData } }

@@ -154,6 +154,8 @@ function FrenzyBoard.OnFrenzyCount(owner: Player, count: number)
 		table.clear(episode.fed)
 		episode.lastJson = nil
 		episode.participants = { owner }
+		-- The owner's own plot owns their board, so it clears with this episode and blocks binding elsewhere.
+		boardOwner[owner] = owner
 	end
 	if transition.beginWinnerHold then
 		publish(owner, "winner", true)
