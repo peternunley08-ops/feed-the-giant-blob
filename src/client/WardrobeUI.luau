@@ -144,7 +144,6 @@ local function build()
 	panel.Name = "Panel"
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromOffset(330, 470)
 	panel.BackgroundColor3 = Color3.fromRGB(255, 248, 235)
 	panel.Visible = false
 	panel.Parent = gui
@@ -153,11 +152,17 @@ local function build()
 	local fit = Instance.new("UISizeConstraint")
 	fit.MaxSize = Vector2.new(330, 470)
 	fit.Parent = panel
-	local aspect = Instance.new("UIAspectRatioConstraint")
-	aspect.AspectRatio = 330 / 470
-	aspect.DominantAxis = Enum.DominantAxis.Height
-	aspect.Parent = panel
-	panel.Size = UDim2.fromScale(0.92, 0.92)
+	panel.Size = UDim2.fromScale(0.92, 0.84)
+	label(panel, "Wardrobe", 36, 0).Position = UDim2.fromOffset(0, 8)
+
+	local tabs = Instance.new("Frame")
+	tabs.BackgroundTransparency = 1
+	tabs.Position = UDim2.fromOffset(12, 48)
+	tabs.Size = UDim2.new(1, -24, 0, 32)
+	tabs.Parent = panel
+	local hatsTab = button(tabs, "Hats", UDim2.new(0.5, -2, 1, 0), GREEN)
+	local themesTab = button(tabs, "Plot theme", hatsTab.Size, PURPLE)
+	themesTab.Position = UDim2.new(0.5, 2, 0, 0)
 
 	local close = button(panel, "X", UDim2.fromOffset(36, 36), Color3.fromRGB(230, 80, 80))
 	close.Name = "Close"
@@ -170,19 +175,22 @@ local function build()
 	body.BackgroundTransparency = 1
 	body.BorderSizePixel = 0
 	body.CanvasSize = UDim2.new()
-	body.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	body.ScrollingDirection = Enum.ScrollingDirection.Y
 	body.ScrollBarThickness = 4
+	body.VerticalScrollBarInset = Enum.ScrollBarInset.Always
 	body.Selectable = false
-	body.Position = UDim2.fromOffset(12, 8)
-	body.Size = UDim2.new(1, -24, 1, -16)
+	body.Position = UDim2.fromOffset(12, 88)
+	body.Size = UDim2.new(1, -24, 1, -100)
 	body.Parent = panel
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 4)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = body
 
-	label(body, "Wardrobe", 30, 1)
+	local function updateCanvas()
+		body.CanvasSize = UDim2.fromOffset(0, list.AbsoluteContentSize.Y)
+	end
+	list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateCanvas)
 	label(body, "Blob name", 20, 2)
 	wordWheel(body, Config.NamePrefixes, 3, function()
 		return prefix
@@ -200,7 +208,6 @@ local function build()
 		setName:FireServer(prefix, suffix)
 	end)
 
-	label(body, "Hats", 20, 6)
 	local hats = itemGrid(body, 7, math.ceil((#Config.Wardrobe.Hats + 1) / 3))
 	local none = button(hats, "No hat", UDim2.new(), PURPLE)
 	none.LayoutOrder = 0
@@ -217,8 +224,8 @@ local function build()
 		end)
 	end
 
-	label(body, "Plot theme", 20, 8)
 	local themes = itemGrid(body, 9, math.ceil(#Config.Wardrobe.Themes / 3))
+	themes.Visible = false
 	local themeButtons: { [string]: TextButton } = {}
 	for index, theme in Config.Wardrobe.Themes do
 		local item = theme :: any
@@ -232,6 +239,21 @@ local function build()
 			b.Text = theme.Name .. " (soon)"
 		end
 	end
+
+	local function selectThemes(showThemes: boolean)
+		hats.Visible = not showThemes
+		themes.Visible = showThemes
+		hatsTab.BackgroundColor3 = if showThemes then PURPLE else GREEN
+		themesTab.BackgroundColor3 = if showThemes then GREEN else PURPLE
+		body.CanvasPosition = Vector2.zero
+	end
+	hatsTab.Activated:Connect(function()
+		selectThemes(false)
+	end)
+	themesTab.Activated:Connect(function()
+		selectThemes(true)
+	end)
+	updateCanvas()
 
 	local function refresh()
 		local owned = ownedSet()

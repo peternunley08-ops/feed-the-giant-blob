@@ -77,13 +77,21 @@ function BlobDex.Init()
 	if not panel then
 		return
 	end
-	panel.Size = UDim2.new(0.94, 0, 0.76, -86)
+	panel.Size = UDim2.new(0.94, 0, 1, -102)
 	panel.BackgroundColor3 = ink
 	panel.BackgroundTransparency = 0
 	local limit = panel:FindFirstChildOfClass("UISizeConstraint")
 	if limit then
 		limit.MaxSize = Vector2.new(440, 530)
 	end
+
+	panel.VerticalScrollBarInset = Enum.ScrollBarInset.Always
+	panel.AutomaticCanvasSize = Enum.AutomaticSize.None
+	local layout = assert(panel:FindFirstChildOfClass("UIListLayout"))
+	local function updateCanvas()
+		panel.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y)
+	end
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateCanvas)
 
 	local title = label(panel, "", 36, 19)
 	local meterTrack = Instance.new("Frame")
@@ -99,7 +107,7 @@ function BlobDex.Init()
 	fill.Size = UDim2.fromScale(0, 1)
 	fill.BackgroundColor3 = Color3.fromRGB(91, 70, 155)
 	fill.BorderSizePixel = 0
-	fill.ZIndex = 1
+	fill.ZIndex = 5
 	fill.Parent = meterTrack
 	local meter = Instance.new("TextLabel")
 	meter.Name = "Label"
@@ -110,7 +118,7 @@ function BlobDex.Init()
 	meter.TextSize = 13
 	meter.TextWrapped = true
 	meter.Text = ""
-	meter.ZIndex = 2
+	meter.ZIndex = 6
 	meter.Parent = meterTrack
 
 	label(panel, "Mutation Odds (Standard POP)", 24, 14)
@@ -172,6 +180,8 @@ function BlobDex.Init()
 	for index in Config.BlobTiers do
 		colRewards[index] = label(panel, "", 28, 12)
 	end
+
+	updateCanvas()
 
 	local toast = label(PopupQueue.TopBanners(), "", 60, 14)
 	toast.LayoutOrder = 34
