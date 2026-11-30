@@ -73,6 +73,7 @@ SnackStand.Init()
 require(script.Parent.BonusSources).Init()
 require(script.Parent.VillageStalls).Init()
 require(script.Parent.Wardrobe).Init()
+require(script.Parent.RedeemCodes).Init()
 require(script.Parent.Advent).Init()
 -- Surprise drops (issue #78): free gifts that fall on your plot while the bar fills.
 require(script.Parent.Drops).Init()

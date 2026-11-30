@@ -18,6 +18,7 @@ export type BabyEntry = { InstanceId: string, BabyId: string, Rarity: string }
 export type Data = {
 	Cash: number,
 	PurchaseIds: { string },
+	RedeemedCodes: { [string]: boolean },
 	Tier: number,
 	Mass: number,
 	FoodLevel: number,
@@ -87,6 +88,7 @@ local LOAD_FAILURE = "Your data couldn't load safely. Please rejoin in a moment.
 local TEMPLATE: Data = {
 	Cash = Config.StartingCash,
 	PurchaseIds = {},
+	RedeemedCodes = {},
 	-- Tier, food, and arm levels index the corresponding Config arrays from 1.
 	Tier = 1,
 	Mass = 0,
@@ -277,6 +279,7 @@ local function newStudioProfile(): Profile
 	data.Cosmetics = table.clone(TEMPLATE.Cosmetics)
 	data.AdventDoors = table.clone(TEMPLATE.AdventDoors)
 	data.PurchaseIds = table.clone(TEMPLATE.PurchaseIds)
+	data.RedeemedCodes = {}
 	data.TiersUnlocked = table.clone(TEMPLATE.TiersUnlocked)
 
 	data.SnackBag = {}
