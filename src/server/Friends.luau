@@ -35,6 +35,14 @@ end
 local function refresh()
 	for _, player in online do
 		player:SetAttribute("FriendsInServer", Friends.CountInServer(player))
+		-- The client uses this to show friend-only prompts (the blob baby gift).
+		local ids = {}
+		for _, other in online do
+			if Friends.AreFriends(player, other) then
+				table.insert(ids, other.UserId)
+			end
+		end
+		player:SetAttribute("FriendIdsInServer", table.concat(ids, ","))
 	end
 end
 

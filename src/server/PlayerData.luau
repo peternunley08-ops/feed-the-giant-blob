@@ -59,6 +59,8 @@ export type Data = {
 	InviterThanksTriggered: boolean,
 	InviterThanksDay: number,
 	InviterThanksToday: number,
+	-- Pacific day index of the last blob baby gift this player gave (idea #22).
+	BabyGiftDay: number,
 	LastSeenVersion: string,
 	LastOnline: number,
 	BigBangs: number,
@@ -134,6 +136,7 @@ local TEMPLATE: Data = {
 	InviterThanksTriggered = false,
 	InviterThanksDay = 0,
 	InviterThanksToday = 0,
+	BabyGiftDay = 0,
 	LastSeenVersion = "",
 	-- os.time() of the last leave or periodic stamp; 0 means a brand-new profile (no offline fill).
 	LastOnline = 0,

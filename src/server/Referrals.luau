@@ -61,14 +61,16 @@ local function writeCapState(data: PlayerData.Data, state: ReferralThanksMath.Ca
 	data.InviterThanksToday = state.Count
 end
 
+-- Shows a banner through the InviterThanksFx client (also used by the baby gift).
+function Referrals.ShowToast(player: Player, text: string)
+	local id = (toastIds[player] or 0) + 1
+	toastIds[player] = id
+	player:SetAttribute("InviterThanksToast", text)
+	player:SetAttribute("InviterThanksToastId", id)
+end
+
 local function showThanksToast(inviter: Player, friendName: string, coins: number)
-	local id = (toastIds[inviter] or 0) + 1
-	toastIds[inviter] = id
-	inviter:SetAttribute(
-		"InviterThanksToast",
-		`Your friend {friendName} got their first POP! +{coins}`
-	)
-	inviter:SetAttribute("InviterThanksToastId", id)
+	Referrals.ShowToast(inviter, `Your friend {friendName} got their first POP! +{coins}`)
 end
 
 local function grantInviterCoins(

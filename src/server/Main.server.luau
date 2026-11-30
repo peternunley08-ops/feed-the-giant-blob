@@ -82,6 +82,7 @@ require(script.Parent.Drops).Init()
 require(script.Parent.GreatGloop).Init()
 require(script.Parent.GloopRewards).Init()
 require(script.Parent.SquishPark).Init()
+require(script.Parent.BabyGift).Init()
 
 if RunService:IsStudio() then
 	require(script.Parent.StudioTestHooks).Init()

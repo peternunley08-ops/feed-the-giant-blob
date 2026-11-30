@@ -22,6 +22,7 @@ return table.freeze({
 	GrabDrop = "GrabDrop",
 	DropGrabbed = "DropGrabbed",
 	DropReward = "DropReward",
+	GiftBaby = "GiftBaby",
 	-- The Great Gloop (issue #80).
 	AdminGloop = "AdminGloop",
 	GloopFed = "GloopFed",
