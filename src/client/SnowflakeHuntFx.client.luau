@@ -13,6 +13,7 @@ local PopupQueue = require(script.Parent.PopupQueue)
 local SoundFx = require(script.Parent.SoundFx)
 
 local TAG = "SnowflakeHuntFlake"
+local DONE_CHIP_SECONDS = 6
 local player = Players.LocalPlayer
 
 if not Config.Season.Christmas then
@@ -48,13 +49,20 @@ local function currentMask(): number
 	return if typeof(value) == "number" then value else 0
 end
 
-local function refresh(mask: number)
+local function refresh(mask: number, announce: boolean)
 	local count = SnowflakeHuntMath.collectedCount(mask)
-	-- Always shown so players know the hunt exists; the finished line names the prize.
-	chip.Text = if SnowflakeHuntMath.isComplete(mask)
+	local complete = SnowflakeHuntMath.isComplete(mask)
+	-- Shown only mid-hunt (the glowing flakes are the hook) so the top stack stays above the hotbar on phones.
+	chip.Text = if complete
 		then ("Glacier Spark unlocked! Snowflakes %d/%d"):format(count, Config.SnowflakeHunt.Count)
 		else ("Find golden snowflakes %d/%d"):format(count, Config.SnowflakeHunt.Count)
-	chip.Visible = true
+	chip.Visible = count > 0 and not complete
+	if complete and announce then
+		chip.Visible = true
+		task.delay(DONE_CHIP_SECONDS, function()
+			chip.Visible = false
+		end)
+	end
 	for _, flake in CollectionService:GetTagged(TAG) do
 		if flake:IsA("BasePart") then
 			local index = flake:GetAttribute("FlakeIndex")
@@ -64,6 +72,8 @@ local function refresh(mask: number)
 		end
 	end
 end
+
+local remote = ReplicatedStorage.Remotes[RemoteNames.CollectSnowflake] :: RemoteEvent
 
 local function hookFlake(flake: BasePart)
 	local index = flake:GetAttribute("FlakeIndex")
@@ -76,9 +86,7 @@ local function hookFlake(flake: BasePart)
 	flake.Touched:Connect(function(hit: BasePart)
 		local character = player.Character
 		if character and hit:IsDescendantOf(character) then
-			(ReplicatedStorage.Remotes[RemoteNames.CollectSnowflake] :: RemoteEvent):FireServer(
-				index
-			)
+			remote:FireServer(index)
 		end
 	end)
 end
@@ -90,12 +98,11 @@ for _, flake in CollectionService:GetTagged(TAG) do
 end
 CollectionService:GetInstanceAddedSignal(TAG):Connect(hookFlake)
 
-refresh(currentMask())
+refresh(currentMask(), false)
 player:GetAttributeChangedSignal("SnowflakeMask"):Connect(function()
-	refresh(currentMask())
+	refresh(currentMask(), true)
 end)
 
-local remote = ReplicatedStorage.Remotes[RemoteNames.CollectSnowflake] :: RemoteEvent
 remote.OnClientEvent:Connect(function(index: number, _coins: number, finished: boolean)
 	for _, flake in CollectionService:GetTagged(TAG) do
 		if flake:IsA("BasePart") and flake:GetAttribute("FlakeIndex") == index then
