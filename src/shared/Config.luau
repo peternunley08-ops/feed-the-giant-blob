@@ -648,6 +648,15 @@ local Config = {
 	DailyScaleBasePayout = 600,
 	DailyWeeklySavers = 1,
 	DailyDay7HatId = "StreakStar",
+	-- Roblox badge asset IDs from Creator Hub → Badges. 0 = not set yet; server skips award silently.
+	Badges = table.freeze({
+		FirstPop = 0,
+		Pop100 = 0,
+		AllTiers = 0,
+		DexRowClaimed = 0,
+		StreakDay7 = 0,
+	}),
+
 	DailyRewards = { 100, 250, 500, 1000, 2000, 4000, 8000 },
 
 	-- Snack-While-Away (F3): an offline blob fills from empty to full (PopMass) in
@@ -1242,6 +1251,7 @@ for _, mutation in Config.Mutations do
 	table.freeze(mutation)
 end
 table.freeze(Config.Mutations)
+table.freeze(Config.Badges)
 table.freeze(Config.DailyRewards)
 table.freeze(Config.Referrals)
 table.freeze(Config.Invites.ReferralRewardIds)
