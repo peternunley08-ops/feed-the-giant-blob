@@ -25,7 +25,7 @@
     {
       "Name": "WobbleBall",
       "ClassName": "Part",
-      "Properties": {"Anchored": false, "CanCollide": true, "Shape": "Ball", "Size": [9, 9, 9], "Color": [0.7, 0.45, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [-60.98, 6.0, -25.25, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Tags": ["WobbleBall"]}
+      "Properties": {"Anchored": false, "CanCollide": true, "Shape": "Ball", "Size": [9, 9, 9], "Color": [0.7, 0.45, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "CFrame": [-60.98, 6.0, -25.25, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Tags": ["WobbleBall", "BouncePad"], "Attributes": {"BouncePower": {"Float64": 90}}}
     },
     {
       "Name": "FlopButton",
