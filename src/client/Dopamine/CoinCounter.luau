@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
+local PopImpact = require(script.Parent.PopImpact)
 local Settings = Config.Dopamine
 local CoinCounter = {}
 local holdUntil = 0
@@ -19,7 +20,8 @@ function CoinCounter.Step(
 	target: number,
 	age: number,
 	duration: number,
-	fromScale: number
+	fromScale: number,
+	reduced: boolean?
 ): (number, number, boolean)
 	if age < 0 then
 		return from, fromScale, false
@@ -29,7 +31,7 @@ function CoinCounter.Step(
 		return target, 1, true
 	end
 	local shown = from + (target - from) * progress
-	local wave = math.sin(progress * math.pi) * Settings.CashPulse
+	local wave = if reduced then 0 else math.sin(progress * math.pi) * Settings.CashPulse
 	local carry = (fromScale - 1) * (1 - progress)
 	return shown, 1 + math.max(wave, carry), false
 end
@@ -69,8 +71,14 @@ function CoinCounter.Bind(label: TextLabel, cash: IntValue)
 			return
 		end
 		rolling = true
-		local nextShown, nextScale, done =
-			CoinCounter.Step(from, target, age, Settings.CashRollSeconds, fromScale)
+		local nextShown, nextScale, done = CoinCounter.Step(
+			from,
+			target,
+			age,
+			Settings.CashRollSeconds,
+			fromScale,
+			PopImpact.ReducedMotion()
+		)
 		shown = nextShown
 		scale.Scale = nextScale
 		draw()

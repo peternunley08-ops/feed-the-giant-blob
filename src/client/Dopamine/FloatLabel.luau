@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
+local PopImpact = require(script.Parent.PopImpact)
 local Settings = Config.Dopamine
 local FloatLabel = {}
 type Label = { board: BillboardGui, text: TextLabel, anchor: Attachment }
@@ -45,7 +46,11 @@ function FloatLabel.Show(origin: Vector3, message: string, color: Color3)
 	end
 	local camera = workspace.CurrentCamera
 	local right = if camera then camera.CFrame.RightVector else Vector3.xAxis
-	local drift = right * random:NextNumber(-Settings.LabelDrift, Settings.LabelDrift)
+	local reduced = PopImpact.ReducedMotion()
+	local drift = if reduced
+		then Vector3.zero
+		else right * random:NextNumber(-Settings.LabelDrift, Settings.LabelDrift)
+	local arc = if reduced then 0 else Settings.LabelArc
 	local start = origin + Settings.LabelOffset
 	item.anchor.Parent = workspace.Terrain
 	item.anchor.WorldPosition = start
@@ -59,7 +64,7 @@ function FloatLabel.Show(origin: Vector3, message: string, color: Color3)
 		while t < 1 and item.board.Parent do
 			item.anchor.WorldPosition = start
 				+ drift * t
-				+ Vector3.yAxis * (Settings.LabelArc * math.sin(t * math.pi))
+				+ Vector3.yAxis * (arc * math.sin(t * math.pi))
 			item.text.TextTransparency = t
 			item.text.TextStrokeTransparency = t
 			t += RunService.RenderStepped:Wait() / Settings.LabelSeconds

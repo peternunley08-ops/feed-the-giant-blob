@@ -21,6 +21,7 @@ local Schedule = require(ReplicatedStorage.Shared.Schedule)
 local FoodFx = require(script.Parent.FoodFx)
 local MegaPop = require(script.Parent.MegaPop)
 local SoundFx = require(script.Parent.SoundFx)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local SuperBite = require(script.Parent.Dopamine.SuperBite)
 local Startup = require(script.Parent.Startup)
 
@@ -397,7 +398,7 @@ local function onStateChanged(r: Rig)
 		hideFrom = now + Config.MegaPop.WindUpSeconds
 		hiddenUntil = hideFrom + fx.PopHideSeconds
 		regrowAt = hiddenUntil
-		chomp = 0.25 -- the wind-up swell
+		chomp = if PopImpact.ReducedMotion() then 0 else 0.25 -- wind-up swell
 	elseif current == "Napping" and previous == "Awake" then
 		burpAt = now
 		SoundFx.Play("Boing", r.mouth.Position, 1.5, 0.45)

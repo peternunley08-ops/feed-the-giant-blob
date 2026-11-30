@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 
 local PopCam = {}
 
@@ -27,6 +28,9 @@ local function stop()
 end
 
 local function swing(center: Vector3, size: Vector3, character: Model)
+	if PopImpact.ReducedMotion() then
+		return
+	end
 	local camera = workspace.CurrentCamera
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character:FindFirstChildOfClass("Humanoid")

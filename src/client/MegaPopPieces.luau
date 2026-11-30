@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 
 local SoundFx = require(script.Parent.SoundFx)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 
 local Settings = Config.MegaPop
 local Juice = Config.Dopamine
@@ -179,9 +180,16 @@ local function lifeOf(range: NumberRange): number
 	return random:NextNumber(range.Min, range.Max)
 end
 
+local function burstCount(count: number): number
+	if count > 0 and PopImpact.ReducedMotion() then
+		return math.max(1, math.floor(count * 0.25))
+	end
+	return count
+end
+
 local function emitConfetti(burst: Burst, scale: number, grow: number, floor: number)
 	local palette = MegaPopMath.Palette(burst.tier)
-	for _ = 1, burst.budget.Confetti do
+	for _ = 1, burstCount(burst.budget.Confetti) do
 		local piece = spawnPiece(
 			"Confetti",
 			burst.center + Vector3.yAxis * burst.height * 0.25,
@@ -262,6 +270,9 @@ local function emitRing(burst: Burst, floor: number)
 end
 
 local function emitFlash(burst: Burst)
+	if PopImpact.ReducedMotion() then
+		return
+	end
 	for _ = 1, burst.budget.Flash do
 		local piece = spawnPiece(
 			"Flash",

@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
 local PopupQueue = require(script.Parent.PopupQueue)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 
 type BlobState = {
 	blob: Model,
@@ -47,6 +48,13 @@ local function formatOdds(odds: number): string
 		return string.format("%d%%", odds)
 	end
 	return string.format("%g%%", odds)
+end
+
+local function particleRate(rate: number): number
+	if PopImpact.ReducedMotion() then
+		return math.max(1, math.floor(rate * 0.25))
+	end
+	return rate
 end
 
 local function tagFx(instance: Instance, name: string, parent: Instance)
@@ -106,7 +114,7 @@ local function applyMutationVisual(state: BlobState, mutationId: string)
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 210)),
 		})
 		glitter.LightEmission = 1
-		glitter.Rate = 18
+		glitter.Rate = particleRate(18)
 		glitter.Lifetime = NumberRange.new(0.6, 1.2)
 		glitter.Speed = NumberRange.new(1.5, 4.5)
 		glitter.SpreadAngle = Vector2.new(180, 180)
@@ -123,7 +131,7 @@ local function applyMutationVisual(state: BlobState, mutationId: string)
 		local sheen = Instance.new("ParticleEmitter")
 		sheen.Color = ColorSequence.new(Color3.fromRGB(235, 255, 255))
 		sheen.LightEmission = 0.5
-		sheen.Rate = 6
+		sheen.Rate = particleRate(6)
 		sheen.Lifetime = NumberRange.new(0.8, 1.4)
 		sheen.Speed = NumberRange.new(0.5, 1.5)
 		sheen.SpreadAngle = Vector2.new(180, 180)
@@ -148,7 +156,7 @@ local function applyMutationVisual(state: BlobState, mutationId: string)
 		snow.EmissionDirection = Enum.NormalId.Top
 		snow.Acceleration = Vector3.new(0, -4, 0)
 		snow.LightEmission = 0.4
-		snow.Rate = 16
+		snow.Rate = particleRate(16)
 		snow.Lifetime = NumberRange.new(1.2, 2.2)
 		snow.Speed = NumberRange.new(0.5, 2)
 		snow.SpreadAngle = Vector2.new(75, 75)
@@ -171,7 +179,7 @@ local function applyMutationVisual(state: BlobState, mutationId: string)
 		bubbles.Acceleration = Vector3.new(0, 3.5, 0)
 		bubbles.Drag = 1.5
 		bubbles.LightEmission = 0.6
-		bubbles.Rate = 14
+		bubbles.Rate = particleRate(14)
 		bubbles.Lifetime = NumberRange.new(1.2, 2.2)
 		bubbles.Speed = NumberRange.new(2, 4.5)
 		bubbles.SpreadAngle = Vector2.new(60, 60)
@@ -198,7 +206,7 @@ local function applyMutationVisual(state: BlobState, mutationId: string)
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(130, 225, 255)),
 		})
 		stars.LightEmission = 1
-		stars.Rate = 28
+		stars.Rate = particleRate(28)
 		stars.Lifetime = NumberRange.new(0.7, 1.5)
 		stars.Speed = NumberRange.new(1.5, 5)
 		stars.SpreadAngle = Vector2.new(180, 180)

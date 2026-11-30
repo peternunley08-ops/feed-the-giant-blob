@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local FloatLabel = require(script.Parent.FloatLabel)
 local SoundFx = require(script.Parent.Parent.SoundFx)
+local PopImpact = require(script.Parent.PopImpact)
 local Settings = Config.Dopamine
 local SuperBite = {}
 
@@ -38,7 +39,11 @@ function SuperBite.Play(position: Vector3)
 		anchor, emitter = point, stars
 	end
 	point.WorldPosition = position
-	stars:Emit(Settings.CritStars)
+	local starsCount = Settings.CritStars
+	if PopImpact.ReducedMotion() then
+		starsCount = math.max(1, math.floor(starsCount * 0.25))
+	end
+	stars:Emit(starsCount)
 	FloatLabel.Show(
 		position + Vector3.yAxis * Settings.CritLabelLift,
 		("SUPER BITE! x%g"):format(Settings.CritGrowth),
