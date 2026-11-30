@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local OfflineMath = require(ReplicatedStorage.Shared.OfflineMath)
 local PopupQueue = require(script.Parent.PopupQueue)
 local Startup = require(script.Parent.Startup)
@@ -21,11 +22,6 @@ local ACCENT = Color3.fromRGB(95, 42, 165)
 local READY = Color3.fromRGB(255, 204, 62)
 
 local WelcomeBack = {}
-
-local function withCommas(value: number): string
-	local digits = string.format("%.0f", value)
-	return (digits:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
-end
 
 local function numberAttribute(name: string): number
 	local value = player:GetAttribute(name)
@@ -46,7 +42,7 @@ function WelcomeBack.Lines(
 		then string.format(
 			"While you were away (%s), your blob munched %s %s!",
 			away,
-			withCommas(snacks),
+			MegaPopMath.Commas(snacks),
 			if snacks == 1 then "snack" else "snacks"
 		)
 		else string.format("While you were away (%s), your blob took a cozy nap!", away)

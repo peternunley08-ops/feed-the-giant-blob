@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local PopupQueue = require(script.Parent.PopupQueue)
 local Startup = require(script.Parent.Startup)
@@ -34,11 +35,6 @@ local DAY7_SKY = Color3.fromRGB(165, 235, 255)
 
 local GiftBox = {}
 local started = false
-
-local function withCommas(value: number): string
-	local digits = string.format("%.0f", math.max(0, math.floor(value)))
-	return (digits:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
-end
 
 local function numberAttribute(name: string): number
 	local value = player:GetAttribute(name)
@@ -457,7 +453,7 @@ local function createToastController(
 		local safeDay = math.clamp(math.floor(day), 1, totalDays)
 
 		title.Text = string.format("Day %d of %d %s", safeDay, totalDays, utf8.char(0x2713))
-		coinsLabel.Text = "+" .. withCommas(coins) .. " Coins!"
+		coinsLabel.Text = "+" .. MegaPopMath.Commas(math.max(0, math.floor(coins))) .. " Coins!"
 		saverLabel.Visible = usedSaver
 		saverLabel.Text = if usedSaver then "Streak Saver kept your streak alive!" else ""
 		local isDay7 = safeDay == totalDays
