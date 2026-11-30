@@ -430,19 +430,6 @@ function HudController.Init()
 		CoinCounter.Bind(coins, cash)
 	end)
 
-	local plotMarker = Instance.new("BillboardGui")
-	plotMarker.Name = "PlotMarker"
-	plotMarker.ResetOnSpawn = false
-	plotMarker.Size = UDim2.fromOffset(96, 24)
-	plotMarker.Enabled = false
-	plotMarker.Parent = playerGui
-	local plotText = HudController.Label(plotMarker, "Your plot")
-	plotText.BackgroundColor3 = bar.BackgroundColor3
-	plotText.BackgroundTransparency = 0.1
-	plotText.BorderSizePixel = 0
-	plotText.TextScaled = false
-	plotText.TextSize = 13
-
 	local popMarker = HudController.Label(banners, "POP")
 	popMarker.Name = "PopDirection"
 	popMarker.LayoutOrder = 11
@@ -500,14 +487,10 @@ function HudController.Init()
 			padBillboard.Enabled = prompt ~= nil
 
 			local rootPart = if root and root:IsA("BasePart") then root else nil
-			plotMarker.Adornee = body
-			plotMarker.Enabled = body ~= nil
+			local showPlotLabel = body ~= nil
 				and rootPart ~= nil
 				and not ready
 				and (body.Position - rootPart.Position).Magnitude > Config.FeedRange
-			if body then
-				plotMarker.StudsOffsetWorldSpace = Vector3.yAxis * (body.Size.Y / 2 + 5)
-			end
 
 			local popPad = if ready and not popButton.Visible then findPlotPopPad(blob) else nil
 			popMarker.Visible = popPad ~= nil and rootPart ~= nil and camera ~= nil
@@ -552,7 +535,7 @@ function HudController.Init()
 					and typeof(tierNow) == "number"
 				then Config.BlobTiers[tierNow]
 				else nil
-			worldText.Text = tierName or caption.Text
+			worldText.Text = if showPlotLabel then "Your plot" else tierName or caption.Text
 			worldText.TextColor3 = if ready and tierName == nil
 				then Color3.fromRGB(255, 211, 65)
 				else Color3.new(1, 1, 1)
