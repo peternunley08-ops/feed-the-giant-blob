@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PopupQueue = require(script.Parent.PopupQueue)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
 local ShoutsUI = {}
@@ -126,7 +127,7 @@ local function watch(owner: Player)
 	end)
 end
 
-local function build()
+local function build(): ScreenGui
 	local remote =
 		ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(RemoteNames.Shout) :: RemoteEvent
 
@@ -182,10 +183,68 @@ local function build()
 			grid.Visible = false
 		end
 	end)
+	return gui
+end
+
+local function watchServerShouts(gui: ScreenGui)
+	local banner = Instance.new("TextLabel")
+	banner.Name = "ServerShout"
+	banner.LayoutOrder = 33
+	banner.Size = UDim2.new(1, 0, 0, 36)
+	banner.BackgroundColor3 = Color3.fromRGB(70, 40, 110)
+	banner.TextColor3 = Color3.new(1, 1, 1)
+	banner.Font = Enum.Font.GothamBold
+	banner.TextScaled = true
+	banner.Visible = false
+	banner.Active = false
+	corner(banner, 8)
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(380, 40)
+	limit.Parent = banner
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 10)
+	padding.PaddingRight = UDim.new(0, 10)
+	padding.Parent = banner
+	banner.Parent = PopupQueue.TopBanners()
+
+	local toastId = 0
+	local function show(message: string)
+		toastId += 1
+		local id = toastId
+		banner.Text = message
+		banner.Visible = true
+		task.delay(Config.Shouts.ServerAnnounceShowSeconds, function()
+			if gui.Parent and id == toastId then
+				banner.Visible = false
+			end
+		end)
+	end
+
+	local lastId = ReplicatedStorage:GetAttribute("ServerShoutId")
+	if typeof(lastId) ~= "number" then
+		lastId = 0
+	end
+	ReplicatedStorage:GetAttributeChangedSignal("ServerShoutId"):Connect(function()
+		local id = ReplicatedStorage:GetAttribute("ServerShoutId")
+		if typeof(id) ~= "number" or id <= lastId then
+			return
+		end
+		lastId = id
+		task.defer(function()
+			if id ~= ReplicatedStorage:GetAttribute("ServerShoutId") then
+				return
+			end
+			local text = ReplicatedStorage:GetAttribute("ServerShoutText")
+			if typeof(text) == "string" and text ~= "" then
+				show(text)
+			end
+		end)
+	end)
 end
 
 function ShoutsUI.Init()
-	build()
+	local gui = build()
+	watchServerShouts(gui)
 	for _, other in Players:GetPlayers() do
 		watch(other)
 	end

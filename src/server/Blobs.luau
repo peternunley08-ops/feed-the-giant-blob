@@ -20,6 +20,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 local SnackStand = require(script.Parent.SnackStand)
 local Referrals = require(script.Parent.Referrals)
+local Shouts = require(script.Parent.Shouts)
 local Wardrobe = require(script.Parent.Wardrobe)
 
 type Plot = {
@@ -262,6 +263,7 @@ local function awardTwinPop(owner: Player, twinBonus: number)
 			string.format("%d,%d", partner.UserId, owner.UserId)
 		)
 		ReplicatedStorage:SetAttribute("TwinPopId", twinPopId)
+		Shouts.AnnounceTwinPopSpotlight(owner, partner)
 	end
 end
 
