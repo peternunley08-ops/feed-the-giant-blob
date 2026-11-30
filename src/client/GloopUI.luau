@@ -173,7 +173,7 @@ local function buildPanel(w: Widgets)
 	w.mine = label(panel, UDim2.new(1, -16, 0, 18), UDim2.fromOffset(8, 60))
 	local rewards = label(panel, UDim2.new(1, -16, 0, 34), UDim2.fromOffset(8, 79))
 	rewards.TextWrapped = true
-	rewards.Text = ("On POP: %d+ hits earn a token and free roll\n%d+ hits earn more coins"):format(
+	rewards.Text = ("On POP: %d+ hits earn a token and a free prize chance\n%d+ hits earn more coins"):format(
 		settings.MinRewardHits,
 		settings.MinHits
 	)
