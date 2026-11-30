@@ -74,6 +74,8 @@ export type Data = {
 	-- Weekly Limited Blob: POPs counted toward this week's item (reset when the week id changes).
 	WeeklyLimitedWeek: number,
 	WeeklyLimitedPops: number,
+	-- Today's 3 Snack Jobs: Day is the Pacific day index; Progress is per job (see DailyJobsMath).
+	DailyJobs: { Day: number, Progress: { number } },
 }
 type Profile = {
 	Data: Data,
@@ -154,6 +156,7 @@ local TEMPLATE: Data = {
 	GloopTokens = 0,
 	WeeklyLimitedWeek = 0,
 	WeeklyLimitedPops = 0,
+	DailyJobs = { Day = 0, Progress = { 0, 0, 0 } },
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
