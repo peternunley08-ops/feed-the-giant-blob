@@ -399,7 +399,12 @@ end
 
 local function applyMusicPlayback()
 	if fadeStartedAt then
-		finishCrossfade()
+		if not musicAudible() then
+			finishCrossfade()
+		else
+			-- Keep the in-progress crossfade; Heartbeat applies the new scale.
+			return
+		end
 	end
 	local current = decks[live]
 	if not musicAudible() then

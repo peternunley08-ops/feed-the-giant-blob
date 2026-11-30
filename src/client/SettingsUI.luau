@@ -58,10 +58,19 @@ function SettingsUI.Init()
 		return
 	end
 
+	-- Store sits at y=48 with center offset -105 (88 px wide). Below 442 px usable
+	-- width its left edge passes x=72 and overlaps a left gear at (8, 48); tuck under
+	-- the HUD button row on phones, and keep (8, 48) on wider layouts (Pops board at y=86).
 	local toggle = hudButton("SettingsButton", utf8.char(0x2699), gui)
 	toggle.AnchorPoint = Vector2.new(0, 0)
-	toggle.Position = UDim2.fromOffset(8, 48)
 	toggle.Selectable = true
+	local function fitGear()
+		toggle.Position = if gui.AbsoluteSize.X < 442
+			then UDim2.fromOffset(8, 86)
+			else UDim2.fromOffset(8, 48)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitGear)
+	fitGear()
 
 	local panel = Instance.new("Frame")
 	panel.Name = "SettingsPanel"
@@ -111,25 +120,48 @@ function SettingsUI.Init()
 		return if typeof(value) == "boolean" then value else Config.Settings.DefaultLowGraphics
 	end
 
+	local pendingMusic = readMusic()
+	local pendingSfx = readSfx()
+	local pendingLow = readLow()
+
 	local function refresh()
-		musicRow.Text = "Music: " .. readMusic()
-		sfxRow.Text = "Sound effects: " .. readSfx()
-		gfxRow.Text = "Low graphics: " .. if readLow() then "On" else "Off"
+		musicRow.Text = "Music: " .. pendingMusic
+		sfxRow.Text = "Sound effects: " .. pendingSfx
+		gfxRow.Text = "Low graphics: " .. if pendingLow then "On" else "Off"
+	end
+
+	local function sendPending()
+		remote:FireServer(pendingMusic, pendingSfx, pendingLow)
 	end
 
 	musicRow.Activated:Connect(function()
-		remote:FireServer(SettingsMath.NextVolume(readMusic()), readSfx(), readLow())
+		pendingMusic = SettingsMath.NextVolume(pendingMusic)
+		refresh()
+		sendPending()
 	end)
 	sfxRow.Activated:Connect(function()
-		remote:FireServer(readMusic(), SettingsMath.NextVolume(readSfx()), readLow())
+		pendingSfx = SettingsMath.NextVolume(pendingSfx)
+		refresh()
+		sendPending()
 	end)
 	gfxRow.Activated:Connect(function()
-		remote:FireServer(readMusic(), readSfx(), not readLow())
+		pendingLow = not pendingLow
+		refresh()
+		sendPending()
 	end)
 
-	player:GetAttributeChangedSignal("MusicVolume"):Connect(refresh)
-	player:GetAttributeChangedSignal("SfxVolume"):Connect(refresh)
-	player:GetAttributeChangedSignal("LowGraphics"):Connect(refresh)
+	player:GetAttributeChangedSignal("MusicVolume"):Connect(function()
+		pendingMusic = readMusic()
+		refresh()
+	end)
+	player:GetAttributeChangedSignal("SfxVolume"):Connect(function()
+		pendingSfx = readSfx()
+		refresh()
+	end)
+	player:GetAttributeChangedSignal("LowGraphics"):Connect(function()
+		pendingLow = readLow()
+		refresh()
+	end)
 
 	local closeActionName = "BlobHUD_Close_" .. panel.Name
 	local function closePanel()
@@ -173,7 +205,11 @@ function SettingsUI.Init()
 			for _, sibling in gui:GetChildren() do
 				if
 					sibling:IsA("ScrollingFrame")
-					or (sibling:IsA("GuiObject") and sibling.Name == "UpgradesPanel")
+					or (
+						sibling:IsA("GuiObject")
+						and (sibling.Name == "UpgradesPanel" or sibling.Name == "SettingsPanel")
+						and sibling ~= panel
+					)
 				then
 					sibling.Visible = false
 				end

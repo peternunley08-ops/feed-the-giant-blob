@@ -119,7 +119,10 @@ function WeatherFx.Init(_playerGui: PlayerGui): () -> ()
 			emitter.Enabled = not ClientSettings.LowGraphics()
 		end
 	end
-	player:GetAttributeChangedSignal("LowGraphics"):Connect(refreshLowGraphics)
+	table.insert(
+		connections,
+		player:GetAttributeChangedSignal("LowGraphics"):Connect(refreshLowGraphics)
+	)
 
 	local function refresh()
 		local id = workspace:GetAttribute("Weather")

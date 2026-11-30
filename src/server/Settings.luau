@@ -16,7 +16,11 @@ local function sync(player: Player, data: PlayerData.Data)
 	player:SetAttribute("LowGraphics", data.LowGraphics)
 end
 
-local function validate(music: any, sfx: any, lowGraphics: any): boolean
+local function validate(...: any): boolean
+	if select("#", ...) ~= 3 then
+		return false
+	end
+	local music, sfx, lowGraphics = ...
 	return SettingsMath.ValidVolume(music)
 		and SettingsMath.ValidVolume(sfx)
 		and typeof(lowGraphics) == "boolean"
