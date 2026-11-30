@@ -130,24 +130,20 @@ function SettingsUI.Init()
 		gfxRow.Text = "Low graphics: " .. if pendingLow then "On" else "Off"
 	end
 
-	local function sendPending()
-		remote:FireServer(pendingMusic, pendingSfx, pendingLow)
-	end
-
 	musicRow.Activated:Connect(function()
 		pendingMusic = SettingsMath.NextVolume(pendingMusic)
 		refresh()
-		sendPending()
+		remote:FireServer("MusicVolume", pendingMusic)
 	end)
 	sfxRow.Activated:Connect(function()
 		pendingSfx = SettingsMath.NextVolume(pendingSfx)
 		refresh()
-		sendPending()
+		remote:FireServer("SfxVolume", pendingSfx)
 	end)
 	gfxRow.Activated:Connect(function()
 		pendingLow = not pendingLow
 		refresh()
-		sendPending()
+		remote:FireServer("LowGraphics", pendingLow)
 	end)
 
 	player:GetAttributeChangedSignal("MusicVolume"):Connect(function()

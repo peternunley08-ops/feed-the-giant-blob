@@ -16,24 +16,30 @@ local function sync(player: Player, data: PlayerData.Data)
 	player:SetAttribute("LowGraphics", data.LowGraphics)
 end
 
+-- One field per request, so a late echo of an older tap can't overwrite a newer field.
 local function validate(...: any): boolean
-	if select("#", ...) ~= 3 then
+	if select("#", ...) ~= 2 then
 		return false
 	end
-	local music, sfx, lowGraphics = ...
-	return SettingsMath.ValidVolume(music)
-		and SettingsMath.ValidVolume(sfx)
-		and typeof(lowGraphics) == "boolean"
+	local field, value = ...
+	if field == "MusicVolume" or field == "SfxVolume" then
+		return SettingsMath.ValidVolume(value)
+	end
+	return field == "LowGraphics" and typeof(value) == "boolean"
 end
 
-local function onSet(player: Player, music: any, sfx: any, lowGraphics: any)
+local function onSet(player: Player, field: any, value: any)
 	local data = PlayerData.Get(player)
 	if not data then
 		return
 	end
-	data.MusicVolume = music
-	data.SfxVolume = sfx
-	data.LowGraphics = lowGraphics
+	if field == "MusicVolume" then
+		data.MusicVolume = value
+	elseif field == "SfxVolume" then
+		data.SfxVolume = value
+	else
+		data.LowGraphics = value
+	end
 	sync(player, data)
 end
 
