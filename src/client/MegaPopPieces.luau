@@ -181,8 +181,8 @@ local function lifeOf(range: NumberRange): number
 end
 
 local function burstCount(count: number): number
-	if PopImpact.ReducedMotion() then
-		return math.floor(count * 0.25)
+	if count > 0 and PopImpact.ReducedMotion() then
+		return math.max(1, math.floor(count * 0.25))
 	end
 	return count
 end

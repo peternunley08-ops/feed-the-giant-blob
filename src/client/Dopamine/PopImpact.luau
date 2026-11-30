@@ -119,15 +119,13 @@ function PopImpact.Play()
 	end
 
 	local now = os.clock()
-	if now - lastFlash >= Settings.FlashInterval then
+	-- No screen flash at all with reduced motion (photosensitive players).
+	if not reduced and now - lastFlash >= Settings.FlashInterval then
 		lastFlash = now
 		local effect = Instance.new("ColorCorrectionEffect")
 		effect.Name = "PopImpact"
-		local flashSeconds = if reduced then Settings.FlashSeconds * 0.5 else Settings.FlashSeconds
-		local flashBrightness = if reduced
-			then Settings.FlashBrightness * 0.35
-			else Settings.FlashBrightness
-		effect.Brightness = flashBrightness
+		local flashSeconds = Settings.FlashSeconds
+		effect.Brightness = Settings.FlashBrightness
 		effect.Parent = Lighting
 		local fadeTween =
 			TweenService:Create(effect, TweenInfo.new(flashSeconds), { Brightness = 0 })
