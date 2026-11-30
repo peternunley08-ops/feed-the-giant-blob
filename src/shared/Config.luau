@@ -641,13 +641,7 @@ local Config = {
 	OfflineShownMaxSeconds = 30 * 24 * 3600,
 
 	LeaderboardHudRows = 3,
-	LeaderboardWriteSeconds = 60,
-	LeaderboardRefreshSeconds = 120,
 	LeaderboardPollSeconds = 1,
-	LeaderboardRetryAttempts = 3,
-	LeaderboardRetrySeconds = 1,
-	LeaderboardBudgetReserve = 1,
-	LeaderboardShutdownSeconds = 25,
 
 	-- Hint order: throw -> fill the bar (full ~13 s) -> POP (~25 s) -> buy the Burger (~32 s).
 	-- Each number is the longest a hint waits; a hint moves on early once the player does it.
@@ -794,7 +788,6 @@ local Config = {
 	WeatherSyncSeconds = 0.5,
 	WeatherPartyToastSeconds = 4,
 	WeatherCooldownFloor = 0.18,
-	WeatherCooldownMultiplier = 0.7,
 	WeatherTypes = table.freeze({
 		table.freeze({
 			Id = "SprinkleShower",

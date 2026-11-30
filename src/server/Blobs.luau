@@ -21,8 +21,6 @@ local Purchases = require(script.Parent.Purchases)
 local SnackStand = require(script.Parent.SnackStand)
 local Wardrobe = require(script.Parent.Wardrobe)
 
-local popsBoard = require(script.Parent.GlobalLeaderboard).New("Pops")
-
 type Plot = {
 	model: Model,
 	anchor: BasePart,
@@ -319,9 +317,6 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	end
 	if data.Pops > 0 and data.Pops % Config.EggEveryPops == 0 then
 		Babies.OnPop(owner, data.Pops)
-	end
-	if owner.Parent == Players then
-		popsBoard:Submit(owner, data.Pops)
 	end
 	data.Tier = math.min(data.Tier + 1, #Config.BlobTiers)
 	local tierName = Config.BlobTiers[data.Tier]
