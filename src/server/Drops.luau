@@ -28,6 +28,7 @@ local DropMath = require(ReplicatedStorage.Shared.DropMath)
 local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local SafeTick = require(script.Parent.SafeTick)
 local Blobs = require(script.Parent.Blobs)
 local BonusSources = require(script.Parent.BonusSources)
 local Friends = require(script.Parent.Friends)
@@ -520,15 +521,17 @@ function Drops.Init()
 
 	task.spawn(function()
 		while true do
-			local now = serverNow()
-			sweep(now)
-			touchSweep()
-			for _, owner in Players:GetPlayers() do
-				local reason = tick(owner, now)
-				if isStudio then
-					warnIfWaiting(owner, now, reason)
+			SafeTick.Run("Drops", function()
+				local now = serverNow()
+				sweep(now)
+				touchSweep()
+				for _, owner in Players:GetPlayers() do
+					local reason = tick(owner, now)
+					if isStudio then
+						warnIfWaiting(owner, now, reason)
+					end
 				end
-			end
+			end)
 			task.wait(settings.PollSeconds)
 		end
 	end)

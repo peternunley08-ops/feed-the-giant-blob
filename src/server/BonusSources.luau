@@ -20,6 +20,7 @@ local Bonuses = require(ReplicatedStorage.Shared.Bonuses)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
+local SafeTick = require(script.Parent.SafeTick)
 local Babies = require(script.Parent.Babies)
 local Friends = require(script.Parent.Friends)
 local LiveOps = require(script.Parent.LiveOps)
@@ -344,9 +345,11 @@ function BonusSources.Init()
 	end
 	task.spawn(function()
 		while true do
-			for _, player in Players:GetPlayers() do
-				task.spawn(publish, player)
-			end
+			SafeTick.Run("BonusSources", function()
+				for _, player in Players:GetPlayers() do
+					task.spawn(publish, player)
+				end
+			end)
 			task.wait(PUBLISH_SECONDS)
 		end
 	end)

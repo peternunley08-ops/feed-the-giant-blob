@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local SnackStandMath = require(ReplicatedStorage.Shared.SnackStandMath)
+local SafeTick = require(script.Parent.SafeTick)
 local PlayerData = require(script.Parent.PlayerData)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 
@@ -337,7 +338,9 @@ function SnackStand.Init()
 	task.spawn(function()
 		while true do
 			task.wait(1)
-			refreshStock(now())
+			SafeTick.Run("SnackStand", function()
+				refreshStock(now())
+			end)
 		end
 	end)
 end

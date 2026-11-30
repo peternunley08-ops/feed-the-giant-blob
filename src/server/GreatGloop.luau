@@ -30,6 +30,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GloopMath = require(ReplicatedStorage.Shared.GloopMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local SafeTick = require(script.Parent.SafeTick)
 local LiveOps = require(script.Parent.LiveOps)
 local PlayerData = require(script.Parent.PlayerData)
 local RemoteGuard = require(script.Parent.RemoteGuard)
@@ -327,7 +328,7 @@ function GreatGloop.Init()
 
 	task.spawn(function()
 		while true do
-			step()
+			SafeTick.Run("GreatGloop", step)
 			task.wait(settings.TickSeconds)
 		end
 	end)

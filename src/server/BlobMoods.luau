@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local BlobMoodMath = require(ReplicatedStorage.Shared.BlobMoodMath)
+local SafeTick = require(script.Parent.SafeTick)
 local Config = require(ReplicatedStorage.Shared.Config)
 
 type Tracker = {
@@ -169,7 +170,7 @@ function BlobMoods.Init()
 	task.spawn(function()
 		while true do
 			task.wait(Config.BlobMoodRefreshSeconds)
-			refreshOwners()
+			SafeTick.Run("BlobMoods", refreshOwners)
 		end
 	end)
 

@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
+local SafeTick = require(script.Parent.SafeTick)
 local PlayerData = require(script.Parent.PlayerData)
 
 type Visit = {
@@ -331,31 +332,35 @@ function Nibblet.Init()
 
 	task.spawn(function()
 		while true do
-			local now = os.clock()
-			for _, owner in Players:GetPlayers() do
-				local due = dueAt[owner]
-				if not visits[owner] and (not due or now >= due) then
-					local plot, anchor, spawn = findPlot(owner)
-					if plot and anchor and spawn then
-						schedule(owner, now)
-						local character = owner.Character
-						local root = character and character:FindFirstChild("HumanoidRootPart")
-						local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-						if
-							due
-							and root
-							and root:IsA("BasePart")
-							and humanoid
-							and humanoid.Health > 0
-							and (root.Position - anchor.Position).Magnitude <= Config.FeedRange
-						then
-							spawnVisit(owner, plot, anchor, spawn, now)
+			SafeTick.Run("Nibblet", function()
+				local now = os.clock()
+				for _, owner in Players:GetPlayers() do
+					local due = dueAt[owner]
+					if not visits[owner] and (not due or now >= due) then
+						local plot, anchor, spawn = findPlot(owner)
+						if plot and anchor and spawn then
+							schedule(owner, now)
+							local character = owner.Character
+							local root = character and character:FindFirstChild("HumanoidRootPart")
+							local humanoid = character
+								and character:FindFirstChildOfClass("Humanoid")
+							if
+								due
+								and root
+								and root:IsA("BasePart")
+								and humanoid
+								and humanoid.Health > 0
+								and (root.Position - anchor.Position).Magnitude
+									<= Config.FeedRange
+							then
+								spawnVisit(owner, plot, anchor, spawn, now)
+							end
+						else
+							dueAt[owner] = nil
 						end
-					else
-						dueAt[owner] = nil
 					end
 				end
-			end
+			end)
 			task.wait(Config.NibbletPollSeconds)
 		end
 	end)
