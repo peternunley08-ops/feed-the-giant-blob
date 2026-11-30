@@ -630,6 +630,8 @@ local Config = {
 	BuddyHelperShare = 0.75,
 	TwinPopWindowSeconds = 5,
 	TwinPopBonus = 0.25,
+	-- Twin POP spotlight (post-launch #20): FrenzyFx top banner; names skip on cooldown.
+	TwinPopSpotlightCooldownSeconds = 30,
 	TestFriends = false,
 	SnackStormSeconds = 60,
 	SnackStormMassMultiplier = 3,

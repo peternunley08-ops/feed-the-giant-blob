@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local TwinPopMath = require(ReplicatedStorage.Shared.TwinPopMath)
 local PopupQueue = require(script.Parent.PopupQueue)
 local player = Players.LocalPlayer
 local FrenzyFx = {}
@@ -268,57 +269,72 @@ function FrenzyFx.Init()
 		addPlot(plot)
 	end
 
-	local lastId = ReplicatedStorage:GetAttribute("TwinPopId")
+	local function lastSpotlightId(): number?
+		local initial =
+			TwinPopMath.DecodeSpotlight(ReplicatedStorage:GetAttribute("TwinPopSpotlight"))
+		return if initial then initial.id else nil
+	end
+	local lastId = lastSpotlightId()
 	local banner: TextLabel? = nil
-	ReplicatedStorage:GetAttributeChangedSignal("TwinPopId"):Connect(function()
+	ReplicatedStorage:GetAttributeChangedSignal("TwinPopSpotlight"):Connect(function()
 		task.defer(function()
-			local id = ReplicatedStorage:GetAttribute("TwinPopId")
-			local names = ReplicatedStorage:GetAttribute("TwinPopNames")
-			if typeof(id) ~= "number" or id == lastId or typeof(names) ~= "string" then
+			local spotlight =
+				TwinPopMath.DecodeSpotlight(ReplicatedStorage:GetAttribute("TwinPopSpotlight"))
+			if not spotlight or spotlight.id == lastId then
 				return
 			end
-			lastId = id
-			if banner then
-				banner:Destroy()
-			end
-			local message = Instance.new("TextLabel")
-			banner = message
-			message.LayoutOrder = 32
-			message.Size = UDim2.new(1, 0, 0, 34)
-			message.TextWrapped = true
-			message.Text =
-				string.format("TWIN POP! %s (+%d%%)", names, math.round(Config.TwinPopBonus * 100))
-			style(message)
-			local limit = Instance.new("UISizeConstraint")
-			limit.MaxSize = Vector2.new(360, 34)
-			limit.Parent = message
-			message.Parent = PopupQueue.TopBanners()
-			task.delay(4, function()
-				if banner == message then
-					local fade = TweenService:Create(message, TweenInfo.new(0.35), {
-						BackgroundTransparency = 1,
-						TextTransparency = 1,
-					})
-					fade.Completed:Once(function()
-						if banner == message then
-							banner = nil
-						end
-						message:Destroy()
-					end)
-					fade:Play()
-				end
-			end)
+			lastId = spotlight.id
 
-			local popperIds: { [number]: boolean } = {}
-			local rawIds = ReplicatedStorage:GetAttribute("TwinPopUserIds")
-			if typeof(rawIds) == "string" then
-				for _, part in string.split(rawIds, ",") do
-					local uid = tonumber(part)
-					if uid then
-						popperIds[uid] = true
-					end
+			local bonusPct = math.round(Config.TwinPopBonus * 100)
+			local isPopper = TwinPopMath.IsPopper(spotlight, player.UserId)
+			local names = spotlight.names
+			local showBanner = isPopper or names ~= ""
+
+			local popperIds: { [number]: boolean } = {
+				[spotlight.userIdA] = true,
+				[spotlight.userIdB] = true,
+			}
+
+			if showBanner then
+				if banner then
+					banner:Destroy()
 				end
+				local message = Instance.new("TextLabel")
+				banner = message
+				message.LayoutOrder = 32
+				message.Size = UDim2.new(1, 0, 0, 34)
+				message.TextWrapped = true
+				if isPopper then
+					if names ~= "" then
+						message.Text = string.format("TWIN POP! %s (+%d%%)", names, bonusPct)
+					else
+						message.Text = string.format("TWIN POP! (+%d%%)", bonusPct)
+					end
+				else
+					message.Text = "Twin POP! " .. names
+				end
+				style(message)
+				local limit = Instance.new("UISizeConstraint")
+				limit.MaxSize = Vector2.new(360, 34)
+				limit.Parent = message
+				message.Parent = PopupQueue.TopBanners()
+				task.delay(4, function()
+					if banner == message then
+						local fade = TweenService:Create(message, TweenInfo.new(0.35), {
+							BackgroundTransparency = 1,
+							TextTransparency = 1,
+						})
+						fade.Completed:Once(function()
+							if banner == message then
+								banner = nil
+							end
+							message:Destroy()
+						end)
+						fade:Play()
+					end
+				end)
 			end
+
 			for plot in plots do
 				local blob = plot:FindFirstChild("Blob")
 				local ownerId = blob and blob:GetAttribute("OwnerUserId")
