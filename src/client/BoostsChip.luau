@@ -5,11 +5,11 @@ The "Boosts" chip (issue #72): lists your active boosts and the totals, for exam
 summary in the BoostsJson player attribute (server/BonusSources), including live feeding
 bonuses (Yum Combo, Feeding Frenzy, Best Buddies) on your blob.
 
-Placement: the left column under the Pops leaderboard and the Snack Storm timer
-(x = 8, y = 140). At 360 px wide it spans x 8-158, clear of the Daily button (x 176+), the
-top-center row at y = 86 and the left-side buttons (which start at half the screen height
-minus 58). It hides during the tutorial, whose hint sits at y = 137-171 across the screen.
-DisplayOrder 0 keeps opened panels and toasts on top of it.
+Placement: x = 96 (4 px past the 84 px Wardrobe column at x = 8), y = 140, width 168.
+At 844×390 the chip spans x 96–264 and y up to ~243, clear of Wardrobe (x 8–92, y 137–171)
+and the friend bonus chip (x 646–746, y 124–162). At 1280×720 and 1920×1080 Wardrobe sits
+at mid-left (y ≈ 302–336 and 482–516) while the chip stays above y ≈ 243. Top-center Daily
+lives in the y ≈ 6 bar. DisplayOrder 0 keeps opened panels and toasts on top of it.
 ]]
 
 local HttpService = game:GetService("HttpService")
@@ -22,10 +22,11 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local player = Players.LocalPlayer
 local BoostsChip = {}
 
+local LEFT = 96
 local TOP = 48 + 18 * (Config.LeaderboardHudRows + 1) + 20
-local WIDTH = 150
+local WIDTH = 168
 local HEADER_HEIGHT = 18
-local TOTAL_LINE_HEIGHT = 14
+local TOTALS_LINE_HEIGHT = 14
 local SUBTITLE_HEIGHT = 11
 local ROW_HEIGHT = 14
 local MAX_ROWS = 4
@@ -48,7 +49,8 @@ local function makeLabel(
 	height: number,
 	size: number,
 	truncateEnd: boolean?,
-	bold: boolean?
+	bold: boolean?,
+	minSize: number?
 ): TextLabel
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
@@ -63,7 +65,7 @@ local function makeLabel(
 		else Enum.TextTruncate.AtEnd
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = size
-	limit.MinTextSize = 8
+	limit.MinTextSize = minSize or 8
 	limit.Parent = label
 	label.Parent = parent
 	return label
@@ -87,7 +89,7 @@ function BoostsChip.Init()
 
 	local chip = Instance.new("Frame")
 	chip.Name = "BoostsChip"
-	chip.Position = UDim2.fromOffset(8, TOP)
+	chip.Position = UDim2.fromOffset(LEFT, TOP)
 	chip.Size = UDim2.fromOffset(WIDTH, HEADER_HEIGHT)
 	chip.BackgroundColor3 = BACKGROUND
 	chip.BackgroundTransparency = 0.1
@@ -102,15 +104,11 @@ function BoostsChip.Init()
 	header.Text = "Boosts"
 	header.TextColor3 = GOLD
 
-	local totalGrowth = makeLabel(chip, 0, TOTAL_LINE_HEIGHT, 11, false)
-	totalGrowth.TextColor3 = GOLD
+	local totalsLine = makeLabel(chip, 0, TOTALS_LINE_HEIGHT, 10, false, true, 9)
+	totalsLine.TextColor3 = GOLD
 	local growthNote = makeLabel(chip, 0, SUBTITLE_HEIGHT, 9, false, false)
 	growthNote.TextColor3 = Color3.fromRGB(210, 210, 220)
 	growthNote.Text = "manual throws, active now"
-	local totalCoins = makeLabel(chip, 0, TOTAL_LINE_HEIGHT, 11, false)
-	totalCoins.TextColor3 = GOLD
-	local totalPop = makeLabel(chip, 0, TOTAL_LINE_HEIGHT, 11, false)
-	totalPop.TextColor3 = GOLD
 
 	local rows: { TextLabel } = {}
 	for index = 1, MAX_ROWS do
@@ -132,31 +130,29 @@ function BoostsChip.Init()
 			return
 		end
 
-		local y = HEADER_HEIGHT
-		totalGrowth.Visible = showGrowth
+		local parts: { string } = {}
 		if showGrowth then
-			totalGrowth.Text = "Throw growth ×" .. Bonuses.FormatMult(summary.growth)
-			totalGrowth.Position = UDim2.fromOffset(6, y)
-			y += TOTAL_LINE_HEIGHT
+			table.insert(parts, "Growth ×" .. Bonuses.FormatMult(summary.growth))
+		end
+		if showCoins then
+			table.insert(parts, "Coins ×" .. Bonuses.FormatMult(summary.coins))
+		end
+		if showPop then
+			table.insert(parts, "POP ×" .. Bonuses.FormatMult(summary.pop))
+		end
+		totalsLine.Text = table.concat(parts, "  ")
+		totalsLine.Visible = #parts > 0
+
+		local y = HEADER_HEIGHT
+		totalsLine.Position = UDim2.fromOffset(6, y)
+		y += TOTALS_LINE_HEIGHT
+
+		if showGrowth then
 			growthNote.Visible = true
 			growthNote.Position = UDim2.fromOffset(6, y)
 			y += SUBTITLE_HEIGHT + 2
 		else
 			growthNote.Visible = false
-		end
-
-		totalCoins.Visible = showCoins
-		if showCoins then
-			totalCoins.Text = "Coins ×" .. Bonuses.FormatMult(summary.coins)
-			totalCoins.Position = UDim2.fromOffset(6, y)
-			y += TOTAL_LINE_HEIGHT
-		end
-
-		totalPop.Visible = showPop
-		if showPop then
-			totalPop.Text = "POP ×" .. Bonuses.FormatMult(summary.pop)
-			totalPop.Position = UDim2.fromOffset(6, y)
-			y += TOTAL_LINE_HEIGHT
 		end
 
 		local rowTop = y
