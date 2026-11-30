@@ -2,7 +2,7 @@
 --[[
 Run from the Studio command bar:
 
-	require(game.ReplicatedStorage.Shared["ReferralThanksMath.spec"])()
+	require(game.ReplicatedStorage.Shared["ReferralThanksMath.spec"])
 ]]
 
 local ReferralThanksMath = require(script.Parent.ReferralThanksMath)

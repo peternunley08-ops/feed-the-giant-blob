@@ -17,6 +17,8 @@ local Wardrobe = require(script.Parent.Wardrobe)
 
 local Referrals = {}
 
+local INVITER_LOAD_WAIT_SECONDS = 10
+
 -- Studio can't fake invite join data, so in Studio a server-side attribute stands in for it:
 --   game.Players.Player1:SetAttribute("StudioFakeReferrerId", 12345)
 local STUDIO_FAKE_ATTRIBUTE = "StudioFakeReferrerId"
@@ -109,8 +111,19 @@ function Referrals.OnJoinerFirstPop(joiner: Player, popsBefore: number)
 		return
 	end
 	local inviter = Players:GetPlayerByUserId(referrerId)
-	local inviterData = if inviter then PlayerData.Get(inviter) else nil
-	if not inviter or not inviterData then
+	if not inviter then
+		return
+	end
+	-- The inviter may still be loading their profile; give it a short grace window (runs in a spawned thread).
+	local inviterData = PlayerData.Get(inviter)
+	local waited = 0
+	while not inviterData and inviter.Parent and waited < INVITER_LOAD_WAIT_SECONDS do
+		waited += task.wait(0.5)
+		inviterData = PlayerData.Get(inviter)
+	end
+	-- Re-read the joiner after yielding: they may have left, or a second POP may have already granted.
+	data = PlayerData.Get(joiner)
+	if not inviterData or not data or data.InviterThanksTriggered then
 		return
 	end
 	local friendName = displayName(joiner)
