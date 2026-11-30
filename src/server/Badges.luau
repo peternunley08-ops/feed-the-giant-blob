@@ -22,45 +22,52 @@ local function cacheFor(player: Player): { [number]: boolean }
 	return cache
 end
 
-local function alreadyHas(player: Player, badgeId: number): boolean
-	local cache = cacheFor(player)
-	local cached = cache[badgeId]
-	if cached ~= nil then
-		return cached
-	end
-	local ok, has = pcall(BadgeService.UserHasBadgeAsync, BadgeService, player.UserId, badgeId)
-	has = ok and has == true
-	cache[badgeId] = has
-	return has
-end
-
+-- Marks the badge before any yield so a join check and a POP cannot both award it; a failed award retries next session.
 local function tryMilestone(player: Player, milestone: string)
 	local badgeId = BadgesMath.BadgeId(Config.Badges, milestone)
-	if not BadgesMath.ShouldAward(badgeId) or alreadyHas(player, badgeId) then
+	local cache = cacheFor(player)
+	if not BadgesMath.ShouldAward(badgeId) or cache[badgeId] then
 		return
 	end
-	local ok = pcall(BadgeService.AwardBadge, BadgeService, player.UserId, badgeId)
-	if ok then
-		cacheFor(player)[badgeId] = true
+	cache[badgeId] = true
+	local ok, has = pcall(BadgeService.UserHasBadgeAsync, BadgeService, player.UserId, badgeId)
+	if ok and has == true then
+		return
 	end
+	pcall(BadgeService.AwardBadge, BadgeService, player.UserId, badgeId)
 end
 
+-- Reads the save now, then awards in a new thread so POP and daily-claim never wait on web calls.
 function Badges.CheckMilestones(player: Player, data: PlayerData.Data)
+	local earned: { string } = {}
 	if data.Pops >= 1 then
-		tryMilestone(player, "FirstPop")
+		table.insert(earned, "FirstPop")
 	end
 	if data.Pops >= 100 then
-		tryMilestone(player, "Pop100")
+		table.insert(earned, "Pop100")
 	end
-	if BadgesMath.AllTiersUnlocked(data.TiersUnlocked, Config.BlobTiers) then
-		tryMilestone(player, "AllTiers")
+	if
+		typeof(data.TiersUnlocked) == "table"
+		and BadgesMath.AllTiersUnlocked(data.TiersUnlocked, Config.BlobTiers)
+	then
+		table.insert(earned, "AllTiers")
 	end
-	if BadgesMath.AnyDexRowClaimed(data.DexClaimedRows) then
-		tryMilestone(player, "DexRowClaimed")
+	if
+		typeof(data.DexClaimedRows) == "table" and BadgesMath.AnyDexRowClaimed(data.DexClaimedRows)
+	then
+		table.insert(earned, "DexRowClaimed")
 	end
 	if BadgesMath.StreakDay7(data.DailyStreak, #Config.DailyRewards) then
-		tryMilestone(player, "StreakDay7")
+		table.insert(earned, "StreakDay7")
 	end
+	if #earned == 0 then
+		return
+	end
+	task.spawn(function()
+		for _, milestone in earned do
+			tryMilestone(player, milestone)
+		end
+	end)
 end
 
 function Badges.Init()
