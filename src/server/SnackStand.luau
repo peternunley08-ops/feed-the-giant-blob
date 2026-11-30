@@ -185,6 +185,19 @@ local function buySnack(player: Player, clientWindow: number, slotIndex: number)
 	syncBag(player, data)
 end
 
+-- Puts a free snack in the bag (referral rewards). False when the bag is full.
+function SnackStand.GiveSnack(player: Player, specialId: string): boolean
+	initializePlayer(player)
+	local data = PlayerData.Get(player)
+	local special = SnackStandMath.GetSpecial(specialId)
+	if not data or not special or #data.SnackBag >= Config.SnackBagMaxSlots then
+		return false
+	end
+	table.insert(data.SnackBag, { Id = special.Id, Uses = special.Charges or 1 })
+	syncBag(player, data)
+	return true
+end
+
 local function useSnack(player: Player, bagIndex: number)
 	initializePlayer(player)
 	local data = PlayerData.Get(player)

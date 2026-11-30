@@ -27,6 +27,15 @@ function ReferralThanksMath.ShouldRewardFirstPop(
 		and referredByUserId % 1 == 0
 end
 
+-- True once an inviter has enough rewarded joins and has not had the Buddy Burger yet.
+function ReferralThanksMath.ShouldGrantBuddyBurger(
+	joins: number,
+	milestone: number,
+	alreadyGiven: boolean
+): boolean
+	return not alreadyGiven and joins >= milestone
+end
+
 -- Returns whether another gift is allowed today and the updated counter state after granting.
 function ReferralThanksMath.TryConsumeDailyGrant(
 	state: CapState,

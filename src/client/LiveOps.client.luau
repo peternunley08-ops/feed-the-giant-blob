@@ -1,16 +1,20 @@
 --!strict
--- LiveOps screens: the What's new card, the Giant Feast banner and the admin Feast button.
+-- LiveOps screens: the What's new card, the Giant Feast banner, Mega POP Hour, and admin Feast.
 -- The server decides who sees the card, who is an admin and when a Feast runs; this script
 -- only draws what the server's attributes say.
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local NewYearMath = require(ReplicatedStorage.Shared.NewYearMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local Schedule = require(ReplicatedStorage.Shared.Schedule)
 local PopupQueue = require(script.Parent.PopupQueue)
 local Startup = require(script.Parent.Startup)
+local FrenzyFx = require(script.Parent.FrenzyFx)
 
 local WHATS_NEW_CLOSE_ACTION = "LiveOpsWhatsNewClose"
 local CARD_WIDTH = 380
@@ -166,28 +170,73 @@ local bannerLimit = Instance.new("UISizeConstraint")
 bannerLimit.MaxSize = Vector2.new(340, 44)
 bannerLimit.Parent = banner
 
+local MEGA_POP_PURPLE = Color3.fromRGB(143, 88, 255)
+
 local lastBannerSeconds = -1
-local function renderBanner()
-	local endsAt = ReplicatedStorage:GetAttribute("FeastEndsAt")
-	local left = if typeof(endsAt) == "number" then endsAt - workspace:GetServerTimeNow() else 0
-	if left <= 0 or left ~= left or left == math.huge then
-		banner.Visible = false
+local lastBannerMode: string? = nil
+local function setBannerMode(mode: string)
+	if lastBannerMode ~= mode then
+		lastBannerMode = mode
 		lastBannerSeconds = -1
-		return
 	end
-	banner.Visible = true
-	local whole = math.ceil(left)
-	if whole == lastBannerSeconds then
-		return
-	end
-	lastBannerSeconds = whole
-	local value = ("GIANT FEAST! %dx growth %d:%02d"):format(
-		Config.LiveOps.FeastMassMultiplier,
-		whole // 60,
-		whole % 60
-	)
-	if banner.Text ~= value then
-		banner.Text = value
+end
+local function hideBanner()
+	banner.Visible = false
+	lastBannerMode = nil
+	lastBannerSeconds = -1
+end
+local function renderBanner()
+	local now = workspace:GetServerTimeNow()
+	local feastEndsAt = ReplicatedStorage:GetAttribute("FeastEndsAt")
+	local feastLeft = if typeof(feastEndsAt) == "number" then feastEndsAt - now else 0
+	local hourEndsAt = ReplicatedStorage:GetAttribute("MegaPopHourEndsAt")
+	local hourLeft = if typeof(hourEndsAt) == "number" then hourEndsAt - now else 0
+	local nextAt = ReplicatedStorage:GetAttribute("MegaPopHourNextAt")
+	local untilHour = if typeof(nextAt) == "number" then nextAt - now else 0
+	local teaseSeconds = Config.MegaPopHour.TeaseMinutes * 60
+	if feastLeft > 0 and feastLeft == feastLeft and feastLeft ~= math.huge then
+		setBannerMode("feast")
+		banner.BackgroundColor3 = ORANGE
+		banner.Visible = true
+		local whole = math.ceil(feastLeft)
+		if whole ~= lastBannerSeconds then
+			lastBannerSeconds = whole
+			banner.Text = ("GIANT FEAST! %dx growth %d:%02d"):format(
+				Config.LiveOps.FeastMassMultiplier,
+				whole // 60,
+				whole % 60
+			)
+		end
+	elseif hourLeft > 0 and hourLeft == hourLeft and hourLeft ~= math.huge then
+		setBannerMode("mega_active")
+		banner.BackgroundColor3 = MEGA_POP_PURPLE
+		banner.Visible = true
+		local whole = math.ceil(hourLeft)
+		if whole ~= lastBannerSeconds then
+			lastBannerSeconds = whole
+			banner.Text = ("MEGA POP HOUR! %d:%02d left"):format(whole // 60, whole % 60)
+		end
+	elseif NewYearMath.IsNewYearDay(now) then
+		setBannerMode("new_year")
+		banner.BackgroundColor3 = ORANGE
+		banner.Visible = true
+		banner.Text = Config.NewYear.BannerText
+	elseif untilHour > 0 and untilHour <= teaseSeconds then
+		local countdown = Schedule.FormatCountdown(untilHour)
+		if countdown then
+			setBannerMode("mega_tease")
+			banner.BackgroundColor3 = MEGA_POP_PURPLE
+			banner.Visible = true
+			local value = "Mega POP Hour in " .. countdown
+			if banner.Text ~= value then
+				lastBannerSeconds = -1
+				banner.Text = value
+			end
+		else
+			hideBanner()
+		end
+	else
+		hideBanner()
 	end
 end
 
@@ -243,4 +292,39 @@ task.spawn(function()
 		renderBanner()
 		task.wait(Config.LiveOps.PollSeconds)
 	end
+end)
+
+local lastHourId = ReplicatedStorage:GetAttribute("MegaPopHourId")
+ReplicatedStorage:GetAttributeChangedSignal("MegaPopHourId"):Connect(function()
+	local id = ReplicatedStorage:GetAttribute("MegaPopHourId")
+	if typeof(id) ~= "number" or id == lastHourId then
+		return
+	end
+	lastHourId = id
+	local toast = label(
+		PopupQueue.TopBanners(),
+		Config.MegaPopHour.AnnounceMessage,
+		UDim2.new(1, 0, 0, 34),
+		UDim2.new()
+	)
+	toast.LayoutOrder = 31
+	toast.BackgroundTransparency = 0.12
+	toast.BackgroundColor3 = MEGA_POP_PURPLE
+	local map = workspace:FindFirstChild("Map")
+	local plaza = map and map:FindFirstChild("Plaza")
+	if plaza and plaza:IsA("Model") then
+		FrenzyFx.Confetti(plaza:GetPivot().Position + Vector3.yAxis * 6)
+	end
+	task.delay(Config.MegaPopHour.AnnounceSeconds, function()
+		if toast.Parent then
+			TweenService:Create(
+				toast,
+				TweenInfo.new(0.35),
+				{ TextTransparency = 1, BackgroundTransparency = 1 }
+			):Play()
+			task.delay(0.35, function()
+				toast:Destroy()
+			end)
+		end
+	end)
 end)

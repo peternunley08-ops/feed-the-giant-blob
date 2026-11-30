@@ -15,6 +15,7 @@ local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local Friends = require(script.Parent.Friends)
 local Babies = require(script.Parent.Babies)
+local Badges = require(script.Parent.Badges)
 local BonusSources = require(script.Parent.BonusSources)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
@@ -341,6 +342,7 @@ local function pop(owner: Player, blob: Blob, player: Player)
 		owner:SetAttribute("GuaranteedMutation", false)
 	end
 	recordDexDiscovery(owner, data, data.Tier, nextMutation, tierPayout)
+	Badges.CheckMilestones(owner, data)
 	if nextMutation == "Starry" then
 		local displayName = if owner.DisplayName == "" then owner.Name else owner.DisplayName
 		starryAnnouncementId += 1

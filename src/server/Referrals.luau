@@ -3,8 +3,10 @@
 -- The server decides from Player:GetJoinData(); the client never asks for it.
 -- The reward is saved in PlayerData, so rejoining never pays it again. Every id in
 -- Config.Invites.ReferralRewardIds that is a Wardrobe item (the Buddy Cap) is granted through
--- Wardrobe.Grant; the Buddy Burger is still waiting for a later milestone.
+-- Wardrobe.Grant.
 -- Inviter thank-you (issue #150): coins when a referred friend gets their first POP.
+-- Buddy Burger (idea #9): the inviter gets one Snack Bag snack, once, after
+-- Config.Referrals.BuddyBurgerMilestone rewarded joins. Counted apart from the thank-you above.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +15,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local ReferralThanksMath = require(ReplicatedStorage.Shared.ReferralThanksMath)
 local PlayerData = require(script.Parent.PlayerData)
+local SnackStand = require(script.Parent.SnackStand)
 local Wardrobe = require(script.Parent.Wardrobe)
 
 local Referrals = {}
@@ -22,6 +25,7 @@ local INVITER_LOAD_WAIT_SECONDS = 10
 -- Studio can't fake invite join data, so in Studio a server-side attribute stands in for it:
 --   game.Players.Player1:SetAttribute("StudioFakeReferrerId", 12345)
 local STUDIO_FAKE_ATTRIBUTE = "StudioFakeReferrerId"
+local JOIN_MESSAGE_TYPE = "ReferralJoin"
 
 local checked: { [Player]: boolean } = {}
 local toastIds: { [Player]: number } = {}
@@ -62,15 +66,47 @@ local function writeCapState(data: PlayerData.Data, state: ReferralThanksMath.Ca
 end
 
 -- Shows a banner through the InviterThanksFx client (also used by the baby gift).
-function Referrals.ShowToast(player: Player, text: string)
-	local id = (toastIds[player] or 0) + 1
-	toastIds[player] = id
-	player:SetAttribute("InviterThanksToast", text)
-	player:SetAttribute("InviterThanksToastId", id)
+function Referrals.ShowToast(inviter: Player, text: string)
+	local id = (toastIds[inviter] or 0) + 1
+	toastIds[inviter] = id
+	inviter:SetAttribute("InviterThanksToast", text)
+	inviter:SetAttribute("InviterThanksToastId", id)
 end
 
-local function showThanksToast(inviter: Player, friendName: string, coins: number)
-	Referrals.ShowToast(inviter, `Your friend {friendName} got their first POP! +{coins}`)
+-- The flag only flips on a real grant, so a full Snack Bag just waits for the inviter's next join.
+local function tryGrantBuddyBurger(inviter: Player, data: PlayerData.Data)
+	local burger = Config.Referrals.BuddyBurger
+	if
+		not ReferralThanksMath.ShouldGrantBuddyBurger(
+			data.ReferralJoins,
+			Config.Referrals.BuddyBurgerMilestone,
+			data.BuddyBurgerGiven
+		) or not SnackStand.GiveSnack(inviter, burger.Id)
+	then
+		return
+	end
+	data.BuddyBurgerGiven = true
+	Referrals.ShowToast(inviter, `Your friends joined! You got a {burger.Name}!`)
+end
+
+local function countJoin(inviter: Player)
+	local data = PlayerData.Get(inviter)
+	if data then
+		data.ReferralJoins += 1
+		tryGrantBuddyBurger(inviter, data)
+	end
+end
+
+-- Counts one rewarded join for the inviter: now if their profile is loaded here, otherwise as a
+-- saved message that lands on their next join. Runs in its own thread (the message call yields).
+-- shortcut: the joiner flag and the inviter count save apart; a crash between can drop one count.
+local function creditInviter(inviterId: number)
+	local inviter = Players:GetPlayerByUserId(inviterId)
+	if inviter and PlayerData.Get(inviter) then
+		countJoin(inviter)
+	elseif not RunService:IsStudio() then -- Studio's fake referrer ids have no profile to message.
+		PlayerData.SendMessage(inviterId, { Type = JOIN_MESSAGE_TYPE })
+	end
 end
 
 local function grantInviterCoins(
@@ -92,7 +128,7 @@ local function grantInviterCoins(
 		return false
 	end
 	writeCapState(inviterData, nextState)
-	showThanksToast(inviter, friendName, coins)
+	Referrals.ShowToast(inviter, `Your friend {friendName} got their first POP! +{coins}`)
 	return true
 end
 
@@ -154,6 +190,7 @@ function Referrals.TryGrant(player: Player, joinData: { [string]: any }): boolea
 	grantItems(player)
 	-- Only set on the grant itself, so the client thanks the player once (not on every rejoin).
 	player:SetAttribute("ReferralJustGranted", os.time())
+	task.spawn(creditInviter, referrer)
 	print(
 		`Referrals: {player.Name} joined from {referrer}'s invite and was granted`,
 		table.concat(Config.Invites.ReferralRewardIds, ", ")
@@ -168,6 +205,7 @@ local function onDataReady(player: Player)
 	end
 	checked[player] = true
 	player:SetAttribute("ReferralRewarded", data.ReferralRewarded)
+	tryGrantBuddyBurger(player, data) -- an earlier full bag, or a count that arrived while away
 	-- Players rewarded before the Buddy Cap existed get it now, once.
 	if data.ReferralRewarded then
 		grantItems(player)
@@ -191,6 +229,11 @@ end
 function Referrals.Init()
 	-- PlayerData fires CashChanged once the profile is ready, including on join.
 	PlayerData.CashChanged:Connect(onDataReady)
+	PlayerData.MessageReceived:Connect(function(player, message)
+		if typeof(message) == "table" and message.Type == JOIN_MESSAGE_TYPE then
+			countJoin(player)
+		end
+	end)
 	for _, player in Players:GetPlayers() do
 		onDataReady(player)
 	end
