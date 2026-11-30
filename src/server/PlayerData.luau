@@ -55,6 +55,9 @@ export type Data = {
 	TutorialDone: boolean,
 	ReferredByUserId: number,
 	ReferralRewarded: boolean,
+	InviterThanksTriggered: boolean,
+	InviterThanksDay: number,
+	InviterThanksToday: number,
 	LastSeenVersion: string,
 	LastOnline: number,
 	BigBangs: number,
@@ -123,6 +126,9 @@ local TEMPLATE: Data = {
 	-- Set once by Referrals when this player first joins through a friend's invite.
 	ReferredByUserId = 0,
 	ReferralRewarded = false,
+	InviterThanksTriggered = false,
+	InviterThanksDay = 0,
+	InviterThanksToday = 0,
 	LastSeenVersion = "",
 	-- os.time() of the last leave or periodic stamp; 0 means a brand-new profile (no offline fill).
 	LastOnline = 0,

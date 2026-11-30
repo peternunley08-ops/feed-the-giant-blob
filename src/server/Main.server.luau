@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local PlayerData = require(script.Parent.PlayerData)
+require(script.Parent.Referrals) -- ProfileStore message handler before profiles finish loading.
 local BigBang = require(script.Parent.BigBang)
 local Blobs = require(script.Parent.Blobs)
 local Weather = require(script.Parent.Weather)
