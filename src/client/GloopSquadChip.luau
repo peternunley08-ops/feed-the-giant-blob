@@ -69,7 +69,9 @@ local function makeLabel(parent: Instance): TextLabel
 	result.Position = UDim2.fromOffset(PADDING, 2)
 	result.Size = UDim2.new(1, -2 * PADDING, 1, -4)
 	result.Font = Enum.Font.FredokaOne
-	result.TextScaled = true
+	-- Fixed size so TextTruncate can cut friends off the end; TextScaled would shrink instead.
+	result.TextScaled = false
+	result.TextSize = 14
 	result.TextColor3 = GOLD
 	result.TextXAlignment = Enum.TextXAlignment.Left
 	result.TextTruncate = Enum.TextTruncate.AtEnd
