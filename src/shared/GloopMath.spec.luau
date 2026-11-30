@@ -66,11 +66,27 @@ local CASES: { { name: string, run: () -> () } } = {
 			local half = settings.PopFloorSeconds + settings.PopShareSeconds / 2
 			eq(GloopMath.RewardSeconds(true, 0, 0, goal, 3), 0, "AFK gets nothing")
 			eq(GloopMath.RewardSeconds(false, 0, 0, goal, 3), 0, "AFK gets nothing on a nap")
-			eq(GloopMath.RewardSeconds(false, 12, 300, goal, 3), settings.NapSeconds, "nap thanks")
+			near(
+				GloopMath.RewardSeconds(false, 12, 300, goal, 3),
+				settings.NapSeconds * (300 / goal),
+				"a one-third nap pays one third"
+			)
+			near(
+				GloopMath.RewardSeconds(false, 15, 45, goal, 1),
+				settings.NapSeconds * 0.05,
+				"a 5 percent nap pays 5 percent"
+			)
+			eq(GloopMath.RewardSeconds(false, 3, 0, goal, 1), 0, "hits with no fill pay nothing")
+			eq(GloopMath.RewardSeconds(false, 3, 50, 0, 1), 0, "a zero goal pays nothing")
 			eq(
-				GloopMath.RewardSeconds(true, settings.MinHits - 1, 10, goal, 3),
+				GloopMath.RewardSeconds(false, 3, goal * 2, goal, 1),
 				settings.NapSeconds,
-				"under MinHits gets the thank-you, not the POP reward"
+				"fill past the goal pays the full nap"
+			)
+			near(
+				GloopMath.RewardSeconds(true, settings.MinHits - 1, 10, goal, 3),
+				settings.NapSeconds * (10 / goal),
+				"under MinHits scales with fill, not the POP reward"
 			)
 			local small = GloopMath.RewardSeconds(true, settings.MinHits, 1, goal, 3)
 			eq(small >= settings.PopFloorSeconds and small < half, true, "a tiny helper: the floor")

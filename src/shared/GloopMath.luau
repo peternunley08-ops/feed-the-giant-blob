@@ -77,8 +77,10 @@ function GloopMath.RewardSeconds(
 		return 0
 	end
 	if not popped or hits < settings.MinHits then
-		-- A nap, or a few throws on a POP: the same thank-you.
-		return settings.NapSeconds
+		-- A nap, or a few throws on a POP: a thank-you that matches your share of the bar.
+		-- Filling it would pay NapSeconds of income. A small share pays a small share.
+		local share = if goal > 0 and fill > 0 then math.clamp(fill / goal, 0, 1) else 0
+		return settings.NapSeconds * share
 	end
 	local fairShare = goal / math.max(1, helpers)
 	local ratio = if fairShare > 0
