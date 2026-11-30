@@ -36,10 +36,7 @@ type BlobEntry = {
 	model: Model,
 	body: BasePart,
 	owner: Player,
-	bornAt: number,
 	proudStart: number,
-	proudUntil: number,
-	awaySeconds: number,
 	lastFoodAt: number,
 	lastFeeder: Player?,
 	lastFeederAt: number,
@@ -60,7 +57,6 @@ local localPlayer = Players.LocalPlayer
 local started = false
 
 local SCAN_INTERVAL = 0.5
-local HAPPY_SECONDS = 3
 local FEEDER_MEMORY_SECONDS = 4
 local PROUD_SPIN_SECONDS = 1.0
 local VISUAL_MATCH_RADIUS = 20
@@ -124,12 +120,6 @@ local function characterAnchor(targetPlayer: Player): Vector3?
 		return root.Position
 	end
 	return nil
-end
-
-local function characterRoot(targetPlayer: Player): BasePart?
-	local character = targetPlayer.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	return if root and root:IsA("BasePart") then root else nil
 end
 
 local function chooseGazeTarget(entry: BlobEntry, now: number): Vector3?
@@ -428,39 +418,20 @@ local function tryBindVisual(visual: Instance)
 	visualOwner[visual] = entry
 end
 
-local function computeMood(entry: BlobEntry, now: number, serverNow: number): Mood
-	if now < entry.proudUntil then
-		return "Proud"
+local function readMood(model: Model): Mood
+	local attr = model:GetAttribute("BlobMood")
+	if typeof(attr) == "string" then
+		return attr :: Mood
 	end
-	if entry.model:GetAttribute("ReadyToPop") == true then
-		return "Ready"
-	end
-	local lastFedAttr = entry.model:GetAttribute("LastFedAt")
-	local lastFed = if typeof(lastFedAttr) == "number" then lastFedAttr else nil
-	if lastFed and serverNow - lastFed < HAPPY_SECONDS then
-		return "Happy"
-	end
-	if entry.awaySeconds >= Config.BlobSleepySeconds then
-		return "Sleepy"
-	end
-
-	local hungryRef = if lastFed then math.max(lastFed, entry.bornAt) else entry.bornAt
-	if serverNow - hungryRef >= Config.BlobHungrySeconds then
-		return "Hungry"
-	end
-
-	local mass = entry.owner:GetAttribute("Mass")
-	local popMass = entry.owner:GetAttribute("PopMass")
-	if
-		typeof(mass) == "number"
-		and typeof(popMass) == "number"
-		and popMass > 0
-		and mass / popMass >= Config.BlobStuffedRatio
-	then
-		return "Stuffed"
-	end
-
 	return "Idle"
+end
+
+local function setMoodFromServer(entry: BlobEntry, now: number)
+	local mood = readMood(entry.model)
+	if mood == "Proud" and entry.mood ~= "Proud" then
+		entry.proudStart = now
+	end
+	entry.mood = mood
 end
 
 local function registerBlob(blob: Model, owner: Player)
@@ -477,14 +448,11 @@ local function registerBlob(blob: Model, owner: Player)
 		model = blob,
 		body = body,
 		owner = owner,
-		bornAt = workspace:GetServerTimeNow(),
 		proudStart = -math.huge,
-		proudUntil = -math.huge,
-		awaySeconds = 0,
 		lastFoodAt = -math.huge,
 		lastFeeder = nil,
 		lastFeederAt = -math.huge,
-		mood = "Idle",
+		mood = readMood(blob),
 		gazeDir = Vector2.zero,
 		trackBlend = 1,
 		inBubbleRange = false,
@@ -496,26 +464,10 @@ local function registerBlob(blob: Model, owner: Player)
 		conns = {},
 	}
 
-	local lastPops = owner:GetAttribute("Pops")
 	table.insert(
 		entry.conns,
-		owner:GetAttributeChangedSignal("Pops"):Connect(function()
-			local pops = owner:GetAttribute("Pops")
-			if typeof(pops) == "number" and typeof(lastPops) == "number" and pops > lastPops then
-				local now = os.clock()
-				entry.bornAt = workspace:GetServerTimeNow()
-				entry.proudStart = now
-				entry.proudUntil = now + Config.BlobProudSeconds
-				entry.awaySeconds = 0
-			end
-			lastPops = pops
-		end)
-	)
-
-	table.insert(
-		entry.conns,
-		blob:GetAttributeChangedSignal("LastFedAt"):Connect(function()
-			entry.awaySeconds = 0
+		blob:GetAttributeChangedSignal("BlobMood"):Connect(function()
+			setMoodFromServer(entry, os.clock())
 		end)
 	)
 
@@ -780,7 +732,6 @@ function BlobMood.Init()
 				entry.lastFoodAt = now
 				entry.lastFeeder = thrower
 				entry.lastFeederAt = now
-				entry.awaySeconds = 0
 				if thrower == localPlayer then
 					lastFedTargetModel = entry.model
 				end
@@ -811,7 +762,6 @@ function BlobMood.Init()
 	local nextScan = 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		local now = os.clock()
-		local serverNow = workspace:GetServerTimeNow()
 		if now >= nextScan then
 			nextScan = now + SCAN_INTERVAL
 			scanBlobs()
@@ -828,18 +778,7 @@ function BlobMood.Init()
 				continue
 			end
 
-			local ownerRoot = characterRoot(entry.owner)
-			if
-				not ownerRoot
-				or (ownerRoot.Position - entry.body.Position).Magnitude
-					> Config.BlobSleepyDistance
-			then
-				entry.awaySeconds += dt
-			else
-				entry.awaySeconds = 0
-			end
-
-			entry.mood = computeMood(entry, now, serverNow)
+			setMoodFromServer(entry, now)
 			local inBubbleRange = BlobMoodBubble.IsInRange(entry.body, entry.moodBubble)
 			entry.inBubbleRange = inBubbleRange
 			BlobMoodBubble.Present(entry.moodBubble, entry.body, entry.mood, now)
