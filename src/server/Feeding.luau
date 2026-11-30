@@ -292,6 +292,7 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	local bonuses = BonusSources.Throw(data, {
 		thrower = player,
 		isOwner = isOwner,
+		isAuto = auto,
 		combo = comboMultiplier,
 		frenzy = if auto then 1 else frenzyMultiplier,
 		buddyBonus = buddyBonus,

@@ -112,6 +112,10 @@ function Bonuses.AddPass(list: { Entry }, kind: Kind, source: string, mult: numb
 	end
 end
 
+function Bonuses.PartyCoinBonus(friendCount: number): number
+	return if friendCount >= Config.Party.MinFriends then Config.Party.HelperCoinBonus else 0
+end
+
 -- Yum Combo: +1% mass per stack, up to +50%.
 function Bonuses.ComboMultiplier(combo: number): number
 	return 1 + math.min(combo * Config.YumComboMassPerStack, Config.YumComboMaxBonus)

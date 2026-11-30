@@ -126,7 +126,7 @@ function BoostsChip.Init()
 		local showCoins = summary.coins ~= 1
 		local showPop = summary.pop ~= 1
 		chip.Visible = player:GetAttribute("TutorialDone") == true
-			and (showGrowth or showCoins or showPop)
+			and (showGrowth or showCoins or showPop or #summary.items > 0)
 		if not chip.Visible then
 			return
 		end
@@ -146,7 +146,9 @@ function BoostsChip.Init()
 
 		local y = HEADER_HEIGHT
 		totalsLine.Position = UDim2.fromOffset(6, y)
-		y += TOTALS_LINE_HEIGHT
+		if totalsLine.Visible then
+			y += TOTALS_LINE_HEIGHT
+		end
 
 		if showGrowth then
 			growthNote.Visible = true

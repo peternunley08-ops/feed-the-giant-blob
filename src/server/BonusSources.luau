@@ -21,6 +21,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local Babies = require(script.Parent.Babies)
+local Friends = require(script.Parent.Friends)
 local LiveOps = require(script.Parent.LiveOps)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
@@ -31,6 +32,7 @@ local Weather = require(script.Parent.Weather)
 
 local PUBLISH_SECONDS = 0.5
 local DOUBLE_COINS = "Double Coins"
+local PLOT_PARTY = "Plot Party"
 
 local BonusSources = {}
 
@@ -39,6 +41,7 @@ export type ThrowContext = {
 	thrower: Player,
 	-- The thrower is feeding their own blob (Snack Storm only counts there).
 	isOwner: boolean,
+	isAuto: boolean,
 	-- Yum Combo multiplier (1 for auto throws).
 	combo: number,
 	-- Feeding Frenzy multiplier (1 for auto throws).
@@ -193,6 +196,10 @@ function BonusSources.Throw(data: PlayerData.Data, context: ThrowContext): { Bon
 	end
 
 	Bonuses.Add(list, "coins", "Best Buddies", 1 + context.buddyBonus, "add")
+	if context.isAuto or not context.isOwner then
+		local bonus = Bonuses.PartyCoinBonus(Friends.CountInServer(context.thrower))
+		Bonuses.Add(list, "coins", PLOT_PARTY, 1 + bonus, "add")
+	end
 	Bonuses.Add(list, "coins", SnackStand.SodaName(), context.snackCoins, "add")
 	addBigBang(list, data, { "coins" })
 	addDoubleCoins(list, context.doubleCoins, { "coins" })
@@ -305,6 +312,13 @@ publish = function(player: Player)
 	end
 	ensureBlobWatch(player)
 	local summary = Bonuses.Summarize(BonusSources.Standing(player, data, doubleCoins))
+	local partyBonus = Bonuses.PartyCoinBonus(Friends.CountInServer(player))
+	if partyBonus > 0 then
+		table.insert(summary.items, 1, {
+			name = PLOT_PARTY,
+			effect = string.format("+%d%% helper / auto coins", math.round(partyBonus * 100)),
+		})
+	end
 	local json = HttpService:JSONEncode(summary)
 	if published[player] ~= json then
 		published[player] = json
