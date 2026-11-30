@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local DailyMath = require(ReplicatedStorage.Shared.DailyMath)
+local NewYearMath = require(ReplicatedStorage.Shared.NewYearMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
 local player = Players.LocalPlayer
@@ -117,6 +118,7 @@ local function showDailyButton(stack: Frame, background: Color3)
 				local tier = player:GetAttribute("Tier")
 				local safeTier = if typeof(tier) == "number" then tier else 1
 				amount = DailyMath.ScaledReward(Config.DailyRewards[nextDay], safeTier)
+					* NewYearMath.GiftMultiplier(workspace:GetServerTimeNow())
 			end
 		end
 		if amount then

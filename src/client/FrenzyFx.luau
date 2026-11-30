@@ -173,6 +173,8 @@ local function confetti(center: Vector3)
 	end
 end
 
+FrenzyFx.Confetti = confetti -- also used by NewYearFx
+
 function FrenzyFx.Init()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "FrenzyHUD"
