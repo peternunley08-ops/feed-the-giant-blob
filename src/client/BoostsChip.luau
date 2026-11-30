@@ -25,6 +25,7 @@ local BoostsChip = {}
 local TOP = 48 + 18 * (Config.LeaderboardHudRows + 1) + 20
 local WIDTH = 150
 local HEADER_HEIGHT = 18
+local SUBTITLE_HEIGHT = 11
 local ROW_HEIGHT = 14
 local MAX_ROWS = 4
 local BACKGROUND = Color3.fromRGB(30, 24, 56)
@@ -35,13 +36,12 @@ local MANUAL_THROW = {
 	["Feeding Frenzy"] = "manual throw",
 }
 
-local function chipTotals(summary: Bonuses.Summary): string
+local function chipTotals(summary: Bonuses.Summary): (string, string)
 	local parts: { string } = {}
+	local growthNote = ""
 	if summary.growth ~= 1 then
-		table.insert(
-			parts,
-			"Growth (manual throws, active now) ×" .. Bonuses.FormatMult(summary.growth)
-		)
+		table.insert(parts, "Throw growth ×" .. Bonuses.FormatMult(summary.growth))
+		growthNote = "manual throws, active now"
 	end
 	if summary.coins ~= 1 then
 		table.insert(parts, "Coins ×" .. Bonuses.FormatMult(summary.coins))
@@ -49,7 +49,7 @@ local function chipTotals(summary: Bonuses.Summary): string
 	if summary.pop ~= 1 then
 		table.insert(parts, "POP ×" .. Bonuses.FormatMult(summary.pop))
 	end
-	return table.concat(parts, " · ")
+	return table.concat(parts, " · "), growthNote
 end
 
 local function chipRowName(name: string): string
@@ -57,7 +57,13 @@ local function chipRowName(name: string): string
 	return if tag then name .. " (" .. tag .. ")" else name
 end
 
-local function makeLabel(parent: Instance, y: number, height: number, size: number): TextLabel
+local function makeLabel(
+	parent: Instance,
+	y: number,
+	height: number,
+	size: number,
+	truncateEnd: boolean?
+): TextLabel
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.Position = UDim2.fromOffset(6, y)
@@ -66,7 +72,9 @@ local function makeLabel(parent: Instance, y: number, height: number, size: numb
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.TextScaled = true
-	label.TextTruncate = Enum.TextTruncate.AtEnd
+	label.TextTruncate = if truncateEnd == false
+		then Enum.TextTruncate.None
+		else Enum.TextTruncate.AtEnd
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = size
 	limit.MinTextSize = 8
@@ -104,8 +112,11 @@ function BoostsChip.Init()
 	corner.CornerRadius = UDim.new(0, 6)
 	corner.Parent = chip
 
-	local totals = makeLabel(chip, 2, HEADER_HEIGHT - 4, 12)
+	local totals = makeLabel(chip, 2, HEADER_HEIGHT - 4, 12, false)
 	totals.TextColor3 = GOLD
+	local growthNote = makeLabel(chip, 16, SUBTITLE_HEIGHT, 9, false)
+	growthNote.TextColor3 = Color3.fromRGB(210, 210, 220)
+	growthNote.Font = Enum.Font.Gotham
 	local rows: { TextLabel } = {}
 	for index = 1, MAX_ROWS do
 		rows[index] = makeLabel(chip, HEADER_HEIGHT + (index - 1) * ROW_HEIGHT, ROW_HEIGHT, 11)
@@ -113,12 +124,19 @@ function BoostsChip.Init()
 
 	local function refresh()
 		local summary = readSummary()
-		local label = if summary then chipTotals(summary) else ""
-		chip.Visible = player:GetAttribute("TutorialDone") == true and label ~= ""
+		local totalsLine = ""
+		local growthSubtitle = ""
+		if summary then
+			totalsLine, growthSubtitle = chipTotals(summary)
+		end
+		chip.Visible = player:GetAttribute("TutorialDone") == true and totalsLine ~= ""
 		if not summary or not chip.Visible then
 			return
 		end
-		totals.Text = "Boosts  " .. label
+		totals.Text = "Boosts  " .. totalsLine
+		growthNote.Text = growthSubtitle
+		growthNote.Visible = growthSubtitle ~= ""
+		local rowTop = HEADER_HEIGHT + (if growthSubtitle ~= "" then SUBTITLE_HEIGHT + 2 else 0)
 		local items = summary.items
 		local shown = math.min(#items, MAX_ROWS)
 		for index, row in rows do
@@ -128,9 +146,10 @@ function BoostsChip.Init()
 			else
 				row.Text = if item then chipRowName(item.name) .. "  " .. item.effect else ""
 			end
+			row.Position = UDim2.fromOffset(6, rowTop + (index - 1) * ROW_HEIGHT)
 			row.Visible = index <= shown
 		end
-		chip.Size = UDim2.fromOffset(WIDTH, HEADER_HEIGHT + shown * ROW_HEIGHT + 2)
+		chip.Size = UDim2.fromOffset(WIDTH, rowTop + shown * ROW_HEIGHT + 2)
 	end
 
 	player:GetAttributeChangedSignal("BoostsJson"):Connect(refresh)
