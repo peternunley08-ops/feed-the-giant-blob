@@ -22,6 +22,7 @@ local SnackStand = require(script.Parent.SnackStand)
 local Nibblet = require(script.Parent.Nibblet)
 local GreatGloop = require(script.Parent.GreatGloop)
 local VillageTree = require(script.Parent.VillageTree)
+local FrenzyBoard = require(script.Parent.FrenzyBoard)
 
 local Feeding = {}
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -118,6 +119,7 @@ local function updateFrenzy(owner: Player, now: number, thrower: Player?): (numb
 		blob:SetAttribute("FrenzyMultiplier", multiplier)
 		blob:SetAttribute("FrenzyFeeders", count)
 	end
+	FrenzyBoard.OnFrenzyCount(owner, count)
 	return multiplier, bonus
 end
 
@@ -312,6 +314,9 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 		math.max(now, (lastThrow[player] or -math.huge) + Weather.EffectiveCooldown(cooldown))
 	Blobs.AddMass(owner, mass)
 	markBlobFed(owner)
+	if not auto then
+		FrenzyBoard.OnThrow(owner, player, mass)
+	end
 	local credited = PlayerData.AddCash(player, coins)
 	-- Argument four belongs to Baby Helper throws. These are results of this exact bite.
 	foodThrown:FireAllClients(player, owner, food.Id, nil, {
@@ -417,6 +422,7 @@ function Feeding.Init()
 			for owner in frenzyFeeders do
 				updateFrenzy(owner, now, nil)
 			end
+			FrenzyBoard.Tick()
 		end
 	end)
 
@@ -475,6 +481,7 @@ function Feeding.Init()
 
 	PlayerData.CashChanged:Connect(syncAttributes)
 	Players.PlayerRemoving:Connect(function(player: Player)
+		FrenzyBoard.OnPlayerRemoving(player)
 		frenzyFeeders[player] = nil
 		for owner, feeders in frenzyFeeders do
 			if feeders[player] then

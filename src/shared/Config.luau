@@ -635,6 +635,9 @@ local Config = {
 	-- Feeding Frenzy, Best Buddies, and Twin POP
 	FrenzyWindowSeconds = 10,
 	FrenzyMultipliers = table.freeze({ 1, 1.25, 1.5, 2 }),
+	FrenzyBoardRows = 3,
+	FrenzyBoardWinnerSeconds = 4,
+	FrenzyBoardThrottleSeconds = 1,
 	BuddyCoinBonus = 0.1,
 	BuddyCoinBonusMax = 0.3,
 	BuddyHelperShare = 0.75,
