@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local Settings = Config.Dopamine
 local FloatLabel = {}
 type Label = { board: BillboardGui, text: TextLabel, anchor: Attachment }
@@ -63,9 +64,15 @@ function FloatLabel.Show(origin: Vector3, message: string, color: Color3)
 			item.text.TextStrokeTransparency = t
 			t += RunService.RenderStepped:Wait() / Settings.LabelSeconds
 		end
-		item.board.Parent = nil
-		item.anchor.Parent = nil
-		table.insert(free, item)
+		if item.board.Parent and item.anchor.Parent then
+			item.board.Parent = nil
+			item.anchor.Parent = nil
+			table.insert(free, item)
+		else
+			item.board:Destroy()
+			item.anchor:Destroy()
+			made = math.max(0, made - 1)
+		end
 	end)
 end
 
@@ -76,7 +83,7 @@ function FloatLabel.Coins(origin: Vector3, coins: number, hits: number)
 			color = tier.Color
 		end
 	end
-	FloatLabel.Show(origin, "+" .. coins, color)
+	FloatLabel.Show(origin, "+" .. MegaPopMath.Commas(coins), color)
 end
 
 return table.freeze(FloatLabel)

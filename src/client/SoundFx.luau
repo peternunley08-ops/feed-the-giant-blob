@@ -196,8 +196,8 @@ local hushUntil = 0
 
 function SoundFx.HitStop(seconds: number)
 	riserPeakUntil = 0
-	hushUntil = os.clock() + seconds
-	riserMutedUntil = hushUntil
+	hushUntil = math.max(hushUntil, os.clock() + seconds)
+	riserMutedUntil = math.max(riserMutedUntil, hushUntil)
 end
 
 -- Lowers the music to `level` (share of its volume) for `seconds`. A deeper or longer duck

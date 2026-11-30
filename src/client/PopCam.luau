@@ -131,7 +131,8 @@ function PopCam.Init()
 		local size = player:GetAttribute("LastPopSize")
 		local character = player.Character
 		if typeof(center) == "Vector3" and typeof(size) == "Vector3" and character then
-			task.delay(Config.MegaPop.WindUpSeconds, swing, center, size, character)
+			local hitStop = if Config.Dopamine.Enabled then Config.Dopamine.HitStop else 0
+			task.delay(Config.MegaPop.WindUpSeconds + hitStop, swing, center, size, character)
 		end
 	end)
 

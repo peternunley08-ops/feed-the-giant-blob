@@ -14,6 +14,26 @@ function CoinCounter.Hold(seconds: number)
 	holdUntil = math.max(holdUntil, os.clock() + seconds)
 end
 
+function CoinCounter.Step(
+	from: number,
+	target: number,
+	age: number,
+	duration: number,
+	fromScale: number
+): (number, number, boolean)
+	if age < 0 then
+		return from, fromScale, false
+	end
+	local progress = if duration > 0 then math.min(age / duration, 1) else 1
+	if progress >= 1 then
+		return target, 1, true
+	end
+	local shown = from + (target - from) * progress
+	local wave = math.sin(progress * math.pi) * Settings.CashPulse
+	local carry = (fromScale - 1) * (1 - progress)
+	return shown, 1 + math.max(wave, carry), false
+end
+
 function CoinCounter.Bind(label: TextLabel, cash: IntValue)
 	local shown = cash.Value
 	local function draw()
@@ -25,34 +45,62 @@ function CoinCounter.Bind(label: TextLabel, cash: IntValue)
 	scale.Parent = label
 	local target = shown
 	local from = shown
+	local fromScale = 1
 	local rollAt = 0
+	local rolling = false
+	local render: RBXScriptConnection? = nil
+
+	local function stop()
+		rolling = false
+		if render then
+			render:Disconnect()
+			render = nil
+		end
+	end
+
+	local function onStep(dt: number)
+		local age = os.clock() - math.max(rollAt, holdUntil)
+		if age < 0 then
+			rolling = false
+			if scale.Scale > 1 then
+				scale.Scale = math.max(1, scale.Scale - dt * 2)
+				fromScale = scale.Scale
+			end
+			return
+		end
+		rolling = true
+		local nextShown, nextScale, done =
+			CoinCounter.Step(from, target, age, Settings.CashRollSeconds, fromScale)
+		shown = nextShown
+		scale.Scale = nextScale
+		draw()
+		if done then
+			fromScale = 1
+			stop()
+		end
+	end
+
 	local changed = cash.Changed:Connect(function(value)
 		from = shown
 		target = value
 		if not Settings.Enabled or value <= shown then
 			shown = value
 			scale.Scale = 1
+			fromScale = 1
 			draw()
-		end
-		-- Cash and the POP marker can reach the client on different frames.
-		rollAt = os.clock() + Settings.CashReplicationGrace
-	end)
-	local render = RunService.RenderStepped:Connect(function()
-		if shown == target then
+			stop()
 			return
 		end
-		local age = os.clock() - math.max(rollAt, holdUntil)
-		if age < 0 then
-			return
+		fromScale = scale.Scale
+		-- Cash and the POP marker can reach the client on different frames; skip grace mid-roll.
+		rollAt = os.clock() + (if rolling then 0 else Settings.CashReplicationGrace)
+		if not render then
+			render = RunService.RenderStepped:Connect(onStep)
 		end
-		local progress = math.min(age / Settings.CashRollSeconds, 1)
-		shown = from + (target - from) * progress
-		scale.Scale = 1 + math.sin(progress * math.pi) * Settings.CashPulse
-		draw()
 	end)
 	label.Destroying:Once(function()
 		changed:Disconnect()
-		render:Disconnect()
+		stop()
 	end)
 end
 

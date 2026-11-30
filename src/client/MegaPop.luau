@@ -248,11 +248,18 @@ function MegaPop.Play(owner: Player, snapshot: Snapshot, isMine: boolean, pops: 
 				SoundFx.HitStop(hitStop)
 			end
 			task.wait(hitStop)
-			if isMine and character and owner.Character == character and character.Parent then
-				PopImpact.Play()
-			end
 		end
 		if isMine and Config.Dopamine.Enabled then
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if
+				character
+				and owner.Character == character
+				and character.Parent
+				and humanoid
+				and humanoid.Health > 0
+			then
+				PopImpact.Play()
+			end
 			CoinCounter.Hold(Config.Dopamine.CoinBounceSeconds)
 		end
 		burst(owner, snapshot, isMine, pops)
