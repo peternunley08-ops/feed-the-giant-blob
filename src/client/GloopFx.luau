@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local GloopMath = require(ReplicatedStorage.Shared.GloopMath)
+local GloopYawnTweens = require(ReplicatedStorage.Shared.GloopYawnTweens)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Schedule = require(ReplicatedStorage.Shared.Schedule)
 local FoodFx = require(script.Parent.FoodFx)
@@ -32,10 +33,6 @@ local TAU = 2 * math.pi
 local FILL_SWELL, FULL_TREMBLE = 0.12, 0.8
 local MOUTH_SLEEP, MOUTH_AWAKE = Vector3.new(6, 3, 1), Vector3.new(14, 10, 1)
 local MOUTH_YAWN = Vector3.new(22, 17, 1)
-local YAWN_OPEN_SECONDS = 0.32
-local YAWN_HOLD_SECONDS = 0.6
-local YAWN_SETTLE_SECONDS = 0.38
-local YAWN_SQUASH = 0.07
 local EYE_SIZE, PUPIL_SIZE = 8, 3.6
 local FOOD_SCALE = 2.5
 local FACE_CLEARANCE = 0.25 -- studs beyond the body at each feature's center
@@ -233,7 +230,7 @@ end
 
 local function trackYawnTween(tween: Tween)
 	table.insert(yawnTweens, tween)
-	tween.Completed:Connect(function()
+	tween.Completed:Once(function()
 		local index = table.find(yawnTweens, tween)
 		if index then
 			table.remove(yawnTweens, index)
@@ -244,10 +241,10 @@ end
 
 local function cancelYawn()
 	yawnToken += 1
-	for _, tween in yawnTweens do
+	local active = GloopYawnTweens.detachActive(yawnTweens)
+	for _, tween in active do
 		tween:Cancel()
 	end
-	table.clear(yawnTweens)
 	if rig then
 		rig.yawnWide.Value = 0
 		rig.yawnSquash.Value = 0
@@ -260,18 +257,18 @@ local function playYawn(r: Rig)
 	trackYawnTween(
 		TweenService:Create(
 			r.yawnWide,
-			TweenInfo.new(YAWN_OPEN_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			TweenInfo.new(fx.YawnOpenSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{ Value = 1 }
 		)
 	)
 	trackYawnTween(
 		TweenService:Create(
 			r.yawnSquash,
-			TweenInfo.new(YAWN_OPEN_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ Value = YAWN_SQUASH }
+			TweenInfo.new(fx.YawnOpenSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Value = fx.YawnSquash }
 		)
 	)
-	task.delay(YAWN_OPEN_SECONDS + YAWN_HOLD_SECONDS, function()
+	task.delay(fx.YawnOpenSeconds + fx.YawnHoldSeconds, function()
 		if token ~= yawnToken or state() ~= "Awake" then
 			return
 		end
@@ -279,7 +276,7 @@ local function playYawn(r: Rig)
 			TweenService:Create(
 				r.yawnWide,
 				TweenInfo.new(
-					YAWN_SETTLE_SECONDS,
+					fx.YawnSettleSeconds,
 					Enum.EasingStyle.Quad,
 					Enum.EasingDirection.InOut
 				),
@@ -290,7 +287,7 @@ local function playYawn(r: Rig)
 			TweenService:Create(
 				r.yawnSquash,
 				TweenInfo.new(
-					YAWN_SETTLE_SECONDS,
+					fx.YawnSettleSeconds,
 					Enum.EasingStyle.Quad,
 					Enum.EasingDirection.InOut
 				),
@@ -298,7 +295,7 @@ local function playYawn(r: Rig)
 			)
 		)
 	end)
-	SoundFx.Play("Boing", r.mouth.Position, 1.15, 0.32)
+	SoundFx.Play("Boing", r.mouth.Position, fx.YawnSoundVolume, fx.YawnSoundSpeed)
 end
 
 -- Solve the scaled body's ellipsoid for its front (+Z) at the feature's X and Y.
