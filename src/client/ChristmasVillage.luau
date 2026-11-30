@@ -24,9 +24,21 @@ local MAX_POINT_LIGHTS = 10
 local WALL_PALETTE =
 	{ CREAM, BARN_RED, TIMBER, BlobmasParts.GINGER, CREAM, Color3.fromRGB(210, 195, 170) }
 
+export type VillageLifeParts = {
+	center: Vector3,
+	villageFolder: Folder,
+	bulbs: { Part },
+	chimneySmokes: { ParticleEmitter },
+	pondIce: BasePart,
+	pondCenter: Vector3,
+	firePit: Vector3,
+	tree: Vector3,
+	doors: { Vector3 },
+}
+
 local ChristmasVillage = {}
 
-function ChristmasVillage.build(decorFolder: Folder): number
+function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 	local villageCfg = Config.Season.Village
 	local center = villageCfg.Center
 	local rng = Random.new(villageCfg.Seed)
@@ -49,6 +61,9 @@ function ChristmasVillage.build(decorFolder: Folder): number
 
 	local built = 0
 	local lightCount = 0
+	local bulbs: { Part } = {}
+	local chimneySmokes: { ParticleEmitter } = {}
+	local doors: { Vector3 } = {}
 
 	local function bump(inst: Instance)
 		if inst:IsA("BasePart") then
@@ -86,6 +101,7 @@ function ChristmasVillage.build(decorFolder: Folder): number
 
 	local function bulb(cframe: CFrame, color: Color3, size: number): Part
 		local p = rawBulb(cframe, color, size)
+		table.insert(bulbs, p)
 		bump(p)
 		return p
 	end
@@ -201,6 +217,8 @@ function ChristmasVillage.build(decorFolder: Folder): number
 		)
 		local frontZ = -d / 2 - 0.12
 		local backZ = d / 2 + 0.12
+		local doorPos = (base * CFrame.new(0, 0, frontZ)).Position
+		table.insert(doors, Vector3.new(doorPos.X, 0, doorPos.Z))
 		part(
 			BlobmasParts.Block,
 			Vector3.new(w + 0.35, 1.15, 0.35),
@@ -271,6 +289,7 @@ function ChristmasVillage.build(decorFolder: Folder): number
 		smoke.Transparency = NumberSequence.new(0.4, 1)
 		smoke.SpreadAngle = Vector2.new(12, 12)
 		smoke.Parent = chim
+		table.insert(chimneySmokes, smoke)
 
 		for side = -1, 1, 2 do
 			part(
@@ -289,7 +308,9 @@ function ChristmasVillage.build(decorFolder: Folder): number
 	end
 
 	-- Frozen pond (offset from centre)
-	local pondBase = origin * CFrame.new(18, 0, -14)
+	local pondOffset = Vector3.new(18, 0, -14)
+	local pondBase = origin * CFrame.new(pondOffset)
+	local pondCenter = (origin * CFrame.new(pondOffset)).Position
 	disc(pondBase, 0.05, 0.35, 13, SNOW, Enum.Material.Snow)
 	part(
 		BlobmasParts.Cylinder,
@@ -298,6 +319,16 @@ function ChristmasVillage.build(decorFolder: Folder): number
 		ICE_BLUE,
 		Enum.Material.Ice
 	)
+	-- Collision sheet flush with plaza ground (Y=0); visual ice sits higher.
+	local pondIce = collidePart(
+		BlobmasParts.Cylinder,
+		Vector3.new(0.05, 11, 11),
+		pondBase * CFrame.new(0, 0.025, 0) * BlobmasParts.UPRIGHT,
+		ICE_BLUE,
+		Enum.Material.Ice
+	)
+	pondIce.Name = "PondIce"
+	pondIce.CanQuery = false
 
 	local function stall(signText: string, position: Vector3)
 		local base = CFrame.new(position)
@@ -496,7 +527,18 @@ function ChristmasVillage.build(decorFolder: Folder): number
 			total += 1
 		end
 	end
-	return total
+	local lifeParts: VillageLifeParts = {
+		center = center,
+		villageFolder = villageFolder,
+		bulbs = bulbs,
+		chimneySmokes = chimneySmokes,
+		pondIce = pondIce,
+		pondCenter = pondCenter,
+		firePit = (origin * CFrame.new(6, 0, 22)).Position,
+		tree = center,
+		doors = doors,
+	}
+	return total, lifeParts
 end
 
 return ChristmasVillage
