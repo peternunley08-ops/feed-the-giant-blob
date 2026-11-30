@@ -10,6 +10,7 @@ local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local PlayerData = require(script.Parent.PlayerData)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 local Wardrobe = require(script.Parent.Wardrobe)
+local Badges = require(script.Parent.Badges)
 
 local SECONDS_PER_DAY = 24 * 60 * 60
 local STREAK_GRACE_SECONDS = 2 * SECONDS_PER_DAY
@@ -148,6 +149,7 @@ local function claimDaily(player: Player)
 	end
 
 	syncAttributes(player, data, now)
+	Badges.CheckMilestones(player, data)
 	player:SetAttribute("DailyLastClaimedDay", state.nextDay)
 	player:SetAttribute("DailyLastClaimedCoins", reward)
 	player:SetAttribute("DailyUsedSaver", state.usesSaver)
