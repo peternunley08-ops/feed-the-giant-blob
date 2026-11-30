@@ -39,6 +39,7 @@ local BULBS = BlobmasParts.BULBS
 local UPRIGHT = BlobmasParts.UPRIGHT
 
 local POND_ICE_SURFACE_Y = 0.42
+local POND_RIM_RADIUS = 6.6 -- snow rim disc is 13 studs across (ChristmasVillage pond)
 local WARM_FIRE = Color3.fromRGB(255, 235, 210)
 local EYE_OFFSETS = { -0.22, 0.22 }
 local STAND_SIZE = Vector3.new(1.15, 1.05, 1.15)
@@ -238,6 +239,7 @@ function VillageLife.start(parts: VillageLifeParts)
 	end
 
 	local villagers = buildVillagers(parts, cfg)
+	local pondFlat = flatGround(parts.pondCenter)
 	local clock = 0
 	local villageNear = true
 
@@ -290,6 +292,10 @@ function VillageLife.start(parts: VillageLifeParts)
 			local t = clock + villager.timeOffset
 			if villager.kind == "walk" then
 				local pos, yaw, sitting = VillageLifeMath.routePositionAtTime(villager.route, t)
+				-- Walkers crossing the pond (ice and its snow rim) ride on the surface, not in it.
+				if (flatGround(pos) - pondFlat).Magnitude <= POND_RIM_RADIUS then
+					pos = Vector3.new(pos.X, POND_ICE_SURFACE_Y, pos.Z)
+				end
 				villager.lastSitting = poseVillager(
 					villager.body,
 					villager.eyes,
