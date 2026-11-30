@@ -59,7 +59,12 @@ local function part(
 	material: Enum.Material?
 ): Part
 	local p = Instance.new("Part")
-	p.Shape = shape
+	if shape == Ball and (size.X ~= size.Y or size.Y ~= size.Z) then
+		-- Ball parts force equal sides, so squashed balls are a block with a sphere mesh.
+		Instance.new("SpecialMesh", p).MeshType = Enum.MeshType.Sphere
+	else
+		p.Shape = shape
+	end
 	p.Size = size
 	p.CFrame = cframe
 	p.Color = color
@@ -296,10 +301,12 @@ for i = 0, 47 do
 end
 for i = 0, 7 do
 	local angle = math.rad(22.5 + i * 45)
-	local p = Vector3.new(math.cos(angle) * 47, 0, math.sin(angle) * 47)
-	if isFree(p) then
-		pineTree(CFrame.new(p), Random.new(SEASON.DecorSeed + i), 1.3)
-	end
+	-- r=50 sits just outside the plaza ring and 19 studs from each path's centre line.
+	pineTree(
+		CFrame.new(math.cos(angle) * 50, 0, math.sin(angle) * 50),
+		Random.new(SEASON.DecorSeed + i),
+		1.2
+	)
 end
 local bannerAnchor = part(Block, Vector3.one, CFrame.new(0, 18, 46), WHITE)
 bannerAnchor.Transparency = 1
@@ -319,27 +326,32 @@ bannerText.TextStrokeColor3 = WHITE
 bannerText.TextStrokeTransparency = 0
 bannerText.Parent = banner
 
--- 3. A floppy Santa hat for the Great Gloop; it hides whenever the Gloop's body does.
+-- 3. A floppy Santa hat for the Great Gloop. GloopFx breathes, swells and hides the Gloop
+-- through its mesh scale and LocalTransparencyModifier, so the hat follows both each frame.
+-- It stays low (top about 10 studs above the head) so the wake sign at y=72 stays readable.
 local gloop = map:FindFirstChild("Gloop")
 local body = gloop and gloop:FindFirstChild("Body")
-if body and body:IsA("BasePart") then
-	local hat = CFrame.new(body.Position + Vector3.new(0, body.Size.Y / 2 - 4, 0))
-		* CFrame.Angles(0, 0, math.rad(-8))
-	local hatParts = {
-		disc(hat, 0, 3, 34, WHITE, Enum.Material.Snow),
-		disc(hat, 2.5, 6, 28, RED),
-		disc(hat * CFrame.new(1, 0, 0), 8, 6, 21, RED),
-		disc(hat * CFrame.new(3, 0, 0), 13.5, 5, 14, RED),
-		disc(hat * CFrame.new(6, 0, 0), 18, 4, 8, RED),
-		part(Ball, Vector3.one * 6, hat * CFrame.new(9, 23, 0), WHITE, Enum.Material.Snow),
-	}
-	local function syncHat()
-		for _, p in hatParts do
-			p.Transparency = body.Transparency
-		end
+local bodyMesh = body and body:FindFirstChildOfClass("SpecialMesh")
+if body and body:IsA("BasePart") and bodyMesh then
+	local root = CFrame.Angles(0, 0, math.rad(-10))
+	local hatParts: { { p: Part, offset: CFrame } } = {}
+	local function add(p: Part)
+		table.insert(hatParts, { p = p, offset = p.CFrame })
 	end
-	body:GetPropertyChangedSignal("Transparency"):Connect(syncHat)
-	syncHat()
+	add(disc(root, 0, 3, 30, WHITE, Enum.Material.Snow))
+	add(disc(root, 2.5, 4, 24, RED))
+	add(disc(root * CFrame.new(2, 0, 0), 6, 3.5, 16, RED))
+	add(part(Ball, Vector3.new(9, 6, 9), root * CFrame.new(8, 9, 0), RED))
+	add(part(Ball, Vector3.one * 5, root * CFrame.new(14, 6.5, 0), WHITE, Enum.Material.Snow))
+	RunService.RenderStepped:Connect(function()
+		local scale = bodyMesh.Scale
+		local hidden = body.LocalTransparencyModifier >= 1 or scale.Y < 0.2
+		local top = body.CFrame * CFrame.new(0, body.Size.Y / 2 * scale.Y - 4, 0)
+		for _, h in hatParts do
+			h.p.Transparency = if hidden then 1 else 0
+			h.p.CFrame = top * h.offset
+		end
+	end)
 end
 
 -- 4. String lights along every plot border.

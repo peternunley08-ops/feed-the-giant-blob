@@ -1078,7 +1078,7 @@ local Config = {
 	-- Set Christmas = false after the holidays to bring back the green map.
 	Season = {
 		Christmas = true,
-		-- One prop per free grid cell fills the empty grass. Bigger cells = fewer parts on phones.
+		-- One prop per free grid cell fills the empty grass. Raise to cut the part count (~3.9k at 24).
 		DecorCellSize = 24,
 		DecorSeed = 1225,
 		SnowPerSecond = 60,
