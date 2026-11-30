@@ -21,7 +21,7 @@ local function addStall(
 	position: Vector3,
 	cooldown: number,
 	rewardKind: string,
-	grant: (Player, PlayerData.Data) -> string?
+	grant: (Player, PlayerData.Data) -> (boolean, string?)
 )
 	local anchor = Instance.new("Part")
 	anchor.Name = name
@@ -85,11 +85,12 @@ local function addStall(
 			return
 		end
 		readyAt[player] = now + cooldown
-		local text = grant(player, data)
+		local granted, text = grant(player, data)
+		if not granted then
+			readyAt[player] = nil
+		end
 		if text then
 			reward:FireClient(player, anchor.Position, text, rewardKind)
-		else
-			readyAt[player] = nil
 		end
 	end)
 
@@ -116,8 +117,10 @@ function VillageStalls.Init()
 		settings.CocoaCooldownSeconds,
 		"GoldenSnack",
 		function(player)
-			BonusSources.GrantYum(player, settings.CocoaYumSeconds)
-			return string.format("Cozy! Yum boost %ds", settings.CocoaYumSeconds)
+			if not BonusSources.GrantYum(player, settings.CocoaYumSeconds) then
+				return false, "Yum boost already active!"
+			end
+			return true, string.format("Cozy! Yum boost %ds", settings.CocoaYumSeconds)
 		end
 	)
 	addStall(
@@ -135,9 +138,10 @@ function VillageStalls.Init()
 				settings.CookieMinCoins,
 				settings.CookieMaxCoins
 			)
-			return if PlayerData.AddCash(player, coins)
-				then string.format("+%d coins", coins)
-				else nil
+			if PlayerData.AddCash(player, coins) then
+				return true, string.format("+%d coins", coins)
+			end
+			return false, nil
 		end
 	)
 	folder.Parent = workspace
