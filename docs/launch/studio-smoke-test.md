@@ -7,14 +7,15 @@ Quick pass before you merge or publish. About 15–20 minutes. All steps are in 
 1. In File Explorer, open `builds/feed-the-giant-blob-MAIN.rbxl` from the **game-studio** repo (or your usual Rojo-connected place if the map is newer).
 2. **Good:** Studio loads the plaza with no missing-script errors in Output before you press Play.
 
-## 2. Run every shared (and server) spec
+## 2. Run every shared spec
 
 1. Click the **Command Bar** (View → Command Bar if it is hidden).
 2. Paste and run:
 
    `require(game.ReplicatedStorage.Shared.RunAllSpecs)()`
 
-3. **Good:** Output lists `PASS` for each spec, ends with `N passed, 0 failed`, and the command returns `0`. Any `FAIL` line means stop and fix before playtesting.
+3. **Good:** Output lists `PASS` for each spec, ends with `N passed, 0 failed`, and the command returns `0`. The `0` shows as a result line under the Command Bar; scroll Output to see every line. Any `FAIL` line means stop: copy that Output line into a GitHub issue before playtesting.
+4. The 3 client specs (Tutorial, CoinCounter, Pressure) run on their own during Play. `AuditSaves.spec` is a server spec: run it only during Play, from the server Command Bar, as its own header says.
 
 ## 3. Play Solo
 

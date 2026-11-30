@@ -1,13 +1,13 @@
 --!strict
 --[[
-Studio-only harness: require and call every *.spec module under ReplicatedStorage.Shared
-and ServerScriptService. Nothing in game code should require this at runtime.
+Studio-only harness: require and call every *.spec module under ReplicatedStorage.Shared.
+Server specs (AuditSaves.spec) start live services when required, so they run only during Play.
+Nothing in game code should require this at runtime.
 
 	require(game.ReplicatedStorage.Shared.RunAllSpecs)()
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerScriptService = game:GetService("ServerScriptService")
 
 local function endsWithSpec(name: string): boolean
 	return string.sub(name, -5) == ".spec"
@@ -42,19 +42,8 @@ local function runSpec(moduleScript: ModuleScript): (boolean, string?)
 end
 
 return function(): number
-	local roots: { Instance } = {}
 	local shared = ReplicatedStorage:FindFirstChild("Shared")
-	if shared then
-		table.insert(roots, shared)
-	end
-	table.insert(roots, ServerScriptService)
-
-	local specs: { ModuleScript } = {}
-	for _, root in roots do
-		for _, moduleScript in collectSpecModules(root) do
-			table.insert(specs, moduleScript)
-		end
-	end
+	local specs: { ModuleScript } = if shared then collectSpecModules(shared) else {}
 
 	local passed = 0
 	local failed = 0
