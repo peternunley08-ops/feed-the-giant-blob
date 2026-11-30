@@ -7,7 +7,7 @@ Steps **only Pete can do** in Roblox Studio and Creator Hub. Do them in order. T
 ## 1. Ship the right build from Studio
 
 1. Open the **feed-the-giant-blob** project in Roblox Studio on your machine (`Documents\feed-the-giant-blob`).
-2. Start **Rojo** and connect the Rojo plugin (your usual port, e.g. localhost:34873).
+2. Start **Rojo** and connect the Rojo plugin (your usual setup), or open `builds/feed-the-giant-blob-MAIN.rbxl` from the studio repo.
 3. Confirm you are on the **main** branch commit you intend to publish (merge PRs first if needed).
 4. In Studio: **File → Publish to Roblox** (or *Publish to Roblox As…* only if creating a new experience — otherwise publish to the **existing** experience).
 5. Wait for upload to finish; note the place version in Creator Hub.
@@ -23,7 +23,7 @@ Open [Creator Hub](https://create.roblox.com) → **Creations** → **Feed the G
 | **Name** | `Feed the Giant Blob` (or chosen title from [store-page.md](./store-page.md)) |
 | **Description** | Paste from [store-page.md](./store-page.md) |
 | **Genre** | Simulation (and tags as listed in store-page) |
-| **Max players** | 8 (or up to 12 if you want buffer) |
+| **Max players** | **8** (one per plot — `PlotsPerServer = 8`; never higher) |
 | **Devices** | Computer, Phone, Tablet, Console — all on |
 | **Private servers** | **Allow private servers: OFF** (unless you have a specific reason) |
 | **Chat** | Enable in-experience chat appropriate for all-ages; set chat filtering/moderation per your studio policy |
@@ -42,7 +42,7 @@ Open [Creator Hub](https://create.roblox.com) → **Creations** → **Feed the G
 
 Saving uses ProfileStore / DataStores from live servers.
 
-1. In Creator Hub → experience → **Configure** → **Security** (or **Permissions**): enable **Enable Studio access to API services** only while you need to debug saves — for live publish, players need **game servers** to reach DataStores (default for published experiences).
+1. Live servers reach DataStores automatically once the experience is published — nothing to switch on for players. **Enable Studio access to API services** (Game Settings → Security) only matters for testing saves inside Studio.
 2. If prompted for **ID verification** to publish or enable certain APIs, complete Roblox account verification first.
 3. After first live test, confirm players retain coins, tier, and Blob-Dex progress after rejoin.
 

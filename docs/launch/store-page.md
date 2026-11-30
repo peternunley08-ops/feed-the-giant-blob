@@ -8,7 +8,7 @@ Copy each block below into Creator Hub when you publish. Numbers and features ma
 
 **Primary:** `Feed the Giant Blob` (19 chars)
 
-**Alternate A:** `Feed the Giant Blob! 🍔` (24 chars)
+**Alternate A:** `Feed the Giant Blob!` (20 chars)
 
 **Alternate B:** `Grow Your Blob & POP!` (21 chars)
 
@@ -40,7 +40,7 @@ Friendly, all-ages cartoon fun. Jump in, feed your blob, and see how big the nex
 | --- | --- |
 | **Genre** | Simulation (secondary feel: Adventure / Casual) |
 | **Suggested tags** | feeding, simulator, cozy, collection, friends, blob, casual, family-friendly |
-| **Max players** | 8 (matches in-game plot count; Roblox allows higher — 12 is fine if you want friend headroom) |
+| **Max players** | **8** — must match `PlotsPerServer = 8` in Config. A 9th player would have no plot. |
 | **Devices** | Computer, Phone, Tablet, Console (enable all supported platforms in experience settings) |
 
 ---
