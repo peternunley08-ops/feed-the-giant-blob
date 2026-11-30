@@ -25,7 +25,7 @@ local PURPLE = Color3.fromRGB(143, 92, 242)
 local DARK = Color3.fromRGB(40, 24, 70)
 local GOLD = Color3.fromRGB(255, 211, 65)
 local PANEL_WIDTH = 440
-local PANEL_HEIGHT = 111
+local PANEL_HEIGHT = 145
 local ROW_HEIGHT = 22
 
 local player = Players.LocalPlayer
@@ -39,7 +39,6 @@ type Widgets = {
 	fill: Frame,
 	percent: TextLabel,
 	mine: TextLabel,
-	odds: TextLabel,
 	board: Frame,
 	rows: { TextLabel },
 	result: TextLabel,
@@ -150,9 +149,16 @@ local function buildPanel(w: Widgets)
 	round(w.fill, 12)
 	w.percent = label(track, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0))
 	w.mine = label(panel, UDim2.new(1, -16, 0, 18), UDim2.fromOffset(8, 60))
-	w.odds = label(panel, UDim2.new(1, -16, 0, 28), UDim2.fromOffset(8, 79))
-	w.odds.TextWrapped = true
-	w.odds.TextColor3 = Color3.fromRGB(220, 205, 255)
+	local rewards = label(panel, UDim2.new(1, -16, 0, 34), UDim2.fromOffset(8, 79))
+	rewards.TextWrapped = true
+	rewards.Text = ("On POP: %d+ hits earn a token and free roll\n%d+ hits earn more coins"):format(
+		settings.MinRewardHits,
+		settings.MinHits
+	)
+	local odds = label(panel, UDim2.new(1, -16, 0, 28), UDim2.fromOffset(8, 113))
+	odds.Text = GloopMath.OddsText()
+	odds.TextWrapped = true
+	odds.TextColor3 = Color3.fromRGB(220, 205, 255)
 	w.panel = panel
 end
 
@@ -222,10 +228,6 @@ local function renderAwake(w: Widgets, now: number)
 	w.mine.Text = if myHits > 0
 		then ("You: %d throws (%d%% of the goal)"):format(myHits, GloopMath.Percent(myFill, goal))
 		else "Throw food at its mouth from the plaza!"
-	w.odds.Text = ("POP with %d+ throws for coins + a free roll: %s"):format(
-		settings.MinHits,
-		GloopMath.OddsText()
-	)
 end
 
 local function render(w: Widgets)

@@ -123,9 +123,28 @@ local CASES: { { name: string, run: () -> () } } = {
 			-- Fair share = 900 / 3 = 300, a ratio of 1 = halfway up the bonus.
 			near(GloopMath.RewardSeconds(true, 40, 300, goal, 3), half, "a fair share")
 			near(GloopMath.RewardSeconds(true, 90, 900, goal, 3), top, "the bonus is capped")
-			eq(GloopMath.EarnsTokens(true, settings.MinHits), true, "MinHits earns tokens")
-			eq(GloopMath.EarnsTokens(true, settings.MinHits - 1), false, "4 hits: no tokens")
-			eq(GloopMath.EarnsTokens(false, 50), false, "a nap gives no tokens")
+		end,
+	},
+	{
+		name = "POP token and free roll eligibility",
+		run = function()
+			local goal = 900
+			eq(GloopMath.EarnsTokens(true, 1), true, "one hit earns a token and a free roll")
+			near(
+				GloopMath.RewardSeconds(true, 1, 10, goal, 1),
+				settings.NapSeconds * (10 / goal),
+				"one hit earns share-based coins"
+			)
+			eq(
+				GloopMath.EarnsTokens(true, settings.MinHits),
+				true,
+				"coin threshold also earns a token and roll"
+			)
+			local seconds = GloopMath.RewardSeconds(true, settings.MinHits, 10, goal, 1)
+			eq(seconds >= settings.PopFloorSeconds, true, "coin threshold earns the larger payout")
+			eq(GloopMath.EarnsTokens(true, 0), false, "no hits earns no token or roll")
+			eq(GloopMath.RewardSeconds(true, 0, 0, goal, 1), 0, "no hits earns no coins")
+			eq(GloopMath.EarnsTokens(false, 50), false, "a nap gives no token or roll")
 		end,
 	},
 	{
