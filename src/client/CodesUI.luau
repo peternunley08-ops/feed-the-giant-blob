@@ -23,6 +23,7 @@ function CodesUI.Init(gui: ScreenGui)
 	if not remote or not remote:IsA("RemoteEvent") then
 		return
 	end
+	-- Offset 147 keeps the Codes toggle clear of Blob-dex on a 360 px phone (both use 44 px height).
 	local panel, toggle = StoreUI.CreatePanel("Codes", 147, 50)
 	if not panel or not toggle then
 		return

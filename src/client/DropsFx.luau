@@ -251,7 +251,7 @@ local function buildTag(visual: Visual)
 	gui.Name = "DropTag"
 	gui.Adornee = visual.hitbox
 	gui.Enabled = visual.landed
-	gui.Size = UDim2.fromOffset(120, 64)
+	gui.Size = UDim2.fromOffset(120, 72)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)
 	gui.AlwaysOnTop = true
 	gui.MaxDistance = 140
@@ -269,7 +269,7 @@ local function buildTag(visual: Visual)
 	local grab = visual.button
 	grab.AnchorPoint = Vector2.new(0.5, 0)
 	grab.Position = UDim2.new(0.5, 0, 0, 28)
-	grab.Size = UDim2.fromOffset(84, 32)
+	grab.Size = UDim2.fromOffset(84, 44)
 	grab.BackgroundColor3 = GOLD
 	grab.TextColor3 = INK
 	grab.Font = Enum.Font.GothamBlack
@@ -560,8 +560,8 @@ local function buildOddsPanel(): () -> ()
 	screen.Parent = player:WaitForChild("PlayerGui")
 	local toggle = Instance.new("TextButton")
 	toggle.AnchorPoint = Vector2.new(1, 0.5)
-	toggle.Position = UDim2.new(1, -12, 0.7, 0)
-	toggle.Size = UDim2.fromOffset(112, 30)
+	toggle.Position = UDim2.new(1, -12, 0.5, 62)
+	toggle.Size = UDim2.fromOffset(112, 44)
 	toggle.BackgroundColor3 = INK
 	toggle.TextColor3 = Color3.new(1, 1, 1)
 	toggle.Font = Enum.Font.GothamBold
@@ -572,7 +572,7 @@ local function buildOddsPanel(): () -> ()
 	toggle.Parent = screen
 	local panel = Instance.new("TextLabel")
 	panel.AnchorPoint = Vector2.new(1, 1)
-	panel.Position = UDim2.new(1, -12, 0.7, -20)
+	panel.Position = UDim2.new(1, -12, 0.5, 34)
 	panel.Size = UDim2.fromOffset(250, 132)
 	panel.BackgroundColor3 = INK
 	panel.BackgroundTransparency = 0.1

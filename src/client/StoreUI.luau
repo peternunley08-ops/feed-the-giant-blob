@@ -16,7 +16,7 @@ local StoreUI = {}
 
 function StoreUI.AddButton(parent: Instance, label: string): TextButton
 	local button = Instance.new("TextButton")
-	button.Size = UDim2.new(1, 0, 0, 40)
+	button.Size = UDim2.new(1, 0, 0, 44)
 	button.BackgroundColor3 = Color3.fromRGB(56, 44, 87)
 	button.TextColor3 = Color3.new(1, 1, 1)
 	button.Font = Enum.Font.GothamBold
@@ -37,13 +37,13 @@ function StoreUI.CreatePanel(
 	end
 	local toggle = StoreUI.AddButton(gui, name)
 	toggle.AnchorPoint = Vector2.new(0.5, 0)
-	toggle.Position = UDim2.new(0.5, offset, 0, 48)
-	toggle.Size = UDim2.fromOffset(width, 32)
+	toggle.Position = UDim2.new(0.5, offset, 0, 42)
+	toggle.Size = UDim2.fromOffset(width, 44)
 
 	local panel = Instance.new("ScrollingFrame")
 	panel.Name = name
 	panel.AnchorPoint = Vector2.new(0.5, 0)
-	panel.Position = UDim2.new(0.5, 0, 0, 86)
+	panel.Position = UDim2.new(0.5, 0, 0, 90)
 	panel.Size = UDim2.new(0.9, 0, 0.68, -86)
 	panel.BackgroundTransparency = 1
 	panel.BorderSizePixel = 0

@@ -90,7 +90,7 @@ local function showDailyButton(stack: Frame, background: Color3)
 	local button = Instance.new("TextButton")
 	button.Name = "DailyButton"
 	button.LayoutOrder = 12
-	button.Size = UDim2.fromOffset(96, 32)
+	button.Size = UDim2.fromOffset(96, 44)
 	button.BackgroundColor3 = background
 	button.BorderSizePixel = 0
 	button.Font = Enum.Font.GothamBold
@@ -99,6 +99,7 @@ local function showDailyButton(stack: Frame, background: Color3)
 
 	local textSizeConstraint = Instance.new("UITextSizeConstraint")
 	textSizeConstraint.MaxTextSize = 14
+	textSizeConstraint.MinTextSize = 12
 	textSizeConstraint.Parent = button
 
 	local function updateButton()
@@ -184,7 +185,7 @@ local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
 		row.TextXAlignment = Enum.TextXAlignment.Left
 		local textSizeConstraint = Instance.new("UITextSizeConstraint")
 		textSizeConstraint.MaxTextSize = 12
-		textSizeConstraint.MinTextSize = 10
+		textSizeConstraint.MinTextSize = 12
 		textSizeConstraint.Parent = row
 		rows[index] = row
 	end

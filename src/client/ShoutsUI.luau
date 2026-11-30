@@ -16,7 +16,7 @@ local ShoutsUI = {}
 
 local player = Players.LocalPlayer
 local FADE_SECONDS = 0.4
-local BUTTON_W, BUTTON_H, GAP = 92, 36, 4
+local BUTTON_W, BUTTON_H, GAP = 92, 44, 4
 
 local grid: Frame
 local bubbles: { [Player]: BillboardGui } = {}
@@ -37,6 +37,7 @@ local function styleButton(button: TextButton, color: Color3)
 	corner(button, 10)
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 18
+	limit.MinTextSize = 12
 	limit.Parent = button
 end
 
@@ -143,7 +144,7 @@ local function build()
 	toggle.Text = "Shouts"
 	toggle.AnchorPoint = Vector2.new(0, 0.5)
 	toggle.Position = UDim2.new(0, 8, 0.5, 0)
-	toggle.Size = UDim2.fromOffset(84, 34)
+	toggle.Size = UDim2.fromOffset(84, 44)
 	styleButton(toggle, Color3.fromRGB(255, 140, 60))
 	toggle.Parent = gui
 

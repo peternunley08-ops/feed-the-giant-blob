@@ -35,6 +35,7 @@ local function text(object: TextLabel | TextButton, color: Color3, maxSize: numb
 	object.TextColor3 = color
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = maxSize
+	limit.MinTextSize = 12
 	limit.Parent = object
 end
 
@@ -82,11 +83,11 @@ local function wordWheel(
 ): ()
 	local row = Instance.new("Frame")
 	row.BackgroundTransparency = 1
-	row.Size = UDim2.new(1, 0, 0, 36)
+	row.Size = UDim2.new(1, 0, 0, 44)
 	row.LayoutOrder = order
 	row.Parent = parent
-	local left = button(row, "<", UDim2.fromOffset(40, 36), PURPLE)
-	local right = button(row, ">", UDim2.fromOffset(40, 36), PURPLE)
+	local left = button(row, "<", UDim2.fromOffset(44, 44), PURPLE)
+	local right = button(row, ">", UDim2.fromOffset(44, 44), PURPLE)
 	right.AnchorPoint = Vector2.new(1, 0)
 	right.Position = UDim2.fromScale(1, 0)
 	local word = Instance.new("TextLabel")
@@ -113,11 +114,11 @@ end
 local function itemGrid(parent: Instance, order: number, rows: number): Frame
 	local grid = Instance.new("Frame")
 	grid.BackgroundTransparency = 1
-	grid.Size = UDim2.new(1, 0, 0, rows * 38 - 4)
+	grid.Size = UDim2.new(1, 0, 0, rows * 48 - 4)
 	grid.LayoutOrder = order
 	grid.Parent = parent
 	local layout = Instance.new("UIGridLayout")
-	layout.CellSize = UDim2.new(1 / 3, -4, 0, 34)
+	layout.CellSize = UDim2.new(1 / 3, -4, 0, 44)
 	layout.CellPadding = UDim2.fromOffset(4, 4)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
@@ -137,9 +138,9 @@ local function build()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	-- Left edge above the middle; Shouts and Visit Biggest stack below it.
-	local toggle = button(gui, "Wardrobe", UDim2.fromOffset(84, 34), Color3.fromRGB(200, 90, 220))
+	local toggle = button(gui, "Wardrobe", UDim2.fromOffset(84, 44), Color3.fromRGB(200, 90, 220))
 	toggle.Name = "WardrobeToggle"
-	toggle.Position = UDim2.new(0, 8, 0.5, -58)
+	toggle.Position = UDim2.new(0, 8, 0.5, -68)
 
 	panel = Instance.new("Frame")
 	panel.Name = "Panel"
@@ -158,14 +159,14 @@ local function build()
 
 	local tabs = Instance.new("Frame")
 	tabs.BackgroundTransparency = 1
-	tabs.Position = UDim2.fromOffset(12, 48)
-	tabs.Size = UDim2.new(1, -24, 0, 32)
+	tabs.Position = UDim2.fromOffset(12, 56)
+	tabs.Size = UDim2.new(1, -24, 0, 44)
 	tabs.Parent = panel
 	local hatsTab = button(tabs, "Hats", UDim2.new(0.5, -2, 1, 0), GREEN)
 	local themesTab = button(tabs, "Plot theme", hatsTab.Size, PURPLE)
 	themesTab.Position = UDim2.new(0.5, 2, 0, 0)
 
-	local close = button(panel, "X", UDim2.fromOffset(36, 36), Color3.fromRGB(230, 80, 80))
+	local close = button(panel, "X", UDim2.fromOffset(44, 44), Color3.fromRGB(230, 80, 80))
 	close.Name = "Close"
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.new(1, -8, 0, 8)
@@ -180,8 +181,8 @@ local function build()
 	body.ScrollBarThickness = 4
 	body.VerticalScrollBarInset = Enum.ScrollBarInset.Always
 	body.Selectable = false
-	body.Position = UDim2.fromOffset(12, 88)
-	body.Size = UDim2.new(1, -24, 1, -100)
+	body.Position = UDim2.fromOffset(12, 100)
+	body.Size = UDim2.new(1, -24, 1, -112)
 	body.Parent = panel
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 4)
@@ -222,7 +223,7 @@ local function build()
 	end, function(value)
 		suffix = value
 	end)
-	local save = button(body, "Name my blob!", UDim2.new(1, 0, 0, 36), GREEN)
+	local save = button(body, "Name my blob!", UDim2.new(1, 0, 0, 44), GREEN)
 	save.LayoutOrder = 5
 	save.Activated:Connect(function()
 		setName:FireServer(prefix, suffix)

@@ -135,8 +135,8 @@ function BabiesUI.Init()
 	gui.DisplayOrder = 20
 	gui.Parent = playerGui
 	local toggle = row(gui, "Babies", 34, true) :: TextButton
-	toggle.Position = UDim2.new(1, -90, 0, 124)
-	toggle.Size = UDim2.fromOffset(82, 34)
+	toggle.Position = UDim2.new(1, -90, 0, 172)
+	toggle.Size = UDim2.fromOffset(82, 44)
 
 	local panel = Instance.new("ScrollingFrame")
 	panel.AnchorPoint = Vector2.new(0.5, 0)
