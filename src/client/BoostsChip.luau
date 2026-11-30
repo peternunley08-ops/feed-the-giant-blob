@@ -5,10 +5,10 @@ The "Boosts" chip (issue #72): lists your active boosts and the totals, for exam
 summary in the BoostsJson player attribute (server/BonusSources), including live feeding
 bonuses (Yum Combo, Feeding Frenzy, Best Buddies) on your blob.
 
-Placement: x = 96 (4 px past the 84 px Wardrobe column at x = 8), y = 140, width 168.
-At 844×390 the chip spans x 96–264 and y up to ~243, clear of Wardrobe (x 8–92, y 137–171)
+Placement: x = 96 (4 px past the 84 px Wardrobe column at x = 8), y = 164 (6 px under the Pops board), width 168.
+At 844×390 the chip spans x 96–264 and y up to ~267, clear of Wardrobe (x 8–92, y 137–171)
 and the friend bonus chip (x 646–746, y 124–162). At 1280×720 and 1920×1080 Wardrobe sits
-at mid-left (y ≈ 302–336 and 482–516) while the chip stays above y ≈ 243. Top-center Daily
+at mid-left (y ≈ 302–336 and 482–516), and the chip is right of x 92 anyway. Top-center Daily
 lives in the y ≈ 6 bar. DisplayOrder 0 keeps opened panels and toasts on top of it.
 ]]
 
@@ -23,7 +23,7 @@ local player = Players.LocalPlayer
 local BoostsChip = {}
 
 local LEFT = 96
-local TOP = 48 + 18 * (Config.LeaderboardHudRows + 1) + 20
+local TOP = 86 + 18 * (Config.LeaderboardHudRows + 1) + 6 -- just below the Pops board (HudController: y 86, 18 px rows)
 local WIDTH = 168
 local HEADER_HEIGHT = 18
 local TOTALS_LINE_HEIGHT = 14
@@ -104,7 +104,7 @@ function BoostsChip.Init()
 	header.Text = "Boosts"
 	header.TextColor3 = GOLD
 
-	local totalsLine = makeLabel(chip, 0, TOTALS_LINE_HEIGHT, 10, false, true, 9)
+	local totalsLine = makeLabel(chip, 0, TOTALS_LINE_HEIGHT, 10, false, true, 8)
 	totalsLine.TextColor3 = GOLD
 	local growthNote = makeLabel(chip, 0, SUBTITLE_HEIGHT, 9, false, false)
 	growthNote.TextColor3 = Color3.fromRGB(210, 210, 220)
