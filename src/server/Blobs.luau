@@ -20,8 +20,8 @@ local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 local SnackStand = require(script.Parent.SnackStand)
 local Referrals = require(script.Parent.Referrals)
-local Shouts = require(script.Parent.Shouts)
 local Wardrobe = require(script.Parent.Wardrobe)
+local ShoutAnnounceMath = require(ReplicatedStorage.Shared.ShoutAnnounceMath)
 
 type Plot = {
 	model: Model,
@@ -231,6 +231,7 @@ end
 type PopRecord = { at: number, twinBonus: number, twinClaimed: boolean }
 local recentPops: { [Player]: PopRecord } = {}
 local twinPopId = 0
+local lastTwinPopBannerAt: number? = nil
 
 local function awardTwinPop(owner: Player, twinBonus: number)
 	local now = os.clock()
@@ -257,13 +258,23 @@ local function awardTwinPop(owner: Player, twinBonus: number)
 		twinPopId += 1
 		local partnerName = if partner.DisplayName == "" then partner.Name else partner.DisplayName
 		local ownerName = if owner.DisplayName == "" then owner.Name else owner.DisplayName
-		ReplicatedStorage:SetAttribute("TwinPopNames", partnerName .. " & " .. ownerName)
+		local bannerNames = ""
+		if
+			ShoutAnnounceMath.MayAnnounce(
+				lastTwinPopBannerAt,
+				now,
+				Config.TwinPopSpotlightCooldownSeconds
+			)
+		then
+			lastTwinPopBannerAt = now
+			bannerNames = partnerName .. " + " .. ownerName
+		end
+		ReplicatedStorage:SetAttribute("TwinPopNames", bannerNames)
 		ReplicatedStorage:SetAttribute(
 			"TwinPopUserIds",
 			string.format("%d,%d", partner.UserId, owner.UserId)
 		)
 		ReplicatedStorage:SetAttribute("TwinPopId", twinPopId)
-		Shouts.AnnounceTwinPopSpotlight(owner, partner)
 	end
 end
 

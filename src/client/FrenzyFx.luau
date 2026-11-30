@@ -273,41 +273,12 @@ function FrenzyFx.Init()
 	ReplicatedStorage:GetAttributeChangedSignal("TwinPopId"):Connect(function()
 		task.defer(function()
 			local id = ReplicatedStorage:GetAttribute("TwinPopId")
-			local names = ReplicatedStorage:GetAttribute("TwinPopNames")
-			if typeof(id) ~= "number" or id == lastId or typeof(names) ~= "string" then
+			if typeof(id) ~= "number" or id == lastId then
 				return
 			end
 			lastId = id
-			if banner then
-				banner:Destroy()
-			end
-			local message = Instance.new("TextLabel")
-			banner = message
-			message.LayoutOrder = 32
-			message.Size = UDim2.new(1, 0, 0, 34)
-			message.TextWrapped = true
-			message.Text =
-				string.format("TWIN POP! %s (+%d%%)", names, math.round(Config.TwinPopBonus * 100))
-			style(message)
-			local limit = Instance.new("UISizeConstraint")
-			limit.MaxSize = Vector2.new(360, 34)
-			limit.Parent = message
-			message.Parent = PopupQueue.TopBanners()
-			task.delay(4, function()
-				if banner == message then
-					local fade = TweenService:Create(message, TweenInfo.new(0.35), {
-						BackgroundTransparency = 1,
-						TextTransparency = 1,
-					})
-					fade.Completed:Once(function()
-						if banner == message then
-							banner = nil
-						end
-						message:Destroy()
-					end)
-					fade:Play()
-				end
-			end)
+			local names = ReplicatedStorage:GetAttribute("TwinPopNames")
+			local showBanner = typeof(names) == "string" and names ~= ""
 
 			local popperIds: { [number]: boolean } = {}
 			local rawIds = ReplicatedStorage:GetAttribute("TwinPopUserIds")
@@ -319,6 +290,48 @@ function FrenzyFx.Init()
 					end
 				end
 			end
+
+			if showBanner then
+				if banner then
+					banner:Destroy()
+				end
+				local message = Instance.new("TextLabel")
+				banner = message
+				message.LayoutOrder = 32
+				message.Size = UDim2.new(1, 0, 0, 34)
+				message.TextWrapped = true
+				local isPopper = popperIds[player.UserId] == true
+				if isPopper then
+					message.Text = string.format(
+						"TWIN POP! %s (+%d%%)",
+						names,
+						math.round(Config.TwinPopBonus * 100)
+					)
+				else
+					message.Text = "Twin POP! " .. names
+				end
+				style(message)
+				local limit = Instance.new("UISizeConstraint")
+				limit.MaxSize = Vector2.new(360, 34)
+				limit.Parent = message
+				message.Parent = PopupQueue.TopBanners()
+				task.delay(4, function()
+					if banner == message then
+						local fade = TweenService:Create(message, TweenInfo.new(0.35), {
+							BackgroundTransparency = 1,
+							TextTransparency = 1,
+						})
+						fade.Completed:Once(function()
+							if banner == message then
+								banner = nil
+							end
+							message:Destroy()
+						end)
+						fade:Play()
+					end
+				end)
+			end
+
 			for plot in plots do
 				local blob = plot:FindFirstChild("Blob")
 				local ownerId = blob and blob:GetAttribute("OwnerUserId")

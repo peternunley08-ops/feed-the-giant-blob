@@ -8,15 +8,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
-local ShoutAnnounceMath = require(ReplicatedStorage.Shared.ShoutAnnounceMath)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 
 local Shouts = {}
 
 local lastShout: { [Player]: number } = {}
 local nextId = 0
-local lastServerAnnounceAt: number? = nil
-local serverAnnounceId = 0
 
 local function validShout(...: any): boolean
 	if select("#", ...) ~= 1 then
@@ -39,30 +36,6 @@ local function onShout(player: Player, index: number)
 	nextId += 1
 	player:SetAttribute("ShoutIndex", index)
 	player:SetAttribute("ShoutId", nextId)
-end
-
-function Shouts.AnnounceServer(message: string)
-	if typeof(message) ~= "string" or message == "" then
-		return
-	end
-	local now = os.clock()
-	if
-		not ShoutAnnounceMath.MayAnnounce(
-			lastServerAnnounceAt,
-			now,
-			Config.TwinPopSpotlightCooldownSeconds
-		)
-	then
-		return
-	end
-	lastServerAnnounceAt = now
-	serverAnnounceId += 1
-	ReplicatedStorage:SetAttribute("ServerShoutText", message)
-	ReplicatedStorage:SetAttribute("ServerShoutId", serverAnnounceId)
-end
-
-function Shouts.AnnounceTwinPopSpotlight(playerA: Player, playerB: Player)
-	Shouts.AnnounceServer(("Twin POP! %s + %s"):format(playerA.DisplayName, playerB.DisplayName))
 end
 
 function Shouts.Init()

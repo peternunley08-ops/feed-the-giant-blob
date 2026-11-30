@@ -2,7 +2,7 @@
 --[[
 Run from the Studio command bar:
 
-	require(game.ReplicatedStorage.Shared["ShoutAnnounceMath.spec"])
+	require(game.ReplicatedStorage.Shared["ShoutAnnounceMath.spec"])()
 ]]
 
 local ShoutAnnounceMath = require(script.Parent.ShoutAnnounceMath)
@@ -25,7 +25,12 @@ local CASES: { { name: string, run: () -> () } } = {
 	},
 }
 
-for _, case in CASES do
-	case.run()
-	print("[ShoutAnnounceMath.spec] ok:", case.name)
+return function()
+	for _, case in CASES do
+		local ok, message = pcall(case.run)
+		if not ok then
+			error(("ShoutAnnounceMath.spec: %s failed: %s"):format(case.name, tostring(message)), 0)
+		end
+	end
+	print(("ShoutAnnounceMath.spec: %d passed"):format(#CASES))
 end
