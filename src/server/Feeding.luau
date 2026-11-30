@@ -21,6 +21,7 @@ local SnackStand = require(script.Parent.SnackStand)
 
 local Nibblet = require(script.Parent.Nibblet)
 local GreatGloop = require(script.Parent.GreatGloop)
+local VillageTree = require(script.Parent.VillageTree)
 
 local Feeding = {}
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -266,6 +267,9 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 				now,
 				(lastThrow[player] or -math.huge) + Weather.EffectiveCooldown(cooldown)
 			)
+			if not auto then
+				VillageTree.OnThrow(player)
+			end
 			return true
 		end
 		return false
@@ -314,6 +318,9 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 		coins = if credited then coins else 0,
 		crit = crit,
 	})
+	if not auto then
+		VillageTree.OnThrow(player)
+	end
 	return true
 end
 
@@ -373,6 +380,7 @@ local function throwAtGloop(player: Player, aim: Vector3): boolean
 	if not GreatGloop.Feed(player, mass) then
 		return false
 	end
+	VillageTree.OnThrow(player)
 	gloopFed:FireAllClients(player, food.Id, combo[player], crit)
 	return true
 end
