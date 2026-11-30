@@ -59,10 +59,14 @@ local function addCooldownBar(playerGui: PlayerGui)
 	RunService.RenderStepped:Connect(function()
 		local cooldown = getArmCooldown() or Config.ArmCooldowns[1]
 		local progress = math.clamp((os.clock() - lastThrow) / cooldown, 0, 1)
-		track.Visible = progress < 1
-		if track.Visible then
-			fill.Size = UDim2.fromScale(progress, 1)
+		if progress >= 1 then
+			if track.Visible then
+				track.Visible = false
+			end
+			return
 		end
+		track.Visible = true
+		fill.Size = UDim2.fromScale(progress, 1)
 	end)
 end
 

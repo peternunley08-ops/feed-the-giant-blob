@@ -17,6 +17,16 @@ local player = Players.LocalPlayer
 local BOUNCE_COOLDOWN = 0.45
 
 local lastBounce = 0
+local pads: { BasePart } = {}
+
+local function rebuildPads()
+	table.clear(pads)
+	for _, pad in CollectionService:GetTagged("BouncePad") do
+		if pad:IsA("BasePart") then
+			table.insert(pads, pad)
+		end
+	end
+end
 
 -- True when the root is over a pad or against the wobble ball, not high above it.
 -- shortcut: a flat radius plus 1.5 studs, not a real overlap. Upgrade if a pad is not a disc or a ball.
@@ -46,7 +56,7 @@ local function launch(pad: BasePart)
 		return
 	end
 	-- If the ball and a pad overlap, take the stronger launch.
-	for _, other in CollectionService:GetTagged("BouncePad") do
+	for _, other in pads do
 		if other:IsA("BasePart") and other ~= pad and standingOn(root, other) then
 			local otherPower = other:GetAttribute("BouncePower")
 			if typeof(otherPower) == "number" and otherPower > power then
@@ -111,10 +121,15 @@ local function watchCharacter(character: Model)
 end
 
 function FlopController.Init()
-	for _, pad in CollectionService:GetTagged("BouncePad") do
+	rebuildPads()
+	for _, pad in pads do
 		watchPad(pad)
 	end
-	CollectionService:GetInstanceAddedSignal("BouncePad"):Connect(watchPad)
+	CollectionService:GetInstanceAddedSignal("BouncePad"):Connect(function(pad)
+		watchPad(pad)
+		rebuildPads()
+	end)
+	CollectionService:GetInstanceRemovedSignal("BouncePad"):Connect(rebuildPads)
 	-- Touched often never fires when you walk onto a pad, so check the pads directly.
 	RunService.Heartbeat:Connect(function()
 		local character = player.Character
@@ -124,7 +139,7 @@ function FlopController.Init()
 		end
 		local best: BasePart? = nil
 		local bestPower = 0
-		for _, pad in CollectionService:GetTagged("BouncePad") do
+		for _, pad in pads do
 			if pad:IsA("BasePart") and standingOn(root, pad) then
 				local power = pad:GetAttribute("BouncePower")
 				if typeof(power) == "number" and power > bestPower then

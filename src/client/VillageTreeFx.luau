@@ -235,8 +235,13 @@ function VillageTreeFx.Init(_playerGui: PlayerGui): () -> ()
 			if toast.Visible and t >= toastUntil then
 				toast.Visible = false
 			end
-			if t >= flashUntil and next(bulbDefaults) ~= nil then
-				restoreBulbs()
+			if t >= flashUntil then
+				if next(bulbDefaults) ~= nil then
+					restoreBulbs()
+				end
+				if not toast.Visible then
+					return
+				end
 			end
 			local flashing = t < flashUntil
 			if flashing then

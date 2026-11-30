@@ -26,6 +26,26 @@ end
 function NibbletFx.Init(lifetime: Instance)
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
+	local wardrobeGui: ScreenGui? = nil
+	local wardrobeToggle: GuiButton? = nil
+	local function bindWardrobe(child: Instance)
+		if child.Name ~= "Wardrobe" or not child:IsA("ScreenGui") then
+			return
+		end
+		wardrobeGui = child
+		local toggle = child:FindFirstChild("WardrobeToggle")
+		wardrobeToggle = if toggle and toggle:IsA("GuiButton") then toggle else nil
+	end
+	for _, child in playerGui:GetChildren() do
+		bindWardrobe(child)
+	end
+	playerGui.ChildAdded:Connect(bindWardrobe)
+	playerGui.ChildRemoved:Connect(function(child)
+		if child == wardrobeGui then
+			wardrobeGui = nil
+			wardrobeToggle = nil
+		end
+	end)
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "NibbletAlerts"
 	screen.DisplayOrder = 6
@@ -184,17 +204,14 @@ function NibbletFx.Init(lifetime: Instance)
 			RunService.RenderStepped:Connect(function()
 				local camera = workspace.CurrentCamera
 				local body = billboard.Adornee
-				local wardrobe = playerGui:FindFirstChild("Wardrobe")
-				local toggle = wardrobe and wardrobe:FindFirstChild("WardrobeToggle")
+				local toggle = wardrobeToggle
 				if
 					not camera
 					or not body
 					or not body:IsA("BasePart")
-					or not wardrobe
-					or not wardrobe:IsA("ScreenGui")
-					or not wardrobe.Enabled
+					or not wardrobeGui
+					or not wardrobeGui.Enabled
 					or not toggle
-					or not toggle:IsA("GuiButton")
 					or not toggle.Visible
 				then
 					billboard.Enabled = true
