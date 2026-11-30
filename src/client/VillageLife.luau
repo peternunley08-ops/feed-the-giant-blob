@@ -129,7 +129,7 @@ local function poseVillager(
 	if lastSitting ~= sitting then
 		body.Size = size
 	end
-	body.CFrame = CFrame.new(pos.X, height, pos.Z) * CFrame.Angles(0, yaw, 0)
+	body.CFrame = CFrame.new(pos.X, pos.Y + height, pos.Z) * CFrame.Angles(0, yaw, 0)
 	for i, x in ipairs(EYE_OFFSETS) do
 		eyes[i].CFrame = body.CFrame * CFrame.new(x, 0.18, -0.42)
 	end
