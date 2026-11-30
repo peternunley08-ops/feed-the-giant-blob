@@ -3,10 +3,8 @@
 "Jobs 1/3" chip for Today's 3 Snack Jobs. Display only: the server counts every job and pays the
 coins (server/DailyJobs) and publishes progress in the DailyJobsJson player attribute.
 
-Placement: last child of the PopupQueue.TopBanners stack (x centered, 260 px wide, top at y = 86).
-Collapsed it is one 44 px tall button (the touch target). Expanded it adds three 22 px lines, so
-it is 110 px tall and ends at y = 196 when nothing else is in the stack. On a 360x640 phone with a
-few banners above it, it still ends well above the snack hotbar (y >= 440).
+The stack row stays one 44 px button, so opening the jobs does not grow the top banners
+into the phone snack bar. The three lines sit in their own panel just above that bar.
 ]]
 
 local HttpService = game:GetService("HttpService")
@@ -80,8 +78,7 @@ end
 local chip = Instance.new("Frame")
 chip.Name = "DailyJobsChip"
 chip.LayoutOrder = AFTER_OTHER_BANNERS
-chip.Size = UDim2.fromOffset(CHIP_WIDTH, 0)
-chip.AutomaticSize = Enum.AutomaticSize.Y
+chip.Size = UDim2.fromOffset(CHIP_WIDTH, TOUCH_HEIGHT)
 chip.BackgroundColor3 = BACKGROUND
 chip.BackgroundTransparency = 0.1
 chip.BorderSizePixel = 0
@@ -94,10 +91,6 @@ local padding = Instance.new("UIPadding")
 padding.PaddingLeft = UDim.new(0, SIDE_PADDING)
 padding.PaddingRight = UDim.new(0, SIDE_PADDING)
 padding.Parent = chip
-local layout = Instance.new("UIListLayout")
-layout.SortOrder = Enum.SortOrder.LayoutOrder
-layout.Parent = chip
-
 local header = Instance.new("TextButton")
 header.Name = "Header"
 header.LayoutOrder = 0
@@ -113,11 +106,32 @@ headerLimit.MinTextSize = 10
 headerLimit.Parent = header
 header.Parent = chip
 
+-- Above the touch snack bar (its top is 200 px from the bottom of a phone screen).
+local HOTBAR_CLEAR = 208
+local details = Instance.new("Frame")
+details.Name = "DailyJobsLines"
+details.AnchorPoint = Vector2.new(0.5, 1)
+details.Position = UDim2.new(0.5, 0, 1, -HOTBAR_CLEAR)
+details.Size = UDim2.fromOffset(CHIP_WIDTH, LINE_HEIGHT * settings.JobsPerDay)
+details.BackgroundColor3 = BACKGROUND
+details.BackgroundTransparency = 0.1
+details.BorderSizePixel = 0
+details.Visible = false
+local detailsCorner = Instance.new("UICorner")
+detailsCorner.CornerRadius = UDim.new(0, 8)
+detailsCorner.Parent = details
+local detailsPad = Instance.new("UIPadding")
+detailsPad.PaddingLeft = UDim.new(0, SIDE_PADDING)
+detailsPad.PaddingRight = UDim.new(0, SIDE_PADDING)
+detailsPad.Parent = details
+local detailsLayout = Instance.new("UIListLayout")
+detailsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+detailsLayout.Parent = details
+
 local lines: { TextLabel } = {}
 for index = 1, settings.JobsPerDay do
-	local line = makeLabel(chip, LINE_HEIGHT, 13)
+	local line = makeLabel(details, LINE_HEIGHT, 13)
 	line.LayoutOrder = index
-	line.Visible = false
 	lines[index] = line
 end
 
@@ -125,7 +139,9 @@ local expanded = false
 
 local function refresh()
 	local today = readState()
-	chip.Visible = today ~= nil and player:GetAttribute("TutorialDone") == true
+	local show = today ~= nil and player:GetAttribute("TutorialDone") == true
+	chip.Visible = show
+	details.Visible = show and expanded
 	if not today then
 		return
 	end
@@ -139,7 +155,7 @@ local function refresh()
 	header.TextColor3 = if allDone then GOLD else WHITE
 	for index, line in lines do
 		local job = jobs[index]
-		line.Visible = expanded and job ~= nil
+		line.Visible = job ~= nil
 		if job then
 			local count = progress[index] or 0
 			line.Text = if count >= job.Target
@@ -156,5 +172,17 @@ header.Activated:Connect(function()
 end)
 player:GetAttributeChangedSignal("DailyJobsJson"):Connect(refresh)
 player:GetAttributeChangedSignal("TutorialDone"):Connect(refresh)
-chip.Parent = PopupQueue.TopBanners()
+local stack = PopupQueue.TopBanners()
+chip.Parent = stack
+local banners = stack.Parent
+if banners then
+	details.Parent = banners
+	stack:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not stack.Visible then
+			details.Visible = false
+		else
+			refresh()
+		end
+	end)
+end
 refresh()

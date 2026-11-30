@@ -19,10 +19,24 @@ type State = { Day: number, Progress: { number } }
 local DailyJobs = {}
 local settings = Config.DailyJobs
 
+-- True when every slot is a real number. A string or a missing list must not reach `#` or Advance.
+local function progressOk(progress: any): boolean
+	if typeof(progress) ~= "table" or #progress ~= settings.JobsPerDay then
+		return false
+	end
+	for index = 1, settings.JobsPerDay do
+		local value = (progress :: { any })[index]
+		if typeof(value) ~= "number" or value ~= value then
+			return false
+		end
+	end
+	return true
+end
+
 -- The saved state for today; a new day or a damaged save starts from zero.
 local function stateFor(data: PlayerData.Data, day: number): State
 	local saved = data.DailyJobs
-	if typeof(saved) == "table" and saved.Day == day and #saved.Progress == settings.JobsPerDay then
+	if typeof(saved) == "table" and saved.Day == day and progressOk(saved.Progress) then
 		return saved
 	end
 	local progress: { number } = {}
