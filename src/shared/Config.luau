@@ -690,6 +690,7 @@ local Config = {
 	Version = "0.10.0",
 	-- M13 Snack Stand
 	SnackStandRestockSeconds = 300,
+	SnackStockToastSeconds = 3,
 	SnackStandSlots = 3,
 	SnackBagMaxSlots = 4,
 	SnackStandMinBaseCost = 20,
@@ -855,6 +856,10 @@ local Config = {
 		-- The popped or napping result stays on screen this long.
 		ResultSeconds = 10,
 		ButtonFeedbackSeconds = 2,
+		-- Peek strip in the 6px gap under the Upgrades row (y 80) and above TopBanners (y 86).
+		WarningHudDisplayOrder = 0,
+		WarningHudOffsetY = 82,
+		WarningHudHeight = 22,
 		Fx = {
 			SleepBreathSeconds = 5.2,
 			SleepSwell = 0.03,
@@ -870,10 +875,17 @@ local Config = {
 			PopHideSeconds = 1.2,
 			PopRegrowSeconds = 1.5,
 			BurpSeconds = 0.6,
+			YawnOpenSeconds = 0.32,
+			YawnHoldSeconds = 0.6,
+			YawnSettleSeconds = 0.38,
+			YawnSquash = 0.07,
+			YawnSoundVolume = 0.32,
+			YawnSoundSpeed = 1.15,
 		},
 		-- Goal = this many seconds of every player's combined throw rate (mass per second
 		-- from their own food and arm), never below MinGoal. 90 of the 180 awake seconds.
 		GoalSeconds = 90,
+		SoloGoalSeconds = 30, -- time at full throw speed, leaving room to aim and reposition
 		MinGoal = 30,
 		-- The Throw remote's owner id for the Gloop. Real UserIds are positive and Studio
 		-- test players are negative, so 0 is never a player.
@@ -885,11 +897,12 @@ local Config = {
 		-- Admins (Config.LiveOps.AdminUserIds) can wake it now, once per cooldown, on their
 		-- own server.
 		AdminCooldownSeconds = 60,
-		-- Rewards. Helpers with at least MinHits hits share the POP reward. Fewer hits, or a
-		-- nap, pay NapSeconds of income times your share of the bar. No hits (AFK) = nothing.
+		-- A POP awards tokens and a free roll starting at MinRewardHits. MinHits unlocks
+		-- the larger coin payout. Fewer hits or a nap pay coins based on your share of the bar.
+		MinRewardHits = 1,
 		MinHits = 5,
 		-- Seconds of the helper's own throwing income, paid through Bonuses (Big Bang and
-		-- Double Coins). Floor for every helper, plus up to ShareSeconds more for feeding
+		-- Double Coins). Floor for every helper who reaches MinHits, plus up to PopShareSeconds for feeding
 		-- MaxShareRatio times a fair share (goal / helpers) or more.
 		PopFloorSeconds = 180,
 		PopShareSeconds = 120,

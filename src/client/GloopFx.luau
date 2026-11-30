@@ -11,9 +11,11 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local GloopMath = require(ReplicatedStorage.Shared.GloopMath)
+local GloopYawnTweens = require(ReplicatedStorage.Shared.GloopYawnTweens)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Schedule = require(ReplicatedStorage.Shared.Schedule)
 local FoodFx = require(script.Parent.FoodFx)
@@ -30,6 +32,7 @@ local TAU = 2 * math.pi
 -- The bar swells the Gloop by up to FILL_SWELL; it trembles once it is FULL_TREMBLE full.
 local FILL_SWELL, FULL_TREMBLE = 0.12, 0.8
 local MOUTH_SLEEP, MOUTH_AWAKE = Vector3.new(6, 3, 1), Vector3.new(14, 10, 1)
+local MOUTH_YAWN = Vector3.new(22, 17, 1)
 local EYE_SIZE, PUPIL_SIZE = 8, 3.6
 local FOOD_SCALE = 2.5
 local FACE_CLEARANCE = 0.25 -- studs beyond the body at each feature's center
@@ -46,6 +49,8 @@ type FacePart = {
 type Rig = {
 	body: BasePart,
 	mesh: SpecialMesh,
+	yawnWide: NumberValue,
+	yawnSquash: NumberValue,
 	mouth: BasePart,
 	faceParts: { FacePart },
 	closedEyes: { BasePart },
@@ -66,6 +71,8 @@ local hideFrom = 0
 local hiddenUntil = 0
 local regrowAt = -math.huge
 local lastState = ""
+local yawnTweens: { Tween } = {}
+local yawnToken = 0
 
 local function state(): string
 	local value = ReplicatedStorage:GetAttribute("GloopState")
@@ -132,9 +139,17 @@ local function build(model: Model): Rig?
 	local plaza = model.Parent and model.Parent:FindFirstChild("Plaza")
 	local wakeSign = plaza and plaza:FindFirstChild("WakeSign")
 	local sign = wakeSign and wakeSign:FindFirstChild("Label", true)
+	local yawnWide = Instance.new("NumberValue")
+	yawnWide.Name = "GloopYawnWide"
+	yawnWide.Parent = body
+	local yawnSquash = Instance.new("NumberValue")
+	yawnSquash.Name = "GloopYawnSquash"
+	yawnSquash.Parent = body
 	return {
 		body = body,
 		mesh = mesh,
+		yawnWide = yawnWide,
+		yawnSquash = yawnSquash,
 		mouth = mouth,
 		faceParts = faceParts,
 		closedEyes = { left, right },
@@ -207,8 +222,80 @@ local function bodyScale(awake: boolean, now: number, hidden: boolean): Vector3
 	local burpSquash = if burp < fx.BurpSeconds
 		then math.sin(burp / fx.BurpSeconds * math.pi) * 0.1
 		else 0
-	local squash = chomp + burpSquash
+	local r = rig
+	local yawnSquash = if r then r.yawnSquash.Value else 0
+	local squash = chomp + burpSquash + yawnSquash
 	return Vector3.new(grow * (1 + squash + tremble), grow * (1 - squash), grow * (1 + squash))
+end
+
+local function trackYawnTween(tween: Tween)
+	table.insert(yawnTweens, tween)
+	tween.Completed:Once(function()
+		local index = table.find(yawnTweens, tween)
+		if index then
+			table.remove(yawnTweens, index)
+		end
+	end)
+	tween:Play()
+end
+
+local function cancelYawn()
+	yawnToken += 1
+	local active = GloopYawnTweens.detachActive(yawnTweens)
+	for _, tween in active do
+		tween:Cancel()
+	end
+	if rig then
+		rig.yawnWide.Value = 0
+		rig.yawnSquash.Value = 0
+	end
+end
+
+local function playYawn(r: Rig)
+	cancelYawn()
+	local token = yawnToken
+	trackYawnTween(
+		TweenService:Create(
+			r.yawnWide,
+			TweenInfo.new(fx.YawnOpenSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Value = 1 }
+		)
+	)
+	trackYawnTween(
+		TweenService:Create(
+			r.yawnSquash,
+			TweenInfo.new(fx.YawnOpenSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Value = fx.YawnSquash }
+		)
+	)
+	task.delay(fx.YawnOpenSeconds + fx.YawnHoldSeconds, function()
+		if token ~= yawnToken or state() ~= "Awake" then
+			return
+		end
+		trackYawnTween(
+			TweenService:Create(
+				r.yawnWide,
+				TweenInfo.new(
+					fx.YawnSettleSeconds,
+					Enum.EasingStyle.Quad,
+					Enum.EasingDirection.InOut
+				),
+				{ Value = 0 }
+			)
+		)
+		trackYawnTween(
+			TweenService:Create(
+				r.yawnSquash,
+				TweenInfo.new(
+					fx.YawnSettleSeconds,
+					Enum.EasingStyle.Quad,
+					Enum.EasingDirection.InOut
+				),
+				{ Value = 0 }
+			)
+		)
+	end)
+	SoundFx.Play("Boing", r.mouth.Position, fx.YawnSoundVolume, fx.YawnSoundSpeed)
 end
 
 -- Solve the scaled body's ellipsoid for its front (+Z) at the feature's X and Y.
@@ -260,7 +347,9 @@ local function render(r: Rig, now: number, dt: number)
 	local radii = r.body.Size * scale * 0.5
 	local bodyFrame = r.body.CFrame
 	r.body.LocalTransparencyModifier = if hidden then 1 else 0
-	r.mouth.Size = MOUTH_SLEEP:Lerp(MOUTH_AWAKE, open) * (1 + chomp * 2)
+	local awakeMouth = MOUTH_SLEEP:Lerp(MOUTH_AWAKE, open)
+	local yawnMix = r.yawnWide.Value
+	r.mouth.Size = awakeMouth:Lerp(MOUTH_YAWN, yawnMix) * (1 + chomp * 2)
 	for _, feature in r.faceParts do
 		local partFrame = feature.part.CFrame
 		local mesh = feature.mesh
@@ -294,7 +383,13 @@ local function onStateChanged(r: Rig)
 	local previous = lastState
 	lastState = current
 	local now = os.clock()
+	if current ~= "Awake" then
+		cancelYawn()
+	end
 	if current == "Awake" then
+		if previous ~= "Awake" and previous ~= "" then
+			playYawn(r)
+		end
 		SoundFx.Play("TierFanfare")
 		blinkAt = now + fx.FirstBlinkSeconds
 	elseif current == "Popped" and previous == "Awake" then
@@ -362,6 +457,9 @@ function GloopFx.Init()
 		fed.OnClientEvent:Connect(onFed)
 	end
 	lastState = state()
+	if lastState == "Awake" then
+		open = 1
+	end
 	ReplicatedStorage:GetAttributeChangedSignal("GloopState"):Connect(function()
 		onStateChanged(built)
 	end)

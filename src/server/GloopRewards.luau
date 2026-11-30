@@ -4,10 +4,10 @@ GloopRewards (issue #80): pays the Great Gloop's helpers when a round ends. Free
 
 Who gets what (numbers in Config.GreatGloop, math in shared/GloopMath):
 - No throws (AFK): nothing.
+- POP, MinRewardHits+ throws: PopTokens Gloop Tokens and a free roll for a Prizes item
+  (odds shown on the HUD). An item they already own becomes one extra Gloop Token instead.
 - POP, MinHits+ throws: PopFloorSeconds of their own throwing income, plus up to
-  PopShareSeconds more for feeding up to MaxShareRatio fair shares; PopTokens Gloop Tokens;
-  and a free roll for a Prizes item (odds shown on the HUD). An item they already own
-  becomes one extra Gloop Token instead.
+  PopShareSeconds more for feeding up to MaxShareRatio fair shares.
 - A nap, or a POP with fewer than MinHits throws: NapSeconds of income times
   that player's share of the bar.
 Coins go through Bonuses (Big Bang and Double Coins, like a Coin Bag) and PlayerData.AddCash.
@@ -84,14 +84,15 @@ local function payHelper(helper: GreatGloop.Helper, result: GreatGloop.Result, h
 	local player = helper.player
 	local seconds =
 		GloopMath.RewardSeconds(result.popped, helper.hits, helper.fill, result.goal, helpers)
-	if seconds <= 0 or player.Parent ~= Players then
+	local earnsTokens = GloopMath.EarnsTokens(result.popped, helper.hits)
+	if player.Parent ~= Players or (seconds <= 0 and not earnsTokens) then
 		return
 	end
-	local coins = payCoins(player, seconds)
 	local tokens, prizeName = 0, ""
-	if GloopMath.EarnsTokens(result.popped, helper.hits) then
+	if earnsTokens then
 		tokens, prizeName = payTokens(player)
 	end
+	local coins = payCoins(player, seconds)
 	if player.Parent == Players then
 		gloopReward:FireClient(player, coins, tokens, prizeName)
 	end

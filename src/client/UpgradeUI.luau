@@ -47,15 +47,23 @@ function UpgradeUI.Init()
 
 	local panel = Instance.new("Frame")
 	panel.Name = "UpgradesPanel"
-	panel.AnchorPoint = Vector2.new(0.5, 0)
-	panel.Position = UDim2.new(0.5, 0, 0, 86)
+	panel.AnchorPoint = Vector2.new(0.5, 1)
+	local function positionPanel()
+		-- Use the snack hotbar's slot while PopupQueue has it hidden.
+		local bottom = if UserInputService.TouchEnabled and gui.AbsoluteSize.X < 580
+			then -144
+			else -12
+		panel.Position = UDim2.new(0.5, 0, 1, bottom)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(positionPanel)
+	positionPanel()
 	panel.Size = UDim2.new(0.9, 0, 0, 48)
 	panel.BackgroundTransparency = 1
 	panel.ZIndex = 2
 	panel.Visible = false
 	panel.Parent = gui
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(400, 48)
+	limit.MaxSize = Vector2.new(264, 48)
 	limit.Parent = panel
 	local affordableTracks: { [string]: boolean } = {}
 	local wasAffordable = false

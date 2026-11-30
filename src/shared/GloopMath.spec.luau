@@ -52,10 +52,40 @@ local CASES: { { name: string, run: () -> () } } = {
 		run = function()
 			near(GloopMath.Rate(4, 0.5), 8, "rate = mass / cooldown")
 			eq(GloopMath.Rate(4, 0), 0, "a zero cooldown counts nothing")
-			eq(GloopMath.Goal({}), settings.MinGoal, "an empty server uses MinGoal")
-			eq(GloopMath.Goal({ 8 }), 8 * settings.GoalSeconds, "one player")
-			eq(GloopMath.Goal({ 8, 8, 4 }), 20 * settings.GoalSeconds, "three players add up")
-			eq(GloopMath.Goal({ 8, 0 / 0, math.huge }), 8 * settings.GoalSeconds, "bad rates skip")
+			eq(GloopMath.Goal({}, true), settings.MinGoal, "an empty server uses MinGoal")
+			eq(GloopMath.Goal({ 8 }, true), 8 * settings.SoloGoalSeconds, "one player")
+			eq(
+				GloopMath.Goal({ 8, 8, 4 }, false),
+				20 * settings.GoalSeconds,
+				"three players add up"
+			)
+			eq(
+				GloopMath.Goal({ 8, 0 }, false),
+				8 * settings.GoalSeconds,
+				"a loading player still counts"
+			)
+			eq(
+				GloopMath.Goal({ 8 }, false),
+				8 * settings.GoalSeconds,
+				"multiplayer with one valid rate"
+			)
+			eq(
+				GloopMath.Goal({ 8, -1, 0 / 0, math.huge }, true),
+				8 * settings.SoloGoalSeconds,
+				"bad rates skip"
+			)
+			for arm, cooldown in Config.ArmCooldowns do
+				for _, food in Config.Foods do
+					local soloThrows = math.ceil(
+						GloopMath.Goal({ GloopMath.Rate(food.Mass, cooldown) }, true) / food.Mass
+					)
+					eq(
+						soloThrows <= settings.AwakeSeconds,
+						true,
+						"one throw per second can fill the goal, arm " .. arm
+					)
+				end
+			end
 		end,
 	},
 	{
@@ -93,9 +123,28 @@ local CASES: { { name: string, run: () -> () } } = {
 			-- Fair share = 900 / 3 = 300, a ratio of 1 = halfway up the bonus.
 			near(GloopMath.RewardSeconds(true, 40, 300, goal, 3), half, "a fair share")
 			near(GloopMath.RewardSeconds(true, 90, 900, goal, 3), top, "the bonus is capped")
-			eq(GloopMath.EarnsTokens(true, settings.MinHits), true, "MinHits earns tokens")
-			eq(GloopMath.EarnsTokens(true, settings.MinHits - 1), false, "4 hits: no tokens")
-			eq(GloopMath.EarnsTokens(false, 50), false, "a nap gives no tokens")
+		end,
+	},
+	{
+		name = "POP token and free roll eligibility",
+		run = function()
+			local goal = 900
+			eq(GloopMath.EarnsTokens(true, 1), true, "one hit earns a token and a free roll")
+			near(
+				GloopMath.RewardSeconds(true, 1, 10, goal, 1),
+				settings.NapSeconds * (10 / goal),
+				"one hit earns share-based coins"
+			)
+			eq(
+				GloopMath.EarnsTokens(true, settings.MinHits),
+				true,
+				"coin threshold also earns a token and roll"
+			)
+			local seconds = GloopMath.RewardSeconds(true, settings.MinHits, 10, goal, 1)
+			eq(seconds >= settings.PopFloorSeconds, true, "coin threshold earns the larger payout")
+			eq(GloopMath.EarnsTokens(true, 0), false, "no hits earns no token or roll")
+			eq(GloopMath.RewardSeconds(true, 0, 0, goal, 1), 0, "no hits earns no coins")
+			eq(GloopMath.EarnsTokens(false, 50), false, "a nap gives no token or roll")
 		end,
 	},
 	{

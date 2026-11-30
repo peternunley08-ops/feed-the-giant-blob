@@ -430,26 +430,27 @@ function HudController.Init()
 		CoinCounter.Bind(coins, cash)
 	end)
 
-	local plotMarker = HudController.Label(banners, "Your plot")
-	plotMarker.Name = "PlotMarker"
-	plotMarker.LayoutOrder = 11
-	plotMarker.Size = UDim2.fromOffset(96, 24)
-	plotMarker.BackgroundColor3 = bar.BackgroundColor3
-	plotMarker.BackgroundTransparency = 0.1
-	plotMarker.BorderSizePixel = 0
-	plotMarker.TextScaled = false
-	plotMarker.TextSize = 13
-	plotMarker.TextXAlignment = Enum.TextXAlignment.Right
-	plotMarker.Visible = false
+	local popMarker = HudController.Label(banners, "POP")
+	popMarker.Name = "PopDirection"
+	popMarker.LayoutOrder = 11
+	popMarker.Size = UDim2.fromOffset(76, 24)
+	popMarker.BackgroundColor3 = bar.BackgroundColor3
+	popMarker.BackgroundTransparency = 0.1
+	popMarker.BorderSizePixel = 0
+	popMarker.TextScaled = false
+	popMarker.TextSize = 13
+	popMarker.TextColor3 = Color3.fromRGB(255, 211, 65)
+	popMarker.TextXAlignment = Enum.TextXAlignment.Right
+	popMarker.Visible = false
 	local padding = Instance.new("UIPadding")
 	padding.PaddingRight = UDim.new(0, 8)
-	padding.Parent = plotMarker
+	padding.Parent = popMarker
 
-	local plotArrow = HudController.Label(plotMarker, utf8.char(0x25B2))
-	plotArrow.Position = UDim2.fromOffset(5, 2)
-	plotArrow.Size = UDim2.fromOffset(20, 20)
-	plotArrow.TextScaled = false
-	plotArrow.TextSize = 14
+	local popArrow = HudController.Label(popMarker, utf8.char(0x25B2))
+	popArrow.Position = UDim2.fromOffset(5, 2)
+	popArrow.Size = UDim2.fromOffset(20, 20)
+	popArrow.TextScaled = false
+	popArrow.TextSize = 14
 
 	local lastPops = player:GetAttribute("Pops")
 	local tierAnnouncementEndsAt = 0
@@ -469,7 +470,6 @@ function HudController.Init()
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			local camera = workspace.CurrentCamera
-			local mouth = body and body.Parent and body.Parent:FindFirstChild("Mouth")
 			local blob = body and body.Parent
 			local ready = blob ~= nil and blob:GetAttribute("ReadyToPop") == true
 			local prompt = findAvailablePopPrompt(blob, root)
@@ -486,30 +486,19 @@ function HudController.Init()
 			end
 			padBillboard.Enabled = prompt ~= nil
 
-			local aimPart = if mouth and mouth:IsA("BasePart") then mouth else body
-			local pointPart: BasePart? = aimPart
-			if ready then
-				pointPart = findPlotPopPad(blob)
-			end
-			if pointPart and root and root:IsA("BasePart") and camera then
-				local offset = pointPart.Position - root.Position
-				if ready then
-					plotMarker.Visible = not popButton.Visible
-					plotMarker.Text = "POP"
-					plotMarker.TextColor3 = Color3.fromRGB(255, 211, 65)
-				else
-					plotMarker.Visible = offset.Magnitude > Config.FeedRange
-					plotMarker.Text = "Your plot"
-					plotMarker.TextColor3 = Color3.new(1, 1, 1)
-				end
-				if plotMarker.Visible then
-					local right = camera.CFrame.RightVector
-					local forward = Vector3.new(right.Z, 0, -right.X)
-					plotArrow.Rotation =
-						math.deg(math.atan2(offset:Dot(right), offset:Dot(forward)))
-				end
-			else
-				plotMarker.Visible = false
+			local rootPart = if root and root:IsA("BasePart") then root else nil
+			local showPlotLabel = body ~= nil
+				and rootPart ~= nil
+				and not ready
+				and (body.Position - rootPart.Position).Magnitude > Config.FeedRange
+
+			local popPad = if ready and not popButton.Visible then findPlotPopPad(blob) else nil
+			popMarker.Visible = popPad ~= nil and rootPart ~= nil and camera ~= nil
+			if popPad and rootPart and camera then
+				local offset = popPad.Position - rootPart.Position
+				local right = camera.CFrame.RightVector
+				local forward = Vector3.new(right.Z, 0, -right.X)
+				popArrow.Rotation = math.deg(math.atan2(offset:Dot(right), offset:Dot(forward)))
 			end
 			local mass = player:GetAttribute("Mass") :: number? or 0
 			local target = player:GetAttribute("PopMass") :: number? or 1
@@ -546,7 +535,7 @@ function HudController.Init()
 					and typeof(tierNow) == "number"
 				then Config.BlobTiers[tierNow]
 				else nil
-			worldText.Text = tierName or caption.Text
+			worldText.Text = if showPlotLabel then "Your plot" else tierName or caption.Text
 			worldText.TextColor3 = if ready and tierName == nil
 				then Color3.fromRGB(255, 211, 65)
 				else Color3.new(1, 1, 1)

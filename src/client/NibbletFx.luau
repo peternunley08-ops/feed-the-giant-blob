@@ -3,6 +3,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local PopupQueue = require(script.Parent.PopupQueue)
@@ -156,7 +157,7 @@ function NibbletFx.Init(lifetime: Instance)
 			then
 				alerted = true
 				show(
-					string.format("A Nibblet is sneaking up! Hit it %dx!", Config.NibbletHitsToShoo),
+					string.format("Nibblet! Get close and hit it %dx!", Config.NibbletHitsToShoo),
 					Config.NibbletAlertSeconds
 				)
 			end
@@ -178,6 +179,41 @@ function NibbletFx.Init(lifetime: Instance)
 			end)
 		)
 		table.insert(connections, instance.ChildAdded:Connect(update))
+		table.insert(
+			connections,
+			RunService.RenderStepped:Connect(function()
+				local camera = workspace.CurrentCamera
+				local body = billboard.Adornee
+				local wardrobe = playerGui:FindFirstChild("Wardrobe")
+				local toggle = wardrobe and wardrobe:FindFirstChild("WardrobeToggle")
+				if
+					not camera
+					or not body
+					or not body:IsA("BasePart")
+					or not wardrobe
+					or not wardrobe:IsA("ScreenGui")
+					or not wardrobe.Enabled
+					or not toggle
+					or not toggle:IsA("GuiButton")
+					or not toggle.Visible
+				then
+					billboard.Enabled = true
+					return
+				end
+				local center =
+					camera:WorldToScreenPoint(body.Position + billboard.StudsOffsetWorldSpace)
+				local halfWidth, halfHeight =
+					billboard.Size.X.Offset / 2, billboard.Size.Y.Offset / 2
+				local topLeft = toggle.AbsolutePosition
+				local bottomRight = topLeft + toggle.AbsoluteSize
+				local overlaps = center.Z > 0
+					and center.X + halfWidth >= topLeft.X
+					and center.X - halfWidth <= bottomRight.X
+					and center.Y + halfHeight >= topLeft.Y
+					and center.Y - halfHeight <= bottomRight.Y
+				billboard.Enabled = not overlaps
+			end)
+		)
 		for _, attribute in { "OwnerUserId", "State", "Hits", "MaxHits", "Progress" } do
 			table.insert(connections, instance:GetAttributeChangedSignal(attribute):Connect(update))
 		end

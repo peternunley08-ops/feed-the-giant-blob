@@ -15,6 +15,7 @@ local PopupQueue = require(script.Parent.PopupQueue)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local SnackStandMath = require(ReplicatedStorage.Shared.SnackStandMath)
+local SnackStandOffers = require(ReplicatedStorage.Shared.SnackStandOffers)
 
 local INK = Color3.fromRGB(48, 27, 66)
 local CREAM = Color3.fromRGB(255, 249, 230)
@@ -76,6 +77,37 @@ local function decode(value: any): { any }
 		end
 	end
 	return {}
+end
+
+type StockSnapshot = { Window: number, EndsAt: number, Stock: { string } }
+
+local function readSnapshot(): StockSnapshot?
+	local raw = decode(ReplicatedStorage:GetAttribute("SnackStockSnapshotJson"))
+	local window = raw.Window
+	local endsAt = raw.EndsAt
+	local stock = raw.Stock
+	if typeof(window) ~= "number" or window % 1 ~= 0 then
+		return nil
+	end
+	if
+		typeof(endsAt) ~= "number"
+		or endsAt <= 0
+		or endsAt ~= endsAt
+		or endsAt >= math.huge
+		or endsAt <= -math.huge
+	then
+		return nil
+	end
+	if typeof(stock) ~= "table" or #stock ~= Config.SnackStandSlots then
+		return nil
+	end
+	for index = 1, Config.SnackStandSlots do
+		local id = stock[index]
+		if typeof(id) ~= "string" or not SnackStandMath.GetSpecial(id) then
+			return nil
+		end
+	end
+	return { Window = window, EndsAt = endsAt, Stock = stock :: { string } }
 end
 
 local function coins(price: number): string
@@ -265,6 +297,8 @@ function SnackStandUI.Init()
 	)
 
 	local connections: { RBXScriptConnection } = {}
+	local snapshotWindow: number? = nil
+	local snapshotEndsAt = 0
 	local stockRows = {}
 	for index = 1, Config.SnackStandSlots do
 		local row = Instance.new("Frame")
@@ -291,8 +325,8 @@ function SnackStandUI.Init()
 		table.insert(
 			connections,
 			purchase.Activated:Connect(function()
-				if purchase.Interactable then
-					buy:FireServer(offer.Slot)
+				if purchase.Interactable and snapshotWindow then
+					buy:FireServer(snapshotWindow, offer.Slot)
 				end
 			end)
 		)
@@ -438,30 +472,40 @@ function SnackStandUI.Init()
 		stand, standClock, standRare, standSparkle, standBlob = nil, nil, nil, nil, nil
 	end
 
+	local toastUntil = 0
+
+	local function restockingAt(now: number): boolean
+		return snapshotEndsAt > 0 and now >= snapshotEndsAt
+	end
+
 	local function refresh()
-		local stock = decode(ReplicatedStorage:GetAttribute("SnackStockJson"))
+		local now = workspace:GetServerTimeNow()
+		local snapshot = readSnapshot()
+		if snapshot then
+			if snapshotWindow and snapshot.Window > snapshotWindow then
+				toastUntil = now + Config.SnackStockToastSeconds
+			end
+			snapshotWindow = snapshot.Window
+			snapshotEndsAt = snapshot.EndsAt
+		else
+			snapshotWindow = nil
+			snapshotEndsAt = 0
+		end
+		local restocking = restockingAt(now)
+		local stock = if snapshot then snapshot.Stock else {}
 		local bag = decode(player:GetAttribute("SnackBagJson"))
 		local foodLevel = player:GetAttribute("FoodLevel") :: number? or 1
-		local mask = player:GetAttribute("SnackBoughtMask") :: number? or 0
+		local boughtMask = decode(player:GetAttribute("SnackBoughtMaskJson"))
+		local maskWindow = boughtMask.Window
+		local maskReady = snapshotWindow ~= nil
+			and typeof(maskWindow) == "number"
+			and maskWindow % 1 == 0
+			and maskWindow == snapshotWindow
+		local mask = if maskReady and typeof(boughtMask.Mask) == "number"
+			then boughtMask.Mask
+			else 0
 		hasRare = false
-		type Offer = { id: string, slot: number, remaining: number }
-		local offers: { Offer } = {}
-		local offersById: { [string]: Offer } = {}
-		for index, id in stock do
-			local bought = bit32.band(mask, bit32.lshift(1, index - 1)) ~= 0
-			local offer = offersById[id]
-			if not offer then
-				offer = { id = id, slot = index, remaining = 0 }
-				offersById[id] = offer
-				table.insert(offers, offer)
-			end
-			if not bought then
-				if offer.remaining == 0 then
-					offer.slot = index
-				end
-				offer.remaining += 1
-			end
-		end
+		local offers = SnackStandOffers.Build(stock, mask)
 		odds.Position = UDim2.fromOffset(3, 6 + math.max(1, #offers) * 62)
 		for index, row in stockRows do
 			local offer = offers[index]
@@ -472,14 +516,15 @@ function SnackStandUI.Init()
 			local bagFull = #bag >= Config.SnackBagMaxSlots
 			row.Name.Text = if special then special.Name else "Waiting for stock"
 			row.Effect.Text = if special then effect(special) else ""
-			if offer and offer.remaining > 1 then
-				row.Name.Text ..= string.format(" (%d left)", offer.remaining)
-			end
 			row.Price.Text = if special
 				then coins(SnackStandMath.Price(special.Id, foodLevel))
 				else ""
-			row.Buy.Text = if bought then "Bought" elseif bagFull then "Bag Full" else "Buy"
-			row.Buy.Interactable = special ~= nil and not bought and not bagFull
+			row.Buy.Text = SnackStandOffers.BuyCaption(offer, bagFull)
+			row.Buy.Interactable = special ~= nil
+				and not bought
+				and not bagFull
+				and not restocking
+				and maskReady
 			row.Buy.BackgroundColor3 = if row.Buy.Interactable then MINT else CREAM
 			hasRare = hasRare or (special ~= nil and special.Chance <= 12)
 		end
@@ -492,28 +537,17 @@ function SnackStandUI.Init()
 		end
 	end
 
-	local window = ReplicatedStorage:GetAttribute("SnackStockWindow") :: number?
-	local toastUntil = 0
-	table.insert(
-		connections,
-		ReplicatedStorage:GetAttributeChangedSignal("SnackStockWindow"):Connect(function()
-			local nextWindow = ReplicatedStorage:GetAttribute("SnackStockWindow") :: number?
-			if window and nextWindow and nextWindow > window then
-				toastUntil = workspace:GetServerTimeNow() + 3
-			end
-			window = nextWindow
-		end)
-	)
-	for _, attribute in { "SnackBagJson", "SnackBoughtMask", "FoodLevel" } do
+	for _, attribute in { "SnackBagJson", "SnackBoughtMaskJson", "FoodLevel" } do
 		table.insert(connections, player:GetAttributeChangedSignal(attribute):Connect(refresh))
 	end
 	table.insert(
 		connections,
-		ReplicatedStorage:GetAttributeChangedSignal("SnackStockJson"):Connect(refresh)
+		ReplicatedStorage:GetAttributeChangedSignal("SnackStockSnapshotJson"):Connect(refresh)
 	)
 
 	local nextPlotCheck = 0
 	local lastSecond = -1
+	local lastRestocking = false
 	local lastUses, lastSoda = -1, -1
 	local lastId: string?
 	local lastPop: boolean?
@@ -563,16 +597,28 @@ function SnackStandUI.Init()
 			end
 		end
 
-		local endsAt = ReplicatedStorage:GetAttribute("SnackStockEndsAt") :: number?
-		local seconds = if endsAt then math.max(0, math.ceil(endsAt - now)) else -2
-		if seconds ~= lastSecond then
+		local seconds = if snapshotEndsAt > 0
+			then math.max(0, math.ceil(snapshotEndsAt - now))
+			else -2
+		local restocking = restockingAt(now)
+		if seconds ~= lastSecond or restocking ~= lastRestocking then
+			local wasRestocking = lastRestocking
 			lastSecond = seconds
-			local caption = if seconds >= 0
-				then string.format("Restock %d:%02d", seconds // 60, seconds % 60)
+			lastRestocking = restocking
+			local caption = if restocking
+				then "Restocking..."
+				elseif seconds >= 0 then string.format(
+					"Restock %d:%02d",
+					seconds // 60,
+					seconds % 60
+				)
 				else ""
 			countdown.Text = caption
 			if standClock then
 				standClock.Text = caption
+			end
+			if restocking ~= wasRestocking then
+				refresh()
 			end
 		end
 		toast.Visible = now < toastUntil

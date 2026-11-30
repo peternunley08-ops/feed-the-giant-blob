@@ -1,6 +1,7 @@
 --!strict
 
 local Config = require(script.Parent.Config)
+local Schedule = require(script.Parent.Schedule)
 
 export type Definition = typeof(Config.WeatherTypes[1])
 
@@ -45,6 +46,15 @@ function WeatherMath.StateAt(now: number): {
 		}
 	end
 	return { active = nil, endsAt = 0, warning = nil, startsAt = 0 }
+end
+
+-- First scheduled start strictly after `now` (constant time, no recursion on huge clocks).
+function WeatherMath.NextScheduledStart(now: number): number
+	return Schedule.NextSlot(now, Config.WeatherEverySeconds, Config.WeatherOffsetSeconds)
+end
+
+function WeatherMath.HasPopperScheduleGap(now: number): boolean
+	return WeatherMath.NextScheduledStart(now) - now >= Config.WeatherSeconds
 end
 
 function WeatherMath.Get(id: string): Definition?

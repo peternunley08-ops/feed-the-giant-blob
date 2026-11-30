@@ -8,8 +8,8 @@ The clock: the Gloop wakes at the start of each Schedule slot (Config EverySecon
 OffsetSeconds, UTC) and stays awake AwakeSeconds. WarningSeconds before a wake every player
 sees the "wakes in 0:59" banner.
 
-The goal: GoalSeconds of every player's combined throw rate, where one player's rate is their
-food's mass divided by their arm cooldown. It never drops below MinGoal.
+The goal: GoalSeconds of the combined throw rate, or SoloGoalSeconds for a solo round.
+A player's rate is food mass divided by arm cooldown. The goal never drops below MinGoal.
 ]]
 
 local Config = require(script.Parent.Config)
@@ -53,17 +53,18 @@ function GloopMath.Rate(foodMass: number, cooldown: number): number
 	return foodMass / cooldown
 end
 
-function GloopMath.Goal(rates: { number }): number
+function GloopMath.Goal(rates: { number }, solo: boolean): number
 	local total = 0
 	for _, rate in rates do
 		if rate > 0 and rate < math.huge then
 			total += rate
 		end
 	end
-	return math.max(settings.MinGoal, math.ceil(total * settings.GoalSeconds))
+	local seconds = if solo then settings.SoloGoalSeconds else settings.GoalSeconds
+	return math.max(settings.MinGoal, math.ceil(total * seconds))
 end
 
--- Seconds of the helper's own income they earn. 0 = no reward.
+-- Seconds of the helper's own income they earn. 0 = no coins.
 -- popped: the Gloop was filled in time. hits / fill: this player's. goal: the final goal.
 -- helpers: how many players reached MinHits (they share the goal for the fair-share math).
 function GloopMath.RewardSeconds(
@@ -102,7 +103,7 @@ end
 
 -- Did a POP helper qualify for tokens and a prize roll?
 function GloopMath.EarnsTokens(popped: boolean, hits: number): boolean
-	return popped and hits >= settings.MinHits
+	return popped and hits >= settings.MinRewardHits
 end
 
 -- Picks a prize from a roll in [0, 100): the first Chance points are the first prize, the

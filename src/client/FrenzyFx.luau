@@ -181,9 +181,10 @@ function FrenzyFx.Init()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	local chip = Instance.new("TextLabel")
-	chip.Position = UDim2.new(1, -8, 0, 124)
+	-- At 360 px this sits between the left HUD column and the Babies button.
+	chip.Position = UDim2.new(1, -98, 0, 124)
 	chip.AnchorPoint = Vector2.new(1, 0)
-	chip.Size = UDim2.fromOffset(172, 25)
+	chip.Size = UDim2.fromOffset(100, 38)
 	style(chip)
 	chip.Parent = gui
 
@@ -192,7 +193,7 @@ function FrenzyFx.Init()
 		local bonus = math.min(count * Config.BuddyCoinBonus, Config.BuddyCoinBonusMax)
 		chip.Visible = count > 0
 		chip.Text = string.format(
-			"%d %s here: +%d%% coins",
+			"%d %s here\nFeed together\nfor +%d%% coins",
 			count,
 			if count == 1 then "friend" else "friends",
 			math.round(bonus * 100)
