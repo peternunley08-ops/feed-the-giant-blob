@@ -131,6 +131,7 @@ local TEMPLATE: Data = {
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
+local studioMemoryProfiles: { [Profile]: boolean } = {}
 local loading: { [Player]: boolean } = {}
 local granting: { [Profile]: boolean } = {}
 local cashChanged = Instance.new("BindableEvent")
@@ -165,11 +166,10 @@ function PlayerData.ConfirmReceipt(
 	purchaseId: string,
 	grant: () -> boolean
 ): boolean
-	assert(
-		typeof(purchaseId) == "string" and purchaseId ~= "",
-		"ConfirmReceipt requires a purchase id"
-	)
-	if not profile:IsActive() or not profile.LastSavedData then
+	if typeof(purchaseId) ~= "string" or purchaseId == "" then
+		return false
+	end
+	if studioMemoryProfiles[profile] or not profile:IsActive() or not profile.LastSavedData then
 		return false
 	end
 	if receiptSaved(profile, purchaseId) then
@@ -276,10 +276,16 @@ local function newStudioProfile(): Profile
 	local active = true
 	local sessionEnd = Instance.new("BindableEvent")
 	local lastSave = Instance.new("BindableEvent")
-	local lastSavedData: { PurchaseIds: { string }, Cash: number } = {
+	local lastSavedData: { PurchaseIds: { string }?, Cash: number, LastOnline: number } = {
 		PurchaseIds = table.clone(data.PurchaseIds),
 		Cash = data.Cash,
+		LastOnline = data.LastOnline,
 	}
+	local function snapshotLastSaved()
+		lastSavedData.PurchaseIds = table.clone(data.PurchaseIds)
+		lastSavedData.Cash = data.Cash
+		lastSavedData.LastOnline = data.LastOnline
+	end
 	return {
 		Data = data,
 		LastSavedData = lastSavedData,
@@ -288,13 +294,11 @@ local function newStudioProfile(): Profile
 		end,
 		AddUserId = function() end,
 		Reconcile = function() end,
-		Save = function()
-			lastSavedData.PurchaseIds = table.clone(data.PurchaseIds)
-			lastSavedData.Cash = data.Cash
-		end,
+		Save = snapshotLastSaved,
 		EndSession = function()
 			if active then
 				lastSave:Fire()
+				snapshotLastSaved()
 				active = false
 				sessionEnd:Fire()
 				task.defer(function()
@@ -338,6 +342,7 @@ local function loadPlayer(player: Player)
 		end
 		warn("Studio save session failed. Playing with a temporary profile that will not be saved.")
 		profile = newStudioProfile()
+		studioMemoryProfiles[profile] = true
 	end
 
 	profile:AddUserId(player.UserId)
