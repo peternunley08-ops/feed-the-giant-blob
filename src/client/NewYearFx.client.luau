@@ -20,7 +20,8 @@ local player = Players.LocalPlayer
 -- SavedQualityLevel 0 is Automatic, which always plays; a manual level below the minimum skips the show.
 local function qualityAllows(): boolean
 	local ok, level = pcall(function()
-		return UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value
+		local gameSettings = UserSettings():GetService("UserGameSettings") :: UserGameSettings
+		return gameSettings.SavedQualityLevel.Value
 	end)
 	return ok and (level == 0 or level >= FX.NewYearMinQualityLevel)
 end
