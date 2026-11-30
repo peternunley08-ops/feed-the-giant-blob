@@ -2,7 +2,8 @@
 --[[
 The "Boosts" chip (issue #72): lists your active boosts and the totals, for example
 "Growth ×4 · Coins ×2". Display only. The server decides every reward and publishes the
-summary in the BoostsJson player attribute (server/BonusSources).
+summary in the BoostsJson player attribute (server/BonusSources), including live feeding
+bonuses (Yum Combo, Feeding Frenzy, Best Buddies) on your blob.
 
 Placement: the left column under the Pops leaderboard and the Snack Storm timer
 (x = 8, y = 140). At 360 px wide it spans x 8-158, clear of the Daily button (x 176+), the

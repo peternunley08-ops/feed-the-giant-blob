@@ -10,6 +10,7 @@ Adding a new bonus: add it here with the right stack ("add" for temporary buffs,
 progression, Bonuses.AddPass for paid passes) and nowhere else.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -110,6 +111,39 @@ local function addDoubleCoins(list: { Bonuses.Entry }, owns: boolean, kinds: { B
 	end
 end
 
+local function findBlob(owner: Player): Model?
+	local map = workspace:FindFirstChild("Map")
+	for _, plot in CollectionService:GetTagged("Plot") do
+		if map and plot:IsA("Model") and plot:IsDescendantOf(map) then
+			local blob = plot:FindFirstChild("Blob")
+			if blob and blob:IsA("Model") and blob:GetAttribute("OwnerUserId") == owner.UserId then
+				return blob
+			end
+		end
+	end
+	return nil
+end
+
+-- Live feeding bonuses on the owner's blob (same values Throw uses for self-feeds).
+local function addFeeding(list: { Bonuses.Entry }, player: Player)
+	local comboCount = player:GetAttribute("YumCombo")
+	if typeof(comboCount) == "number" and comboCount > 0 then
+		Bonuses.Add(list, "growth", "Yum Combo", Bonuses.ComboMultiplier(comboCount), "multiply")
+	end
+	local blob = findBlob(player)
+	if not blob then
+		return
+	end
+	local frenzy = blob:GetAttribute("FrenzyMultiplier")
+	if typeof(frenzy) == "number" then
+		Bonuses.Add(list, "growth", "Feeding Frenzy", frenzy, "add")
+	end
+	local buddyPercent = blob:GetAttribute("BuddyBonusPercent")
+	if typeof(buddyPercent) == "number" and buddyPercent > 0 then
+		Bonuses.Add(list, "coins", "Best Buddies", 1 + buddyPercent / 100, "add")
+	end
+end
+
 local function addPopProgression(list: { Bonuses.Entry }, player: Player, mutation: string)
 	if mutation ~= "None" then
 		Bonuses.Add(
@@ -170,14 +204,15 @@ function BonusSources.Pop(
 	return list
 end
 
--- The boosts a player has right now on their own blob, for the HUD chip. Moment-to-moment
--- bonuses (Yum Combo, Frenzy, Best Buddies) have their own HUD and are left out here.
+-- The boosts a player has right now on their own blob, for the HUD chip. Includes live
+-- Yum Combo, Feeding Frenzy and Best Buddies so chip totals match Throw on self-feeds.
 function BonusSources.Standing(
 	player: Player,
 	data: PlayerData.Data,
 	doubleCoins: boolean
 ): { Bonuses.Entry }
 	local list: { Bonuses.Entry } = {}
+	addFeeding(list, player)
 	addStorm(list, data)
 	addYum(list, player)
 	addWorld(list)
