@@ -689,6 +689,18 @@ local Config = {
 		InviterThanksCoins = 250,
 		InviterThanksPerDay = 5,
 		InviterThanksToastSeconds = 4,
+		-- Buddy Burger (idea #9): the inviter gets one after this many rewarded joins. It is a
+		-- free snack for the Snack Bag, never in the stand's stock (Chance 0) and never sold.
+		BuddyBurgerMilestone = 3,
+		BuddyBurger = table.freeze({
+			Id = "BuddyBurger",
+			Name = "Buddy Burger",
+			Chance = 0,
+			Kind = "MassCharges",
+			Charges = 10,
+			Multiplier = 3,
+			PriceMultiplier = 0,
+		}) :: SnackSpecial,
 	},
 
 	-- Invites (M8): when the Invite button shows, and the one-time referral reward.
@@ -697,8 +709,8 @@ local Config = {
 		ShowSeconds = 15, -- it hides by itself after this long
 		-- Brought back after a panel closes, it stays at least this long.
 		MinResumeSeconds = 3,
-		-- Ids that are Wardrobe items (BuddyCap) are granted by Referrals; BuddyBurger is
-		-- still saved for a later milestone.
+		-- Ids that are Wardrobe items (BuddyCap) are granted by Referrals; the real Buddy Burger
+		-- snack goes to the inviter (Config.Referrals.BuddyBurgerMilestone).
 		ReferralRewardIds = { "BuddyBurger", "BuddyCap" },
 	},
 
