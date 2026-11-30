@@ -135,6 +135,8 @@ function OfflineFill.Init()
 		tracked[player] = nil
 	end)
 
+	-- Mid-session stamp reduces offline drift if the server stops without a graceful session end.
+	-- Exit and shutdown times use PlayerData.StampOnLastSave (ProfileStore OnLastSave).
 	task.spawn(function()
 		while true do
 			task.wait(Config.OfflineStampSeconds)

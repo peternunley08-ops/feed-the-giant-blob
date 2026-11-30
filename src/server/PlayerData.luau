@@ -165,6 +165,10 @@ function PlayerData.ConfirmReceipt(
 	purchaseId: string,
 	grant: () -> boolean
 ): boolean
+	assert(
+		typeof(purchaseId) == "string" and purchaseId ~= "",
+		"ConfirmReceipt requires a purchase id"
+	)
 	if not profile:IsActive() or not profile.LastSavedData then
 		return false
 	end
@@ -271,23 +275,39 @@ local function newStudioProfile(): Profile
 
 	local active = true
 	local sessionEnd = Instance.new("BindableEvent")
+	local lastSave = Instance.new("BindableEvent")
+	local lastSavedData: { PurchaseIds: { string }, Cash: number } = {
+		PurchaseIds = table.clone(data.PurchaseIds),
+		Cash = data.Cash,
+	}
 	return {
 		Data = data,
+		LastSavedData = lastSavedData,
 		IsActive = function()
 			return active
 		end,
 		AddUserId = function() end,
 		Reconcile = function() end,
-		Save = function() end,
+		Save = function()
+			lastSavedData.PurchaseIds = table.clone(data.PurchaseIds)
+			lastSavedData.Cash = data.Cash
+		end,
 		EndSession = function()
 			if active then
+				lastSave:Fire()
 				active = false
 				sessionEnd:Fire()
 				task.defer(function()
 					sessionEnd:Destroy()
+					lastSave:Destroy()
 				end)
 			end
 		end,
+		OnLastSave = {
+			Connect = function(_: any, callback: () -> ())
+				return lastSave.Event:Connect(callback)
+			end,
+		},
 		OnSessionEnd = sessionEnd.Event,
 	}
 end
