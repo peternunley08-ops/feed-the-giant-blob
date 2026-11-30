@@ -6,7 +6,6 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
@@ -239,4 +238,9 @@ player:GetAttributeChangedSignal("LiveOpsAdmin"):Connect(function()
 end)
 showWhatsNew()
 task.spawn(showAdminButton)
-RunService.Heartbeat:Connect(renderBanner)
+task.spawn(function()
+	while banner.Parent do
+		renderBanner()
+		task.wait(1)
+	end
+end)
