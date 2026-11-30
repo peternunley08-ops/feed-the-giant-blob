@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local PlayerData = require(script.Parent.PlayerData)
+require(script.Parent.Referrals) -- ProfileStore message handler before profiles finish loading.
 local BigBang = require(script.Parent.BigBang)
 local Blobs = require(script.Parent.Blobs)
 local Weather = require(script.Parent.Weather)
@@ -65,11 +66,14 @@ Babies.Init(Blobs.AddMass)
 Rewards.Init()
 require(script.Parent.Referrals).Init()
 LiveOps.Init()
+require(script.Parent.VillageTree).Init()
 require(script.Parent.Shouts).Init()
 SnackStand.Init()
 -- After SnackStand, Weather and LiveOps: publishes each player's BoostsJson for the HUD.
 require(script.Parent.BonusSources).Init()
+require(script.Parent.VillageStalls).Init()
 require(script.Parent.Wardrobe).Init()
+require(script.Parent.Advent).Init()
 -- Surprise drops (issue #78): free gifts that fall on your plot while the bar fills.
 require(script.Parent.Drops).Init()
 -- The Great Gloop (issue #80): after LiveOps (admin list); Feeding sends it throws.

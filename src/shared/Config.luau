@@ -228,6 +228,14 @@ local Config = {
 			MaxConcurrent = 1,
 			Group = "UI",
 		},
+		TreeLit = {
+			Id = 9119447936, -- Sparkle Bell Wind Chimes 1
+			Volume = 0.65,
+			PlaybackSpeed = 1.05,
+			MaxConcurrent = 1,
+			Group = "SFX",
+			World = true,
+		},
 		-- Alternatives: 9113864448 Comic Tube Doink 6, 9114381603 Fat Beeps Deep Bubble 1,
 		-- 9125745977 Plastic Bump Bonking, 9113085764 Alarm Buzzer 5 (harsher).
 		NoCoins = {
@@ -643,6 +651,18 @@ local Config = {
 	-- The card's "away for" text stops counting here (30 days).
 	OfflineShownMaxSeconds = 30 * 24 * 3600,
 
+	PlazaLeaderboards = table.freeze({
+		Rows = 10,
+		WriteSeconds = 300,
+		RefreshSeconds = 120,
+		Attempts = 3,
+		BackoffSeconds = 2,
+		BoardSize = Vector3.new(14, 11, 0.6),
+		ViewDistance = 75,
+		PopsPosition = Vector3.new(-14.5, 6.5, 35),
+		-- Between the -X path and the SW diagonal (157.5°), next to the Pops board. 112.5° and 67.5° hold Pops and the update sign.
+		SizePosition = Vector3.new(-35, 6.5, 14.5),
+	}),
 	LeaderboardHudRows = 3,
 	LeaderboardPollSeconds = 1,
 
@@ -653,6 +673,13 @@ local Config = {
 		PickupRange = 4,
 		BeamWidth = 0.8,
 	}),
+
+	-- Inviter thank-you (issue #150): coins when a referred friend gets their first POP.
+	Referrals = {
+		InviterThanksCoins = 250,
+		InviterThanksPerDay = 5,
+		InviterThanksToastSeconds = 4,
+	},
 
 	-- Invites (M8): when the Invite button shows, and the one-time referral reward.
 	Invites = {
@@ -741,6 +768,8 @@ local Config = {
 		}),
 	} :: { SnackSpecial },
 	LiveOps = {
+		-- Countdown/banner refresh cadence; under 1 s so displayed seconds never skip.
+		PollSeconds = 0.25,
 		-- The sign counts down to the first update slot after this date. If no new build
 		-- ships by then, it says "Update coming soon!" instead of a fake countdown.
 		ReleasedOn = { Year = 2026, Month = 11, Day = 28 },
@@ -1089,10 +1118,99 @@ local Config = {
 	-- Set Christmas = false after the holidays to bring back the green map.
 	Season = {
 		Christmas = true,
+		Advent = table.freeze({
+			DoorCoins = table.freeze({
+				100,
+				150,
+				200,
+				250,
+				300,
+				350,
+				400,
+				450,
+				500,
+				550,
+				600,
+				650,
+				700,
+				750,
+				800,
+				850,
+				900,
+				950,
+				1000,
+				1100,
+				1200,
+				1300,
+				1400,
+				1500,
+			}),
+			DoorCosmetics = table.freeze({
+				[7] = "SnowflakeBeanie",
+				[14] = "GlitterBow",
+				[24] = "StarryTiara",
+			}),
+			GiftCoins = 5000,
+			ClaimsPerSecond = 1,
+			RefreshSeconds = 1,
+			ToastSeconds = 4,
+		}),
 		-- One prop per free grid cell fills the empty grass. Raise to cut the part count (~3.9k at 24).
-		DecorCellSize = 24,
+		DecorCellSize = 28,
 		DecorSeed = 1225,
-		SnowPerSecond = 60,
+		SnowPerSecond = 28,
+		Village = {
+			Center = Vector3.new(208, 0, 86),
+			Radius = 45,
+			Seed = 2512,
+			SkipMargin = 8,
+			-- Server-wide Light the Tree goal (issue #134).
+			Tree = {
+				TreeTarget = 48,
+				-- Each extra player on the server scales the meter target (see VillageTreeMath).
+				TargetPlayerFactor = function(players: number): number
+					return 1 + 0.35 * (players - 1)
+				end,
+				TargetMin = 32,
+				TargetMax = 240,
+				BoostMultiplier = 2,
+				BoostSeconds = 45,
+				CooldownSeconds = 12,
+				-- One Vector3 attribute (progress, target, lit count) so each publish is a single write.
+				StateAttribute = "VillageTreeState",
+				AttributePublishSeconds = 0.5,
+			},
+			-- Village life dynamics (issue #132, VillageLife.luau).
+			SleepDistance = 220,
+			TwinkleSpeed = 3.2,
+			TwinkleSpacing = 14,
+			SmokeRateMin = 1.5,
+			SmokeRateMax = 7,
+			SmokePulseSpeed = 1.8,
+			FireWarmRadius = 14,
+			FireWarmStrength = 0.22,
+			FireCrackleSoundId = 9112780193, -- Fireplace Constant Burning Flame 1 (SFX), looped
+			FireCrackleVolume = 0.45,
+			PondFriction = 0.02,
+			PondFrictionWeight = 100,
+			VillagerWalkSpeed = 2.8,
+			VillagerSkatePeriod = 28,
+			VillagerSkateRadius = 4.2,
+			StallPromptDistance = 8,
+			StallPromptHeight = 3,
+			StallFeedbackInterval = 1,
+			CocoaYumSeconds = 20,
+			CocoaCooldownSeconds = 300,
+			CookieCooldownSeconds = 600,
+			CookieCoinsPerTier = 20,
+			CookieMinCoins = 20,
+			CookieMaxCoins = 120,
+		},
+	},
+	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
+	Performance = {
+		WeatherParticleRate = 12,
+		SnowCameraFollowHz = 20,
 	},
 }
 
@@ -1116,6 +1234,7 @@ for _, mutation in Config.Mutations do
 end
 table.freeze(Config.Mutations)
 table.freeze(Config.DailyRewards)
+table.freeze(Config.Referrals)
 table.freeze(Config.Invites.ReferralRewardIds)
 table.freeze(Config.Invites)
 table.freeze(Config.LiveOps.ReleasedOn)
@@ -1149,6 +1268,9 @@ table.freeze(Config.SurpriseDrops)
 table.freeze(Config.PopupQueue.Priority)
 table.freeze(Config.PopupQueue.StaleSeconds)
 table.freeze(Config.PopupQueue)
+table.freeze(Config.Season.Village.Tree)
+table.freeze(Config.Season.Village)
 table.freeze(Config.Season)
+table.freeze(Config.Performance)
 
 return table.freeze(Config)
