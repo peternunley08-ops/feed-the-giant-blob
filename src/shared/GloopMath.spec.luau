@@ -52,18 +52,32 @@ local CASES: { { name: string, run: () -> () } } = {
 		run = function()
 			near(GloopMath.Rate(4, 0.5), 8, "rate = mass / cooldown")
 			eq(GloopMath.Rate(4, 0), 0, "a zero cooldown counts nothing")
-			eq(GloopMath.Goal({}), settings.MinGoal, "an empty server uses MinGoal")
-			eq(GloopMath.Goal({ 8 }), 8 * settings.SoloGoalSeconds, "one player")
-			eq(GloopMath.Goal({ 8, 8, 4 }), 20 * settings.GoalSeconds, "three players add up")
+			eq(GloopMath.Goal({}, true), settings.MinGoal, "an empty server uses MinGoal")
+			eq(GloopMath.Goal({ 8 }, true), 8 * settings.SoloGoalSeconds, "one player")
 			eq(
-				GloopMath.Goal({ 8, 0 / 0, math.huge }),
+				GloopMath.Goal({ 8, 8, 4 }, false),
+				20 * settings.GoalSeconds,
+				"three players add up"
+			)
+			eq(
+				GloopMath.Goal({ 8, 0 }, false),
+				8 * settings.GoalSeconds,
+				"a loading player still counts"
+			)
+			eq(
+				GloopMath.Goal({ 8 }, false),
+				8 * settings.GoalSeconds,
+				"multiplayer with one valid rate"
+			)
+			eq(
+				GloopMath.Goal({ 8, -1, 0 / 0, math.huge }, true),
 				8 * settings.SoloGoalSeconds,
 				"bad rates skip"
 			)
 			for arm, cooldown in Config.ArmCooldowns do
 				for _, food in Config.Foods do
 					local soloThrows = math.ceil(
-						GloopMath.Goal({ GloopMath.Rate(food.Mass, cooldown) }) / food.Mass
+						GloopMath.Goal({ GloopMath.Rate(food.Mass, cooldown) }, true) / food.Mass
 					)
 					eq(
 						soloThrows <= settings.AwakeSeconds,
