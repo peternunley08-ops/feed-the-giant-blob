@@ -312,15 +312,22 @@ local function newStudioProfile(): Profile
 		end,
 		OnLastSave = {
 			Connect = function(_: any, callback: () -> ())
-				table.insert(lastSaveCallbacks, callback)
-				return {
-					Disconnect = function()
-						local index = table.find(lastSaveCallbacks, callback)
-						if index then
-							table.remove(lastSaveCallbacks, index)
-						end
-					end,
-				}
+				local function registration()
+					callback()
+				end
+				table.insert(lastSaveCallbacks, registration)
+				local connection = { Connected = true }
+				function connection.Disconnect()
+					if not connection.Connected then
+						return
+					end
+					connection.Connected = false
+					local index = table.find(lastSaveCallbacks, registration)
+					if index then
+						table.remove(lastSaveCallbacks, index)
+					end
+				end
+				return connection
 			end,
 		},
 		OnSessionEnd = sessionEnd.Event,
