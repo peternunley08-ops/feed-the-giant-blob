@@ -118,7 +118,12 @@ function GloopSquadChip.Init()
 		chip.Visible = #squad > 0
 		local parts: { string } = {}
 		for _, entry in squad do
-			table.insert(parts, ("%s %d%%"):format(entry.name, entry.percent))
+			-- You first, so truncation cuts friends, never your own share.
+			table.insert(
+				parts,
+				if entry.isYou then 1 else #parts + 1,
+				("%s %d%%"):format(entry.name, entry.percent)
+			)
 		end
 		line.Text = "Squad: " .. table.concat(parts, " · ")
 	end
