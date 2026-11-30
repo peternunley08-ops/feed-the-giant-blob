@@ -651,6 +651,18 @@ local Config = {
 	-- The card's "away for" text stops counting here (30 days).
 	OfflineShownMaxSeconds = 30 * 24 * 3600,
 
+	PlazaLeaderboards = table.freeze({
+		Rows = 10,
+		WriteSeconds = 300,
+		RefreshSeconds = 120,
+		Attempts = 3,
+		BackoffSeconds = 2,
+		BoardSize = Vector3.new(14, 11, 0.6),
+		ViewDistance = 75,
+		PopsPosition = Vector3.new(-14.5, 6.5, 35),
+		-- Between the -X path and the SW diagonal (157.5°), next to the Pops board. 112.5° and 67.5° hold Pops and the update sign.
+		SizePosition = Vector3.new(-35, 6.5, 14.5),
+	}),
 	LeaderboardHudRows = 3,
 	LeaderboardPollSeconds = 1,
 
