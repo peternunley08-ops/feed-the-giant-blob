@@ -83,6 +83,10 @@ local function run()
 	if not Layout.cottageNearPlotLaneWithFootprint(laneClipPos, 0, maxScale) then
 		fail("footprint spec should catch lane edge clip at (105.58, 0, 0)")
 	end
+	-- Off-centre encroachment that point sampling missed (footprint 29.96 studs from the lane end).
+	if not Layout.cottageNearPlotLaneWithFootprint(Vector3.new(104.05, 0, -1.84), 0, maxScale) then
+		fail("footprint spec should catch off-centre lane clip at (104.05, 0, -1.84)")
+	end
 
 	if not Layout.cellInVillage(village.Center, village.Center, exclusion) then
 		fail("village center should sit inside the exclusion disc")

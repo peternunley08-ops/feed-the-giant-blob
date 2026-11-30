@@ -111,6 +111,33 @@ local function distancePointToSegment(point: Vector3, a: Vector3, b: Vector3): n
 	return (ap - ab * t).Magnitude
 end
 
+-- Exact 2D distance from a segment to the rotated footprint rectangle. For a segment
+-- and a convex box that don't intersect, the minimum is at a segment endpoint or a box
+-- corner; if they intersect, a corner is within the box diagonal (< PLOT_CLEAR) anyway.
+local function segmentToFootprintDistance(
+	a: Vector3,
+	b: Vector3,
+	position: Vector3,
+	yaw: number,
+	halfX: number,
+	halfZ: number
+): number
+	local cf = CFrame.new(position) * CFrame.Angles(0, yaw, 0)
+	local la, lb = flat(cf:PointToObjectSpace(a)), flat(cf:PointToObjectSpace(b))
+	local function toRect(p: Vector3): number
+		local dx = math.max(math.abs(p.X) - halfX, 0)
+		local dz = math.max(math.abs(p.Z) - halfZ, 0)
+		return math.sqrt(dx * dx + dz * dz)
+	end
+	local best = math.min(toRect(la), toRect(lb))
+	for _, lx in { -halfX, halfX } do
+		for _, lz in { -halfZ, halfZ } do
+			best = math.min(best, distancePointToSegment(Vector3.new(lx, 0, lz), la, lb))
+		end
+	end
+	return best
+end
+
 local function pointInAxisRect(point: Vector3, center: Vector3, half: number): boolean
 	return math.abs(point.X - center.X) <= half and math.abs(point.Z - center.Z) <= half
 end
@@ -167,12 +194,9 @@ function ChristmasVillageLayout.cottageNearPlotLaneWithFootprint(
 	scale: number
 ): boolean
 	local halfX, halfZ = ChristmasVillageLayout.cottageFootprintHalfExtents(scale)
-	local boundary = cottageFootprintBoundaryPoints(position, yaw, halfX, halfZ)
-	for _, boundaryPoint in boundary do
-		for _, seg in plotSegments do
-			if distancePointToSegment(boundaryPoint, seg.a, seg.b) < PLOT_CLEAR then
-				return true
-			end
+	for _, seg in plotSegments do
+		if segmentToFootprintDistance(seg.a, seg.b, position, yaw, halfX, halfZ) < PLOT_CLEAR then
+			return true
 		end
 	end
 	for _, pad in PAD_CENTERS do

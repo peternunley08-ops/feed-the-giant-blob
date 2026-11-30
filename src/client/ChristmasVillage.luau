@@ -214,18 +214,28 @@ function ChristmasVillage.build(decorFolder: Folder): number
 			SNOW,
 			Enum.Material.Snow
 		)
-		local gableDepth = d * 0.55 + 0.2
-		local gableH = 1.1 * scale
+		-- Gable ends: a mirrored wedge pair per end. The base sits inside the snow lid and the
+		-- apex tucks ~0.3 studs into the roof underside (h + 0.751 + 0.172d at the ridge).
+		local gableHalfDepth = d * 0.44
+		local gableBottom = h + 0.3
+		local gableH = (h + 0.751 + 0.172 * d + 0.3) - gableBottom
 		for _, side in { -1, 1 } do
-			part(
-				Enum.PartType.Wedge,
-				Vector3.new(0.45, gableH, gableDepth),
-				base
-					* CFrame.new(side * (w / 2 + 0.22), h + 0.55 + gableH / 2, 0)
-					* CFrame.Angles(0, side * math.rad(90), math.rad(-38)),
-				SNOW,
-				Enum.Material.Snow
-			)
+			for _, half in { -1, 1 } do
+				part(
+					Enum.PartType.Wedge,
+					Vector3.new(0.3, gableH, gableHalfDepth),
+					base
+						* CFrame.new(
+							side * (w / 2 + 0.05),
+							gableBottom + gableH / 2,
+							half * gableHalfDepth / 2
+						)
+						-- Wedge is tallest at local +Z; turn the +Z half so its tall edge meets the ridge.
+						* CFrame.Angles(0, if half > 0 then math.pi else 0, 0),
+					SNOW,
+					Enum.Material.Snow
+				)
+			end
 		end
 		part(
 			BlobmasParts.Block,
