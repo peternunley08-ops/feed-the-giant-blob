@@ -666,15 +666,13 @@ local Config = {
 	LeaderboardHudRows = 3,
 	LeaderboardPollSeconds = 1,
 
-	-- Hint order: throw -> fill the bar (full ~13 s) -> POP (~25 s) -> buy the Burger (~32 s).
-	-- Each number is the longest a hint waits; a hint moves on early once the player does it.
-	TutorialReachBlobSeconds = 20,
-	TutorialThrowSeconds = 6,
-	TutorialBarSeconds = 15,
-	TutorialPopSeconds = 15,
-	TutorialBuySeconds = 20,
-	TutorialFriendsSeconds = 4,
-	TutorialMinHintSeconds = 2,
+	Tutorial = table.freeze({
+		RefreshSeconds = 0.1,
+		PileOffset = 9,
+		PileLift = 2.5,
+		PickupRange = 4,
+		BeamWidth = 0.8,
+	}),
 
 	-- Inviter thank-you (issue #150): coins when a referred friend gets their first POP.
 	Referrals = {

@@ -434,6 +434,9 @@ local function loadPlayer(player: Player)
 			end)
 		end
 		profiles[player] = profile
+		-- Repair older saves where timing out of the tutorial could mark it complete.
+		data.TutorialDone = data.Pops > 0
+		player:SetAttribute("TutorialDone", data.TutorialDone)
 		PlayerData.SyncBigBang(player, data)
 		profileLoaded:Fire(player)
 		cashChanged:Fire(player)
