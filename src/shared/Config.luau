@@ -887,11 +887,12 @@ local Config = {
 		-- Admins (Config.LiveOps.AdminUserIds) can wake it now, once per cooldown, on their
 		-- own server.
 		AdminCooldownSeconds = 60,
-		-- Rewards. Helpers with at least MinHits hits share the POP reward. Fewer hits, or a
-		-- nap, pay NapSeconds of income times your share of the bar. No hits (AFK) = nothing.
+		-- A POP awards tokens and a free roll starting at MinRewardHits. MinHits unlocks
+		-- the larger coin payout. Fewer hits or a nap pay coins based on your share of the bar.
+		MinRewardHits = 1,
 		MinHits = 5,
 		-- Seconds of the helper's own throwing income, paid through Bonuses (Big Bang and
-		-- Double Coins). Floor for every helper, plus up to ShareSeconds more for feeding
+		-- Double Coins). Floor for every helper who reaches MinHits, plus up to PopShareSeconds for feeding
 		-- MaxShareRatio times a fair share (goal / helpers) or more.
 		PopFloorSeconds = 180,
 		PopShareSeconds = 120,

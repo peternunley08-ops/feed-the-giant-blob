@@ -64,7 +64,7 @@ function GloopMath.Goal(rates: { number }, solo: boolean): number
 	return math.max(settings.MinGoal, math.ceil(total * seconds))
 end
 
--- Seconds of the helper's own income they earn. 0 = no reward.
+-- Seconds of the helper's own income they earn. 0 = no coins.
 -- popped: the Gloop was filled in time. hits / fill: this player's. goal: the final goal.
 -- helpers: how many players reached MinHits (they share the goal for the fair-share math).
 function GloopMath.RewardSeconds(
@@ -103,7 +103,7 @@ end
 
 -- Did a POP helper qualify for tokens and a prize roll?
 function GloopMath.EarnsTokens(popped: boolean, hits: number): boolean
-	return popped and hits >= settings.MinHits
+	return popped and hits >= settings.MinRewardHits
 end
 
 -- Picks a prize from a roll in [0, 100): the first Chance points are the first prize, the
