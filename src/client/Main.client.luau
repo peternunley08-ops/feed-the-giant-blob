@@ -17,6 +17,7 @@ local PopFx = require(script.Parent.PopFx)
 local Tutorial = require(script.Parent.Tutorial)
 local StoreUI = require(script.Parent.StoreUI)
 local BlobDex = require(script.Parent.BlobDex)
+local SettingsUI = require(script.Parent.SettingsUI)
 
 local PlotSigns = require(script.Parent.PlotSigns)
 
@@ -28,6 +29,7 @@ PopFx.Init()
 Tutorial.Init()
 StoreUI.Init()
 BlobDex.Init()
+SettingsUI.Init()
 PlotSigns.Init()
 
 local Players = game:GetService("Players")

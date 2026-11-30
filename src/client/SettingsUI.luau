@@ -1,0 +1,206 @@
+--!strict
+
+local Startup = require(script.Parent.Startup)
+
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local SettingsMath = require(ReplicatedStorage.Shared.SettingsMath)
+
+local player = Players.LocalPlayer
+local idleColor = Color3.fromRGB(56, 44, 87)
+
+local SettingsUI = {}
+
+local function hudButton(name: string, text: string, parent: Instance): TextButton
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.Size = UDim2.fromOffset(64, 32)
+	button.BackgroundColor3 = idleColor
+	button.BorderSizePixel = 0
+	button.Font = Enum.Font.GothamBold
+	button.TextScaled = true
+	button.TextColor3 = Color3.new(1, 1, 1)
+	button.Text = text
+	local textSizeConstraint = Instance.new("UITextSizeConstraint")
+	textSizeConstraint.MaxTextSize = 14
+	textSizeConstraint.Parent = button
+	button.Parent = parent
+	return button
+end
+
+local function rowButton(label: string, parent: Instance, layoutOrder: number): TextButton
+	local row = hudButton(label .. "Row", label, parent)
+	row.LayoutOrder = layoutOrder
+	row.Size = UDim2.new(1, -8, 0, 36)
+	row.TextXAlignment = Enum.TextXAlignment.Left
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 10)
+	padding.PaddingRight = UDim.new(0, 10)
+	padding.Parent = row
+	return row
+end
+
+function SettingsUI.Init()
+	local gui =
+		Startup.Wait(Startup.Wait(player, "PlayerGui", "SettingsUI"), "BlobHUD", "SettingsUI")
+	if not gui or not gui:IsA("ScreenGui") then
+		return
+	end
+	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "SettingsUI")
+	local remote = remotes and Startup.Wait(remotes, RemoteNames.SetSettings, "SettingsUI")
+	if not remote or not remote:IsA("RemoteEvent") then
+		return
+	end
+
+	local toggle = hudButton("SettingsButton", utf8.char(0x2699), gui)
+	toggle.AnchorPoint = Vector2.new(0, 0)
+	toggle.Position = UDim2.fromOffset(8, 48)
+	toggle.Selectable = true
+
+	local panel = Instance.new("Frame")
+	panel.Name = "SettingsPanel"
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
+	panel.Size = UDim2.new(0.9, 0, 0, 168)
+	panel.BackgroundColor3 = Color3.fromRGB(30, 24, 56)
+	panel.BorderSizePixel = 0
+	panel.Visible = false
+	panel.ZIndex = 4
+	panel.Parent = gui
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(320, 200)
+	limit.Parent = panel
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = panel
+
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 6)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.Parent = panel
+	local listPad = Instance.new("UIPadding")
+	listPad.PaddingTop = UDim.new(0, 10)
+	listPad.PaddingBottom = UDim.new(0, 10)
+	listPad.Parent = panel
+
+	local close = hudButton("Close", "Close", panel)
+	close.LayoutOrder = 4
+	close.Size = UDim2.new(1, -16, 0, 32)
+
+	local musicRow = rowButton("Music: Full", panel, 1)
+	local sfxRow = rowButton("Sound: Full", panel, 2)
+	local gfxRow = rowButton("Low graphics: Off", panel, 3)
+
+	local function readMusic(): string
+		local value = player:GetAttribute("MusicVolume")
+		return if SettingsMath.ValidVolume(value) then value else Config.Settings.DefaultMusicVolume
+	end
+	local function readSfx(): string
+		local value = player:GetAttribute("SfxVolume")
+		return if SettingsMath.ValidVolume(value) then value else Config.Settings.DefaultSfxVolume
+	end
+	local function readLow(): boolean
+		local value = player:GetAttribute("LowGraphics")
+		return if typeof(value) == "boolean" then value else Config.Settings.DefaultLowGraphics
+	end
+
+	local function refresh()
+		musicRow.Text = "Music: " .. readMusic()
+		sfxRow.Text = "Sound effects: " .. readSfx()
+		gfxRow.Text = "Low graphics: " .. if readLow() then "On" else "Off"
+	end
+
+	musicRow.Activated:Connect(function()
+		remote:FireServer(SettingsMath.NextVolume(readMusic()), readSfx(), readLow())
+	end)
+	sfxRow.Activated:Connect(function()
+		remote:FireServer(readMusic(), SettingsMath.NextVolume(readSfx()), readLow())
+	end)
+	gfxRow.Activated:Connect(function()
+		remote:FireServer(readMusic(), readSfx(), not readLow())
+	end)
+
+	player:GetAttributeChangedSignal("MusicVolume"):Connect(refresh)
+	player:GetAttributeChangedSignal("SfxVolume"):Connect(refresh)
+	player:GetAttributeChangedSignal("LowGraphics"):Connect(refresh)
+
+	local closeActionName = "BlobHUD_Close_" .. panel.Name
+	local function closePanel()
+		panel.Visible = false
+	end
+	local function closeOnButtonB(
+		_: string,
+		inputState: Enum.UserInputState
+	): Enum.ContextActionResult
+		if
+			inputState ~= Enum.UserInputState.Begin
+			or not panel.Visible
+			or not gui.Enabled
+			or GuiService.MenuIsOpen
+			or UserInputService:GetFocusedTextBox()
+		then
+			return Enum.ContextActionResult.Pass
+		end
+		local selected = GuiService.SelectedObject
+		closePanel()
+		if
+			selected
+			and (selected == toggle or selected:IsDescendantOf(panel))
+			and toggle.Visible
+			and toggle.Selectable
+			and toggle.Parent ~= nil
+			and gui.Enabled
+		then
+			GuiService.SelectedObject = toggle
+		end
+		return Enum.ContextActionResult.Sink
+	end
+	local function unbindCloseAction()
+		ContextActionService:UnbindAction(closeActionName)
+	end
+	panel.Destroying:Connect(unbindCloseAction)
+
+	local function openClose()
+		local opening = not panel.Visible
+		if opening then
+			for _, sibling in gui:GetChildren() do
+				if
+					sibling:IsA("ScrollingFrame")
+					or (sibling:IsA("GuiObject") and sibling.Name == "UpgradesPanel")
+				then
+					sibling.Visible = false
+				end
+			end
+		end
+		panel.Visible = opening
+		refresh()
+	end
+	toggle.Activated:Connect(openClose)
+	close.Activated:Connect(closePanel)
+
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if panel.Visible then
+			ContextActionService:BindActionAtPriority(
+				closeActionName,
+				closeOnButtonB,
+				false,
+				Enum.ContextActionPriority.High.Value,
+				Enum.KeyCode.ButtonB
+			)
+			refresh()
+		else
+			unbindCloseAction()
+		end
+	end)
+
+	refresh()
+end
+
+return table.freeze(SettingsUI)

@@ -1,13 +1,17 @@
 --!strict
 
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 
+local ClientSettings = require(script.Parent.ClientSettings)
 local PopupQueue = require(script.Parent.PopupQueue)
+
+local player = Players.LocalPlayer
 
 local WeatherFx = {}
 local colors: { [string]: Color3 } = {
@@ -100,9 +104,22 @@ function WeatherFx.Init(_playerGui: PlayerGui): () -> ()
 		emitter.Rate = 22
 		emitter.Lifetime = NumberRange.new(1, 1.6)
 		emitter.Size = NumberSequence.new(0.35)
+		emitter.Enabled = not ClientSettings.LowGraphics()
 		emitter.Parent = part
 		emitterPart = part
 	end
+
+	local function refreshLowGraphics()
+		local part = emitterPart
+		if not part then
+			return
+		end
+		local emitter = part:FindFirstChildOfClass("ParticleEmitter")
+		if emitter then
+			emitter.Enabled = not ClientSettings.LowGraphics()
+		end
+	end
+	player:GetAttributeChangedSignal("LowGraphics"):Connect(refreshLowGraphics)
 
 	local function refresh()
 		local id = workspace:GetAttribute("Weather")
