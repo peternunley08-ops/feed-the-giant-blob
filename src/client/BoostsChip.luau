@@ -30,6 +30,30 @@ local MAX_ROWS = 4
 local BACKGROUND = Color3.fromRGB(30, 24, 56)
 local GOLD = Color3.fromRGB(255, 214, 92)
 
+local MANUAL_THROW = {
+	["Yum Combo"] = "manual throw",
+	["Feeding Frenzy"] = "manual throw",
+}
+
+local function chipTotals(summary: Bonuses.Summary): string
+	local parts: { string } = {}
+	if summary.growth ~= 1 then
+		table.insert(parts, "Self-feed growth ×" .. Bonuses.FormatMult(summary.growth))
+	end
+	if summary.coins ~= 1 then
+		table.insert(parts, "Coins ×" .. Bonuses.FormatMult(summary.coins))
+	end
+	if summary.pop ~= 1 then
+		table.insert(parts, "POP ×" .. Bonuses.FormatMult(summary.pop))
+	end
+	return table.concat(parts, " · ")
+end
+
+local function chipRowName(name: string): string
+	local tag = MANUAL_THROW[name]
+	return if tag then name .. " (" .. tag .. ")" else name
+end
+
 local function makeLabel(parent: Instance, y: number, height: number, size: number): TextLabel
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
@@ -86,7 +110,7 @@ function BoostsChip.Init()
 
 	local function refresh()
 		local summary = readSummary()
-		local label = if summary then Bonuses.Label(summary) else ""
+		local label = if summary then chipTotals(summary) else ""
 		chip.Visible = player:GetAttribute("TutorialDone") == true and label ~= ""
 		if not summary or not chip.Visible then
 			return
@@ -99,7 +123,7 @@ function BoostsChip.Init()
 			if index == MAX_ROWS and #items > MAX_ROWS then
 				row.Text = string.format("+%d more", #items - MAX_ROWS + 1)
 			else
-				row.Text = if item then item.name .. "  " .. item.effect else ""
+				row.Text = if item then chipRowName(item.name) .. "  " .. item.effect else ""
 			end
 			row.Visible = index <= shown
 		end
