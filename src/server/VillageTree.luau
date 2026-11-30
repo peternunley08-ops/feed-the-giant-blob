@@ -40,10 +40,11 @@ local function effectiveTarget(): number
 		cycleTarget = nil
 		return live
 	end
-	if not cycleTarget then
-		cycleTarget = live
-	end
-	return math.max(live, cycleTarget)
+	-- Ratchet: a cycle's goal can rise when players join but never drops mid-cycle,
+	-- so a leaver can't leave the bar stuck "full" without lighting.
+	local held = math.max(cycleTarget or live, live)
+	cycleTarget = held
+	return held
 end
 
 function VillageTree.MassMultiplier(): number
@@ -57,17 +58,17 @@ local function markDirty()
 	pendingPublish = true
 end
 
-local function publish(force: boolean?)
+local function publish()
 	local t = now()
 	local target = effectiveTarget()
 	local dirty = publishedProgress ~= progress
 		or publishedTarget ~= target
 		or publishedLit ~= litCount
-	if not dirty and not force then
+	if not dirty then
 		pendingPublish = false
 		return
 	end
-	if not force and t - lastPublish < treeSettings.AttributePublishSeconds then
+	if t - lastPublish < treeSettings.AttributePublishSeconds then
 		pendingPublish = true
 		return
 	end
@@ -88,7 +89,7 @@ local function lightTree()
 	local endsAt = now() + treeSettings.BoostSeconds
 	boostEndsAt = endsAt
 	cooldownUntil = now() + treeSettings.CooldownSeconds
-	publish(true)
+	publish() -- throttled; the publish loop flushes it within AttributePublishSeconds
 end
 
 local function registerThrow()
@@ -148,7 +149,7 @@ function VillageTree.Init()
 		while true do
 			task.wait(treeSettings.AttributePublishSeconds)
 			if pendingPublish then
-				publish(false)
+				publish()
 			end
 		end
 	end)
