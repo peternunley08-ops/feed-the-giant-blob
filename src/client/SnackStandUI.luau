@@ -165,6 +165,8 @@ local function makeStand(plot: Instance, anchor: BasePart, spawn: BasePart)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Shop"
 	prompt.ObjectText = "Snack Stand"
+	-- E is the POP key and F the Day 1 gift, so the shop uses R.
+	prompt.KeyboardKeyCode = Enum.KeyCode.R
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 12
 	prompt.Parent = top
