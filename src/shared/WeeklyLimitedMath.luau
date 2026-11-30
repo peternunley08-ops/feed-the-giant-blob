@@ -29,8 +29,8 @@ function WeeklyLimitedMath.PopsThisWeek(
 end
 
 -- shortcut: the wording is fixed to Saturday 9 AM PT; update it if Config.LiveOps.UpdateTime moves.
-function WeeklyLimitedMath.Label(name: string, pops: number, needed: number): string
-	if pops >= needed then
+function WeeklyLimitedMath.Label(name: string, pops: number, needed: number, owned: boolean): string
+	if owned or pops >= needed then
 		return `Limited this week: {name} - yours! Ends Saturday 9am PT`
 	end
 	return `Limited this week: {name} - POP {pops}/{needed} to get it. Ends Saturday 9am PT`

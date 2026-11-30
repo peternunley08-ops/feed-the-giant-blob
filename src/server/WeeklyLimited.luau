@@ -2,7 +2,7 @@
 -- Weekly Limited Blob: one Wardrobe item is "Limited this week". A player earns it free by
 -- POPping Config.WeeklyLimited.PopsNeeded times before the week turns over (Saturday 9 AM PT).
 -- The server counts the POPs and grants the item through Wardrobe.Grant (saved in PlayerData).
--- Player attributes for the Wardrobe label: LimitedName (string), LimitedPops (number).
+-- Player attributes for the Wardrobe label: LimitedName and LimitedId (strings), LimitedPops (number).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,6 +36,7 @@ local function sync(player: Player, data: PlayerData.Data): (string, number)
 		WeeklyLimitedMath.PopsThisWeek(data.WeeklyLimitedWeek, data.WeeklyLimitedPops, weekId)
 	data.WeeklyLimitedWeek = weekId
 	player:SetAttribute("LimitedName", item.Name)
+	player:SetAttribute("LimitedId", item.Id)
 	player:SetAttribute("LimitedPops", data.WeeklyLimitedPops)
 	return item.Id, data.WeeklyLimitedPops
 end

@@ -198,12 +198,16 @@ local function build()
 	local function showLimited()
 		local name = player:GetAttribute("LimitedName")
 		local pops = player:GetAttribute("LimitedPops")
+		local id = player:GetAttribute("LimitedId")
 		limited.Visible = typeof(name) == "string" and typeof(pops) == "number"
 		if limited.Visible then
-			limited.Text = WeeklyLimitedMath.Label(name, pops, Config.WeeklyLimited.PopsNeeded)
+			-- Cosmetics is the saved, replicated list of owned items, so a hat that rotates back in reads "yours!".
+			local owned = typeof(id) == "string" and ownedSet()[id] == true
+			limited.Text =
+				WeeklyLimitedMath.Label(name, pops, Config.WeeklyLimited.PopsNeeded, owned)
 		end
 	end
-	for _, attribute in { "LimitedName", "LimitedPops" } do
+	for _, attribute in { "LimitedName", "LimitedId", "LimitedPops", "Cosmetics" } do
 		player:GetAttributeChangedSignal(attribute):Connect(showLimited)
 	end
 	showLimited()

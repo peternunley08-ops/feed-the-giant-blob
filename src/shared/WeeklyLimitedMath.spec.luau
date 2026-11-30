@@ -12,7 +12,8 @@ local Config = require(script.Parent.Config)
 local WeeklyLimitedMath = require(script.Parent.WeeklyLimitedMath)
 
 local SLOT = 1795885200 -- Saturday 9:00 AM PST
-local DST_SLOT = 1793466000 -- Saturday 31 Oct 9:00 AM PDT, a week before the clocks go back
+local DST_SLOT = 1793462400 -- Saturday 31 Oct 2026 9:00 AM PDT (16:00 UTC), the day before the clocks go back
+local PST_SLOT = 1794070800 -- Saturday 7 Nov 2026 9:00 AM PST (17:00 UTC), a 169-hour week later
 
 local function week(now: number): number
 	return WeeklyLimitedMath.WeekId(now, { Weekday = 7, Hour = 9, Minute = 0 })
@@ -37,7 +38,8 @@ local CASES: { { name: string, run: () -> () } } = {
 		name = "week ids stay consecutive across the daylight saving change",
 		run = function()
 			eq(week(DST_SLOT), week(DST_SLOT - 1) + 1, "after the PDT slot")
-			eq(week(DST_SLOT + 604800), week(DST_SLOT - 1) + 2, "after the PST slot")
+			eq(week(PST_SLOT - 1), week(DST_SLOT), "169-hour week, just before the PST slot")
+			eq(week(PST_SLOT), week(DST_SLOT) + 1, "after the PST slot")
 		end,
 	},
 	{
@@ -55,6 +57,18 @@ local CASES: { { name: string, run: () -> () } } = {
 			eq(WeeklyLimitedMath.PopsThisWeek(100, 7, 100), 7, "same week keeps the count")
 			eq(WeeklyLimitedMath.PopsThisWeek(100, 7, 101), 0, "next week starts at 0")
 			eq(WeeklyLimitedMath.PopsThisWeek(0, 0, 101), 0, "new profile")
+		end,
+	},
+	{
+		name = "an item the player already owns reads yours!, even with no POPs this week",
+		run = function()
+			local owned = WeeklyLimitedMath.Label("Crown", 0, 10, true)
+			eq(owned:find("yours!") ~= nil, true, "owned")
+			eq(
+				WeeklyLimitedMath.Label("Crown", 3, 10, false):find("POP 3/10") ~= nil,
+				true,
+				"not owned"
+			)
 		end,
 	},
 	{
