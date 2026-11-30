@@ -868,6 +868,9 @@ function BlobMood.Init()
 				end
 				local alpha = 1 - math.exp(-EYE_TRACK_SPEED * dt)
 				entry.gazeDir = entry.gazeDir:Lerp(desiredGaze, alpha)
+			else
+				-- Drop stale tracking so re-entry ramps up from zero instead of snapping to an old gaze.
+				entry.trackBlend = 0
 			end
 		end
 	end)
