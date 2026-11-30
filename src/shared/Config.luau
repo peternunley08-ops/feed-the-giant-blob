@@ -631,6 +631,7 @@ local Config = {
 	BlobStuffedRatio = 0.75,
 	BlobProudSeconds = 3,
 	HelperCoinShare = 0.5,
+	Party = table.freeze({ MinFriends = 3, HelperCoinBonus = 0.05 }),
 	-- Feeding Frenzy, Best Buddies, and Twin POP
 	FrenzyWindowSeconds = 10,
 	FrenzyMultipliers = table.freeze({ 1, 1.25, 1.5, 2 }),
