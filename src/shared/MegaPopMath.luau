@@ -46,9 +46,18 @@ end
 
 -- Piece counts for one POP. Confetti, coins and goo shrink together to fit the cap; the
 -- ring and the flash are fixed so every POP still reads as a POP.
-function MegaPopMath.Budget(height: number, tier: number, isMine: boolean): Budget
+function MegaPopMath.Budget(
+	height: number,
+	tier: number,
+	isMine: boolean,
+	effectScale: number?
+): Budget
 	local share = if isMine then 1 else Settings.OtherShare
-	local grow = math.sqrt(MegaPopMath.SizeScale(height)) * MegaPopMath.TierBoost(tier) * share
+	local scale = if typeof(effectScale) == "number" and effectScale > 0 then effectScale else 1
+	local grow = math.sqrt(MegaPopMath.SizeScale(height))
+		* MegaPopMath.TierBoost(tier)
+		* share
+		* scale
 	local ring = if isMine then Settings.RingSegments else Settings.OtherRingSegments
 	local flash = 1
 	local room = math.max(0, MegaPopMath.Cap(isMine) - ring - flash)
