@@ -19,6 +19,7 @@ local BOUNCE_COOLDOWN = 0.45
 local lastBounce = 0
 
 -- True when the root is over a pad or against the wobble ball, not high above it.
+-- shortcut: a flat radius plus 1.5 studs, not a real overlap. Upgrade if a pad is not a disc or a ball.
 local function standingOn(root: BasePart, pad: BasePart): boolean
 	local offset = root.Position - pad.Position
 	local radius = math.max(pad.Size.X, pad.Size.Y, pad.Size.Z) / 2
@@ -38,10 +39,20 @@ local function launch(pad: BasePart)
 		not root
 		or not root:IsA("BasePart")
 		or not humanoid
+		or humanoid.Health <= 0
 		or typeof(power) ~= "number"
 		or power <= 0
 	then
 		return
+	end
+	-- If the ball and a pad overlap, take the stronger launch.
+	for _, other in CollectionService:GetTagged("BouncePad") do
+		if other:IsA("BasePart") and other ~= pad and standingOn(root, other) then
+			local otherPower = other:GetAttribute("BouncePower")
+			if typeof(otherPower) == "number" and otherPower > power then
+				power = otherPower
+			end
+		end
 	end
 	local now = os.clock()
 	if now - lastBounce < BOUNCE_COOLDOWN then
@@ -111,11 +122,19 @@ function FlopController.Init()
 		if not root or not root:IsA("BasePart") then
 			return
 		end
+		local best: BasePart? = nil
+		local bestPower = 0
 		for _, pad in CollectionService:GetTagged("BouncePad") do
 			if pad:IsA("BasePart") and standingOn(root, pad) then
-				launch(pad)
-				return
+				local power = pad:GetAttribute("BouncePower")
+				if typeof(power) == "number" and power > bestPower then
+					best = pad
+					bestPower = power
+				end
 			end
+		end
+		if best then
+			launch(best)
 		end
 	end)
 	player.CharacterAdded:Connect(watchCharacter)
