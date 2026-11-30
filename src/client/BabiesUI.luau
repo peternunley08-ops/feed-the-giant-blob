@@ -13,7 +13,8 @@ local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Startup = require(script.Parent.Startup)
 
 type Egg = { Id: string, HatchAt: number }
-type Visual = { Part: Part, Button: TextButton, Base: CFrame }
+type EggButton = { Button: TextButton, SecondsLeft: number? }
+type Visual = EggButton & { Part: Part, Base: CFrame }
 
 local BabiesUI = {}
 local ink = Color3.fromRGB(32, 28, 54)
@@ -257,7 +258,7 @@ function BabiesUI.Init()
 	end
 
 	local eggs: { Egg } = {}
-	local buttons: { TextButton } = {}
+	local buttons: { EggButton } = {}
 	local visuals: { Visual } = {}
 	local currentPad: BasePart? = nil
 	local sentAt = -math.huge
@@ -319,21 +320,32 @@ function BabiesUI.Init()
 		end
 	end
 
-	local function update()
-		local now = workspace:GetServerTimeNow()
+	local function update(now: number)
 		for index, egg in eggs do
 			local left = math.max(0, math.ceil(egg.HatchAt - now))
+			local pendingEgg = buttons[index]
+			local visual = visuals[index]
+			local pendingChanged = pendingEgg.SecondsLeft ~= left
+			if not pendingChanged and (not visual or visual.SecondsLeft == left) then
+				continue
+			end
 			local ready = left == 0
 			local countdown = ("Hatching %d:%02d"):format(left // 60, left % 60)
-			local button = buttons[index]
-			button.Text = ("Egg %d · %s"):format(index, if ready then "Hatch!" else countdown)
-			button.Interactable = ready
-			button.TextColor3 = if ready then mint else white
-			local visual = visuals[index]
-			if visual then
+			local color = if ready then mint else white
+			if pendingChanged then
+				pendingEgg.SecondsLeft = left
+				pendingEgg.Button.Text = ("Egg %d · %s"):format(
+					index,
+					if ready then "Hatch!" else countdown
+				)
+				pendingEgg.Button.Interactable = ready
+				pendingEgg.Button.TextColor3 = color
+			end
+			if visual and visual.SecondsLeft ~= left then
+				visual.SecondsLeft = left
 				visual.Button.Text = if ready then "READY!\nTap to Hatch!" else countdown
 				visual.Button.Interactable = ready
-				visual.Button.TextColor3 = button.TextColor3
+				visual.Button.TextColor3 = color
 				visual.Part.Material = if ready
 					then Enum.Material.Neon
 					else Enum.Material.SmoothPlastic
@@ -352,10 +364,10 @@ function BabiesUI.Init()
 			button.Activated:Connect(function()
 				hatch(egg.Id)
 			end)
-			buttons[index] = button
+			buttons[index] = { Button = button }
 		end
 		place(findPad(player))
-		update()
+		update(workspace:GetServerTimeNow())
 	end
 
 	local reveal: TextLabel? = nil
@@ -459,7 +471,7 @@ function BabiesUI.Init()
 			if pad ~= currentPad then
 				place(pad, spawn)
 			end
-			update()
+			update(now)
 		end
 		for index, visual in visuals do
 			visual.Part.CFrame = visual.Base * CFrame.Angles(0, 0, math.sin(now * 3 + index) * 0.09)
