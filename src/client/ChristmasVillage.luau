@@ -298,8 +298,8 @@ function ChristmasVillage.build(decorFolder: Folder): number
 		Enum.Material.Ice
 	)
 
-	local function stall(signText: string, offset: Vector3)
-		local base = origin * CFrame.new(offset.X, 0, offset.Z)
+	local function stall(signText: string, position: Vector3)
+		local base = CFrame.new(position)
 		part(BlobmasParts.Block, Vector3.new(4.5, 2.8, 3), base * CFrame.new(0, 1.4, 0), TIMBER)
 		local awningW = 5
 		local stripeCount = 6
@@ -334,8 +334,9 @@ function ChristmasVillage.build(decorFolder: Folder): number
 		label.Parent = gui
 	end
 
-	stall("Hot Cocoa", Vector3.new(-20, 0, 12))
-	stall("Cookies", Vector3.new(-8, 0, 20))
+	local cocoaPosition, cookiesPosition = Layout.stallPositions(center)
+	stall("Hot Cocoa", cocoaPosition)
+	stall("Cookies", cookiesPosition)
 
 	-- Fire pit with warm light
 	local pitBase = origin * CFrame.new(6, 0, 22)

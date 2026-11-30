@@ -82,6 +82,7 @@ require(script.Parent.Shouts).Init()
 SnackStand.Init()
 -- After SnackStand, Weather and LiveOps: publishes each player's BoostsJson for the HUD.
 require(script.Parent.BonusSources).Init()
+require(script.Parent.VillageStalls).Init()
 require(script.Parent.Wardrobe).Init()
 -- Surprise drops (issue #78): free gifts that fall on your plot while the bar fills.
 require(script.Parent.Drops).Init()

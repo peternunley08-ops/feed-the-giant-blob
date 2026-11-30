@@ -48,6 +48,10 @@ end
 
 local ChristmasVillageLayout = {}
 
+function ChristmasVillageLayout.stallPositions(center: Vector3): (Vector3, Vector3)
+	return center + Vector3.new(-20, 0, 12), center + Vector3.new(-8, 0, 20)
+end
+
 function ChristmasVillageLayout.cottageSlots(center: Vector3): { CottageSlot }
 	local slots: { CottageSlot } = {}
 	local start = math.atan2(center.Z, center.X) + math.pi
