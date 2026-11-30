@@ -8,7 +8,8 @@ Who gets what (numbers in Config.GreatGloop, math in shared/GloopMath):
   PopShareSeconds more for feeding up to MaxShareRatio fair shares; PopTokens Gloop Tokens;
   and a free roll for a Prizes item (odds shown on the HUD). An item they already own
   becomes one extra Gloop Token instead.
-- A nap, or a POP with fewer than MinHits throws: NapSeconds of income times that player's share of the bar.
+- A nap, or a POP with fewer than MinHits throws: NapSeconds of income times
+  that player's share of the bar.
 Coins go through Bonuses (Big Bang and Double Coins, like a Coin Bag) and PlayerData.AddCash.
 Each player's client gets one GloopReward message for the card: (coins, tokens, prizeName).
 ]]

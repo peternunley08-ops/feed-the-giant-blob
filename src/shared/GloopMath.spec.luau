@@ -76,6 +76,13 @@ local CASES: { { name: string, run: () -> () } } = {
 				settings.NapSeconds * 0.05,
 				"a 5 percent nap pays 5 percent"
 			)
+			eq(GloopMath.RewardSeconds(false, 3, 0, goal, 1), 0, "hits with no fill pay nothing")
+			eq(GloopMath.RewardSeconds(false, 3, 50, 0, 1), 0, "a zero goal pays nothing")
+			eq(
+				GloopMath.RewardSeconds(false, 3, goal * 2, goal, 1),
+				settings.NapSeconds,
+				"fill past the goal pays the full nap"
+			)
 			near(
 				GloopMath.RewardSeconds(true, settings.MinHits - 1, 10, goal, 3),
 				settings.NapSeconds * (10 / goal),
