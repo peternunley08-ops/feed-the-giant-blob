@@ -68,7 +68,17 @@ function Weather.EffectiveCooldown(baseCooldown: number): number
 end
 
 function Weather.TriggerPartyPopper(player: Player): boolean
-	partyEndsAt = math.max(workspace:GetServerTimeNow(), partyEndsAt) + Config.WeatherSeconds
+	local now = workspace:GetServerTimeNow()
+	local scheduleNow = now + scheduleOffset()
+	if
+		now < studioWeatherEndsAt
+		or now < partyEndsAt
+		or WeatherMath.StateAt(scheduleNow).active
+		or not WeatherMath.HasPopperScheduleGap(scheduleNow)
+	then
+		return false
+	end
+	partyEndsAt = now + Config.WeatherSeconds
 	sync()
 	partyId += 1
 	local name = if player.DisplayName ~= "" then player.DisplayName else player.Name

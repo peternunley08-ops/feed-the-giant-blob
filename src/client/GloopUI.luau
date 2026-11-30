@@ -25,7 +25,7 @@ local PURPLE = Color3.fromRGB(143, 92, 242)
 local DARK = Color3.fromRGB(40, 24, 70)
 local GOLD = Color3.fromRGB(255, 211, 65)
 local PANEL_WIDTH = 440
-local PANEL_HEIGHT = 111
+local PANEL_HEIGHT = 145
 local ROW_HEIGHT = 22
 
 local player = Players.LocalPlayer
@@ -39,7 +39,6 @@ type Widgets = {
 	fill: Frame,
 	percent: TextLabel,
 	mine: TextLabel,
-	odds: TextLabel,
 	board: Frame,
 	rows: { TextLabel },
 	result: TextLabel,
@@ -77,7 +76,7 @@ local function label(parent: Instance, size: UDim2, position: UDim2): TextLabel
 	return result
 end
 
--- A centered top banner (the warning and the result).
+-- A centered top banner (the result and reward cards).
 local function banner(name: string, height: number, color: Color3): TextLabel
 	local result = label(PopupQueue.TopBanners(), UDim2.new(1, 0, 0, height), UDim2.new())
 	result.Name = name
@@ -87,6 +86,28 @@ local function banner(name: string, height: number, color: Color3): TextLabel
 	result.TextWrapped = true
 	result.Visible = false
 	round(result, 12)
+	limit(result, height)
+	return result
+end
+
+-- The hourly warning lives outside TopBanners so it still shows during tutorial and panels.
+local function warningStrip(playerGui: Instance): TextLabel
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "GloopWarning"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = settings.WarningHudDisplayOrder
+	gui.Parent = playerGui
+	local height = settings.WarningHudHeight
+	local result =
+		label(gui, UDim2.new(1, -24, 0, height), UDim2.new(0.5, 0, 0, settings.WarningHudOffsetY))
+	result.Name = "GloopWarning"
+	result.AnchorPoint = Vector2.new(0.5, 0)
+	result.BackgroundColor3 = PURPLE
+	result.BackgroundTransparency = 0.08
+	result.TextTruncate = Enum.TextTruncate.AtEnd
+	result.Active = false
+	result.Visible = false
+	round(result, 10)
 	limit(result, height)
 	return result
 end
@@ -150,9 +171,16 @@ local function buildPanel(w: Widgets)
 	round(w.fill, 12)
 	w.percent = label(track, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0))
 	w.mine = label(panel, UDim2.new(1, -16, 0, 18), UDim2.fromOffset(8, 60))
-	w.odds = label(panel, UDim2.new(1, -16, 0, 28), UDim2.fromOffset(8, 79))
-	w.odds.TextWrapped = true
-	w.odds.TextColor3 = Color3.fromRGB(220, 205, 255)
+	local rewards = label(panel, UDim2.new(1, -16, 0, 34), UDim2.fromOffset(8, 79))
+	rewards.TextWrapped = true
+	rewards.Text = ("On POP: %d+ hits earn a token and free roll\n%d+ hits earn more coins"):format(
+		settings.MinRewardHits,
+		settings.MinHits
+	)
+	local odds = label(panel, UDim2.new(1, -16, 0, 28), UDim2.fromOffset(8, 113))
+	odds.Text = GloopMath.OddsText()
+	odds.TextWrapped = true
+	odds.TextColor3 = Color3.fromRGB(220, 205, 255)
 	w.panel = panel
 end
 
@@ -191,7 +219,7 @@ local function build(playerGui: Instance): Widgets
 	-- buildPanel and buildBoard fill in the rest of the fields.
 	local w: Widgets = {
 		gui = gui,
-		warning = banner("GloopWarning", 40, PURPLE),
+		warning = warningStrip(playerGui),
 		result = banner("GloopResult", 56, DARK),
 		resultUntil = 0,
 		rewards = {},
@@ -222,10 +250,6 @@ local function renderAwake(w: Widgets, now: number)
 	w.mine.Text = if myHits > 0
 		then ("You: %d throws (%d%% of the goal)"):format(myHits, GloopMath.Percent(myFill, goal))
 		else "Throw food at its mouth from the plaza!"
-	w.odds.Text = ("POP with %d+ throws for coins + a free roll: %s"):format(
-		settings.MinHits,
-		GloopMath.OddsText()
-	)
 end
 
 local function render(w: Widgets)
@@ -233,7 +257,7 @@ local function render(w: Widgets)
 	local now = workspace:GetServerTimeNow()
 	local awake = state == "Awake"
 	local show = player:GetAttribute("TutorialDone") == true and not PopupQueue.IsTopPanelOpen()
-	w.warning.Visible = show and state == "Warning"
+	w.warning.Visible = state == "Warning"
 	if w.warning.Visible then
 		w.warning.Text = ("The Great Gloop wakes in %s! Run to the plaza!"):format(
 			clock(number("GloopWakesAt") - now)
