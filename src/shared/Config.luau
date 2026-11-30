@@ -808,6 +808,15 @@ local Config = {
 		},
 	},
 
+	-- New Year Blob Drop: on this Pacific date the Daily gift coins are multiplied and the
+	-- client shows fireworks. To test in Studio, set Month/Day to today's Pacific date.
+	NewYear = {
+		Month = 1,
+		Day = 1,
+		DailyGiftMultiplier = 2,
+		BannerText = "Happy New Year! Daily gift is doubled today.",
+	},
+
 	-- Preset Blob Shouts (M5.5). Players pick one of these; free text is never sent.
 	Shouts = {
 		Messages = {
@@ -1221,6 +1230,11 @@ local Config = {
 	Performance = {
 		WeatherParticleRate = 12,
 		SnowCameraFollowHz = 20,
+		-- New Year fireworks: seconds between shows, bursts per show, and the lowest graphics
+		-- quality level (Automatic always counts) that still plays them.
+		NewYearBurstSeconds = 30,
+		NewYearBurstsPerShow = 3,
+		NewYearMinQualityLevel = 3,
 	},
 }
 
@@ -1282,5 +1296,6 @@ table.freeze(Config.Season.Village.Tree)
 table.freeze(Config.Season.Village)
 table.freeze(Config.Season)
 table.freeze(Config.Performance)
+table.freeze(Config.NewYear)
 
 return table.freeze(Config)

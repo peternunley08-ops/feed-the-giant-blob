@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local NewYearMath = require(ReplicatedStorage.Shared.NewYearMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local PopupQueue = require(script.Parent.PopupQueue)
 local Startup = require(script.Parent.Startup)
@@ -171,8 +172,12 @@ local function renderBanner()
 	local endsAt = ReplicatedStorage:GetAttribute("FeastEndsAt")
 	local left = if typeof(endsAt) == "number" then endsAt - workspace:GetServerTimeNow() else 0
 	if left <= 0 or left ~= left or left == math.huge then
-		banner.Visible = false
 		lastBannerSeconds = -1
+		-- No Feast running: the same banner carries the New Year line on Jan 1 (Pacific).
+		banner.Visible = NewYearMath.IsNewYearDay(workspace:GetServerTimeNow())
+		if banner.Visible then
+			banner.Text = Config.NewYear.BannerText
+		end
 		return
 	end
 	banner.Visible = true
