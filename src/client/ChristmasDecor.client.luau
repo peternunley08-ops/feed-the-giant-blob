@@ -61,7 +61,9 @@ local function part(
 	local p = Instance.new("Part")
 	if shape == Ball and (size.X ~= size.Y or size.Y ~= size.Z) then
 		-- Ball parts force equal sides, so squashed balls are a block with a sphere mesh.
-		Instance.new("SpecialMesh", p).MeshType = Enum.MeshType.Sphere
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = p
 	else
 		p.Shape = shape
 	end
@@ -345,8 +347,8 @@ if body and body:IsA("BasePart") and bodyMesh then
 	add(part(Ball, Vector3.one * 5, root * CFrame.new(14, 6.5, 0), WHITE, Enum.Material.Snow))
 	RunService.RenderStepped:Connect(function()
 		local scale = bodyMesh.Scale
-		local hidden = body.LocalTransparencyModifier >= 1 or scale.Y < 0.2
-		local top = body.CFrame * CFrame.new(0, body.Size.Y / 2 * scale.Y - 4, 0)
+		local hidden = body.LocalTransparencyModifier >= 1 or scale.Y < 0.8
+		local top = body.CFrame * CFrame.new(0, body.Size.Y / 2 * scale.Y - 6, 0)
 		for _, h in hatParts do
 			h.p.Transparency = if hidden then 1 else 0
 			h.p.CFrame = top * h.offset
