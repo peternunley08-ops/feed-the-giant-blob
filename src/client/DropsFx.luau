@@ -206,6 +206,11 @@ local function buildCanopy(model: Model, kind: string): { BasePart }
 		local bottom = Vector3.new(corner.X * 0.7, 0.9, corner.Y * 0.7)
 		table.insert(canopy, line(model, top, bottom))
 	end
+	-- The canopy fades out but stays in the world. Leave it unclickable so a feed
+	-- ray does not hit an invisible parachute and skip the throw.
+	for _, part in canopy do
+		part.CanQuery = false
+	end
 	return canopy
 end
 
@@ -491,6 +496,9 @@ end
 function DropsFx.TryGrab(hit: Instance): boolean
 	for _, visual in visuals do
 		if hit:IsDescendantOf(visual.model) then
+			if not visual.landed then
+				return false
+			end
 			if canGrab(visual.ownerId) then
 				requestGrab(visual)
 				return true
