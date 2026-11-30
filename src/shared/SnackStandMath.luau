@@ -18,7 +18,8 @@ function SnackStandMath.GetSpecial(id: string)
 			return special
 		end
 	end
-	return nil
+	local burger = Config.Referrals.BuddyBurger
+	return if id == burger.Id then burger else nil
 end
 
 function SnackStandMath.StockForWindow(windowIndex: number): { string }

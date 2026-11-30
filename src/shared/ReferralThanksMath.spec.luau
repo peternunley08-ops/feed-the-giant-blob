@@ -5,7 +5,9 @@ Run from the Studio command bar:
 	require(game.ReplicatedStorage.Shared["ReferralThanksMath.spec"])
 ]]
 
+local Config = require(script.Parent.Config)
 local ReferralThanksMath = require(script.Parent.ReferralThanksMath)
+local SnackStandMath = require(script.Parent.SnackStandMath)
 
 local function eq(actual: any, expected: any, label: string)
 	if actual ~= expected then
@@ -27,6 +29,23 @@ local CASES: { { name: string, run: () -> () } } = {
 			eq(ReferralThanksMath.ShouldRewardFirstPop(1, 42, false), false, "second pop")
 			eq(ReferralThanksMath.ShouldRewardFirstPop(0, 42, true), false, "already rewarded")
 			eq(ReferralThanksMath.ShouldRewardFirstPop(0, 0, false), false, "no referrer")
+		end,
+	},
+	{
+		name = "buddy burger at the milestone, once",
+		run = function()
+			local milestone = Config.Referrals.BuddyBurgerMilestone
+			local function grants(joins: number, given: boolean): boolean
+				return ReferralThanksMath.ShouldGrantBuddyBurger(joins, milestone, given)
+			end
+			eq(milestone, 3, "milestone is three")
+			eq(grants(2, false), false, "two joins")
+			eq(grants(3, false), true, "third join")
+			eq(grants(5, false), true, "retry after a full bag")
+			eq(grants(3, true), false, "never twice")
+			local burger = SnackStandMath.GetSpecial("BuddyBurger")
+			eq(burger, Config.Referrals.BuddyBurger, "snack is findable")
+			eq(burger and burger.Chance, 0, "never in the stand's stock")
 		end,
 	},
 	{

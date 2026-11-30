@@ -59,6 +59,9 @@ export type Data = {
 	InviterThanksTriggered: boolean,
 	InviterThanksDay: number,
 	InviterThanksToday: number,
+	-- Rewarded friends who joined from this player's invite, and whether the Buddy Burger was given.
+	ReferralJoins: number,
+	BuddyBurgerGiven: boolean,
 	LastSeenVersion: string,
 	LastOnline: number,
 	BigBangs: number,
@@ -80,6 +83,8 @@ type Profile = {
 	Reconcile: (self: Profile) -> (),
 	EndSession: (self: Profile) -> (),
 	Save: (self: Profile) -> (),
+	-- Missing on the Studio fallback profile, which has no saved messages.
+	MessageHandler: ((self: Profile, fn: (any, () -> ()) -> ()) -> ())?,
 	OnLastSave: { Connect: (self: any, callback: (string) -> ()) -> any }?,
 	OnSessionEnd: { Connect: (self: any, callback: () -> ()) -> any },
 }
@@ -134,6 +139,8 @@ local TEMPLATE: Data = {
 	InviterThanksTriggered = false,
 	InviterThanksDay = 0,
 	InviterThanksToday = 0,
+	ReferralJoins = 0,
+	BuddyBurgerGiven = false,
 	LastSeenVersion = "",
 	-- os.time() of the last leave or periodic stamp; 0 means a brand-new profile (no offline fill).
 	LastOnline = 0,
@@ -157,10 +164,22 @@ local granting: { [Profile]: boolean } = {}
 local cashChanged = Instance.new("BindableEvent")
 
 local profileLoaded = Instance.new("BindableEvent")
-local PlayerData = { CashChanged = cashChanged.Event, ProfileLoaded = profileLoaded.Event }
+local messageReceived = Instance.new("BindableEvent")
+local PlayerData = {
+	CashChanged = cashChanged.Event,
+	ProfileLoaded = profileLoaded.Event,
+	-- Fires (player, message) for ProfileStore messages sent while the player was offline or elsewhere.
+	MessageReceived = messageReceived.Event,
+}
 
 local function validCash(value: number): boolean
 	return typeof(value) == "number" and value >= 0 and value <= MAX_SAFE_CASH and value % 1 == 0
+end
+
+-- Queues a message for any player's profile, even offline; they get it when their profile loads.
+function PlayerData.SendMessage(userId: number, message: { [string]: any }): boolean
+	local ok, sent = pcall(Store.MessageAsync, Store, tostring(userId), message)
+	return ok and sent == true
 end
 
 function PlayerData.Get(player: Player): Data?
@@ -442,6 +461,13 @@ local function loadPlayer(player: Player)
 			end)
 		end
 		profiles[player] = profile
+		local handleMessages = profile.MessageHandler
+		if handleMessages then
+			handleMessages(profile, function(message, processed)
+				messageReceived:Fire(player, message)
+				processed()
+			end)
+		end
 		-- Repair older saves where timing out of the tutorial could mark it complete.
 		data.TutorialDone = data.Pops > 0
 		player:SetAttribute("TutorialDone", data.TutorialDone)
