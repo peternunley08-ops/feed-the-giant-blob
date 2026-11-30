@@ -509,7 +509,7 @@ local function oddsText(): string
 	return table.concat(lines, "\n")
 end
 
--- A small "Drop odds" button, shown while one of your drops is out; it opens the odds.
+-- A small "Drop odds" button on the right edge, clear of the feast button, shown while one of your drops is out.
 local function buildOddsPanel(): () -> ()
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "DropOdds"
@@ -517,8 +517,8 @@ local function buildOddsPanel(): () -> ()
 	screen.DisplayOrder = 1
 	screen.Parent = player:WaitForChild("PlayerGui")
 	local toggle = Instance.new("TextButton")
-	toggle.AnchorPoint = Vector2.new(0, 0.5)
-	toggle.Position = UDim2.new(0, 12, 0.62, 0)
+	toggle.AnchorPoint = Vector2.new(1, 0.5)
+	toggle.Position = UDim2.new(1, -12, 0.7, 0)
 	toggle.Size = UDim2.fromOffset(112, 30)
 	toggle.BackgroundColor3 = INK
 	toggle.TextColor3 = Color3.new(1, 1, 1)
@@ -529,8 +529,8 @@ local function buildOddsPanel(): () -> ()
 	Instance.new("UICorner").Parent = toggle
 	toggle.Parent = screen
 	local panel = Instance.new("TextLabel")
-	panel.AnchorPoint = Vector2.new(0, 1)
-	panel.Position = UDim2.new(0, 12, 0.62, -20)
+	panel.AnchorPoint = Vector2.new(1, 1)
+	panel.Position = UDim2.new(1, -12, 0.7, -20)
 	panel.Size = UDim2.fromOffset(250, 132)
 	panel.BackgroundColor3 = INK
 	panel.BackgroundTransparency = 0.1
