@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local NewYearMath = require(ReplicatedStorage.Shared.NewYearMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Schedule = require(ReplicatedStorage.Shared.Schedule)
 local PopupQueue = require(script.Parent.PopupQueue)
@@ -215,9 +216,11 @@ local function renderBanner()
 			lastBannerSeconds = whole
 			banner.Text = ("MEGA POP HOUR! %d:%02d left"):format(whole // 60, whole % 60)
 		end
-	-- selene: allow(empty_if)
-	elseif false then
-		-- New Year banner check slots in here (PR #158).
+	elseif NewYearMath.IsNewYearDay(now) then
+		setBannerMode("new_year")
+		banner.BackgroundColor3 = ORANGE
+		banner.Visible = true
+		banner.Text = Config.NewYear.BannerText
 	elseif untilHour > 0 and untilHour <= teaseSeconds then
 		local countdown = Schedule.FormatCountdown(untilHour)
 		if countdown then

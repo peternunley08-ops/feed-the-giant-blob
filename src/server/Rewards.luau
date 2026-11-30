@@ -6,10 +6,12 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local DailyMath = require(ReplicatedStorage.Shared.DailyMath)
+local NewYearMath = require(ReplicatedStorage.Shared.NewYearMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local PlayerData = require(script.Parent.PlayerData)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 local Wardrobe = require(script.Parent.Wardrobe)
+local Badges = require(script.Parent.Badges)
 
 local SECONDS_PER_DAY = 24 * 60 * 60
 local STREAK_GRACE_SECONDS = 2 * SECONDS_PER_DAY
@@ -95,9 +97,15 @@ local function evaluateStreak(data: PlayerData.Data, now: number): StreakState
 	}
 end
 
+-- Daily coins for the state's day; doubled (Config.NewYear) on New Year's Day, Pacific time.
+local function rewardFor(state: StreakState, data: PlayerData.Data, now: number): number
+	return DailyMath.ScaledReward(Config.DailyRewards[state.nextDay], data.Tier)
+		* NewYearMath.GiftMultiplier(now)
+end
+
 local function syncAttributes(player: Player, data: PlayerData.Data, now: number): StreakState
 	local state = evaluateStreak(data, now)
-	local nextReward = DailyMath.ScaledReward(Config.DailyRewards[state.nextDay], data.Tier)
+	local nextReward = rewardFor(state, data, now)
 	player:SetAttribute("DailyStreak", state.displayStreak)
 	player:SetAttribute("DailyReady", state.ready)
 	player:SetAttribute("StreakSavers", data.StreakSavers)
@@ -123,7 +131,7 @@ local function claimDaily(player: Player)
 		return
 	end
 
-	local reward = DailyMath.ScaledReward(Config.DailyRewards[state.nextDay], data.Tier)
+	local reward = rewardFor(state, data, now)
 	claiming[player] = true
 	local paid = PlayerData.AddCash(player, reward)
 	claiming[player] = nil
@@ -148,6 +156,7 @@ local function claimDaily(player: Player)
 	end
 
 	syncAttributes(player, data, now)
+	Badges.CheckMilestones(player, data)
 	player:SetAttribute("DailyLastClaimedDay", state.nextDay)
 	player:SetAttribute("DailyLastClaimedCoins", reward)
 	player:SetAttribute("DailyUsedSaver", state.usesSaver)

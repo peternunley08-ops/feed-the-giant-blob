@@ -87,3 +87,17 @@ If you shoot fresh thumbnails in Studio, frame these scenes (text overlay ≤ 4 
 - All-ages, original blob character, generic food (no brand logos).
 - No off-platform links or personal-info asks in the description.
 - No Robux purchases mentioned — `PurchaseConfig` IDs are `0` on main; monetization stays off for launch.
+
+---
+
+## Roblox badges to create (Creator Hub → Badges)
+
+Create each badge with original all-ages art, then paste the badge ID into `Config.Badges` in [`src/shared/Config.luau`](../../src/shared/Config.luau) using the key below. Leave a key at `0` until the badge exists; the server skips it silently.
+
+| Suggested badge name | Description (all-ages) | `Config.Badges` key |
+| --- | --- | --- |
+| POP! | You made your blob POP for the first time. | `FirstPop` |
+| Century POPs | Your blob has POPped one hundred times. | `Pop100` |
+| Tier Tour Complete | You unlocked every blob color tier. | `AllTiers` |
+| Row Ruler | You claimed a full Blob-Dex row reward. | `DexRowClaimed` |
+| Streak Star | You claimed your day-seven daily gift streak. | `StreakDay7` |

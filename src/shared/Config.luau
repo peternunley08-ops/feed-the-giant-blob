@@ -649,6 +649,15 @@ local Config = {
 	DailyScaleBasePayout = 600,
 	DailyWeeklySavers = 1,
 	DailyDay7HatId = "StreakStar",
+	-- Roblox badge asset IDs from Creator Hub → Badges. 0 = not set yet; server skips award silently.
+	Badges = table.freeze({
+		FirstPop = 0,
+		Pop100 = 0,
+		AllTiers = 0,
+		DexRowClaimed = 0,
+		StreakDay7 = 0,
+	}),
+
 	DailyRewards = { 100, 250, 500, 1000, 2000, 4000, 8000 },
 
 	-- Snack-While-Away (F3): an offline blob fills from empty to full (PopMass) in
@@ -689,6 +698,18 @@ local Config = {
 		InviterThanksCoins = 250,
 		InviterThanksPerDay = 5,
 		InviterThanksToastSeconds = 4,
+		-- Buddy Burger (idea #9): the inviter gets one after this many rewarded joins. It is a
+		-- free snack for the Snack Bag, never in the stand's stock (Chance 0) and never sold.
+		BuddyBurgerMilestone = 3,
+		BuddyBurger = table.freeze({
+			Id = "BuddyBurger",
+			Name = "Buddy Burger",
+			Chance = 0,
+			Kind = "MassCharges",
+			Charges = 10,
+			Multiplier = 3,
+			PriceMultiplier = 0,
+		}) :: SnackSpecial,
 	},
 
 	-- Invites (M8): when the Invite button shows, and the one-time referral reward.
@@ -697,8 +718,8 @@ local Config = {
 		ShowSeconds = 15, -- it hides by itself after this long
 		-- Brought back after a panel closes, it stays at least this long.
 		MinResumeSeconds = 3,
-		-- Ids that are Wardrobe items (BuddyCap) are granted by Referrals; BuddyBurger is
-		-- still saved for a later milestone.
+		-- Ids that are Wardrobe items (BuddyCap) are granted by Referrals; the real Buddy Burger
+		-- snack goes to the inviter (Config.Referrals.BuddyBurgerMilestone).
 		ReferralRewardIds = { "BuddyBurger", "BuddyCap" },
 	},
 
@@ -823,6 +844,15 @@ local Config = {
 		AnnounceMessage = "MEGA POP HOUR! Mega POPs are extra big!",
 		AnnounceSeconds = 5,
 	}),
+
+	-- New Year Blob Drop: on this Pacific date the Daily gift coins are multiplied and the
+	-- client shows fireworks. To test in Studio, set Month/Day to today's Pacific date.
+	NewYear = {
+		Month = 1,
+		Day = 1,
+		DailyGiftMultiplier = 2,
+		BannerText = "Happy New Year! Daily gift is doubled today.",
+	},
 
 	-- Preset Blob Shouts (M5.5). Players pick one of these; free text is never sent.
 	Shouts = {
@@ -1247,6 +1277,11 @@ local Config = {
 	Performance = {
 		WeatherParticleRate = 12,
 		SnowCameraFollowHz = 20,
+		-- New Year fireworks: seconds between shows, bursts per show, and the lowest graphics
+		-- quality level (Automatic always counts) that still plays them.
+		NewYearBurstSeconds = 30,
+		NewYearBurstsPerShow = 3,
+		NewYearMinQualityLevel = 3,
 	},
 }
 
@@ -1308,5 +1343,6 @@ table.freeze(Config.Season.Village.Tree)
 table.freeze(Config.Season.Village)
 table.freeze(Config.Season)
 table.freeze(Config.Performance)
+table.freeze(Config.NewYear)
 
 return table.freeze(Config)
