@@ -57,7 +57,7 @@ function ChristmasVillageLayout.cottageSlots(center: Vector3): { CottageSlot }
 			Vector3.new(math.cos(angle) * COTTAGE_RING, 0, math.sin(angle) * COTTAGE_RING)
 		local pos = center + offset
 		local toTree = flat(center - pos)
-		local yaw = math.atan2(toTree.X, toTree.Z)
+		local yaw = math.atan2(-toTree.X, -toTree.Z)
 		table.insert(slots, { position = pos, yaw = yaw })
 	end
 	return slots
@@ -65,7 +65,11 @@ end
 
 function ChristmasVillageLayout.cottageFootprintHalfExtents(scale: number): (number, number)
 	local w, d = 7 * scale, 5.5 * scale
-	return (w + COTTAGE_ROOF_OVERHANG) / 2, (d + COTTAGE_ROOF_OVERHANG) / 2
+	local roofHalfX = (w + COTTAGE_ROOF_OVERHANG) / 2
+	local snowHalfX = w / 2 + 0.5 + (2.8 * scale) / 2
+	local halfX = math.max(roofHalfX, snowHalfX)
+	local halfZ = (d + COTTAGE_ROOF_OVERHANG) / 2
+	return halfX, halfZ
 end
 
 local function cottageCorners(
@@ -82,6 +86,29 @@ local function cottageCorners(
 		end
 	end
 	return corners
+end
+
+local function cottageFootprintBoundaryPoints(
+	position: Vector3,
+	yaw: number,
+	halfX: number,
+	halfZ: number
+): { Vector3 }
+	local points = cottageCorners(position, yaw, halfX, halfZ)
+	local base = CFrame.new(position) * CFrame.Angles(0, yaw, 0)
+	for _, lx in { -halfX, halfX } do
+		table.insert(points, (base * CFrame.new(lx, 0, 0)).Position)
+	end
+	for _, lz in { -halfZ, halfZ } do
+		table.insert(points, (base * CFrame.new(0, 0, lz)).Position)
+	end
+	return points
+end
+
+local function distancePointToSegment(point: Vector3, a: Vector3, b: Vector3): number
+	local ab, ap = flat(b - a), flat(point - a)
+	local t = math.clamp(ap:Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
+	return (ap - ab * t).Magnitude
 end
 
 local function pointInAxisRect(point: Vector3, center: Vector3, half: number): boolean
@@ -140,13 +167,10 @@ function ChristmasVillageLayout.cottageNearPlotLaneWithFootprint(
 	scale: number
 ): boolean
 	local halfX, halfZ = ChristmasVillageLayout.cottageFootprintHalfExtents(scale)
-	local corners = cottageCorners(position, yaw, halfX, halfZ)
-	for _, corner in corners do
-		local p = flat(corner)
+	local boundary = cottageFootprintBoundaryPoints(position, yaw, halfX, halfZ)
+	for _, boundaryPoint in boundary do
 		for _, seg in plotSegments do
-			local ab, ap = flat(seg.b - seg.a), flat(p - seg.a)
-			local t = math.clamp(ap:Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
-			if (ap - ab * t).Magnitude < PLOT_CLEAR then
+			if distancePointToSegment(boundaryPoint, seg.a, seg.b) < PLOT_CLEAR then
 				return true
 			end
 		end
@@ -163,6 +187,31 @@ ChristmasVillageLayout.COTTAGE_MAX_SCALE = COTTAGE_MAX_SCALE
 
 function ChristmasVillageLayout.isInsideMap(position: Vector3): boolean
 	return math.abs(position.X) <= MAP_HALF and math.abs(position.Z) <= MAP_HALF
+end
+
+function ChristmasVillageLayout.cottageInsideMap(
+	position: Vector3,
+	yaw: number,
+	scale: number
+): boolean
+	local halfX, halfZ = ChristmasVillageLayout.cottageFootprintHalfExtents(scale)
+	for _, p in cottageFootprintBoundaryPoints(position, yaw, halfX, halfZ) do
+		if not ChristmasVillageLayout.isInsideMap(p) then
+			return false
+		end
+	end
+	return true
+end
+
+function ChristmasVillageLayout.cottageFacesTree(
+	slotPosition: Vector3,
+	yaw: number,
+	treeCenter: Vector3
+): boolean
+	local toTree = flat(treeCenter - slotPosition).Unit
+	local look = (CFrame.new(slotPosition) * CFrame.Angles(0, yaw, 0)).LookVector
+	local flatLook = flat(look).Unit
+	return flatLook:Dot(toTree) > 0.99
 end
 
 function ChristmasVillageLayout.isNearPlotLane(position: Vector3): boolean
