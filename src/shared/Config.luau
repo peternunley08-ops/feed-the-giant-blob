@@ -341,6 +341,8 @@ local Config = {
 		CritLabelLift = 3,
 	}),
 
+	-- Closest the normal camera may come, in studs. Stops a throw-click from sliding into your head.
+	CameraMinZoom = 12,
 	-- Mega POP (src/client/MegaPop.luau + MegaPopPieces.luau, math in shared/MegaPopMath.luau).
 	-- Client-only and purely cosmetic: the server already paid the coins before any of this runs.
 	-- "Size scale" is the popped blob's height / SizeUnit, clamped to 1..MaxSizeScale.

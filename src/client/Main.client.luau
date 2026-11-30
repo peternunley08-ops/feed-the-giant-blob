@@ -31,11 +31,15 @@ BlobDex.Init()
 PlotSigns.Init()
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
 
 -- The Great Gloop breathes, wakes and POPs in GloopFx (GloopFxInit.client.luau).
 
 -- On spawn, look past your own blob toward the Gloop in the plaza.
 local player = Players.LocalPlayer
+player.CameraMinZoomDistance = Config.CameraMinZoom
 local function faceBlobOnSpawn(character: Model)
 	local root = character:WaitForChild("HumanoidRootPart", 15)
 	if not root or not root:IsA("BasePart") then
