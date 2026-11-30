@@ -10,11 +10,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local BlobMoodBubble = require(script.Parent.BlobMoodBubble)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Startup = require(script.Parent.Startup)
 
-type Mood = "Idle" | "Happy" | "Hungry" | "Stuffed" | "Ready" | "Sleepy" | "Proud"
+type Mood = BlobMoodBubble.Mood
 
 type VisualBinding = {
 	visual: Model,
@@ -46,10 +47,7 @@ type BlobEntry = {
 	gazeDir: Vector2,
 	trackBlend: number,
 	appliedFrame: number,
-	billboard: BillboardGui,
-	bubbleFrame: Frame,
-	bubbleLabel: TextLabel,
-	bubbleScale: UIScale,
+	moodBubble: BlobMoodBubble.MoodBubble,
 	cheekLeft: Part,
 	cheekRight: Part,
 	binding: VisualBinding?,
@@ -89,36 +87,6 @@ local COMBO_MILESTONES: { [number]: { text: string, size: Vector2, color: Color3
 	},
 }
 
-local MOOD_STYLES: { [Mood]: { text: string, bg: Color3, fg: Color3 }? } = {
-	Proud = {
-		text = "NEW!",
-		bg = Color3.fromRGB(255, 211, 65),
-		fg = Color3.fromRGB(38, 26, 62),
-	},
-	Ready = {
-		text = "FULL - POP ME!",
-		bg = Color3.fromRGB(255, 211, 65),
-		fg = Color3.fromRGB(38, 26, 62),
-	},
-	Sleepy = {
-		text = "Zzz - feed me to wake me!",
-		bg = Color3.fromRGB(72, 66, 128),
-		fg = Color3.fromRGB(224, 232, 255),
-	},
-	Hungry = {
-		text = "HUNGRY!",
-		bg = Color3.fromRGB(245, 108, 66),
-		fg = Color3.new(1, 1, 1),
-	},
-	Stuffed = {
-		text = "SO FULL!",
-		bg = Color3.fromRGB(228, 92, 164),
-		fg = Color3.new(1, 1, 1),
-	},
-	Happy = nil,
-	Idle = nil,
-}
-
 local entries: { [Model]: BlobEntry } = {}
 local visualOwner: { [Model]: BlobEntry } = {}
 local lastFedTargetModel: Model? = nil
@@ -139,65 +107,6 @@ local function makeCheekPart(name: string): Part
 	part.Transparency = 1
 	part.Size = Vector3.one
 	return part
-end
-
-local function createMoodBubble(
-	gui: ScreenGui,
-	body: BasePart
-): (BillboardGui, Frame, TextLabel, UIScale)
-	-- Centered on the same anchor as HudController's progress bar (body.Size.Y / 2 + 2),
-	-- with the pill pinned at the top of a 112px container so it stays cleanly above the bar
-	-- at every blob scale and camera distance.
-	local billboard = Instance.new("BillboardGui")
-	billboard.Name = "MoodBubble"
-	billboard.Adornee = body
-	billboard.AlwaysOnTop = true
-	billboard.MaxDistance = 120
-	billboard.Size = UDim2.fromOffset(188, 112)
-	billboard.StudsOffsetWorldSpace = Vector3.yAxis * (body.Size.Y / 2 + 2)
-	billboard.Enabled = false
-	billboard.Parent = gui
-
-	local frame = Instance.new("Frame")
-	frame.Name = "Pill"
-	frame.AnchorPoint = Vector2.new(0.5, 0)
-	frame.Position = UDim2.new(0.5, 0, 0, 2)
-	frame.Size = UDim2.fromScale(1, 0.25)
-	frame.BackgroundColor3 = Color3.fromRGB(30, 24, 56)
-	frame.BorderSizePixel = 0
-	frame.Active = false
-	frame.Parent = billboard
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = frame
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(30, 24, 56)
-	stroke.Thickness = 2
-	stroke.Parent = frame
-
-	local scale = Instance.new("UIScale")
-	scale.Scale = 1
-	scale.Parent = frame
-
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(1, -12, 1, -4)
-	label.Position = UDim2.fromOffset(6, 2)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
-	label.TextScaled = true
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.Text = ""
-	label.Active = false
-	label.Parent = frame
-
-	local textLimit = Instance.new("UITextSizeConstraint")
-	textLimit.MaxTextSize = 15
-	textLimit.MinTextSize = 9
-	textLimit.Parent = label
-
-	return billboard, frame, label, scale
 end
 
 local function characterAnchor(targetPlayer: Player): Vector3?
@@ -282,7 +191,7 @@ local function destroyEntry(model: Model)
 	for _, conn in entry.conns do
 		conn:Disconnect()
 	end
-	entry.billboard:Destroy()
+	BlobMoodBubble.Destroy(entry.moodBubble)
 	entry.cheekLeft:Destroy()
 	entry.cheekRight:Destroy()
 	if lastFedTargetModel == model then
@@ -553,26 +462,6 @@ local function computeMood(entry: BlobEntry, now: number, serverNow: number): Mo
 	return "Idle"
 end
 
-local function applyMoodBubble(entry: BlobEntry, mood: Mood, now: number)
-	entry.billboard.StudsOffsetWorldSpace = Vector3.yAxis * (entry.body.Size.Y / 2 + 2)
-	local style = MOOD_STYLES[mood]
-	if not style then
-		entry.billboard.Enabled = false
-		return
-	end
-	entry.billboard.Enabled = true
-	entry.bubbleLabel.Text = style.text
-	entry.bubbleFrame.BackgroundColor3 = style.bg
-	entry.bubbleLabel.TextColor3 = style.fg
-	if mood == "Ready" then
-		entry.bubbleScale.Scale = 1 + math.sin(now * 8) * 0.08
-	elseif mood == "Sleepy" then
-		entry.bubbleScale.Scale = 0.96 + math.sin(now * 2.5) * 0.04
-	else
-		entry.bubbleScale.Scale = 1
-	end
-end
-
 local function registerBlob(blob: Model, owner: Player)
 	if entries[blob] or not moodGui then
 		return
@@ -582,7 +471,7 @@ local function registerBlob(blob: Model, owner: Player)
 		return
 	end
 
-	local billboard, frame, label, scale = createMoodBubble(moodGui, body)
+	local moodBubble = BlobMoodBubble.Create(moodGui, body)
 	local entry: BlobEntry = {
 		model = blob,
 		body = body,
@@ -598,10 +487,7 @@ local function registerBlob(blob: Model, owner: Player)
 		gazeDir = Vector2.zero,
 		trackBlend = 1,
 		appliedFrame = -1,
-		billboard = billboard,
-		bubbleFrame = frame,
-		bubbleLabel = label,
-		bubbleScale = scale,
+		moodBubble = moodBubble,
 		cheekLeft = makeCheekPart("CheekLeft"),
 		cheekRight = makeCheekPart("CheekRight"),
 		binding = nil,
@@ -952,31 +838,34 @@ function BlobMood.Init()
 			end
 
 			entry.mood = computeMood(entry, now, serverNow)
-			applyMoodBubble(entry, entry.mood, now)
+			local inBubbleRange = BlobMoodBubble.IsInRange(entry.body, entry.moodBubble)
+			BlobMoodBubble.Present(entry.moodBubble, entry.body, entry.mood, now)
 
 			-- Smoothly blend out player eye tracking while food is flying so BlobLife tracks the food.
-			local foodInFlight = now - entry.lastFoodAt < flightDuration
-			local targetBlend = if foodInFlight then 0 else 1
-			entry.trackBlend += (targetBlend - entry.trackBlend) * math.min(1, dt * 10)
+			if inBubbleRange then
+				local foodInFlight = now - entry.lastFoodAt < flightDuration
+				local targetBlend = if foodInFlight then 0 else 1
+				entry.trackBlend += (targetBlend - entry.trackBlend) * math.min(1, dt * 10)
 
-			local targetPos = chooseGazeTarget(entry, now)
-			local desiredGaze = Vector2.zero
-			if targetPos then
-				local refFrame = if entry.binding
-					then entry.binding.body.CFrame
-					else entry.body.CFrame
-				local localOffset = refFrame:PointToObjectSpace(targetPos)
-				local horiz = Vector2.new(localOffset.X, localOffset.Y)
-				local denom = math.max(horiz.Magnitude, math.max(localOffset.Z, 4))
-				if denom > 0 then
-					desiredGaze = Vector2.new(
-						math.clamp(localOffset.X / denom, -1, 1),
-						math.clamp(localOffset.Y / denom, -0.75, 0.75)
-					)
+				local targetPos = chooseGazeTarget(entry, now)
+				local desiredGaze = Vector2.zero
+				if targetPos then
+					local refFrame = if entry.binding
+						then entry.binding.body.CFrame
+						else entry.body.CFrame
+					local localOffset = refFrame:PointToObjectSpace(targetPos)
+					local horiz = Vector2.new(localOffset.X, localOffset.Y)
+					local denom = math.max(horiz.Magnitude, math.max(localOffset.Z, 4))
+					if denom > 0 then
+						desiredGaze = Vector2.new(
+							math.clamp(localOffset.X / denom, -1, 1),
+							math.clamp(localOffset.Y / denom, -0.75, 0.75)
+						)
+					end
 				end
+				local alpha = 1 - math.exp(-EYE_TRACK_SPEED * dt)
+				entry.gazeDir = entry.gazeDir:Lerp(desiredGaze, alpha)
 			end
-			local alpha = 1 - math.exp(-EYE_TRACK_SPEED * dt)
-			entry.gazeDir = entry.gazeDir:Lerp(desiredGaze, alpha)
 		end
 	end)
 end
