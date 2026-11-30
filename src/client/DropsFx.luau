@@ -560,7 +560,7 @@ local function buildOddsPanel(): () -> ()
 	screen.Parent = player:WaitForChild("PlayerGui")
 	local toggle = Instance.new("TextButton")
 	toggle.AnchorPoint = Vector2.new(1, 0.5)
-	toggle.Position = UDim2.new(1, -12, 0.62, 0)
+	toggle.Position = UDim2.new(1, -12, 0.5, 62)
 	toggle.Size = UDim2.fromOffset(112, 44)
 	toggle.BackgroundColor3 = INK
 	toggle.TextColor3 = Color3.new(1, 1, 1)
@@ -572,7 +572,7 @@ local function buildOddsPanel(): () -> ()
 	toggle.Parent = screen
 	local panel = Instance.new("TextLabel")
 	panel.AnchorPoint = Vector2.new(1, 1)
-	panel.Position = UDim2.new(1, -12, 0.62, -28)
+	panel.Position = UDim2.new(1, -12, 0.5, 34)
 	panel.Size = UDim2.fromOffset(250, 132)
 	panel.BackgroundColor3 = INK
 	panel.BackgroundTransparency = 0.1

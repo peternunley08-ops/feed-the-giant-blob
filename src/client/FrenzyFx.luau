@@ -183,9 +183,9 @@ function FrenzyFx.Init()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	local chip = Instance.new("TextLabel")
-	chip.Position = UDim2.new(1, -98, 0, 124)
+	chip.Position = UDim2.new(1, -98, 0, 130) -- below the 44px Daily button, above Boosts at 164
 	chip.AnchorPoint = Vector2.new(1, 0)
-	chip.Size = UDim2.fromOffset(100, 38)
+	chip.Size = UDim2.fromOffset(100, 32)
 	style(chip)
 	chip.Parent = gui
 

@@ -27,7 +27,7 @@ local TOP = 86 + 18 * (Config.LeaderboardHudRows + 1) + 6 -- just below the Pops
 local WIDTH = 168
 local HEADER_HEIGHT = 18
 local TOTALS_LINE_HEIGHT = 14
-local SUBTITLE_HEIGHT = 11
+local SUBTITLE_HEIGHT = 13
 local ROW_HEIGHT = 14
 local MAX_ROWS = 4
 local PINNED_ROW = "Lit Tree"
@@ -65,7 +65,7 @@ local function makeLabel(
 		then Enum.TextTruncate.None
 		else Enum.TextTruncate.AtEnd
 	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = size
+	limit.MaxTextSize = math.max(size, minSize or 12)
 	limit.MinTextSize = minSize or 12
 	limit.Parent = label
 	label.Parent = parent
