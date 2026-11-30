@@ -61,6 +61,12 @@ function InviterThanksFx.Init(lifetime: Instance)
 
 	local initialId = player:GetAttribute("InviterThanksToastId")
 	local lastId = if typeof(initialId) == "number" then initialId else 0
+	if typeof(initialId) == "number" and initialId > 0 then
+		local initialText = player:GetAttribute("InviterThanksToast")
+		if typeof(initialText) == "string" and initialText ~= "" then
+			show(initialText)
+		end
+	end
 	local connection = player:GetAttributeChangedSignal("InviterThanksToastId"):Connect(function()
 		local id = player:GetAttribute("InviterThanksToastId")
 		if typeof(id) ~= "number" or id <= lastId then

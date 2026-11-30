@@ -15,8 +15,6 @@ local ReferralThanksMath = require(ReplicatedStorage.Shared.ReferralThanksMath)
 local PlayerData = require(script.Parent.PlayerData)
 local Wardrobe = require(script.Parent.Wardrobe)
 
-local INVITER_THANKS_KIND = "InviterThanks"
-
 local Referrals = {}
 
 -- Studio can't fake invite join data, so in Studio a server-side attribute stands in for it:
@@ -94,20 +92,6 @@ local function grantInviterCoins(
 	return true
 end
 
-local function deliverInviterThanks(referrerId: number, friendName: string, coins: number)
-	local inviter = Players:GetPlayerByUserId(referrerId)
-	local inviterData = if inviter then PlayerData.Get(inviter) else nil
-	if inviter and inviterData then
-		grantInviterCoins(inviter, inviterData, friendName, coins)
-		return
-	end
-	PlayerData.SendProfileMessage(referrerId, {
-		Kind = INVITER_THANKS_KIND,
-		FriendName = friendName,
-		Coins = coins,
-	})
-end
-
 function Referrals.OnJoinerFirstPop(joiner: Player, popsBefore: number)
 	local data = PlayerData.Get(joiner)
 	if
@@ -120,39 +104,23 @@ function Referrals.OnJoinerFirstPop(joiner: Player, popsBefore: number)
 	then
 		return
 	end
-	data.InviterThanksTriggered = true
 	local referrerId = data.ReferredByUserId
 	if referrerId == joiner.UserId then
 		return
 	end
-	deliverInviterThanks(referrerId, displayName(joiner), Config.Referrals.InviterThanksCoins)
-end
-
-local function onProfileMessage(
-	player: Player,
-	data: PlayerData.Data,
-	message: { [string]: any },
-	processed: () -> ()
-)
-	if message.Kind ~= INVITER_THANKS_KIND then
+	local inviter = Players:GetPlayerByUserId(referrerId)
+	local inviterData = if inviter then PlayerData.Get(inviter) else nil
+	if not inviter or not inviterData then
 		return
 	end
-	local friendName = message.FriendName
-	local coins = message.Coins
-	if
-		typeof(friendName) ~= "string"
-		or friendName == ""
-		or typeof(coins) ~= "number"
-		or coins <= 0
-	then
-		processed()
+	local friendName = displayName(joiner)
+	local coins = Config.Referrals.InviterThanksCoins
+	if not grantInviterCoins(inviter, inviterData, friendName, coins) then
 		return
 	end
-	grantInviterCoins(player, data, friendName, math.floor(coins))
-	processed()
+	-- shortcut: joiner flag and inviter coins save in separate profiles; a crash between saves can drop or repeat one 250-coin gift, upgrade to a gift id if gifts grow.
+	data.InviterThanksTriggered = true
 end
-
-PlayerData.RegisterProfileMessageHandler(onProfileMessage)
 
 -- Grants the referral reward if this join came from an invite. True only the first time.
 function Referrals.TryGrant(player: Player, joinData: { [string]: any }): boolean

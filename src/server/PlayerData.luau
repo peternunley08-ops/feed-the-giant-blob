@@ -144,25 +144,7 @@ local granting: { [Profile]: boolean } = {}
 local cashChanged = Instance.new("BindableEvent")
 
 local profileLoaded = Instance.new("BindableEvent")
-type ProfileMessageHandler = (
-	player: Player,
-	data: Data,
-	message: { [string]: any },
-	processed: () -> ()
-) -> ()
-local profileMessageHandlers: { ProfileMessageHandler } = {}
 local PlayerData = { CashChanged = cashChanged.Event, ProfileLoaded = profileLoaded.Event }
-
-function PlayerData.RegisterProfileMessageHandler(handler: ProfileMessageHandler)
-	table.insert(profileMessageHandlers, handler)
-end
-
-function PlayerData.SendProfileMessage(userId: number, message: { [string]: any }): boolean
-	if typeof(userId) ~= "number" or userId <= 0 or userId % 1 ~= 0 or type(message) ~= "table" then
-		return false
-	end
-	return Store:MessageAsync(tostring(userId), message)
-end
 
 local function validCash(value: number): boolean
 	return typeof(value) == "number" and value >= 0 and value <= MAX_SAFE_CASH and value % 1 == 0
@@ -421,25 +403,6 @@ local function loadPlayer(player: Player)
 
 	if player.Parent == Players and profile:IsActive() then
 		PlayerData.StampOnLastSave(profile)
-		profile:MessageHandler(function(message, processed)
-			if type(message) ~= "table" then
-				processed()
-				return
-			end
-			local finished = false
-			local function finish()
-				if not finished then
-					finished = true
-					processed()
-				end
-			end
-			for _, handler in profileMessageHandlers do
-				handler(player, data, message, finish)
-			end
-			if not finished then
-				finish()
-			end
-		end)
 		profiles[player] = profile
 		PlayerData.SyncBigBang(player, data)
 		profileLoaded:Fire(player)

@@ -313,7 +313,7 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	data.Mass = 0
 	local popsBefore = data.Pops
 	data.Pops += 1
-	Referrals.OnJoinerFirstPop(owner, popsBefore)
+	task.spawn(Referrals.OnJoinerFirstPop, owner, popsBefore)
 	-- The Mega POP text shows this exact payout. One attribute carries "pops:payout" in a
 	-- single write, so the client can never pair an amount with a different POP.
 	owner:SetAttribute("PopPayout", MegaPopMath.EncodePayout(data.Pops, payout))
