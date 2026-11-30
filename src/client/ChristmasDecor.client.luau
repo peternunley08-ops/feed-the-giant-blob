@@ -289,7 +289,14 @@ snow.SpreadAngle = Vector2.new(15, 15)
 snow.Acceleration = Vector3.new(1.5, 0, 0.8)
 snow.RotSpeed = NumberRange.new(-40, 40)
 snow.Parent = snowCloud
-RunService.RenderStepped:Connect(function()
+local snowFollowInterval = 1 / Config.Performance.SnowCameraFollowHz
+local snowFollowAccum = 0
+RunService.Heartbeat:Connect(function(dt)
+	snowFollowAccum += dt
+	if snowFollowAccum < snowFollowInterval then
+		return
+	end
+	snowFollowAccum %= snowFollowInterval -- keep the remainder so low FPS still hits the Hz
 	local camera = workspace.CurrentCamera
 	if camera then
 		snowCloud.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 40, 0))

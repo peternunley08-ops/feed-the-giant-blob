@@ -743,6 +743,8 @@ local Config = {
 		}),
 	} :: { SnackSpecial },
 	LiveOps = {
+		-- Countdown/banner refresh cadence; under 1 s so displayed seconds never skip.
+		PollSeconds = 0.25,
 		-- The sign counts down to the first update slot after this date. If no new build
 		-- ships by then, it says "Update coming soon!" instead of a fake countdown.
 		ReleasedOn = { Year = 2026, Month = 11, Day = 28 },
@@ -1092,9 +1094,14 @@ local Config = {
 	Season = {
 		Christmas = true,
 		-- One prop per free grid cell fills the empty grass. Raise to cut the part count (~3.9k at 24).
-		DecorCellSize = 24,
+		DecorCellSize = 28,
 		DecorSeed = 1225,
-		SnowPerSecond = 60,
+		SnowPerSecond = 28,
+	},
+	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
+	Performance = {
+		WeatherParticleRate = 12,
+		SnowCameraFollowHz = 20,
 	},
 }
 
@@ -1152,5 +1159,6 @@ table.freeze(Config.PopupQueue.Priority)
 table.freeze(Config.PopupQueue.StaleSeconds)
 table.freeze(Config.PopupQueue)
 table.freeze(Config.Season)
+table.freeze(Config.Performance)
 
 return table.freeze(Config)

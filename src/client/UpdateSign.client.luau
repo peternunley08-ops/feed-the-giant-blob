@@ -4,7 +4,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Schedule = require(ReplicatedStorage.Shared.Schedule)
@@ -97,4 +96,9 @@ end
 
 gui.Parent = player:WaitForChild("PlayerGui")
 render()
-RunService.Heartbeat:Connect(render)
+task.spawn(function()
+	while gui.Parent do
+		render()
+		task.wait(Config.LiveOps.PollSeconds)
+	end
+end)
