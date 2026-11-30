@@ -10,6 +10,7 @@ Adding a new bonus: add it here with the right stack ("add" for temporary buffs,
 progression, Bonuses.AddPass for paid passes) and nowhere else.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,6 +25,7 @@ local LiveOps = require(script.Parent.LiveOps)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 local SnackStand = require(script.Parent.SnackStand)
+local StandingFeeding = require(ReplicatedStorage.Shared.StandingFeeding)
 local VillageTree = require(script.Parent.VillageTree)
 local Weather = require(script.Parent.Weather)
 
@@ -117,6 +119,42 @@ local function addDoubleCoins(list: { Bonuses.Entry }, owns: boolean, kinds: { B
 	end
 end
 
+local function findBlob(owner: Player): Model?
+	local map = workspace:FindFirstChild("Map")
+	local candidates: { StandingFeeding.BlobCandidate<Model> } = {}
+	for _, plot in CollectionService:GetTagged("Plot") do
+		if map and plot:IsA("Model") and plot:IsDescendantOf(map) then
+			local blob = plot:FindFirstChild("Blob")
+			if blob and blob:IsA("Model") then
+				local ownerId = blob:GetAttribute("OwnerUserId")
+				if typeof(ownerId) == "number" then
+					table.insert(candidates, { ownerUserId = ownerId, blob = blob })
+				end
+			end
+		end
+	end
+	return StandingFeeding.SelectOwnedBlob(candidates, owner.UserId)
+end
+
+local function ownBlobAttrs(player: Player): StandingFeeding.OwnBlobAttrs?
+	local blob = findBlob(player)
+	if not blob then
+		return nil
+	end
+	return {
+		frenzyMultiplier = blob:GetAttribute("FrenzyMultiplier"),
+		buddyBonusPercent = blob:GetAttribute("BuddyBonusPercent"),
+	}
+end
+
+-- Live feeding bonuses on the owner's blob (same values Throw uses for self-feeds).
+local function addFeeding(list: { Bonuses.Entry }, player: Player)
+	StandingFeeding.Append(list, {
+		yumCombo = player:GetAttribute("YumCombo"),
+		ownBlob = ownBlobAttrs(player),
+	})
+end
+
 local function addPopProgression(list: { Bonuses.Entry }, player: Player, mutation: string)
 	if mutation ~= "None" then
 		Bonuses.Add(
@@ -177,14 +215,15 @@ function BonusSources.Pop(
 	return list
 end
 
--- The boosts a player has right now on their own blob, for the HUD chip. Moment-to-moment
--- bonuses (Yum Combo, Frenzy, Best Buddies) have their own HUD and are left out here.
+-- The boosts a player has right now on their own blob, for the HUD chip. Includes live
+-- Yum Combo, Feeding Frenzy and Best Buddies so chip totals match Throw on self-feeds.
 function BonusSources.Standing(
 	player: Player,
 	data: PlayerData.Data,
 	doubleCoins: boolean
 ): { Bonuses.Entry }
 	local list: { Bonuses.Entry } = {}
+	addFeeding(list, player)
 	addStorm(list, data)
 	addYum(list, player)
 	addWorld(list)
@@ -207,8 +246,52 @@ end
 
 local published: { [Player]: string } = {}
 local checking: { [Player]: boolean } = {}
+local blobWatched: { [Player]: Model? } = {}
+local blobWatchDisconnect: { [Player]: () -> () } = {}
+local comboWatchDisconnect: { [Player]: () -> () } = {}
+local publish: (Player) -> ()
 
-local function publish(player: Player)
+local function disconnectBlobWatch(player: Player)
+	local disconnect = blobWatchDisconnect[player]
+	if disconnect then
+		disconnect()
+		blobWatchDisconnect[player] = nil
+	end
+	blobWatched[player] = nil
+end
+
+local function ensureBlobWatch(player: Player)
+	local blob = findBlob(player)
+	if blobWatched[player] == blob then
+		return
+	end
+	disconnectBlobWatch(player)
+	blobWatched[player] = blob
+	if not blob then
+		return
+	end
+	local frenzyConn = blob:GetAttributeChangedSignal("FrenzyMultiplier"):Connect(function()
+		task.spawn(publish, player)
+	end)
+	local buddyConn = blob:GetAttributeChangedSignal("BuddyBonusPercent"):Connect(function()
+		task.spawn(publish, player)
+	end)
+	blobWatchDisconnect[player] = function()
+		frenzyConn:Disconnect()
+		buddyConn:Disconnect()
+	end
+end
+
+local function watchPlayer(player: Player)
+	local conn = player:GetAttributeChangedSignal("YumCombo"):Connect(function()
+		task.spawn(publish, player)
+	end)
+	comboWatchDisconnect[player] = function()
+		conn:Disconnect()
+	end
+end
+
+publish = function(player: Player)
 	local data = PlayerData.Get(player)
 	if not data or checking[player] then
 		return
@@ -220,6 +303,7 @@ local function publish(player: Player)
 	if player.Parent ~= Players or PlayerData.Get(player) ~= data then
 		return
 	end
+	ensureBlobWatch(player)
 	local summary = Bonuses.Summarize(BonusSources.Standing(player, data, doubleCoins))
 	local json = HttpService:JSONEncode(summary)
 	if published[player] ~= json then
@@ -233,7 +317,17 @@ function BonusSources.Init()
 		published[player] = nil
 		checking[player] = nil
 		yumEndsAt[player] = nil
+		disconnectBlobWatch(player)
+		local disconnectCombo = comboWatchDisconnect[player]
+		if disconnectCombo then
+			disconnectCombo()
+			comboWatchDisconnect[player] = nil
+		end
 	end)
+	Players.PlayerAdded:Connect(watchPlayer)
+	for _, player in Players:GetPlayers() do
+		watchPlayer(player)
+	end
 	task.spawn(function()
 		while true do
 			for _, player in Players:GetPlayers() do

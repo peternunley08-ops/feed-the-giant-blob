@@ -97,7 +97,7 @@ function WeatherFx.Init(_playerGui: PlayerGui): () -> ()
 		emitter.SpreadAngle = Vector2.new(45, 45)
 		emitter.Speed = NumberRange.new(8, 13)
 		emitter.Acceleration = Vector3.new(0, -8, 0)
-		emitter.Rate = 22
+		emitter.Rate = Config.Performance.WeatherParticleRate
 		emitter.Lifetime = NumberRange.new(1, 1.6)
 		emitter.Size = NumberSequence.new(0.35)
 		emitter.Parent = part
@@ -148,9 +148,11 @@ function WeatherFx.Init(_playerGui: PlayerGui): () -> ()
 		end)
 	)
 
+	local followInterval = 1 / Config.Performance.SnowCameraFollowHz
+	local followAccum = 0
 	table.insert(
 		connections,
-		RunService.RenderStepped:Connect(function()
+		RunService.Heartbeat:Connect(function(dt)
 			local now = workspace:GetServerTimeNow()
 			local seconds = math.max(0, math.ceil(deadline - now))
 			if seconds ~= lastSecond then
@@ -169,6 +171,11 @@ function WeatherFx.Init(_playerGui: PlayerGui): () -> ()
 			if toast.Visible and now >= toastDeadline then
 				toast.Visible = false
 			end
+			followAccum += dt
+			if followAccum < followInterval then
+				return
+			end
+			followAccum %= followInterval -- keep the remainder so low FPS still hits the Hz
 			local part = emitterPart
 			local camera = workspace.CurrentCamera
 			if part and camera then
