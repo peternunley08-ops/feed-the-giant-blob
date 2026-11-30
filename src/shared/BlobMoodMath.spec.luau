@@ -50,7 +50,7 @@ local CASES: { { name: string, run: () -> () } } = {
 			eq(BlobMoodMath.Choose(fed), "Happy", "recent feed")
 			local frenzy = base()
 			frenzy.lastFedAt = NOW - Config.FrenzyWindowSeconds + 1
-			frenzy.frenzyFeeders = 3
+			frenzy.frenzyFeeders = Config.BlobFrenzyHappyFeeders
 			eq(BlobMoodMath.Choose(frenzy), "Happy", "frenzy party")
 		end,
 	},
@@ -69,14 +69,38 @@ local CASES: { { name: string, run: () -> () } } = {
 			eq(BlobMoodMath.Choose(base()), "Idle", "default")
 		end,
 	},
+	{
+		name = "priority between moods",
+		run = function()
+			local happySleepy = base()
+			happySleepy.lastFedAt = NOW - 1
+			happySleepy.awaySeconds = Config.BlobSleepySeconds
+			eq(BlobMoodMath.Choose(happySleepy), "Happy", "happy beats sleepy")
+			local hungryStuffed = base()
+			hungryStuffed.bornAt = NOW - Config.BlobHungrySeconds - 1
+			hungryStuffed.mass = hungryStuffed.popMass
+			eq(BlobMoodMath.Choose(hungryStuffed), "Hungry", "hungry beats stuffed")
+			local stuffedFrenzy = base()
+			stuffedFrenzy.mass = stuffedFrenzy.popMass
+			stuffedFrenzy.lastFedAt = NOW - Config.BlobHappySeconds - 1
+			stuffedFrenzy.frenzyFeeders = Config.BlobFrenzyHappyFeeders
+			eq(BlobMoodMath.Choose(stuffedFrenzy), "Stuffed", "stuffed beats frenzy happy")
+			local staleFrenzy = base()
+			staleFrenzy.lastFedAt = NOW - Config.FrenzyWindowSeconds - 1
+			staleFrenzy.bornAt = NOW
+			staleFrenzy.frenzyFeeders = Config.BlobFrenzyHappyFeeders
+			eq(BlobMoodMath.Choose(staleFrenzy), "Idle", "frenzy outside window")
+		end,
+	},
 }
 
-local passed = 0
-for _, case in CASES do
-	case.run()
-	passed += 1
+return function(): number
+	for _, case in CASES do
+		local ok, err = pcall(case.run)
+		if not ok then
+			error(("BlobMoodMath.spec failed in %q: %s"):format(case.name, tostring(err)), 0)
+		end
+	end
+	print(("BlobMoodMath.spec: %d passed"):format(#CASES))
+	return #CASES
 end
-
-print(`BlobMoodMath.spec: {passed} passed`)
-
-return passed

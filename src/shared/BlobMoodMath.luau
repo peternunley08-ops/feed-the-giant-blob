@@ -5,8 +5,6 @@ local Config = require(script.Parent.Config)
 
 export type Mood = "Idle" | "Happy" | "Hungry" | "Stuffed" | "Ready" | "Sleepy" | "Proud"
 
-local HAPPY_SECONDS = 3
-
 export type Inputs = {
 	serverNow: number,
 	proudUntil: number,
@@ -29,7 +27,7 @@ function BlobMoodMath.Choose(input: Inputs): Mood
 		return "Ready"
 	end
 	local lastFed = input.lastFedAt
-	if lastFed and input.serverNow - lastFed < HAPPY_SECONDS then
+	if lastFed and input.serverNow - lastFed < Config.BlobHappySeconds then
 		return "Happy"
 	end
 	if input.awaySeconds >= Config.BlobSleepySeconds then
@@ -46,7 +44,7 @@ function BlobMoodMath.Choose(input: Inputs): Mood
 	end
 
 	if
-		input.frenzyFeeders >= 3
+		input.frenzyFeeders >= Config.BlobFrenzyHappyFeeders
 		and lastFed
 		and input.serverNow - lastFed < Config.FrenzyWindowSeconds
 	then

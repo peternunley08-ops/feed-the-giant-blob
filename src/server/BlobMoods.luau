@@ -16,6 +16,7 @@ type Tracker = {
 	proudUntil: number,
 	bornAt: number,
 	lastMood: BlobMoodMath.Mood?,
+	lastPops: number,
 	popsConn: RBXScriptConnection?,
 	fedConn: RBXScriptConnection?,
 }
@@ -113,15 +114,23 @@ local function attach(owner: Player, blob: Model)
 		proudUntil = 0,
 		bornAt = serverNow,
 		lastMood = nil,
+		lastPops = if typeof(owner:GetAttribute("Pops")) == "number"
+			then owner:GetAttribute("Pops") :: number
+			else 0,
 		popsConn = nil,
 		fedConn = nil,
 	}
 
 	tracker.popsConn = owner:GetAttributeChangedSignal("Pops"):Connect(function()
 		local pops = owner:GetAttribute("Pops")
-		if typeof(pops) ~= "number" then
+		-- Only a real new POP is Proud; a reset or admin edit must not flash it.
+		if typeof(pops) ~= "number" or pops <= tracker.lastPops then
+			if typeof(pops) == "number" then
+				tracker.lastPops = pops
+			end
 			return
 		end
+		tracker.lastPops = pops
 		local now = workspace:GetServerTimeNow()
 		tracker.bornAt = now
 		tracker.proudUntil = now + Config.BlobProudSeconds
@@ -159,32 +168,32 @@ function BlobMoods.Init()
 
 	task.spawn(function()
 		while true do
-			task.wait(2)
+			task.wait(Config.BlobMoodRefreshSeconds)
 			refreshOwners()
 		end
 	end)
 
 	RunService.Heartbeat:Connect(function(dt: number)
+		-- Moods change on whole-second thresholds, so a few checks a second is plenty.
 		tickAccum += dt
-		local awayStep = tickAccum >= 0.25
-		if awayStep then
-			tickAccum = 0
+		if tickAccum < Config.BlobMoodTickSeconds then
+			return
 		end
+		local elapsed = tickAccum
+		tickAccum = 0
 
 		local serverNow = workspace:GetServerTimeNow()
 		for _, tracker in byOwner do
-			if awayStep then
-				local body = blobBody(tracker.blob)
-				local root = characterRoot(tracker.owner)
-				if
-					body
-					and root
-					and (root.Position - body.Position).Magnitude <= Config.BlobSleepyDistance
-				then
-					tracker.awaySeconds = 0
-				else
-					tracker.awaySeconds += 0.25
-				end
+			local body = blobBody(tracker.blob)
+			local root = characterRoot(tracker.owner)
+			if
+				body
+				and root
+				and (root.Position - body.Position).Magnitude <= Config.BlobSleepyDistance
+			then
+				tracker.awaySeconds = 0
+			else
+				tracker.awaySeconds += elapsed
 			end
 			applyMood(tracker, serverNow)
 		end
