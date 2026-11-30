@@ -5,10 +5,9 @@ friends who are feeding it with you and each one's share of the goal, plus you. 
 no friend is feeding. Display only: it reads the server's GloopTopJson and your own
 GloopFill, and fires no remotes.
 
-Placement: a row in the PopupQueue.TopBanners stack (LayoutOrder 27, right under the
-"Top Gloop feeders" board), so it starts at y 86 below the top button row (y 48-80), and
-never touches the BoostsHUD, the Daily button, or a Frenzy banner (those stack in the same
-column). 190 px wide, so it fits a 360 px screen.
+Placement: one 24 px line in the PopupQueue.TopBanners stack (LayoutOrder 27, under the
+"Top Gloop feeders" board). On a 360x640 phone the snack hotbar starts at y 440 and the free
+gap under the board is only ~24-60 px, so the squad stays a single truncated line.
 
 Friends: Player:IsFriendsWith, asked once per user for the whole session (like
 server/Friends.luau) and never again.
@@ -28,7 +27,7 @@ local settings = Config.GreatGloop
 local DARK = Color3.fromRGB(40, 24, 70)
 local GOLD = Color3.fromRGB(255, 211, 65)
 local WIDTH = 190
-local ROW_HEIGHT = 20
+local LINE_HEIGHT = 24
 local PADDING = 6
 
 local player = Players.LocalPlayer
@@ -64,15 +63,15 @@ local function lookUp(userId: number, onFriend: () -> ())
 	end)
 end
 
-local function makeLabel(parent: Instance, y: number, align: Enum.TextXAlignment): TextLabel
+local function makeLabel(parent: Instance): TextLabel
 	local result = Instance.new("TextLabel")
 	result.BackgroundTransparency = 1
-	result.Position = UDim2.fromOffset(PADDING, y)
-	result.Size = UDim2.new(1, -2 * PADDING, 0, ROW_HEIGHT - 2)
+	result.Position = UDim2.fromOffset(PADDING, 2)
+	result.Size = UDim2.new(1, -2 * PADDING, 1, -4)
 	result.Font = Enum.Font.FredokaOne
 	result.TextScaled = true
-	result.TextColor3 = Color3.new(1, 1, 1)
-	result.TextXAlignment = align
+	result.TextColor3 = GOLD
+	result.TextXAlignment = Enum.TextXAlignment.Left
 	result.TextTruncate = Enum.TextTruncate.AtEnd
 	result.Text = ""
 	local stroke = Instance.new("UIStroke")
@@ -91,18 +90,13 @@ function GloopSquadChip.Init()
 	chip.BackgroundColor3 = DARK
 	chip.BackgroundTransparency = 0.2
 	chip.Visible = false
+	chip.Size = UDim2.fromOffset(WIDTH, LINE_HEIGHT)
 	chip.Parent = PopupQueue.TopBanners()
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 10)
 	corner.Parent = chip
 
-	local heading = makeLabel(chip, 3, Enum.TextXAlignment.Left)
-	heading.Text = "Gloop squad"
-	heading.TextColor3 = GOLD
-	local rows: { TextLabel } = {}
-	for index = 1, settings.SquadMaxFriends + 1 do
-		table.insert(rows, makeLabel(chip, 3 + ROW_HEIGHT * index, Enum.TextXAlignment.Left))
-	end
+	local line = makeLabel(chip)
 
 	local function refresh()
 		local awake = ReplicatedStorage:GetAttribute("GloopState") == "Awake"
@@ -122,12 +116,11 @@ function GloopSquadChip.Init()
 			)
 			else {}
 		chip.Visible = #squad > 0
-		chip.Size = UDim2.fromOffset(WIDTH, ROW_HEIGHT * (#squad + 1) + 2 * PADDING)
-		for index, row in rows do
-			local entry = squad[index]
-			row.Text = if entry then ("%s  %d%%"):format(entry.name, entry.percent) else ""
-			row.TextColor3 = if entry and entry.isYou then GOLD else Color3.new(1, 1, 1)
+		local parts: { string } = {}
+		for _, entry in squad do
+			table.insert(parts, ("%s %d%%"):format(entry.name, entry.percent))
 		end
+		line.Text = "Squad: " .. table.concat(parts, " · ")
 	end
 
 	ReplicatedStorage:GetAttributeChangedSignal("GloopState"):Connect(refresh)
