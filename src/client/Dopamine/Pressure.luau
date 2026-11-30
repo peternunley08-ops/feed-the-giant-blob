@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PopImpact = require(script.Parent.PopImpact)
 local Settings = Config.Dopamine
 local Pressure = {}
 
@@ -59,7 +60,7 @@ function Pressure.Meter(fill: Frame): (boolean) -> ()
 			return
 		end
 		stripes.Visible = active
-		if active then
+		if active and not PopImpact.ReducedMotion() then
 			slide:Play()
 			pulse:Play()
 		else

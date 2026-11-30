@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
+local PopImpact = require(script.Parent.PopImpact)
 local Settings = Config.Dopamine
 local CoinCounter = {}
 local holdUntil = 0
@@ -29,7 +30,9 @@ function CoinCounter.Step(
 		return target, 1, true
 	end
 	local shown = from + (target - from) * progress
-	local wave = math.sin(progress * math.pi) * Settings.CashPulse
+	local wave = if PopImpact.ReducedMotion()
+		then 0
+		else math.sin(progress * math.pi) * Settings.CashPulse
 	local carry = (fromScale - 1) * (1 - progress)
 	return shown, 1 + math.max(wave, carry), false
 end

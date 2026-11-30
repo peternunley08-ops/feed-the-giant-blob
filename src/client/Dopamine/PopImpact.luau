@@ -20,9 +20,10 @@ function PopImpact.ReducedMotion(): boolean
 end
 
 function PopImpact.Play()
-	if not Settings.Enabled or not Config.MegaPop.ShakeEnabled or PopImpact.ReducedMotion() then
+	if not Settings.Enabled or not Config.MegaPop.ShakeEnabled then
 		return
 	end
+	local reduced = PopImpact.ReducedMotion()
 	local character = Players.LocalPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not character or not character.Parent or not humanoid or humanoid.Health <= 0 then
@@ -80,7 +81,7 @@ function PopImpact.Play()
 	table.insert(connections, humanoid.Died:Connect(restore))
 	table.insert(connections, Players.LocalPlayer.CharacterRemoving:Connect(restore))
 
-	if camera then
+	if camera and not reduced then
 		fovActive = true
 		local peak = math.min(original + Settings.FovKick, Settings.FovLimit)
 		local inTween =
@@ -122,10 +123,14 @@ function PopImpact.Play()
 		lastFlash = now
 		local effect = Instance.new("ColorCorrectionEffect")
 		effect.Name = "PopImpact"
-		effect.Brightness = Settings.FlashBrightness
+		local flashSeconds = if reduced then Settings.FlashSeconds * 0.5 else Settings.FlashSeconds
+		local flashBrightness = if reduced
+			then Settings.FlashBrightness * 0.35
+			else Settings.FlashBrightness
+		effect.Brightness = flashBrightness
 		effect.Parent = Lighting
 		local fadeTween =
-			TweenService:Create(effect, TweenInfo.new(Settings.FlashSeconds), { Brightness = 0 })
+			TweenService:Create(effect, TweenInfo.new(flashSeconds), { Brightness = 0 })
 		flash = effect
 		fade = fadeTween
 		table.insert(

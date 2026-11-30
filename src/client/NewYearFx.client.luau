@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local NewYearMath = require(ReplicatedStorage.Shared.NewYearMath)
 local FrenzyFx = require(script.Parent.FrenzyFx)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 
 local FX = Config.Performance
 local BURST_GAP_SECONDS = 0.4
@@ -27,7 +28,11 @@ local function qualityAllows(): boolean
 end
 
 local function show(root: BasePart)
-	for _ = 1, FX.NewYearBurstsPerShow do
+	local bursts = FX.NewYearBurstsPerShow
+	if PopImpact.ReducedMotion() then
+		bursts = math.max(1, math.floor(bursts * 0.25))
+	end
+	for _ = 1, bursts do
 		if not root.Parent then
 			return
 		end

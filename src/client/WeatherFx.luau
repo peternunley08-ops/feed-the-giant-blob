@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 
 local PopupQueue = require(script.Parent.PopupQueue)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 
 local WeatherFx = {}
 local colors: { [string]: Color3 } = {
@@ -97,7 +98,11 @@ function WeatherFx.Init(_playerGui: PlayerGui): () -> ()
 		emitter.SpreadAngle = Vector2.new(45, 45)
 		emitter.Speed = NumberRange.new(8, 13)
 		emitter.Acceleration = Vector3.new(0, -8, 0)
-		emitter.Rate = Config.Performance.WeatherParticleRate
+		local rate = Config.Performance.WeatherParticleRate
+		if PopImpact.ReducedMotion() then
+			rate = math.max(1, math.floor(rate * 0.25))
+		end
+		emitter.Rate = rate
 		emitter.Lifetime = NumberRange.new(1, 1.6)
 		emitter.Size = NumberSequence.new(0.35)
 		emitter.Parent = part
