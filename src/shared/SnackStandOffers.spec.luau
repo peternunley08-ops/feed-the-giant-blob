@@ -32,8 +32,9 @@ local function run()
 
 	local single = Offers.Build({ "FizzySoda" }, 0)[1]
 	eq(Offers.BuyCaption(single, false), "Buy", "unique snack still says Buy")
+	eq(Offers.BuyCaption(nil, false), "Buy", "placeholder row caption")
 
-	print("SnackStandOffers.spec: 10 passed")
+	print("SnackStandOffers.spec: 11 passed")
 end
 
 return run

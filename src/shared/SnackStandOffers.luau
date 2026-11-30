@@ -10,8 +10,7 @@ export type Offer = {
 local SnackStandOffers = {}
 
 function SnackStandOffers.Build(stock: { string }, boughtMask: number): { Offer }
-	type Accum = { id: string, slot: number, remaining: number, copies: number }
-	local byId: { [string]: Accum } = {}
+	local byId: { [string]: Offer } = {}
 	local offers: { Offer } = {}
 	for index, id in stock do
 		local bought = bit32.band(boughtMask, bit32.lshift(1, index - 1)) ~= 0
@@ -33,7 +32,10 @@ function SnackStandOffers.Build(stock: { string }, boughtMask: number): { Offer 
 end
 
 function SnackStandOffers.BuyCaption(offer: Offer?, bagFull: boolean): string
-	if not offer or offer.remaining == 0 then
+	if not offer then
+		return "Buy"
+	end
+	if offer.remaining == 0 then
 		return "Bought"
 	end
 	if bagFull then
