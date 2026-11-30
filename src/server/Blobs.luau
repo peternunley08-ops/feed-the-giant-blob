@@ -21,6 +21,7 @@ local Purchases = require(script.Parent.Purchases)
 local SnackStand = require(script.Parent.SnackStand)
 local Referrals = require(script.Parent.Referrals)
 local Wardrobe = require(script.Parent.Wardrobe)
+local WeeklyLimited = require(script.Parent.WeeklyLimited)
 
 type Plot = {
 	model: Model,
@@ -317,6 +318,7 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	data.TutorialDone = true
 	owner:SetAttribute("TutorialDone", true)
 	task.spawn(Referrals.OnJoinerFirstPop, owner, popsBefore)
+	WeeklyLimited.OnPop(owner)
 	-- The Mega POP text shows this exact payout. One attribute carries "pops:payout" in a
 	-- single write, so the client can never pair an amount with a different POP.
 	owner:SetAttribute("PopPayout", MegaPopMath.EncodePayout(data.Pops, payout))

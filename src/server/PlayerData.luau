@@ -67,6 +67,9 @@ export type Data = {
 	Equipped: { Hat: string, Theme: string, NamePrefix: number, NameSuffix: number },
 	-- The Great Gloop (issue #80): earned by POP helpers, never sold for Robux.
 	GloopTokens: number,
+	-- Weekly Limited Blob: POPs counted toward this week's item (reset when the week id changes).
+	WeeklyLimitedWeek: number,
+	WeeklyLimitedPops: number,
 }
 type Profile = {
 	Data: Data,
@@ -140,6 +143,8 @@ local TEMPLATE: Data = {
 	-- integration: owned cosmetics share the Daily Streak 2.0 Cosmetics set above.
 	Equipped = { Hat = "", Theme = "Classic", NamePrefix = 0, NameSuffix = 0 },
 	GloopTokens = 0,
+	WeeklyLimitedWeek = 0,
+	WeeklyLimitedPops = 0,
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}

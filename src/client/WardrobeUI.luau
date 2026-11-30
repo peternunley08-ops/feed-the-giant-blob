@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local WeeklyLimitedMath = require(ReplicatedStorage.Shared.WeeklyLimitedMath)
 
 local WardrobeUI = {}
 
@@ -191,6 +192,21 @@ local function build()
 		body.CanvasSize = UDim2.fromOffset(0, list.AbsoluteContentSize.Y)
 	end
 	list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateCanvas)
+	-- Weekly Limited Blob: the server publishes the item name and this week's POP count.
+	local limited = label(body, "", 40, 1)
+	limited.TextWrapped = true
+	local function showLimited()
+		local name = player:GetAttribute("LimitedName")
+		local pops = player:GetAttribute("LimitedPops")
+		limited.Visible = typeof(name) == "string" and typeof(pops) == "number"
+		if limited.Visible then
+			limited.Text = WeeklyLimitedMath.Label(name, pops, Config.WeeklyLimited.PopsNeeded)
+		end
+	end
+	for _, attribute in { "LimitedName", "LimitedPops" } do
+		player:GetAttributeChangedSignal(attribute):Connect(showLimited)
+	end
+	showLimited()
 	label(body, "Blob name", 20, 2)
 	wordWheel(body, Config.NamePrefixes, 3, function()
 		return prefix
