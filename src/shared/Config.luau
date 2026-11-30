@@ -1095,6 +1095,12 @@ local Config = {
 		DecorCellSize = 24,
 		DecorSeed = 1225,
 		SnowPerSecond = 60,
+		Village = {
+			Center = Vector3.new(208, 0, 86),
+			Radius = 45,
+			Seed = 2512,
+			SkipMargin = 8,
+		},
 	},
 }
 
@@ -1151,6 +1157,7 @@ table.freeze(Config.SurpriseDrops)
 table.freeze(Config.PopupQueue.Priority)
 table.freeze(Config.PopupQueue.StaleSeconds)
 table.freeze(Config.PopupQueue)
+table.freeze(Config.Season.Village)
 table.freeze(Config.Season)
 
 return table.freeze(Config)

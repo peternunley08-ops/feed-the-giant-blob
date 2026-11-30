@@ -1,0 +1,461 @@
+--!strict
+-- Blobmas Village: a walk-through snowy cottage square (issue #130). Cosmetic only.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BlobmasParts = require(script.Parent.BlobmasParts)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Layout = require(ReplicatedStorage.Shared.ChristmasVillageLayout)
+
+local CREAM = Color3.fromRGB(245, 235, 210)
+local TIMBER = Color3.fromRGB(120, 75, 45)
+local BARN_RED = Color3.fromRGB(165, 45, 50)
+local WARM_WINDOW = Color3.fromRGB(255, 200, 120)
+local ICE_BLUE = Color3.fromRGB(175, 220, 245)
+local FENCE_WHITE = Color3.fromRGB(240, 245, 250)
+local LAMP_WARM = Color3.fromRGB(255, 180, 90)
+local STRIPE_RED = Color3.fromRGB(200, 40, 55)
+local STRIPE_WHITE = Color3.fromRGB(250, 250, 250)
+
+local BUILD_BATCH = 30
+local MAX_POINT_LIGHTS = 10
+
+local WALL_PALETTE =
+	{ CREAM, BARN_RED, TIMBER, BlobmasParts.GINGER, CREAM, Color3.fromRGB(210, 195, 170) }
+
+local ChristmasVillage = {}
+
+function ChristmasVillage.build(decorFolder: Folder): number
+	local villageCfg = Config.Season.Village
+	local center = villageCfg.Center
+	local rng = Random.new(villageCfg.Seed)
+
+	local villageFolder = Instance.new("Folder")
+	villageFolder.Name = "BlobmasVillage"
+	villageFolder.Parent = decorFolder
+
+	local B = BlobmasParts.makeBuilder(villageFolder)
+	local rawPart, rawDisc, rawBulb = B.part, B.disc, B.bulb
+	local pick = BlobmasParts.pick
+	local SNOW, RED, GOLD, PINE, PINE_DARK, TRUNK, BULBS =
+		BlobmasParts.SNOW,
+		BlobmasParts.RED,
+		BlobmasParts.GOLD,
+		BlobmasParts.PINE,
+		BlobmasParts.PINE_DARK,
+		BlobmasParts.TRUNK,
+		BlobmasParts.BULBS
+
+	local built = 0
+	local lightCount = 0
+
+	local function bump(inst: Instance)
+		if inst:IsA("BasePart") then
+			built += 1
+			if built % BUILD_BATCH == 0 then
+				task.wait()
+			end
+		end
+	end
+
+	local function part(
+		shape: Enum.PartType,
+		size: Vector3,
+		cframe: CFrame,
+		color: Color3,
+		material: Enum.Material?
+	): Part
+		local p = rawPart(shape, size, cframe, color, material)
+		bump(p)
+		return p
+	end
+
+	local function disc(
+		base: CFrame,
+		y: number,
+		height: number,
+		width: number,
+		color: Color3,
+		material: Enum.Material?
+	): Part
+		local p = rawDisc(base, y, height, width, color, material)
+		bump(p)
+		return p
+	end
+
+	local function bulb(cframe: CFrame, color: Color3, size: number): Part
+		local p = rawBulb(cframe, color, size)
+		bump(p)
+		return p
+	end
+
+	local function collidePart(
+		shape: Enum.PartType,
+		size: Vector3,
+		cframe: CFrame,
+		color: Color3,
+		material: Enum.Material?
+	): Part
+		local p = part(shape, size, cframe, color, material)
+		p.CanCollide = true
+		return p
+	end
+
+	local function maybeLight(parent: BasePart, brightness: number, range: number)
+		if lightCount >= MAX_POINT_LIGHTS then
+			return
+		end
+		lightCount += 1
+		local light = Instance.new("PointLight")
+		light.Brightness = brightness
+		light.Range = range
+		light.Color = LAMP_WARM
+		light.Parent = parent
+	end
+
+	local origin = CFrame.new(center)
+
+	-- Snowy village square
+	part(
+		BlobmasParts.Block,
+		Vector3.new(56, 0.35, 56),
+		origin * CFrame.new(0, 0.18, 0),
+		SNOW,
+		Enum.Material.Snow
+	)
+
+	local function centralTree(base: CFrame)
+		collidePart(
+			BlobmasParts.Cylinder,
+			Vector3.new(5, 2.2, 2.2),
+			base * CFrame.new(0, 2.75, 0) * BlobmasParts.UPRIGHT,
+			TRUNK
+		)
+		local y = 5
+		for i, width in { 14, 10.5, 7 } do
+			local w, h = width, 4.2
+			disc(base, y, h, w, if i == 2 then PINE_DARK else PINE)
+			for b = 0, 7 do
+				local angle = b / 8 * 2 * math.pi + rng:NextNumber(-0.2, 0.2)
+				bulb(
+					base
+						* CFrame.new(
+							math.cos(angle) * w * 0.42,
+							y + h / 2,
+							math.sin(angle) * w * 0.42
+						),
+					pick(rng, BULBS),
+					0.95
+				)
+			end
+			y += h * 0.82
+		end
+		disc(base, y, 1, 5.5, SNOW, Enum.Material.Snow)
+		bulb(base * CFrame.new(0, y + 2.8, 0), GOLD, 2.6)
+	end
+
+	centralTree(origin)
+
+	local function wreathOnDoor(base: CFrame, wallZ: number)
+		part(
+			BlobmasParts.Cylinder,
+			Vector3.new(0.35, 2.4, 2.4),
+			base * CFrame.new(0, 2.4, wallZ) * BlobmasParts.UPRIGHT,
+			Color3.fromRGB(30, 110, 55)
+		)
+		bulb(base * CFrame.new(0.9, 2.5, wallZ), RED, 0.55)
+		bulb(base * CFrame.new(-0.9, 2.5, wallZ), RED, 0.55)
+		bulb(base * CFrame.new(0, 3.5, wallZ), GOLD, 0.5)
+	end
+
+	local function cottage(slot: Layout.CottageSlot, index: number)
+		local scale = rng:NextNumber(0.88, 1.12)
+		local wall = WALL_PALETTE[(index - 1) % #WALL_PALETTE + 1]
+		local w, d, h = 7 * scale, 5.5 * scale, 4.2 * scale
+		local base = CFrame.new(slot.position) * CFrame.Angles(0, slot.yaw, 0)
+
+		collidePart(BlobmasParts.Block, Vector3.new(w, h, d), base * CFrame.new(0, h / 2, 0), wall)
+		part(
+			BlobmasParts.Block,
+			Vector3.new(w + 0.35, 0.55, d + 0.35),
+			base * CFrame.new(0, h + 0.2, 0),
+			SNOW,
+			Enum.Material.Snow
+		)
+		local roof = Vector3.new(w + 1.2, 0.55, d * 0.55)
+		part(
+			BlobmasParts.Block,
+			roof,
+			base * CFrame.new(0, h + 1.1, -d * 0.22) * CFrame.Angles(math.rad(-38), 0, 0),
+			SNOW,
+			Enum.Material.Snow
+		)
+		part(
+			BlobmasParts.Block,
+			roof,
+			base * CFrame.new(0, h + 1.1, d * 0.22) * CFrame.Angles(math.rad(38), 0, 0),
+			SNOW,
+			Enum.Material.Snow
+		)
+
+		local frontZ = -d / 2 - 0.12
+		part(
+			BlobmasParts.Block,
+			Vector3.new(1.5 * scale, 2.8 * scale, 0.25),
+			base * CFrame.new(0, 1.5 * scale, frontZ),
+			Color3.fromRGB(85, 50, 30)
+		)
+		wreathOnDoor(base, frontZ - 0.15)
+
+		for _, x in { -w * 0.28, w * 0.28 } do
+			part(
+				BlobmasParts.Block,
+				Vector3.new(1.8 * scale, 1.6 * scale, 0.2),
+				base * CFrame.new(x, 2.3 * scale, frontZ),
+				WARM_WINDOW,
+				Enum.Material.Neon
+			)
+		end
+
+		local chim = part(
+			BlobmasParts.Block,
+			Vector3.new(1.1 * scale, 2.4 * scale, 1.1 * scale),
+			base * CFrame.new(w * 0.32, h + 2, d * 0.25),
+			Color3.fromRGB(100, 100, 110)
+		)
+		local smoke = Instance.new("ParticleEmitter")
+		smoke.Color = ColorSequence.new(Color3.fromRGB(200, 200, 210))
+		smoke.Size = NumberSequence.new(0.8)
+		smoke.Lifetime = NumberRange.new(2.5, 4)
+		smoke.Speed = NumberRange.new(1, 2)
+		smoke.Rate = 3
+		smoke.Transparency = NumberSequence.new(0.4, 1)
+		smoke.SpreadAngle = Vector2.new(12, 12)
+		smoke.Parent = chim
+
+		for side = -1, 1, 2 do
+			part(
+				BlobmasParts.Ball,
+				Vector3.new(2.8 * scale, 1.2 * scale, 2 * scale),
+				base * CFrame.new(side * w / 2 + side * 0.5, 0.5, 0),
+				SNOW,
+				Enum.Material.Snow
+			)
+		end
+	end
+
+	local slots = Layout.cottageSlots(center)
+	for i, slot in slots do
+		cottage(slot, i)
+	end
+
+	-- Frozen pond (offset from centre)
+	local pondBase = origin * CFrame.new(18, 0, -14)
+	disc(pondBase, 0.05, 0.35, 13, SNOW, Enum.Material.Snow)
+	part(
+		BlobmasParts.Cylinder,
+		Vector3.new(0.4, 11, 11),
+		pondBase * CFrame.new(0, 0.22, 0) * BlobmasParts.UPRIGHT,
+		ICE_BLUE,
+		Enum.Material.Ice
+	)
+
+	local function stall(signText: string, offset: Vector3)
+		local base = origin * CFrame.new(offset.X, 0, offset.Z)
+		collidePart(
+			BlobmasParts.Block,
+			Vector3.new(4.5, 2.8, 3),
+			base * CFrame.new(0, 1.4, 0),
+			TIMBER
+		)
+		for i = 0, 5 do
+			local t = i / 5
+			local stripe = if i % 2 == 0 then STRIPE_RED else STRIPE_WHITE
+			part(
+				BlobmasParts.Block,
+				Vector3.new(5, 0.65, 1.05),
+				base
+					* CFrame.new(0, 3.4 + t * 0.05, -1.55 + t * 0.15)
+					* CFrame.Angles(math.rad(-18), 0, 0),
+				stripe
+			)
+		end
+		local anchor =
+			part(BlobmasParts.Block, Vector3.one, base * CFrame.new(0, 4.5, -2.8), STRIPE_RED)
+		anchor.Transparency = 1
+		local gui = Instance.new("BillboardGui")
+		gui.Size = UDim2.fromScale(7, 2.2)
+		gui.LightInfluence = 0
+		gui.MaxDistance = 80
+		gui.Parent = anchor
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Text = signText
+		label.TextScaled = true
+		label.Font = Enum.Font.FredokaOne
+		label.TextColor3 = BlobmasParts.WHITE
+		label.TextStrokeColor3 = STRIPE_RED
+		label.TextStrokeTransparency = 0
+		label.Parent = gui
+	end
+
+	stall("Hot Cocoa", Vector3.new(-20, 0, 12))
+	stall("Cookies", Vector3.new(-8, 0, 20))
+
+	-- Fire pit with warm light
+	local pitBase = origin * CFrame.new(6, 0, 22)
+	collidePart(
+		BlobmasParts.Cylinder,
+		Vector3.new(0.5, 4.5, 4.5),
+		pitBase * CFrame.new(0, 0.3, 0) * BlobmasParts.UPRIGHT,
+		Color3.fromRGB(80, 80, 85)
+	)
+	for i = 0, 7 do
+		local angle = i / 8 * 2 * math.pi
+		collidePart(
+			BlobmasParts.Block,
+			Vector3.new(0.7, 1.2, 0.7),
+			pitBase * CFrame.new(math.cos(angle) * 2.6, 0.6, math.sin(angle) * 2.6),
+			TIMBER
+		)
+	end
+	local fireAnchor =
+		part(BlobmasParts.Ball, Vector3.one, pitBase * CFrame.new(0, 1.2, 0), BlobmasParts.ORANGE)
+	fireAnchor.Transparency = 1
+	local fire = Instance.new("Fire")
+	fire.Size = 4
+	fire.Heat = 6
+	fire.Parent = fireAnchor
+	maybeLight(fireAnchor, 0.85, 18)
+
+	-- Benches
+	local function bench(at: CFrame)
+		collidePart(
+			BlobmasParts.Block,
+			Vector3.new(4, 0.45, 1.2),
+			at * CFrame.new(0, 0.55, 0),
+			TIMBER
+		)
+		collidePart(
+			BlobmasParts.Block,
+			Vector3.new(0.35, 1.1, 1.2),
+			at * CFrame.new(-1.7, 0.35, 0),
+			TIMBER
+		)
+		collidePart(
+			BlobmasParts.Block,
+			Vector3.new(0.35, 1.1, 1.2),
+			at * CFrame.new(1.7, 0.35, 0),
+			TIMBER
+		)
+	end
+	bench(origin * CFrame.new(-6, 0, -20) * CFrame.Angles(0, math.rad(25), 0))
+	bench(origin * CFrame.new(10, 0, -18) * CFrame.Angles(0, math.rad(-15), 0))
+
+	-- Picket fence along the plaza-facing edge
+	local toPlaza = (Vector3.new(0, 0, 0) - center).Unit
+	local fenceStart = center + toPlaza * 38 + Vector3.new(-toPlaza.Z, 0, toPlaza.X) * 14
+	for i = 0, 10 do
+		local t = i / 10
+		local pos = fenceStart + (toPlaza * -1) * (t * 22) + toPlaza * (t * 4)
+		local post = collidePart(
+			BlobmasParts.Block,
+			Vector3.new(0.35, 2.4, 0.35),
+			CFrame.new(pos + Vector3.new(0, 1.2, 0)),
+			FENCE_WHITE
+		)
+		if i < 10 then
+			part(
+				BlobmasParts.Block,
+				Vector3.new(2.2, 0.25, 0.2),
+				CFrame.new(pos + toPlaza * -1.1 + Vector3.new(0, 1.8, 0)),
+				FENCE_WHITE
+			)
+		end
+		_ = post
+	end
+
+	-- Lamp posts near paths through the village
+	local lampSpots = {
+		center + Vector3.new(28, 0, 36),
+		center + Vector3.new(38, 0, 8),
+		center + Vector3.new(12, 0, 38),
+		center + Vector3.new(-2, 0, 32),
+	}
+	for _, spot in lampSpots do
+		local base = CFrame.new(spot)
+		disc(base, 0, 6, 0.55, Color3.fromRGB(60, 60, 65))
+		disc(base, 2.8, 0.7, 0.75, Color3.fromRGB(50, 50, 55))
+		local lampTop = part(
+			BlobmasParts.Ball,
+			Vector3.one * 1.4,
+			base * CFrame.new(0, 6.4, 0),
+			LAMP_WARM,
+			Enum.Material.Neon
+		)
+		maybeLight(lampTop, 0.55, 14)
+	end
+
+	-- Bulb strings between cottages
+	for i = 1, #slots do
+		local a = slots[i].position
+		local b = slots[i % #slots + 1].position
+		local mid = (a + b) / 2 + Vector3.new(0, 8.5, 0)
+		local span = (b - a).Magnitude
+		local count = math.max(4, math.floor(span / 2.5))
+		for j = 0, count do
+			local t = j / count
+			local p = a:Lerp(b, t) + Vector3.new(0, 7 + math.sin(t * math.pi) * 2.5, 0)
+			bulb(CFrame.new(p), BULBS[(i + j) % #BULBS + 1], 0.65)
+		end
+		_ = mid
+	end
+
+	-- Welcome arch facing the plaza
+	local archBase = CFrame.new(center + toPlaza * 44)
+	archBase = CFrame.lookAt(archBase.Position, center) * CFrame.new(0, 0, 0)
+	collidePart(
+		BlobmasParts.Block,
+		Vector3.new(1.2, 7.5, 1.2),
+		archBase * CFrame.new(-5, 3.75, 0),
+		TIMBER
+	)
+	collidePart(
+		BlobmasParts.Block,
+		Vector3.new(1.2, 7.5, 1.2),
+		archBase * CFrame.new(5, 3.75, 0),
+		TIMBER
+	)
+	part(BlobmasParts.Block, Vector3.new(11, 1.2, 1.4), archBase * CFrame.new(0, 7.5, 0), RED)
+	for j = 0, 10 do
+		bulb(archBase * CFrame.new(-5 + j, 6.2, 0), pick(rng, BULBS), 0.55)
+	end
+	local signAnchor = part(BlobmasParts.Block, Vector3.one, archBase * CFrame.new(0, 8.6, 0), RED)
+	signAnchor.Transparency = 1
+	local signGui = Instance.new("BillboardGui")
+	signGui.Size = UDim2.fromScale(14, 3.2)
+	signGui.LightInfluence = 0
+	signGui.MaxDistance = 120
+	signGui.Parent = signAnchor
+	local signLabel = Instance.new("TextLabel")
+	signLabel.Size = UDim2.fromScale(1, 1)
+	signLabel.BackgroundTransparency = 1
+	signLabel.Text = "Blobmas Village"
+	signLabel.TextScaled = true
+	signLabel.Font = Enum.Font.FredokaOne
+	signLabel.TextColor3 = GOLD
+	signLabel.TextStrokeColor3 = RED
+	signLabel.TextStrokeTransparency = 0
+	signLabel.Parent = signGui
+
+	local total = 0
+	for _, d in villageFolder:GetDescendants() do
+		if d:IsA("BasePart") then
+			total += 1
+		end
+	end
+	return total
+end
+
+return ChristmasVillage
