@@ -1073,6 +1073,16 @@ local Config = {
 			{ Id = "GloopPuddle", Name = "Gloop Puddle", Color = Color3.fromRGB(170, 130, 250) },
 		},
 	},
+
+	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).
+	-- Set Christmas = false after the holidays to bring back the green map.
+	Season = {
+		Christmas = true,
+		-- One prop per free grid cell fills the empty grass. Bigger cells = fewer parts on phones.
+		DecorCellSize = 24,
+		DecorSeed = 1225,
+		SnowPerSecond = 60,
+	},
 }
 
 for _, food in Config.Foods do
@@ -1128,5 +1138,6 @@ table.freeze(Config.SurpriseDrops)
 table.freeze(Config.PopupQueue.Priority)
 table.freeze(Config.PopupQueue.StaleSeconds)
 table.freeze(Config.PopupQueue)
+table.freeze(Config.Season)
 
 return table.freeze(Config)
