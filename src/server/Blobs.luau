@@ -22,6 +22,7 @@ local SnackStand = require(script.Parent.SnackStand)
 local Referrals = require(script.Parent.Referrals)
 local Wardrobe = require(script.Parent.Wardrobe)
 local ShoutAnnounceMath = require(ReplicatedStorage.Shared.ShoutAnnounceMath)
+local TwinPopMath = require(ReplicatedStorage.Shared.TwinPopMath)
 
 type Plot = {
 	model: Model,
@@ -269,12 +270,10 @@ local function awardTwinPop(owner: Player, twinBonus: number)
 			lastTwinPopBannerAt = now
 			bannerNames = partnerName .. " + " .. ownerName
 		end
-		ReplicatedStorage:SetAttribute("TwinPopNames", bannerNames)
 		ReplicatedStorage:SetAttribute(
-			"TwinPopUserIds",
-			string.format("%d,%d", partner.UserId, owner.UserId)
+			"TwinPopSpotlight",
+			TwinPopMath.EncodeSpotlight(twinPopId, partner.UserId, owner.UserId, bannerNames)
 		)
-		ReplicatedStorage:SetAttribute("TwinPopId", twinPopId)
 	end
 end
 

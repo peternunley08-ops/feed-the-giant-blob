@@ -630,7 +630,7 @@ local Config = {
 	BuddyHelperShare = 0.75,
 	TwinPopWindowSeconds = 5,
 	TwinPopBonus = 0.25,
-	-- Twin POP spotlight (post-launch #20): server-wide top banner via Shouts.
+	-- Twin POP spotlight (post-launch #20): FrenzyFx top banner; names skip on cooldown.
 	TwinPopSpotlightCooldownSeconds = 30,
 	TestFriends = false,
 	SnackStormSeconds = 60,
@@ -814,7 +814,6 @@ local Config = {
 		},
 		CooldownSeconds = 2,
 		ShowSeconds = 3,
-		ServerAnnounceShowSeconds = 4,
 	},
 	-- M16: Sky Snacks weather, aligned to UTC.
 	WeatherEverySeconds = 600,

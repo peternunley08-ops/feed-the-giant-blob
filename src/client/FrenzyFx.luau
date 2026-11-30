@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local TwinPopMath = require(ReplicatedStorage.Shared.TwinPopMath)
 local PopupQueue = require(script.Parent.PopupQueue)
 local player = Players.LocalPlayer
 local FrenzyFx = {}
@@ -268,28 +269,31 @@ function FrenzyFx.Init()
 		addPlot(plot)
 	end
 
-	local lastId = ReplicatedStorage:GetAttribute("TwinPopId")
+	local function lastSpotlightId(): number?
+		local initial =
+			TwinPopMath.DecodeSpotlight(ReplicatedStorage:GetAttribute("TwinPopSpotlight"))
+		return if initial then initial.id else nil
+	end
+	local lastId = lastSpotlightId()
 	local banner: TextLabel? = nil
-	ReplicatedStorage:GetAttributeChangedSignal("TwinPopId"):Connect(function()
+	ReplicatedStorage:GetAttributeChangedSignal("TwinPopSpotlight"):Connect(function()
 		task.defer(function()
-			local id = ReplicatedStorage:GetAttribute("TwinPopId")
-			if typeof(id) ~= "number" or id == lastId then
+			local spotlight =
+				TwinPopMath.DecodeSpotlight(ReplicatedStorage:GetAttribute("TwinPopSpotlight"))
+			if not spotlight or spotlight.id == lastId then
 				return
 			end
-			lastId = id
-			local names = ReplicatedStorage:GetAttribute("TwinPopNames")
-			local showBanner = typeof(names) == "string" and names ~= ""
+			lastId = spotlight.id
 
-			local popperIds: { [number]: boolean } = {}
-			local rawIds = ReplicatedStorage:GetAttribute("TwinPopUserIds")
-			if typeof(rawIds) == "string" then
-				for _, part in string.split(rawIds, ",") do
-					local uid = tonumber(part)
-					if uid then
-						popperIds[uid] = true
-					end
-				end
-			end
+			local bonusPct = math.round(Config.TwinPopBonus * 100)
+			local isPopper = TwinPopMath.IsPopper(spotlight, player.UserId)
+			local names = spotlight.names
+			local showBanner = isPopper or names ~= ""
+
+			local popperIds: { [number]: boolean } = {
+				[spotlight.userIdA] = true,
+				[spotlight.userIdB] = true,
+			}
 
 			if showBanner then
 				if banner then
@@ -300,13 +304,12 @@ function FrenzyFx.Init()
 				message.LayoutOrder = 32
 				message.Size = UDim2.new(1, 0, 0, 34)
 				message.TextWrapped = true
-				local isPopper = popperIds[player.UserId] == true
 				if isPopper then
-					message.Text = string.format(
-						"TWIN POP! %s (+%d%%)",
-						names,
-						math.round(Config.TwinPopBonus * 100)
-					)
+					if names ~= "" then
+						message.Text = string.format("TWIN POP! %s (+%d%%)", names, bonusPct)
+					else
+						message.Text = string.format("TWIN POP! (+%d%%)", bonusPct)
+					end
 				else
 					message.Text = "Twin POP! " .. names
 				end

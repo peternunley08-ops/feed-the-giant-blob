@@ -126,7 +126,7 @@ local function watch(owner: Player)
 	end)
 end
 
-local function build(): ScreenGui
+local function build()
 	local remote =
 		ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(RemoteNames.Shout) :: RemoteEvent
 
@@ -182,7 +182,6 @@ local function build(): ScreenGui
 			grid.Visible = false
 		end
 	end)
-	return gui
 end
 
 function ShoutsUI.Init()
