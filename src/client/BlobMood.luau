@@ -46,6 +46,7 @@ type BlobEntry = {
 	mood: Mood,
 	gazeDir: Vector2,
 	trackBlend: number,
+	inBubbleRange: boolean,
 	appliedFrame: number,
 	moodBubble: BlobMoodBubble.MoodBubble,
 	cheekLeft: Part,
@@ -277,7 +278,7 @@ local function applyVisualOverlay(entry: BlobEntry)
 	end
 
 	-- 2. Eye tracking toward nearest feeder/player (yields to BlobLife while food flies in).
-	if entry.trackBlend > 0.01 then
+	if entry.inBubbleRange and entry.trackBlend > 0.01 then
 		local sleepy = mood == "Sleepy"
 		if binding.eyeLeft and binding.pupilLeft then
 			shiftPupil(binding.eyeLeft, binding.pupilLeft, entry.gazeDir, entry.trackBlend, sleepy)
@@ -486,6 +487,7 @@ local function registerBlob(blob: Model, owner: Player)
 		mood = "Idle",
 		gazeDir = Vector2.zero,
 		trackBlend = 1,
+		inBubbleRange = false,
 		appliedFrame = -1,
 		moodBubble = moodBubble,
 		cheekLeft = makeCheekPart("CheekLeft"),
@@ -839,6 +841,7 @@ function BlobMood.Init()
 
 			entry.mood = computeMood(entry, now, serverNow)
 			local inBubbleRange = BlobMoodBubble.IsInRange(entry.body, entry.moodBubble)
+			entry.inBubbleRange = inBubbleRange
 			BlobMoodBubble.Present(entry.moodBubble, entry.body, entry.mood, now)
 
 			-- Smoothly blend out player eye tracking while food is flying so BlobLife tracks the food.

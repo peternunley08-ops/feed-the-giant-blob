@@ -128,12 +128,14 @@ end
 
 function BlobMoodBubble.Present(bubble: MoodBubble, body: BasePart, mood: Mood, now: number)
 	if not isInRange(body, bubble.billboard) then
+		bubble.billboard.Enabled = false
 		return
 	end
 
 	bubble.billboard.StudsOffsetWorldSpace = Vector3.yAxis * (body.Size.Y / 2 + 2)
 
-	if bubble.presentedMood ~= mood then
+	local needsPresentation = not bubble.billboard.Enabled or bubble.presentedMood ~= mood
+	if needsPresentation then
 		bubble.presentedMood = mood
 		local style = MOOD_STYLES[mood]
 		if not style then
