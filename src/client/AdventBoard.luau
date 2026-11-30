@@ -43,8 +43,24 @@ function AdventBoard.mount(village: Folder, arch: CFrame)
 	board.Face = Enum.NormalId.Back
 	board.LightInfluence = 0
 	board.Active = true
+	board.ResetOnSpawn = false
 	board.Enabled = false
 	board.Parent = playerGui
+
+	local claimDay: number? = nil
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Open Today's Door"
+	prompt.ObjectText = "Blobmas Advent"
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+	prompt.RequiresLineOfSight = false
+	prompt.Enabled = false
+	prompt.Parent = panel
+	prompt.Triggered:Connect(function()
+		if claimDay then
+			remote:FireServer(claimDay)
+		end
+	end)
 
 	local function button(text: string, position: UDim2, size: UDim2): TextButton
 		local tile = Instance.new("TextButton")
@@ -130,6 +146,8 @@ function AdventBoard.mount(village: Folder, arch: CFrame)
 		panel.Transparency = if board.Enabled then 0 else 1
 		panel.CanQuery = board.Enabled
 		if not day then
+			claimDay = nil
+			prompt.Enabled = false
 			return
 		end
 		local savedYear = player:GetAttribute("AdventYear")
@@ -157,6 +175,13 @@ function AdventBoard.mount(village: Folder, arch: CFrame)
 		gift.BackgroundColor3 = if available then GOLD elseif claimed then RED else LOCKED
 		gift.TextColor3 = if available then PINE else Color3.new(1, 1, 1)
 		gift.Interactable = available
+
+		local today = if day == AdventMath.GiftDay then gift else doors[day]
+		claimDay = if today and today.Interactable then day else nil
+		prompt.ActionText = if day == AdventMath.GiftDay
+			then "Open Dec 25 Gift"
+			else "Open Today's Door"
+		prompt.Enabled = claimDay ~= nil
 	end
 
 	task.spawn(function()
