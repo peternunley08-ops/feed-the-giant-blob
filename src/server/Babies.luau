@@ -17,6 +17,46 @@ export type BabyEntry = PlayerData.BabyEntry
 local Babies = {}
 local rng = Random.new()
 
+type Helper = {
+	id: string,
+	rarity: typeof(Config.BabyRarities[1]),
+	deadline: number?,
+}
+local activeHelpers: { [Player]: { Helper } } = {}
+local pendingHelpers: { [Player]: { Helper } } = {}
+
+local function refreshHelpers(player: Player, data: PlayerData.Data)
+	local previous = activeHelpers[player] or {}
+	local helpers: { Helper } = {}
+	for _, id in data.EquippedBabies do
+		local existing: Helper? = nil
+		for _, helper in previous do
+			if helper.id == id then
+				existing = helper
+				break
+			end
+		end
+		if existing then
+			table.insert(helpers, existing)
+			continue
+		end
+		for _, baby in data.Babies do
+			if baby.InstanceId == id then
+				local rarity = BabyMath.GetRarity(baby.Rarity)
+				if rarity then
+					table.insert(helpers, { id = id, rarity = rarity })
+				end
+				break
+			end
+		end
+	end
+	if RunService:IsStudio() then
+		assert(#helpers == #data.EquippedBabies, "Every equipped baby needs a resolved helper")
+	end
+	-- Commit the lineup on Heartbeat so edits between ticks preserve existing timers.
+	pendingHelpers[player] = helpers
+end
+
 local function validTimestamp(value: any): boolean
 	return type(value) == "number" and value > 0 and value % 1 == 0
 end
@@ -114,6 +154,7 @@ local function load(player: Player)
 	data.Eggs = eggs
 	data.Babies = owned
 	data.EquippedBabies = equipped
+	refreshHelpers(player, data)
 	sync(player, data)
 end
 
@@ -198,66 +239,45 @@ function Babies.StudioFastForwardEggs(player: Player)
 end
 
 function Babies.PopBonus(player: Player): number
-	local data = PlayerData.Get(player)
 	local bonus = 0
-	if data then
-		for _, id in data.EquippedBabies do
-			for _, baby in data.Babies do
-				if baby.InstanceId == id then
-					local rarity = BabyMath.GetRarity(baby.Rarity)
-					if rarity then
-						bonus += rarity.PopPayoutBonus
-					end
-					break
-				end
-			end
+	local helpers = pendingHelpers[player] or activeHelpers[player]
+	if helpers and PlayerData.Get(player) then
+		for _, helper in helpers do
+			bonus += helper.rarity.PopPayoutBonus
 		end
 	end
 	return bonus
 end
 
 function Babies.Init(addMass: (Player, number) -> ())
-	local deadlines: { [Player]: { [string]: number } } = {}
 	Players.PlayerRemoving:Connect(function(player)
-		deadlines[player] = nil
+		activeHelpers[player] = nil
+		pendingHelpers[player] = nil
 	end)
 	RunService.Heartbeat:Connect(function()
+		for player, helpers in pendingHelpers do
+			activeHelpers[player] = if #helpers > 0 then helpers else nil
+		end
+		table.clear(pendingHelpers)
 		local now = os.clock()
-		for _, player in Players:GetPlayers() do
+		for player, helpers in activeHelpers do
 			local data = PlayerData.Get(player)
-			if not data then
+			local food = data and Config.Foods[data.FoodLevel]
+			if not food then
 				continue
 			end
-			local timers = deadlines[player] or {}
-			deadlines[player] = timers
-			local active: { [string]: boolean } = {}
-			for _, id in data.EquippedBabies do
-				active[id] = true
-				for _, baby in data.Babies do
-					if baby.InstanceId == id then
-						local rarity = BabyMath.GetRarity(baby.Rarity)
-						local food = Config.Foods[data.FoodLevel]
-						if rarity and food then
-							if not timers[id] then
-								timers[id] = now + rarity.IntervalSeconds
-							elseif now >= timers[id] then
-								timers[id] = now + rarity.IntervalSeconds
-								addMass(player, food.Mass * rarity.MassShare)
-								local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-								local event = remotes
-									and remotes:FindFirstChild(RemoteNames.FoodThrown)
-								if event and event:IsA("RemoteEvent") then
-									event:FireAllClients(player, player, food.Id, id)
-								end
-							end
-						end
-						break
+			for _, helper in helpers do
+				local deadline = helper.deadline
+				if not deadline then
+					helper.deadline = now + helper.rarity.IntervalSeconds
+				elseif now >= deadline then
+					helper.deadline = now + helper.rarity.IntervalSeconds
+					addMass(player, food.Mass * helper.rarity.MassShare)
+					local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+					local event = remotes and remotes:FindFirstChild(RemoteNames.FoodThrown)
+					if event and event:IsA("RemoteEvent") then
+						event:FireAllClients(player, player, food.Id, helper.id)
 					end
-				end
-			end
-			for id in timers do
-				if not active[id] then
-					timers[id] = nil
 				end
 			end
 		end
@@ -296,6 +316,7 @@ function Babies.Init(addMass: (Player, number) -> ())
 			end
 			data.EquippedBabies[slot] = id
 		end
+		refreshHelpers(player, data)
 		sync(player, data)
 	end)
 	PlayerData.ProfileLoaded:Connect(load)
