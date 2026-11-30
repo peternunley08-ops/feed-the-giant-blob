@@ -151,7 +151,7 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 		for i, width in { 14, 10.5, 7 } do
 			local w, h = width, 4.2
 			disc(base, y, h, w, if i == 2 then PINE_DARK else PINE)
-			local tierRadius = w / 2 + 0.6
+			local tierRadius = w / 2 + 0.475
 			for b = 0, 7 do
 				local angle = b / 8 * 2 * math.pi + rng:NextNumber(-0.2, 0.2)
 				bulb(
@@ -232,6 +232,19 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 			SNOW,
 			Enum.Material.Snow
 		)
+		local gableDepth = d * 0.55 + 0.2
+		local gableH = 1.1 * scale
+		for _, side in { -1, 1 } do
+			part(
+				Enum.PartType.Wedge,
+				Vector3.new(0.45, gableH, gableDepth),
+				base
+					* CFrame.new(side * (w / 2 + 0.22), h + 0.55 + gableH / 2, 0)
+					* CFrame.Angles(0, side * math.rad(90), math.rad(-38)),
+				SNOW,
+				Enum.Material.Snow
+			)
+		end
 		part(
 			BlobmasParts.Block,
 			Vector3.new(1.5 * scale, 2.8 * scale, 0.25),
@@ -318,7 +331,7 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 			part(
 				BlobmasParts.Block,
 				Vector3.new(stripeW, 0.65, 1.05),
-				base * CFrame.new(x, 3.65, -1.55) * CFrame.Angles(math.rad(-18), 0, 0),
+				base * CFrame.new(x, 3.12, -1.55) * CFrame.Angles(math.rad(-18), 0, 0),
 				stripe
 			)
 		end
@@ -407,7 +420,7 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 		part(
 			BlobmasParts.Block,
 			Vector3.new(0.2, 0.25, span.Magnitude),
-			CFrame.lookAt(mid, mid + span) * CFrame.new(0, 0, -span.Magnitude / 2),
+			CFrame.lookAt(mid, mid + span),
 			FENCE_WHITE
 		)
 	end
@@ -461,7 +474,7 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 				part(
 					BlobmasParts.Block,
 					Vector3.new(0.08, 0.08, len),
-					CFrame.lookAt((p0 + p1) / 2, p1) * CFrame.new(0, 0, -len / 2),
+					CFrame.lookAt((p0 + p1) / 2, p1),
 					Color3.fromRGB(40, 40, 45)
 				)
 			end
@@ -469,7 +482,7 @@ function ChristmasVillage.build(decorFolder: Folder): (number, VillageLifeParts)
 	end
 
 	-- Welcome arch facing the plaza
-	local archBase = CFrame.new(center + toPlaza * 44)
+	local archBase = CFrame.new(center + toPlaza * 43.5)
 	archBase = CFrame.lookAt(archBase.Position, center) * CFrame.new(0, 0, 0)
 	part(BlobmasParts.Block, Vector3.new(1.2, 7.5, 1.2), archBase * CFrame.new(-5, 3.75, 0), TIMBER)
 	part(BlobmasParts.Block, Vector3.new(1.2, 7.5, 1.2), archBase * CFrame.new(5, 3.75, 0), TIMBER)
