@@ -76,6 +76,7 @@ export type Data = {
 	-- Weekly Limited Blob: POPs counted toward this week's item (reset when the week id changes).
 	WeeklyLimitedWeek: number,
 	WeeklyLimitedPops: number,
+	SnowflakeMask: number,
 }
 type Profile = {
 	Data: Data,
@@ -157,6 +158,7 @@ local TEMPLATE: Data = {
 	GloopTokens = 0,
 	WeeklyLimitedWeek = 0,
 	WeeklyLimitedPops = 0,
+	SnowflakeMask = 0,
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}

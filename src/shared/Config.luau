@@ -653,6 +653,13 @@ local Config = {
 	DailyScaleBasePayout = 600,
 	DailyWeeklySavers = 1,
 	DailyDay7HatId = "StreakStar",
+	SnowflakeHuntHatId = "GlacierSpark",
+	SnowflakeHunt = table.freeze({
+		Count = 10,
+		CoinsPerFlake = 75,
+		CollectDistance = 8,
+		ClaimsPerSecond = 3,
+	}),
 	-- Roblox badge asset IDs from Creator Hub → Badges. 0 = not set yet; server skips award silently.
 	Badges = table.freeze({
 		FirstPop = 0,
@@ -1153,6 +1160,7 @@ local Config = {
 			{ Id = "StarryTiara", Name = "Starry Tiara" },
 			-- The Great Gloop prize (Config.GreatGloop.Prizes); never sold.
 			{ Id = "GloopEarmuffs", Name = "Gloop Earmuffs" },
+			{ Id = "GlacierSpark", Name = "Glacier Spark" },
 		},
 		-- Robux themes name a PurchaseConfig.Themes key; id 0 there keeps them disabled.
 		Themes = {
