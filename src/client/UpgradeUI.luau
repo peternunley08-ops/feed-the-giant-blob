@@ -29,7 +29,7 @@ function UpgradeUI.Init()
 	local toggle = Instance.new("TextButton")
 	toggle.AnchorPoint = Vector2.new(0.5, 0)
 	-- Leave room for Codes and keep the affordability pulse clear of its neighbors.
-	toggle.Position = UDim2.new(0.5, -25, 0, 48)
+	toggle.Position = UDim2.new(0.5, -25, 0, 42)
 	toggle.Size = UDim2.fromOffset(110, 44)
 	toggle.BackgroundColor3 = idleColor
 	toggle.TextColor3 = Color3.new(1, 1, 1)

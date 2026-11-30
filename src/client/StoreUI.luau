@@ -37,13 +37,13 @@ function StoreUI.CreatePanel(
 	end
 	local toggle = StoreUI.AddButton(gui, name)
 	toggle.AnchorPoint = Vector2.new(0.5, 0)
-	toggle.Position = UDim2.new(0.5, offset, 0, 48)
+	toggle.Position = UDim2.new(0.5, offset, 0, 42)
 	toggle.Size = UDim2.fromOffset(width, 44)
 
 	local panel = Instance.new("ScrollingFrame")
 	panel.Name = name
 	panel.AnchorPoint = Vector2.new(0.5, 0)
-	panel.Position = UDim2.new(0.5, 0, 0, 98)
+	panel.Position = UDim2.new(0.5, 0, 0, 90)
 	panel.Size = UDim2.new(0.9, 0, 0.68, -86)
 	panel.BackgroundTransparency = 1
 	panel.BorderSizePixel = 0

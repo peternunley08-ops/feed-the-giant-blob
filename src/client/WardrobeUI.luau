@@ -159,8 +159,8 @@ local function build()
 
 	local tabs = Instance.new("Frame")
 	tabs.BackgroundTransparency = 1
-	tabs.Position = UDim2.fromOffset(12, 48)
-	tabs.Size = UDim2.new(1, -24, 0, 32)
+	tabs.Position = UDim2.fromOffset(12, 56)
+	tabs.Size = UDim2.new(1, -24, 0, 44)
 	tabs.Parent = panel
 	local hatsTab = button(tabs, "Hats", UDim2.new(0.5, -2, 1, 0), GREEN)
 	local themesTab = button(tabs, "Plot theme", hatsTab.Size, PURPLE)
@@ -181,8 +181,8 @@ local function build()
 	body.ScrollBarThickness = 4
 	body.VerticalScrollBarInset = Enum.ScrollBarInset.Always
 	body.Selectable = false
-	body.Position = UDim2.fromOffset(12, 88)
-	body.Size = UDim2.new(1, -24, 1, -100)
+	body.Position = UDim2.fromOffset(12, 100)
+	body.Size = UDim2.new(1, -24, 1, -112)
 	body.Parent = panel
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 4)
@@ -223,7 +223,7 @@ local function build()
 	end, function(value)
 		suffix = value
 	end)
-	local save = button(body, "Name my blob!", UDim2.new(1, 0, 0, 36), GREEN)
+	local save = button(body, "Name my blob!", UDim2.new(1, 0, 0, 44), GREEN)
 	save.LayoutOrder = 5
 	save.Activated:Connect(function()
 		setName:FireServer(prefix, suffix)

@@ -321,7 +321,7 @@ local function addAdminButton(gui: ScreenGui)
 	local button = Instance.new("TextButton")
 	button.Name = "AdminGloop"
 	button.AnchorPoint = Vector2.new(0, 0.5)
-	button.Position = UDim2.new(0, 8, 0.5, 138)
+	button.Position = UDim2.new(0, 8, 0.5, 106)
 	button.Size = UDim2.fromOffset(120, 44)
 	button.BackgroundColor3 = DARK
 	button.Font = Enum.Font.FredokaOne

@@ -160,7 +160,7 @@ function BlobDex.Init()
 		heading.TextWrapped = false
 		heading.TextScaled = true
 		local headingLimit = Instance.new("UITextSizeConstraint")
-		headingLimit.MaxTextSize = 11
+		headingLimit.MaxTextSize = 12
 		headingLimit.MinTextSize = 12
 		headingLimit.Parent = heading
 	end

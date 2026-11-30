@@ -167,7 +167,7 @@ local function build()
 	-- bottom-right THROW/Jump buttons, and the phone thumbstick's corner.
 	button = Instance.new("TextButton")
 	button.Name = "VisitBiggest"
-	button.Text = "Visit Biggest"
+	button.Text = "Biggest"
 	button.AnchorPoint = Vector2.new(0, 0)
 	button.Position = UDim2.new(0, 8, 0.5, 30)
 	button.Size = UDim2.fromOffset(84, 44)

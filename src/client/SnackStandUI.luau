@@ -358,7 +358,7 @@ function SnackStandUI.Init()
 		slotPadding.Parent = slot
 		local slotLimit = Instance.new("UITextSizeConstraint")
 		slotLimit.MinTextSize = 12
-		slotLimit.MaxTextSize = 11
+		slotLimit.MaxTextSize = 12
 		slotLimit.Parent = slot
 		table.insert(slots, slot)
 		table.insert(
