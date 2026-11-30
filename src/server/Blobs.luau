@@ -189,6 +189,7 @@ local function render(owner: Player, blob: Blob, data: PlayerData.Data)
 	local scale = BlobMath.Scale(data.Mass, data.Tier, data.BigBangs)
 	local ready = data.Mass >= popMass
 
+	data.BestBlobSize = math.max(data.BestBlobSize, math.round(Config.BlobBaseSize * scale * 100))
 	blob.model:ScaleTo(blob.baseScale * scale)
 	blob.model:SetAttribute("Scale", scale)
 	blob.model:SetAttribute("ReadyToPop", ready)
