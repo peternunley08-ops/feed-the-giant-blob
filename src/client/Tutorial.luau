@@ -75,7 +75,12 @@ function Tutorial.Init()
 	task.spawn(function()
 		local gui =
 			Startup.Wait(Startup.Wait(player, "PlayerGui", "Tutorial"), "BlobHUD", "Tutorial")
-		if not gui or player:GetAttribute("TutorialDone") == true then
+		-- TutorialDone is nil until the profile loads; wait so veterans never enter the tutorial path.
+		local loadDeadline = os.clock() + 20 -- same bound as Startup.Wait
+		while player:GetAttribute("TutorialDone") == nil and os.clock() < loadDeadline do
+			task.wait(0.1)
+		end
+		if not gui or player:GetAttribute("TutorialDone") ~= false then
 			firstPopStepsOver = true
 			return
 		end
@@ -188,6 +193,9 @@ function Tutorial.Init()
 		end
 
 		firstPopStepsOver = true
+		from:Destroy()
+		target:Destroy()
+		pile:Destroy()
 
 		local foodLevel = player:GetAttribute("FoodLevel") :: number? or 1
 		local nextFood = Config.Foods[foodLevel + 1]
@@ -236,9 +244,6 @@ function Tutorial.Init()
 			upgradesArrow:Destroy()
 		end
 
-		from:Destroy()
-		target:Destroy()
-		pile:Destroy()
 		hint:Destroy()
 	end)
 end
