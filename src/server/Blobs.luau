@@ -19,6 +19,7 @@ local BonusSources = require(script.Parent.BonusSources)
 local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 local SnackStand = require(script.Parent.SnackStand)
+local Referrals = require(script.Parent.Referrals)
 local Wardrobe = require(script.Parent.Wardrobe)
 
 type Plot = {
@@ -189,6 +190,7 @@ local function render(owner: Player, blob: Blob, data: PlayerData.Data)
 	local scale = BlobMath.Scale(data.Mass, data.Tier, data.BigBangs)
 	local ready = data.Mass >= popMass
 
+	data.BestBlobSize = math.max(data.BestBlobSize, math.round(Config.BlobBaseSize * scale * 100))
 	blob.model:ScaleTo(blob.baseScale * scale)
 	blob.model:SetAttribute("Scale", scale)
 	blob.model:SetAttribute("ReadyToPop", ready)
@@ -310,7 +312,9 @@ local function pop(owner: Player, blob: Blob, player: Player)
 	owner:SetAttribute("LastPopCenter", blob.body.Position)
 	owner:SetAttribute("LastPopSize", blob.body.Size)
 	data.Mass = 0
+	local popsBefore = data.Pops
 	data.Pops += 1
+	task.spawn(Referrals.OnJoinerFirstPop, owner, popsBefore)
 	-- The Mega POP text shows this exact payout. One attribute carries "pops:payout" in a
 	-- single write, so the client can never pair an amount with a different POP.
 	owner:SetAttribute("PopPayout", MegaPopMath.EncodePayout(data.Pops, payout))

@@ -26,6 +26,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Purchases = require(script.Parent.Purchases)
 local SnackStand = require(script.Parent.SnackStand)
 local StandingFeeding = require(ReplicatedStorage.Shared.StandingFeeding)
+local VillageTree = require(script.Parent.VillageTree)
 local Weather = require(script.Parent.Weather)
 
 local PUBLISH_SECONDS = 0.5
@@ -66,12 +67,17 @@ local function addYum(list: { Bonuses.Entry }, player: Player)
 	end
 end
 
--- Starts (or refreshes) a temporary "Yum!" growth buff. Server only: called by Drops.
-function BonusSources.GrantYum(player: Player, seconds: number)
-	if seconds > 0 and seconds < math.huge then
-		local endsAt = workspace:GetServerTimeNow() + seconds
-		yumEndsAt[player] = math.max(yumEndsAt[player] or 0, endsAt)
+-- Returns true when a server grant starts or extends the temporary "Yum!" growth buff.
+function BonusSources.GrantYum(player: Player, seconds: number): boolean
+	if not (seconds > 0 and seconds < math.huge) then
+		return false
 	end
+	local endsAt = workspace:GetServerTimeNow() + seconds
+	if endsAt <= (yumEndsAt[player] or 0) then
+		return false
+	end
+	yumEndsAt[player] = endsAt
+	return true
 end
 
 local function addStorm(list: { Bonuses.Entry }, data: PlayerData.Data)
@@ -90,6 +96,7 @@ end
 -- Server-wide buffs: the Giant Feast and the current weather.
 local function addWorld(list: { Bonuses.Entry })
 	Bonuses.Add(list, "growth", "Giant Feast", LiveOps.MassMultiplier(), "add")
+	Bonuses.Add(list, "growth", "Lit Tree", VillageTree.MassMultiplier(), "add")
 	local weather = Weather.Current()
 	if weather then
 		Bonuses.Add(list, "growth", weather.Name, Weather.MassMultiplier(), "add")

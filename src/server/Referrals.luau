@@ -4,22 +4,27 @@
 -- The reward is saved in PlayerData, so rejoining never pays it again. Every id in
 -- Config.Invites.ReferralRewardIds that is a Wardrobe item (the Buddy Cap) is granted through
 -- Wardrobe.Grant; the Buddy Burger is still waiting for a later milestone.
+-- Inviter thank-you (issue #150): coins when a referred friend gets their first POP.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ReferralThanksMath = require(ReplicatedStorage.Shared.ReferralThanksMath)
 local PlayerData = require(script.Parent.PlayerData)
 local Wardrobe = require(script.Parent.Wardrobe)
 
 local Referrals = {}
+
+local INVITER_LOAD_WAIT_SECONDS = 10
 
 -- Studio can't fake invite join data, so in Studio a server-side attribute stands in for it:
 --   game.Players.Player1:SetAttribute("StudioFakeReferrerId", 12345)
 local STUDIO_FAKE_ATTRIBUTE = "StudioFakeReferrerId"
 
 local checked: { [Player]: boolean } = {}
+local toastIds: { [Player]: number } = {}
 
 -- Gives the Wardrobe items of the referral reward. Safe to repeat: owned items stay owned.
 local function grantItems(player: Player)
@@ -28,6 +33,10 @@ local function grantItems(player: Player)
 			Wardrobe.Grant(player, id)
 		end
 	end
+end
+
+local function displayName(player: Player): string
+	return if player.DisplayName == "" then player.Name else player.DisplayName
 end
 
 local function referrerFrom(player: Player, joinData: { [string]: any }): number?
@@ -41,6 +50,89 @@ local function referrerFrom(player: Player, joinData: { [string]: any }): number
 		return nil
 	end
 	return referrer
+end
+
+local function capState(data: PlayerData.Data): ReferralThanksMath.CapState
+	return { Day = data.InviterThanksDay, Count = data.InviterThanksToday }
+end
+
+local function writeCapState(data: PlayerData.Data, state: ReferralThanksMath.CapState)
+	data.InviterThanksDay = state.Day
+	data.InviterThanksToday = state.Count
+end
+
+local function showThanksToast(inviter: Player, friendName: string, coins: number)
+	local id = (toastIds[inviter] or 0) + 1
+	toastIds[inviter] = id
+	inviter:SetAttribute(
+		"InviterThanksToast",
+		`Your friend {friendName} got their first POP! +{coins}`
+	)
+	inviter:SetAttribute("InviterThanksToastId", id)
+end
+
+local function grantInviterCoins(
+	inviter: Player,
+	inviterData: PlayerData.Data,
+	friendName: string,
+	coins: number
+): boolean
+	local now = os.time()
+	local ok, nextState = ReferralThanksMath.TryConsumeDailyGrant(
+		capState(inviterData),
+		Config.Referrals.InviterThanksPerDay,
+		now
+	)
+	if not ok then
+		return false
+	end
+	if not PlayerData.AddCash(inviter, coins) then
+		return false
+	end
+	writeCapState(inviterData, nextState)
+	showThanksToast(inviter, friendName, coins)
+	return true
+end
+
+function Referrals.OnJoinerFirstPop(joiner: Player, popsBefore: number)
+	local data = PlayerData.Get(joiner)
+	if
+		not data
+		or not ReferralThanksMath.ShouldRewardFirstPop(
+			popsBefore,
+			data.ReferredByUserId,
+			data.InviterThanksTriggered
+		)
+	then
+		return
+	end
+	local referrerId = data.ReferredByUserId
+	if referrerId == joiner.UserId then
+		return
+	end
+	local inviter = Players:GetPlayerByUserId(referrerId)
+	if not inviter then
+		return
+	end
+	-- The inviter may still be loading their profile; give it a short grace window (runs in a spawned thread).
+	local inviterData = PlayerData.Get(inviter)
+	local waited = 0
+	while not inviterData and inviter.Parent and waited < INVITER_LOAD_WAIT_SECONDS do
+		waited += task.wait(0.5)
+		inviterData = PlayerData.Get(inviter)
+	end
+	-- Re-read the joiner after yielding: they may have left, or a second POP may have already granted.
+	data = PlayerData.Get(joiner)
+	if not inviterData or not data or data.InviterThanksTriggered then
+		return
+	end
+	local friendName = displayName(joiner)
+	local coins = Config.Referrals.InviterThanksCoins
+	if not grantInviterCoins(inviter, inviterData, friendName, coins) then
+		return
+	end
+	-- shortcut: joiner flag and inviter coins save in separate profiles; a crash between saves can drop or repeat one 250-coin gift, upgrade to a gift id if gifts grow.
+	data.InviterThanksTriggered = true
 end
 
 -- Grants the referral reward if this join came from an invite. True only the first time.
@@ -102,6 +194,7 @@ function Referrals.Init()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		checked[player] = nil
+		toastIds[player] = nil
 	end)
 end
 

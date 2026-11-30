@@ -6,6 +6,7 @@ local Babies = require(script.Parent.Babies)
 local Drops = require(script.Parent.Drops)
 local GreatGloop = require(script.Parent.GreatGloop)
 local LiveOps = require(script.Parent.LiveOps)
+local VillageTree = require(script.Parent.VillageTree)
 local Weather = require(script.Parent.Weather)
 
 local StudioTestHooks = {}
@@ -43,6 +44,22 @@ function StudioTestHooks.Init()
 	end
 
 	local server = script.Parent
+	watch(server, "TestAdventTime", function(value)
+		if value == false then
+			workspace:SetAttribute("StudioAdventTime", nil)
+		elseif
+			typeof(value) == "number"
+			and value % 1 == 0
+			and value >= 0
+			and value < 253402300800
+		then
+			workspace:SetAttribute("StudioAdventTime", value)
+		else
+			warn(
+				"[StudioTestHooks] Use a whole UTC Unix timestamp, or false to reset the advent date."
+			)
+		end
+	end)
 	watch(server, "TestWeather", function(value)
 		if value ~= false and (typeof(value) ~= "string" or not Weather.StudioStart(value)) then
 			warn("[StudioTestHooks] Use a weather name or ID from Config.WeatherTypes.")
@@ -56,6 +73,11 @@ function StudioTestHooks.Init()
 	watch(server, "TestWakeGloop", function(value)
 		if value == true and not GreatGloop.WakeNow() then
 			warn("[StudioTestHooks] Wait until the Great Gloop is sleeping.")
+		end
+	end)
+	watch(server, "TestVillageTreeThrows", function(value)
+		if typeof(value) == "number" and not VillageTree.StudioAddThrows(value) then
+			warn("[StudioTestHooks] Set TestVillageTreeThrows to a positive throw count.")
 		end
 	end)
 

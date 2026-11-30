@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
+local LeaderboardService = require(script.Parent.LeaderboardService)
 local ProfileStore = require(script.Parent.Packages.ProfileStore)
 
 export type EggEntry =
@@ -26,6 +28,7 @@ export type Data = {
 	EquippedBabies: { string },
 	ArmLevel: number,
 	Pops: number,
+	BestBlobSize: number, -- Peak height in hundredths of a stud.
 	TiersUnlocked: { [string]: boolean },
 	-- POP Mutations (M11): current blob mutation, pity counter, and unlocked "Tier:Mutation" Dex cells.
 	Mutation: string,
@@ -44,6 +47,7 @@ export type Data = {
 	FizzySodaEndsAt: number,
 	NextPopDouble: boolean,
 	DailyStreak: number,
+	AdventDoors: { Year: number, Mask: number, GiftClaimed: boolean },
 	LastDailyClaim: number,
 	-- Daily Streak 2.0 (M5): weekly streak savers, Day 7 mutation flag, and unlocked cosmetics.
 	StreakSavers: number,
@@ -52,6 +56,9 @@ export type Data = {
 	TutorialDone: boolean,
 	ReferredByUserId: number,
 	ReferralRewarded: boolean,
+	InviterThanksTriggered: boolean,
+	InviterThanksDay: number,
+	InviterThanksToday: number,
 	LastSeenVersion: string,
 	LastOnline: number,
 	BigBangs: number,
@@ -70,7 +77,7 @@ type Profile = {
 	Reconcile: (self: Profile) -> (),
 	EndSession: (self: Profile) -> (),
 	Save: (self: Profile) -> (),
-	OnLastSave: { Connect: (self: any, callback: () -> ()) -> any }?,
+	OnLastSave: { Connect: (self: any, callback: (string) -> ()) -> any }?,
 	OnSessionEnd: { Connect: (self: any, callback: () -> ()) -> any },
 }
 
@@ -92,6 +99,7 @@ local TEMPLATE: Data = {
 	EquippedBabies = {},
 	ArmLevel = 1,
 	Pops = 0,
+	BestBlobSize = 0,
 	TiersUnlocked = { Green = true },
 	-- POP Mutations (M11): mutations are free only; DexCells tracks unlocked "Tier:Mutation" keys.
 	Mutation = "None",
@@ -110,6 +118,7 @@ local TEMPLATE: Data = {
 	FizzySodaEndsAt = 0,
 	NextPopDouble = false,
 	DailyStreak = 0,
+	AdventDoors = { Year = 0, Mask = 0, GiftClaimed = false },
 	LastDailyClaim = 0,
 	-- Daily Streak 2.0 (M5): players start with a weekly saver; Cosmetics stores unlocked ids.
 	StreakSavers = Config.DailyWeeklySavers,
@@ -119,6 +128,9 @@ local TEMPLATE: Data = {
 	-- Set once by Referrals when this player first joins through a friend's invite.
 	ReferredByUserId = 0,
 	ReferralRewarded = false,
+	InviterThanksTriggered = false,
+	InviterThanksDay = 0,
+	InviterThanksToday = 0,
 	LastSeenVersion = "",
 	-- os.time() of the last leave or periodic stamp; 0 means a brand-new profile (no offline fill).
 	LastOnline = 0,
@@ -265,6 +277,7 @@ local function newStudioProfile(): Profile
 	data.DexClaimedRows = table.clone(TEMPLATE.DexClaimedRows)
 	data.DexClaimedCols = table.clone(TEMPLATE.DexClaimedCols)
 	data.Cosmetics = table.clone(TEMPLATE.Cosmetics)
+	data.AdventDoors = table.clone(TEMPLATE.AdventDoors)
 	data.PurchaseIds = table.clone(TEMPLATE.PurchaseIds)
 	data.RedeemedCodes = {}
 	data.TiersUnlocked = table.clone(TEMPLATE.TiersUnlocked)
@@ -314,9 +327,9 @@ local function newStudioProfile(): Profile
 			end
 		end,
 		OnLastSave = {
-			Connect = function(_: any, callback: () -> ())
+			Connect = function(_: any, callback: (string) -> ())
 				local function registration()
-					callback()
+					callback("Manual")
 				end
 				table.insert(lastSaveCallbacks, registration)
 				local connection = { Connected = true }
@@ -335,6 +348,13 @@ local function newStudioProfile(): Profile
 		},
 		OnSessionEnd = sessionEnd.Event,
 	}
+end
+
+local function submitLeaderboard(player: Player, profile: Profile)
+	if not studioMemoryProfiles[profile] then
+		local data = profile.Data
+		LeaderboardService.Submit(player.UserId, data.Pops, data.BestBlobSize)
+	end
 end
 
 local function loadPlayer(player: Player)
@@ -369,6 +389,14 @@ local function loadPlayer(player: Player)
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
 	local data = profile.Data
+	-- Recover the tallest completed tier from legacy progression, including before a reset.
+	local completedTier = if data.RainbowPops > 0 or data.BigBangs > 0
+		then #Config.BlobTiers
+		else BlobMath.LadderTier(data.Tier) - 1
+	if data.BestBlobSize == 0 and completedTier > 0 then
+		local height = Config.BlobBaseSize * BlobMath.MaxScale(completedTier)
+		data.BestBlobSize = math.round(height * 100)
+	end
 	local owned = { Round = true } :: { [string]: boolean }
 	if typeof(data.Shapes) == "table" then
 		for _, shape in Config.BigBangShapes do
@@ -400,6 +428,14 @@ local function loadPlayer(player: Player)
 
 	if player.Parent == Players and profile:IsActive() then
 		PlayerData.StampOnLastSave(profile)
+		local onLastSave = profile.OnLastSave
+		if onLastSave then
+			onLastSave:Connect(function(reason)
+				if reason == "Shutdown" then
+					submitLeaderboard(player, profile)
+				end
+			end)
+		end
 		profiles[player] = profile
 		PlayerData.SyncBigBang(player, data)
 		profileLoaded:Fire(player)
@@ -416,7 +452,13 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	local profile = profiles[player]
 	profiles[player] = nil
 	if profile then
+		submitLeaderboard(player, profile)
 		profile:EndSession()
+	end
+end)
+LeaderboardService.Init(function()
+	for player, profile in profiles do
+		submitLeaderboard(player, profile)
 	end
 end)
 Players.PlayerAdded:Connect(loadPlayer)
