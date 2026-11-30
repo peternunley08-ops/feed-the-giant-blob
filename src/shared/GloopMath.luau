@@ -8,8 +8,8 @@ The clock: the Gloop wakes at the start of each Schedule slot (Config EverySecon
 OffsetSeconds, UTC) and stays awake AwakeSeconds. WarningSeconds before a wake every player
 sees the "wakes in 0:59" banner.
 
-The goal: GoalSeconds of every player's combined throw rate, where one player's rate is their
-food's mass divided by their arm cooldown. It never drops below MinGoal.
+The goal: GoalSeconds of the combined throw rate, or SoloGoalSeconds for one player.
+A player's rate is food mass divided by arm cooldown. The goal never drops below MinGoal.
 ]]
 
 local Config = require(script.Parent.Config)
@@ -55,12 +55,15 @@ end
 
 function GloopMath.Goal(rates: { number }): number
 	local total = 0
+	local players = 0
 	for _, rate in rates do
 		if rate > 0 and rate < math.huge then
 			total += rate
+			players += 1
 		end
 	end
-	return math.max(settings.MinGoal, math.ceil(total * settings.GoalSeconds))
+	local seconds = if players == 1 then settings.SoloGoalSeconds else settings.GoalSeconds
+	return math.max(settings.MinGoal, math.ceil(total * seconds))
 end
 
 -- Seconds of the helper's own income they earn. 0 = no reward.

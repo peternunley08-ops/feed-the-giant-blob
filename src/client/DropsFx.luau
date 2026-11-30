@@ -25,6 +25,8 @@ type Visual = {
 	kind: string,
 	ownerId: number,
 	position: Vector3,
+	hitbox: BasePart,
+	billboard: BillboardGui,
 	landsAt: number,
 	expiresAt: number,
 	model: Model,
@@ -244,10 +246,11 @@ local function checkFriend(visual: Visual)
 	end)
 end
 
-local function buildTag(visual: Visual, adornee: BasePart)
-	local gui = Instance.new("BillboardGui")
+local function buildTag(visual: Visual)
+	local gui = visual.billboard
 	gui.Name = "DropTag"
-	gui.Adornee = adornee
+	gui.Adornee = visual.hitbox
+	gui.Enabled = visual.landed
 	gui.Size = UDim2.fromOffset(120, 64)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)
 	gui.AlwaysOnTop = true
@@ -313,6 +316,8 @@ local function addVisual(hitbox: Instance)
 		ownerId = ownerId,
 		-- The hitbox centre sits HitboxSize/2 above the pad; the art rests 1.4 above it.
 		position = hitbox.Position - Vector3.yAxis * (settings.HitboxSize / 2 - 1.4),
+		hitbox = hitbox,
+		billboard = Instance.new("BillboardGui"),
 		landsAt = landsAt,
 		expiresAt = expiresAt,
 		model = model,
@@ -324,7 +329,7 @@ local function addVisual(hitbox: Instance)
 	}
 	model.PrimaryPart = body[1]
 	model.Parent = workspace
-	buildTag(visual, body[1])
+	buildTag(visual)
 	checkFriend(visual)
 	visuals[hitbox] = visual
 end
@@ -348,6 +353,7 @@ local function animate(visual: Visual, now: number)
 	local since = now - visual.landsAt
 	if not visual.landed then
 		visual.landed = true
+		visual.billboard.Enabled = true
 		SoundFx.Play(settings.LandSound, visual.position, 0.6)
 	end
 	local bounce = 0
@@ -485,7 +491,7 @@ requestGrab = function(visual: Visual)
 	if not root or not root:IsA("BasePart") or not grabRemote then
 		return
 	end
-	if (root.Position - visual.position).Magnitude > settings.TapRange then
+	if (root.Position - visual.hitbox.Position).Magnitude > settings.TapRange then
 		floatText(visual.position, "Get closer!", Color3.new(1, 1, 1))
 		return
 	end

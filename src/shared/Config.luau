@@ -874,6 +874,7 @@ local Config = {
 		-- Goal = this many seconds of every player's combined throw rate (mass per second
 		-- from their own food and arm), never below MinGoal. 90 of the 180 awake seconds.
 		GoalSeconds = 90,
+		SoloGoalSeconds = 30, -- time at full throw speed, leaving room to aim and reposition
 		MinGoal = 30,
 		-- The Throw remote's owner id for the Gloop. Real UserIds are positive and Studio
 		-- test players are negative, so 0 is never a player.
