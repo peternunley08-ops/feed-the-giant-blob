@@ -242,7 +242,13 @@ function ThrowController.Init()
 			local ray = camera:ViewportPointToRay(position.X, position.Y)
 			local rayLength = Config.FeedRange + (ray.Origin - root.Position).Magnitude
 			local params = RaycastParams.new()
-			params.FilterDescendantsInstances = { root.Parent :: Model }
+			local exclude: { Instance } = { root.Parent :: Model }
+			local decor = workspace:FindFirstChild("BlobmasDecor")
+			local village = if decor then decor:FindFirstChild("BlobmasVillage") else nil
+			if village then
+				table.insert(exclude, village)
+			end
+			params.FilterDescendantsInstances = exclude
 			local hit = workspace:Raycast(ray.Origin, ray.Direction * rayLength, params)
 			if point and hit and hit.Instance:HasTag("PopButton") then
 				local prompt = hit.Instance:FindFirstChild("BlobPopPrompt")

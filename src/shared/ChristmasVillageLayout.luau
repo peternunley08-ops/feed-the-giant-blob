@@ -3,8 +3,12 @@
 
 local MAP_HALF = 276
 local PLOT_CLEAR = 30
+local PLOT_PAD_HALF = 20
+local SPAWN_PAD_HALF = 4
 local COTTAGE_RING = 32
 local COTTAGE_COUNT = 6
+local COTTAGE_MAX_SCALE = 1.12
+local COTTAGE_ROOF_OVERHANG = 1.2
 
 export type CottageSlot = {
 	position: Vector3,
@@ -52,11 +56,110 @@ function ChristmasVillageLayout.cottageSlots(center: Vector3): { CottageSlot }
 		local offset =
 			Vector3.new(math.cos(angle) * COTTAGE_RING, 0, math.sin(angle) * COTTAGE_RING)
 		local pos = center + offset
-		local yaw = angle + math.pi
+		local toTree = flat(center - pos)
+		local yaw = math.atan2(toTree.X, toTree.Z)
 		table.insert(slots, { position = pos, yaw = yaw })
 	end
 	return slots
 end
+
+function ChristmasVillageLayout.cottageFootprintHalfExtents(scale: number): (number, number)
+	local w, d = 7 * scale, 5.5 * scale
+	return (w + COTTAGE_ROOF_OVERHANG) / 2, (d + COTTAGE_ROOF_OVERHANG) / 2
+end
+
+local function cottageCorners(
+	position: Vector3,
+	yaw: number,
+	halfX: number,
+	halfZ: number
+): { Vector3 }
+	local base = CFrame.new(position) * CFrame.Angles(0, yaw, 0)
+	local corners: { Vector3 } = {}
+	for _, lx in { -halfX, halfX } do
+		for _, lz in { -halfZ, halfZ } do
+			table.insert(corners, (base * CFrame.new(lx, 0, lz)).Position)
+		end
+	end
+	return corners
+end
+
+local function pointInAxisRect(point: Vector3, center: Vector3, half: number): boolean
+	return math.abs(point.X - center.X) <= half and math.abs(point.Z - center.Z) <= half
+end
+
+local function orientedRectHitsAxisRect(
+	position: Vector3,
+	yaw: number,
+	halfX: number,
+	halfZ: number,
+	center: Vector3,
+	half: number
+): boolean
+	local cf = CFrame.new(position) * CFrame.Angles(0, yaw, 0)
+	for _, lx in { -half, half } do
+		for _, lz in { -half, half } do
+			local localP = cf:PointToObjectSpace(center + Vector3.new(lx, 0, lz))
+			if math.abs(localP.X) <= halfX and math.abs(localP.Z) <= halfZ then
+				return true
+			end
+		end
+	end
+	for _, corner in cottageCorners(position, yaw, halfX, halfZ) do
+		if pointInAxisRect(corner, center, half) then
+			return true
+		end
+	end
+	local localCenter = cf:PointToObjectSpace(center)
+	return math.abs(localCenter.X) <= halfX and math.abs(localCenter.Z) <= halfZ
+end
+
+function ChristmasVillageLayout.cottageOverlapsPlotPad(
+	position: Vector3,
+	yaw: number,
+	scale: number,
+	padCenter: Vector3
+): boolean
+	local halfX, halfZ = ChristmasVillageLayout.cottageFootprintHalfExtents(scale)
+	return orientedRectHitsAxisRect(position, yaw, halfX, halfZ, padCenter, PLOT_PAD_HALF)
+end
+
+function ChristmasVillageLayout.cottageOverlapsSpawnPad(
+	position: Vector3,
+	yaw: number,
+	scale: number,
+	spawnCenter: Vector3
+): boolean
+	local halfX, halfZ = ChristmasVillageLayout.cottageFootprintHalfExtents(scale)
+	return orientedRectHitsAxisRect(position, yaw, halfX, halfZ, spawnCenter, SPAWN_PAD_HALF)
+end
+
+function ChristmasVillageLayout.cottageNearPlotLaneWithFootprint(
+	position: Vector3,
+	yaw: number,
+	scale: number
+): boolean
+	local halfX, halfZ = ChristmasVillageLayout.cottageFootprintHalfExtents(scale)
+	local corners = cottageCorners(position, yaw, halfX, halfZ)
+	for _, corner in corners do
+		local p = flat(corner)
+		for _, seg in plotSegments do
+			local ab, ap = flat(seg.b - seg.a), flat(p - seg.a)
+			local t = math.clamp(ap:Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
+			if (ap - ab * t).Magnitude < PLOT_CLEAR then
+				return true
+			end
+		end
+	end
+	for _, pad in PAD_CENTERS do
+		if ChristmasVillageLayout.cottageOverlapsPlotPad(position, yaw, scale, pad) then
+			return true
+		end
+	end
+	return false
+end
+
+ChristmasVillageLayout.COTTAGE_MAX_SCALE = COTTAGE_MAX_SCALE
 
 function ChristmasVillageLayout.isInsideMap(position: Vector3): boolean
 	return math.abs(position.X) <= MAP_HALF and math.abs(position.Z) <= MAP_HALF
