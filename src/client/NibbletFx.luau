@@ -204,6 +204,11 @@ function NibbletFx.Init(lifetime: Instance)
 			RunService.RenderStepped:Connect(function()
 				local camera = workspace.CurrentCamera
 				local body = billboard.Adornee
+				if not wardrobeToggle and wardrobeGui then
+					-- The toggle is built after the Wardrobe gui is parented, so find it lazily.
+					local found = wardrobeGui:FindFirstChild("WardrobeToggle")
+					wardrobeToggle = if found and found:IsA("GuiButton") then found else nil
+				end
 				local toggle = wardrobeToggle
 				if
 					not camera

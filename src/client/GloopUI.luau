@@ -256,8 +256,9 @@ local function render(w: Widgets, now: number, refreshTimers: boolean)
 	local state = ReplicatedStorage:GetAttribute("GloopState")
 	local awake = state == "Awake"
 	local show = player:GetAttribute("TutorialDone") == true and not PopupQueue.IsTopPanelOpen()
+	local wasWarning, wasPanel = w.warning.Visible, w.panel.Visible
 	w.warning.Visible = state == "Warning"
-	if refreshTimers and w.warning.Visible then
+	if (refreshTimers or not wasWarning) and w.warning.Visible then
 		w.warning.Text = ("The Great Gloop wakes in %s! Run to the plaza!"):format(
 			clock(number("GloopWakesAt") - now)
 		)
@@ -269,7 +270,7 @@ local function render(w: Widgets, now: number, refreshTimers: boolean)
 		reward.Visible = show
 	end
 	if w.panel.Visible then
-		if refreshTimers then
+		if refreshTimers or not wasPanel then
 			renderAwake(w, now)
 		else
 			local fill, goal = number("GloopFill"), number("GloopGoal")
@@ -387,10 +388,18 @@ function GloopUI.Init()
 	end)
 	task.spawn(addAdminButton, w.gui)
 	local lastSecond = -1
+	local dirty = false -- text that is not a timer (percent, my throws) redraws as soon as it changes
+	local function markDirty()
+		dirty = true
+	end
+	ReplicatedStorage:GetAttributeChangedSignal("GloopFill"):Connect(markDirty)
+	player:GetAttributeChangedSignal("GloopHits"):Connect(markDirty)
+	player:GetAttributeChangedSignal("GloopFill"):Connect(markDirty)
 	RunService.Heartbeat:Connect(function()
 		local now = workspace:GetServerTimeNow()
 		local second = math.floor(now)
-		local refreshTimers = second ~= lastSecond
+		local refreshTimers = second ~= lastSecond or dirty
+		dirty = false
 		if refreshTimers then
 			lastSecond = second
 		end
