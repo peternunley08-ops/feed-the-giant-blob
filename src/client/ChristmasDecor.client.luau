@@ -11,6 +11,7 @@ local ChristmasVillageLayout = require(ReplicatedStorage.Shared.ChristmasVillage
 local Startup = require(script.Parent.Startup)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local ChristmasVillage = require(script.Parent.ChristmasVillage)
+local VillageLife = require(script.Parent.VillageLife)
 
 local SEASON = Config.Season
 if not SEASON.Christmas then
@@ -337,7 +338,8 @@ for _, path in if paths then paths:GetChildren() else {} do
 end
 
 -- 6. The Blobmas Village set piece between Plot 1 and Plot 2.
-ChristmasVillage.build(folder)
+local _, villageLifeParts = ChristmasVillage.build(folder)
+VillageLife.start(villageLifeParts)
 
 -- 7. Fill every free cell of grass. Each cell has its own seed, so every player sees
 -- the same layout.
