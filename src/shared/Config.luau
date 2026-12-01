@@ -1339,6 +1339,59 @@ local Config = {
 			LightRange = 14,
 			LightBrightness = 1.4,
 		}),
+		-- Snowball piles (issue #222, Snowballs.luau / SnowballThrow.client.luau): make a snowball at a
+		-- pile, throw it at anyone. It only puffs; it never hurts, pushes or touches coins or blobs.
+		Snowballs = table.freeze({
+			-- Plaza (r 52, between the paths), the market street's plaza side, and the village green.
+			Piles = table.freeze({
+				Vector3.new(48, 0, 20),
+				Vector3.new(-48, 0, -20),
+				Vector3.new(20, 0, -48),
+				Vector3.new(95, 0, -189),
+				Vector3.new(66, 0, -202),
+				Vector3.new(220, 0, 102),
+				Vector3.new(196, 0, 70),
+			}),
+			ToolName = "Snowball", -- the Tool's name; the client finds it by this
+			CountAttribute = "Count",
+			Seed = 7222,
+			-- Pile look: a lumpy mound of overlapping snow balls with a few sparkles.
+			BallsMin = 3,
+			BallsMax = 5,
+			BallSizeMin = 3.2,
+			BallSizeMax = 5.2,
+			MoundSpread = 2.4, -- studs the lumps wander from the pile center
+			SinkShare = 0.3, -- share of each lump sunk into the ground
+			SparkleRate = 3,
+			SparkleSeconds = 1.6,
+			-- Making a snowball.
+			PromptDistance = 8,
+			PromptHoldSeconds = 0.3,
+			ReachDistance = 12, -- the server's own check; a bit looser than the prompt for lag
+			MakeCooldownSeconds = 1,
+			PerMake = 2,
+			MaxHeld = 10,
+			-- Throwing one.
+			ThrowsPerSecond = 3, -- RemoteGuard rate; ThrowCooldownSeconds is the real limit
+			ThrowCooldownSeconds = 0.5,
+			MaxAimDistance = 90, -- aim must be this close to the thrower
+			AimMarginStuds = 6, -- the client aims this far inside the limit so lag never fails the check
+			HandReach = 8, -- the Tool's handle must be this close to the character's root
+			Speed = 60, -- studs per second the lob aims for
+			MinFlightSeconds = 0.35,
+			MaxFlightSeconds = 2,
+			LifetimeSeconds = 4, -- a snowball that hits nothing bursts after this long
+			BallSize = 1.1,
+			PerPlayerCap = 4, -- flying snowballs per player
+			TotalCap = 40, -- flying snowballs on the server
+			-- The white puff when a snowball lands or hits someone.
+			PuffCount = 14,
+			PuffSeconds = 0.8, -- how long each puff particle lives
+			PuffCleanupSeconds = 1.5, -- the finished puff is destroyed after this long (Debris)
+			PuffSize = 1.6,
+			PuffSpeed = 6,
+			ThrowSoundSpeed = 1.35, -- Throw sound pitch for a snowball (the food throw uses 1)
+		}),
 		-- Winter sky (issue #178, WinterSky.luau): five moods synced on server time for every player (issue #206).
 		Sky = table.freeze({
 			UpdateSeconds = 0.1,
