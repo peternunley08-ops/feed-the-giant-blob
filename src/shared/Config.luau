@@ -605,6 +605,53 @@ local Config = {
 			PopPayoutBonus = 0.2,
 		}),
 	}),
+	-- Leash pets (#244): cosmetic only. Equipped babies trail behind their owner on a Beam.
+	LeashFollowDistance = 4, -- studs behind the owner's root
+	LeashSideSpacing = 2.5, -- studs between pets standing side by side
+	LeashFloatOffset = -1.2, -- pet height relative to the owner's root
+	LeashBobHeight = 0.4,
+	LeashBobSpeed = 3,
+	LeashSmoothing = 8, -- higher = snappier follow
+	LeashSnapDistance = 40, -- farther than this (teleport, respawn) = jump, not glide
+	LeashOrbitNearStuds = 8, -- owner this close to their own blob = pets orbit it instead
+	LeashOrbitHysteresisStuds = 4, -- extra room before leaving orbit, stops edge flicker
+	LeashMaxVisibleStuds = 60, -- other players' pets past this from the camera go cheap
+	LeashFarUpdateHz = 10,
+	LeashBeamWidth = 0.25,
+	LeashBeamCurve = 1.5, -- droop of the leash
+	LeashGlowRange = 10,
+	LeashLooks = table.freeze({
+		Common = table.freeze({
+			SizeScale = 1,
+			GlowBrightness = 0,
+			ParticleRate = 0,
+			LeashColor = Color3.fromRGB(220, 202, 250),
+		}),
+		Uncommon = table.freeze({
+			SizeScale = 1,
+			GlowBrightness = 0,
+			ParticleRate = 0,
+			LeashColor = Color3.fromRGB(144, 255, 199),
+		}),
+		Rare = table.freeze({
+			SizeScale = 1.1,
+			GlowBrightness = 1,
+			ParticleRate = 0,
+			LeashColor = Color3.fromRGB(137, 213, 255),
+		}),
+		Epic = table.freeze({
+			SizeScale = 1.2,
+			GlowBrightness = 1.5,
+			ParticleRate = 5,
+			LeashColor = Color3.fromRGB(227, 166, 255),
+		}),
+		Legendary = table.freeze({
+			SizeScale = 1.35,
+			GlowBrightness = 2.5,
+			ParticleRate = 10,
+			LeashColor = Color3.fromRGB(255, 219, 120),
+		}),
+	}),
 	BlobBaseSize = 6,
 	-- M17: The Nibblet
 	NibbletMinSeconds = 360,

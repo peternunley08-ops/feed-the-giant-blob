@@ -5,6 +5,8 @@ local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 
+local LeashPets = require(script.Parent.LeashPets)
+
 local visuals: { [Player]: { Part } } = {}
 local bodies: { [Player]: BasePart } = {}
 local babyRarities: { [Player]: { [string]: string } } = {}
@@ -102,6 +104,7 @@ local function makeBaby(player: Player, id: string, rarity: string?): Part
 	label.TextStrokeTransparency = 0.4
 	label.Text = ":)"
 	label.Parent = face
+	LeashPets.dress(baby, rarity)
 	baby.Parent = workspace
 	return baby
 end
@@ -238,6 +241,7 @@ Players.PlayerRemoving:Connect(function(player)
 	babyRarities[player] = nil
 	dirtyPlayers[player] = nil
 	refreshVisuals(player)
+	LeashPets.forget(player)
 end)
 for _, player in Players:GetPlayers() do
 	watchPlayer(player)
@@ -266,21 +270,9 @@ RunService.Heartbeat:Connect(function()
 		refreshVisuals(player)
 	end
 	table.clear(dirtyPlayers)
+end)
 
-	local now = os.clock()
-	for player, babies in visuals do
-		local body = bodies[player]
-		local size, position = body.Size, body.Position
-		local radius = math.max(size.X, size.Z) / 2 + 2
-		for index, baby in babies do
-			local angle = now * 0.35 + (index - 1) * math.pi * 2 / #babies
-			local hop = math.abs(math.sin(now * 3 + index))
-			baby.Position = position
-				+ Vector3.new(
-					math.cos(angle) * radius,
-					-size.Y / 2 + 1 + hop,
-					math.sin(angle) * radius
-				)
-		end
-	end
+-- One loop moves every pet: orbit at home, leash-follow when the owner walks away.
+RunService.PreRender:Connect(function(dt)
+	LeashPets.step(dt, visuals, bodies)
 end)

@@ -1,0 +1,219 @@
+--!strict
+-- Equipped Blob Babies of every player (#244): orbit the owner's blob while the owner is home,
+-- otherwise trail behind the owner on a Beam leash. Cosmetic and client-only. BabyFx builds the
+-- pet parts and calls dress() once per part, step() every frame and forget() when a player leaves.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local LeashMath = require(ReplicatedStorage.Shared.LeashMath)
+
+type Look = {
+	SizeScale: number,
+	GlowBrightness: number,
+	ParticleRate: number,
+	LeashColor: Color3,
+}
+type Fx = ParticleEmitter | PointLight | Trail
+type PetState = {
+	pos: Vector3?,
+	dir: Vector3,
+	acc: number, -- seconds since this pet last moved (only matters for far pets)
+	beam: Beam,
+	fx: { Fx },
+}
+
+local looks = Config.LeashLooks :: { [string]: Look }
+-- Weak keys: a destroyed pet part drops its state without any bookkeeping.
+local states = setmetatable({}, { __mode = "k" }) :: { [Part]: PetState }
+local anchors: { [Player]: Attachment } = {}
+local atHome: { [Player]: boolean } = {}
+
+-- Both leash ends point their curve axis down so the leash sags instead of arching up.
+local DROOP = Vector3.new(0, 0, -90)
+local ANCHOR_OFFSET = Vector3.new(0, 0, 0.6) -- back of the avatar's root
+local BOB_PHASE = 1.7
+local MIN_HEADING_SQ = 1e-4
+
+local LeashPets = {}
+
+-- Adds the rarity tells (size, glow, sparkles) and the leash beam to a pet part.
+function LeashPets.dress(baby: Part, rarity: string?)
+	local look = looks[rarity or ""] or looks.Common
+	baby.Size *= look.SizeScale
+
+	local fx: { Fx } = {}
+	local trail = baby:FindFirstChildOfClass("Trail") -- Legendary rainbow trail from BabyFx
+	if trail then
+		table.insert(fx, trail)
+	end
+	if look.GlowBrightness > 0 then
+		local light = Instance.new("PointLight")
+		light.Color = baby.Color
+		light.Brightness = look.GlowBrightness
+		light.Range = Config.LeashGlowRange
+		light.Shadows = false
+		light.Parent = baby
+		table.insert(fx, light)
+	end
+	if look.ParticleRate > 0 then
+		local sparkles = Instance.new("ParticleEmitter")
+		sparkles.Color = ColorSequence.new(look.LeashColor)
+		sparkles.Rate = look.ParticleRate
+		sparkles.Lifetime = NumberRange.new(0.6, 1)
+		sparkles.Speed = NumberRange.new(1, 2)
+		sparkles.SpreadAngle = Vector2.new(180, 180)
+		sparkles.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.4),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		sparkles.LightEmission = 0.6
+		sparkles.Parent = baby
+		table.insert(fx, sparkles)
+	end
+
+	local petEnd = Instance.new("Attachment")
+	petEnd.Orientation = DROOP
+	petEnd.Parent = baby
+	local beam = Instance.new("Beam")
+	beam.Attachment1 = petEnd
+	beam.Color = ColorSequence.new(look.LeashColor)
+	beam.Width0 = Config.LeashBeamWidth
+	beam.Width1 = Config.LeashBeamWidth
+	beam.CurveSize0 = Config.LeashBeamCurve
+	beam.CurveSize1 = -Config.LeashBeamCurve
+	beam.FaceCamera = true
+	beam.LightEmission = 0.3
+	beam.Enabled = false
+	beam.Parent = baby
+
+	states[baby] = { pos = nil, dir = Vector3.zAxis, acc = 0, beam = beam, fx = fx }
+end
+
+function LeashPets.forget(player: Player)
+	local anchor = anchors[player]
+	if anchor then
+		anchor:Destroy()
+	end
+	anchors[player] = nil
+	atHome[player] = nil
+end
+
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+-- One leash start per avatar, shared by all of that player's pets. A respawn builds a new root,
+-- so the old anchor (destroyed with the old character) is replaced here.
+local function anchorFor(player: Player, root: BasePart): Attachment
+	local anchor = anchors[player]
+	if anchor and anchor.Parent == root then
+		return anchor
+	end
+	if anchor then
+		anchor:Destroy()
+	end
+	local fresh = Instance.new("Attachment")
+	fresh.Name = "LeashAnchor"
+	fresh.Position = ANCHOR_OFFSET
+	fresh.Orientation = DROOP
+	fresh.Parent = root
+	anchors[player] = fresh
+	return fresh
+end
+
+local function setShown(state: PetState, beamOn: boolean, fxOn: boolean)
+	if state.beam.Enabled ~= beamOn then
+		state.beam.Enabled = beamOn
+	end
+	for _, inst in state.fx do
+		if inst.Enabled ~= fxOn then
+			inst.Enabled = fxOn
+		end
+	end
+end
+
+local function movePet(baby: Part, state: PetState, target: Vector3, elapsed: number)
+	local from = state.pos
+	local nextPos = target
+	if from and not LeashMath.shouldSnap((target - from).Magnitude, Config.LeashSnapDistance) then
+		nextPos = from:Lerp(target, LeashMath.smoothAlpha(Config.LeashSmoothing, elapsed))
+		local dx, dz = nextPos.X - from.X, nextPos.Z - from.Z
+		if dx * dx + dz * dz > MIN_HEADING_SQ then
+			state.dir = Vector3.new(dx, 0, dz).Unit
+		end
+	end
+	state.pos = nextPos
+	baby.CFrame = CFrame.lookAt(nextPos, nextPos + state.dir)
+end
+
+-- Call once per frame for every player's pets.
+function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [Player]: BasePart })
+	local now = os.clock()
+	local camera = workspace.CurrentCamera
+	local cameraPos = if camera then camera.CFrame.Position else nil
+	for player, babies in visuals do
+		local body = bodies[player]
+		if not body then
+			continue
+		end
+		local root = rootOf(player)
+		local home = root == nil
+			or LeashMath.shouldOrbit(
+				root.Position,
+				body.Position,
+				math.max(body.Size.X, body.Size.Z) / 2,
+				Config.LeashOrbitNearStuds,
+				atHome[player] == true,
+				Config.LeashOrbitHysteresisStuds
+			)
+		atHome[player] = home
+		local anchor = if root and not home then anchorFor(player, root) else nil
+
+		local count = #babies
+		for index, baby in babies do
+			local state = states[baby]
+			if not state then
+				continue
+			end
+			if state.beam.Attachment0 ~= anchor then
+				state.beam.Attachment0 = anchor
+			end
+			local current = state.pos
+			local far = player ~= Players.LocalPlayer
+				and cameraPos ~= nil
+				and current ~= nil
+				and LeashMath.isFar((current - cameraPos).Magnitude, Config.LeashMaxVisibleStuds)
+			setShown(state, anchor ~= nil and not far, not far)
+
+			state.acc += dt
+			if far and not LeashMath.rateDue(state.acc, Config.LeashFarUpdateHz) then
+				continue
+			end
+			local elapsed = state.acc
+			state.acc = 0
+
+			local target: Vector3
+			if root and not home then
+				local bob = math.sin(now * Config.LeashBobSpeed + index * BOB_PHASE)
+				target = LeashMath.followTarget(
+					root.Position,
+					root.CFrame.LookVector,
+					index,
+					count,
+					Config.LeashFollowDistance,
+					Config.LeashSideSpacing,
+					Config.LeashFloatOffset
+				) + Vector3.new(0, bob * Config.LeashBobHeight, 0)
+			else
+				target = body.Position + LeashMath.orbitOffset(now, index, count, body.Size)
+			end
+			movePet(baby, state, target, elapsed)
+		end
+	end
+end
+
+return LeashPets
