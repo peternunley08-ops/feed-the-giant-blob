@@ -55,9 +55,48 @@ local function makeGate(index: number, angle: number, height: number): BasePart
 	gate.CanCollide = false
 	gate.CanQuery = false
 	gate.CanTouch = true
-	gate.Material = Enum.Material.Neon
-	gate.Color = Color3.fromHSV((index - 1) / GATE_COUNT, 0.55, 1)
-	gate.Transparency = 0.35
+	-- Invisible trigger box; a hollow 4-bar glowing frame matches the 18x12 hitbox with flush, non-overlapping joints.
+	gate.Transparency = 1
+	local color = Color3.fromHSV((index - 1) / GATE_COUNT, 0.6, 0.92)
+	gate.Color = color
+	local w, h, t = gate.Size.X, gate.Size.Y, 0.85
+	local frameBars = {
+		{
+			name = "FrameTop",
+			size = Vector3.new(w + 2 * t, t, t),
+			offset = Vector3.new(0, (h + t) * 0.5, 0),
+		},
+		{
+			name = "FrameBottom",
+			size = Vector3.new(w + 2 * t, t, t),
+			offset = Vector3.new(0, -(h + t) * 0.5, 0),
+		},
+		{
+			name = "FrameLeft",
+			size = Vector3.new(t, h, t),
+			offset = Vector3.new(-(w + t) * 0.5, 0, 0),
+		},
+		{
+			name = "FrameRight",
+			size = Vector3.new(t, h, t),
+			offset = Vector3.new((w + t) * 0.5, 0, 0),
+		},
+	}
+	for _, spec in frameBars do
+		local bar = Instance.new("Part")
+		bar.Name = spec.name
+		bar.Size = spec.size
+		bar.CFrame = gate.CFrame * CFrame.new(spec.offset)
+		bar.Anchored = true
+		bar.CanCollide = false
+		bar.CanQuery = false
+		bar.CanTouch = false
+		bar.CastShadow = false
+		bar.Material = Enum.Material.Neon
+		bar.Color = color
+		bar.Transparency = 0
+		bar.Parent = gate
+	end
 	gate:SetAttribute("Index", index)
 	CollectionService:AddTag(gate, TAG)
 	gates[index] = gate
