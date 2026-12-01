@@ -27,6 +27,15 @@ local GOLD = Color3.fromRGB(255, 211, 65)
 local PANEL_WIDTH = 440
 local PANEL_HEIGHT = 145
 local ROW_HEIGHT = 22
+local BOARD_WIDTH = 190
+-- The board sits right of the centred 420 px banner stack. It shows only when it also clears the
+-- right-hand column, whose widest item is the Drop odds panel (250 px + 12 px margin, DropsFx);
+-- Music, Babies, the Frenzy chip and the Invite card are all narrower.
+local RIGHT_COLUMN_WIDTH = 262
+local BOARD_MIN_VIEWPORT = 2 * (210 + 4 + BOARD_WIDTH + 4 + RIGHT_COLUMN_WIDTH)
+-- Phones in landscape: drop the two-line rewards text so the panel covers less of the blob.
+local COMPACT_HEIGHT = 500
+local REWARDS_HEIGHT = 34
 
 local player = Players.LocalPlayer
 
@@ -39,6 +48,8 @@ type Widgets = {
 	fill: Frame,
 	percent: TextLabel,
 	mine: TextLabel,
+	rewardsText: TextLabel,
+	odds: TextLabel,
 	board: Frame,
 	rows: { TextLabel },
 	result: TextLabel,
@@ -171,7 +182,7 @@ local function buildPanel(w: Widgets)
 	round(w.fill, 12)
 	w.percent = label(track, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0))
 	w.mine = label(panel, UDim2.new(1, -16, 0, 18), UDim2.fromOffset(8, 60))
-	local rewards = label(panel, UDim2.new(1, -16, 0, 34), UDim2.fromOffset(8, 79))
+	local rewards = label(panel, UDim2.new(1, -16, 0, REWARDS_HEIGHT), UDim2.fromOffset(8, 79))
 	rewards.TextWrapped = true
 	rewards.Text = ("On POP: %d+ hits earn a token and a free prize chance\n%d+ hits earn more coins"):format(
 		settings.MinRewardHits,
@@ -181,18 +192,21 @@ local function buildPanel(w: Widgets)
 	odds.Text = GloopMath.OddsText()
 	odds.TextWrapped = true
 	odds.TextColor3 = Color3.fromRGB(220, 205, 255)
+	w.rewardsText = rewards
+	w.odds = odds
 	w.panel = panel
 end
 
 local function buildBoard(w: Widgets)
 	local board = Instance.new("Frame")
 	board.Name = "GloopTop"
-	board.LayoutOrder = 26
-	board.Size = UDim2.fromOffset(190, ROW_HEIGHT * (settings.LeaderboardRows + 1) + 8)
+	-- Beside the banner stack (same top as PopupQueue.TopBanners), not under it, so it stays off the middle.
+	board.Position = UDim2.new(0.5, 214, 0, 86)
+	board.Size = UDim2.fromOffset(BOARD_WIDTH, ROW_HEIGHT * (settings.LeaderboardRows + 1) + 8)
 	board.BackgroundColor3 = DARK
 	board.BackgroundTransparency = 0.2
 	board.Visible = false
-	board.Parent = PopupQueue.TopBanners()
+	board.Parent = w.gui
 	round(board, 10)
 	local heading = label(board, UDim2.new(1, -12, 0, ROW_HEIGHT), UDim2.fromOffset(6, 4))
 	heading.Text = "Top Gloop feeders"
@@ -252,6 +266,14 @@ local function renderAwake(w: Widgets, now: number)
 		else "Throw food at its mouth from the plaza!"
 end
 
+local function fitLayout(w: Widgets)
+	local compact = w.gui.AbsoluteSize.Y < COMPACT_HEIGHT
+	w.rewardsText.Visible = not compact
+	w.odds.Position = UDim2.fromOffset(8, if compact then 79 else 79 + REWARDS_HEIGHT)
+	w.panel.Size =
+		UDim2.new(1, 0, 0, if compact then PANEL_HEIGHT - REWARDS_HEIGHT else PANEL_HEIGHT)
+end
+
 local function render(w: Widgets, now: number, refreshTimers: boolean)
 	local state = ReplicatedStorage:GetAttribute("GloopState")
 	local awake = state == "Awake"
@@ -265,11 +287,13 @@ local function render(w: Widgets, now: number, refreshTimers: boolean)
 	end
 	w.panel.Visible = show and awake
 	w.result.Visible = show and (state == "Popped" or state == "Napping") and now < w.resultUntil
-	w.board.Visible = w.panel.Visible or w.result.Visible
+	w.board.Visible = (w.panel.Visible or w.result.Visible)
+		and w.gui.AbsoluteSize.X >= BOARD_MIN_VIEWPORT
 	for reward in w.rewards do
 		reward.Visible = show
 	end
 	if w.panel.Visible then
+		fitLayout(w)
 		if refreshTimers or not wasPanel then
 			renderAwake(w, now)
 		else
