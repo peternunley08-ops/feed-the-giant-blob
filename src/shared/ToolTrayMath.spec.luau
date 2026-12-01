@@ -49,7 +49,20 @@ local function run()
 	eq(action, "none", "empty no-op")
 	eq(target, nil, "empty target")
 
-	print("ToolTrayMath.spec: 17 passed")
+	-- Grid: 5 tools on a landscape phone (390 tall, bottom 122) and a portrait phone (640, 248).
+	local rows, cols = ToolTrayMath.Grid(5, 390, 122, 200, 46, 5)
+	eq(rows, 1, "landscape rows")
+	eq(cols, 5, "landscape cols")
+	rows, cols = ToolTrayMath.Grid(5, 640, 248, 200, 46, 5)
+	eq(rows, 3, "portrait rows")
+	eq(cols, 2, "portrait cols")
+	rows, cols = ToolTrayMath.Grid(2, 1080, 116, 200, 46, 5)
+	eq(rows, 2, "desktop one column")
+	eq(cols, 1, "desktop cols")
+	rows, cols = ToolTrayMath.Grid(0, 1080, 116, 200, 46, 5)
+	eq(rows + cols, 0, "empty grid")
+
+	print("ToolTrayMath.spec: all passed")
 end
 
 return run

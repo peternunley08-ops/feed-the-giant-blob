@@ -30,15 +30,19 @@ tray.AnchorPoint = Vector2.new(1, 1)
 tray.Size = UDim2.fromOffset(cfg.ButtonWidth, 0)
 tray.Parent = gui
 
-local list = Instance.new("UIListLayout")
-list.HorizontalAlignment = Enum.HorizontalAlignment.Right
-list.VerticalAlignment = Enum.VerticalAlignment.Bottom
-list.SortOrder = Enum.SortOrder.LayoutOrder
-list.Padding = UDim.new(0, cfg.ButtonGap)
-list.Parent = tray
+-- Fills upward from the bottom-right corner, then wraps into columns to the left.
+local grid = Instance.new("UIGridLayout")
+grid.CellSize = UDim2.fromOffset(cfg.ButtonWidth, cfg.ButtonHeight)
+grid.CellPadding = UDim2.fromOffset(cfg.ButtonGap, cfg.ButtonGap)
+grid.FillDirection = Enum.FillDirection.Vertical
+grid.StartCorner = Enum.StartCorner.BottomRight
+grid.HorizontalAlignment = Enum.HorizontalAlignment.Right
+grid.VerticalAlignment = Enum.VerticalAlignment.Bottom
+grid.SortOrder = Enum.SortOrder.LayoutOrder
+grid.Parent = tray
 
 local seenOrder: { [Tool]: number } = {}
-local nextOrder, toolCount, pendingRebuild = 0, 0, false
+local nextOrder, toolCount, pendingRebuild, trayBottom = 0, 0, false, cfg.BottomOffset
 local lastTool: Tool? = nil
 local currentBackpack: Backpack? = nil
 local currentCharacter: Model? = nil
@@ -122,6 +126,22 @@ local function toggleTool(tool: Tool)
 	end
 end
 
+local function sizeTray()
+	local rows, cols = ToolTrayMath.Grid(
+		toolCount,
+		gui.AbsoluteSize.Y,
+		trayBottom,
+		cfg.TopReserve,
+		cfg.ButtonHeight,
+		cfg.ButtonGap
+	)
+	grid.FillDirectionMaxCells = math.max(rows, 1)
+	tray.Size = UDim2.fromOffset(
+		ToolTrayMath.TrayHeight(cols, cfg.ButtonWidth, cfg.ButtonGap),
+		ToolTrayMath.TrayHeight(rows, cfg.ButtonHeight, cfg.ButtonGap)
+	)
+end
+
 local function positionTray()
 	local clearance: number? = nil
 	local touchGui = playerGui:FindFirstChild("TouchGui")
@@ -140,13 +160,15 @@ local function positionTray()
 	local bottom =
 		ToolTrayMath.BottomOffset(gui.AbsoluteSize.X, UserInputService.TouchEnabled, clearance, cfg)
 	tray.Position = UDim2.new(1, -cfg.RightMargin, 1, -bottom)
+	trayBottom = bottom
+	sizeTray()
 end
 
 local requestRebuild: () -> ()
 
 local function makeButton(tool: Tool, index: number, isHeld: boolean): TextButton
 	local button = Instance.new("TextButton")
-	button.Name, button.LayoutOrder = "Tool_" .. tool.Name, -index
+	button.Name, button.LayoutOrder = "Tool_" .. tool.Name, index
 	button.Size = UDim2.fromOffset(cfg.ButtonWidth, cfg.ButtonHeight)
 	button.BackgroundColor3 = if isHeld then cfg.HeldColor else cfg.IdleColor
 	button.Font, button.TextColor3 = Enum.Font.GothamBold, cfg.InkColor
@@ -175,8 +197,12 @@ local function makeButton(tool: Tool, index: number, isHeld: boolean): TextButto
 	button.Activated:Connect(function()
 		toggleTool(tool)
 	end)
-	table.insert(toolPropConns, tool:GetPropertyChangedSignal("Name"):Connect(requestRebuild))
-	table.insert(toolPropConns, tool:GetPropertyChangedSignal("ToolTip"):Connect(requestRebuild))
+	-- Snowball counts rewrite ToolTip on every throw: update the caption in place, no rebuild.
+	local function recaption()
+		button.Text = ToolTrayMath.FormatCaption(tool.Name, tool.ToolTip)
+	end
+	table.insert(toolPropConns, tool:GetPropertyChangedSignal("Name"):Connect(recaption))
+	table.insert(toolPropConns, tool:GetPropertyChangedSignal("ToolTip"):Connect(recaption))
 	return button
 end
 
@@ -196,10 +222,7 @@ local function rebuild()
 	for index, tool in tools do
 		makeButton(tool, index, tool == held).Parent = tray
 	end
-	tray.Size = UDim2.fromOffset(
-		cfg.ButtonWidth,
-		ToolTrayMath.TrayHeight(toolCount, cfg.ButtonHeight, cfg.ButtonGap)
-	)
+	sizeTray()
 	updateVisibility()
 end
 

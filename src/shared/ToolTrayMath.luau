@@ -28,6 +28,24 @@ function ToolTrayMath.TrayHeight(count: number, buttonHeight: number, gap: numbe
 	return if count > 0 then count * buttonHeight + (count - 1) * gap else 0
 end
 
+-- Rows that fit between `bottom` and the reserved right-edge HUD at the top (music, friends);
+-- extra tools wrap into more columns to the left. Returns (rows, columns).
+function ToolTrayMath.Grid(
+	count: number,
+	viewportHeight: number,
+	bottom: number,
+	topReserve: number,
+	buttonHeight: number,
+	gap: number
+): (number, number)
+	if count <= 0 then
+		return 0, 0
+	end
+	local fit = math.floor((viewportHeight - bottom - topReserve + gap) / (buttonHeight + gap))
+	local rows = math.clamp(fit, 1, count)
+	return rows, math.ceil(count / rows)
+end
+
 function ToolTrayMath.BottomOffset(
 	viewportWidth: number,
 	touchEnabled: boolean,
