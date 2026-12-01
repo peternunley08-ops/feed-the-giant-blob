@@ -148,6 +148,11 @@ function UiStyle.Candy(button: TextButton, kind: string)
 	button:GetPropertyChangedSignal("Text"):Connect(function()
 		face.Text = button.Text
 	end)
+	-- Global ZIndex draws a lower-Z child under its parent, so the caption tracks the button's Z.
+	face.ZIndex = button.ZIndex
+	button:GetPropertyChangedSignal("ZIndex"):Connect(function()
+		face.ZIndex = button.ZIndex
+	end)
 end
 
 -- Cream menu card with the dark outline.

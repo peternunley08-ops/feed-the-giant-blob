@@ -89,7 +89,8 @@ function BlobDex.Init()
 	panel.AutomaticCanvasSize = Enum.AutomaticSize.None
 	local layout = assert(panel:FindFirstChildOfClass("UIListLayout"))
 	local function updateCanvas()
-		panel.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 16) -- + card padding
+		panel.CanvasSize =
+			UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 2 * Config.Ui.CardPadPx) -- + StoreUI card padding
 	end
 	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateCanvas)
 

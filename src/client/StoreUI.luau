@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local player = Players.LocalPlayer
@@ -59,9 +60,9 @@ function StoreUI.CreatePanel(
 	limit.Parent = panel
 	UiStyle.Card(panel)
 	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 8)
-	pad.PaddingBottom = UDim.new(0, 8)
-	pad.PaddingLeft = UDim.new(0, 8)
+	pad.PaddingTop = UDim.new(0, Config.Ui.CardPadPx)
+	pad.PaddingBottom = UDim.new(0, Config.Ui.CardPadPx)
+	pad.PaddingLeft = UDim.new(0, Config.Ui.CardPadPx)
 	pad.PaddingRight = UDim.new(0, 12) -- clear of the scroll bar
 	pad.Parent = panel
 	local list = Instance.new("UIListLayout")

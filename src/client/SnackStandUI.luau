@@ -279,7 +279,7 @@ function SnackStandUI.Init()
 		header,
 		"?",
 		UDim2.fromOffset(buttonPx, buttonPx),
-		UDim2.new(1, -(buttonPx + 8), 0.5, -buttonPx / 2),
+		UDim2.new(1, -(2 * buttonPx + 12), 0.5, -buttonPx / 2), -- left of the header's close X
 		"blue"
 	)
 	oddsToggle.ZIndex = 5
