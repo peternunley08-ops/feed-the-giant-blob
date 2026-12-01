@@ -1304,6 +1304,24 @@ local Config = {
 			MountainCount = 26,
 			Seed = 1912,
 		}),
+		-- Winter scenes (issue #178 part 2, WinterScenes.luau): free grass between plot lanes.
+		-- SkipRadius keeps the decor fill off each scene; the market tree reaches ~63 studs out.
+		Scenes = table.freeze({
+			Lake = table.freeze({
+				Center = Vector3.new(-214, 0, -88),
+				Radius = 26,
+				SkipRadius = 50,
+				Seed = 3110,
+			}),
+			Market = table.freeze({
+				Center = Vector3.new(88, 0, -214),
+				Length = 84,
+				Houses = 5,
+				Stalls = 4,
+				SkipRadius = 66,
+				Seed = 4120,
+			}),
+		}),
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
 	Performance = {
