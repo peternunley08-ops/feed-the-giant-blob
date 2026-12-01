@@ -74,10 +74,11 @@ function WishLanternFx.start(folder: Folder)
 			})
 			SoundFx.Play("WishRelease", start)
 
-			-- The server's cap dropped the oldest lantern: let it fade out now.
+			-- The server's cap dropped the oldest lantern: let it fade out now, on its own clock.
 			for _, item in lanterns do
 				if item.seed == droppedSeed then
-					item.endT = math.min(item.endT, t + SETTINGS.FadeSeconds)
+					item.endT =
+						math.min(item.endT, startTime - item.startTime + SETTINGS.FadeSeconds)
 				end
 			end
 		end

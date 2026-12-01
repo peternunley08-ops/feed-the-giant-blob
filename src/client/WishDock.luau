@@ -96,6 +96,9 @@ function WishDock.build(decorFolder: Folder)
 		end)
 	end)
 
+	-- Walking out of range closes the picker, so a pick the server would reject can't rest the prompt.
+	prompt.PromptHidden:Connect(WishPicker.close)
+
 	WishLanternFx.start(folder)
 end
 
