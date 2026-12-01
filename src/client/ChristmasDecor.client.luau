@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local ChristmasVillageLayout = require(ReplicatedStorage.Shared.ChristmasVillageLayout)
 local Startup = require(script.Parent.Startup)
+local BellTower = require(script.Parent.BellTower)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local ChristmasVillage = require(script.Parent.ChristmasVillage)
 local FloatingMagic = require(script.Parent.FloatingMagic)
@@ -358,6 +359,7 @@ IceSkating.start(folder)
 -- 6c. Walk-in shops and homes in the free gaps between plot lanes.
 VillageHomes.build(folder, ground)
 VillageInteriors.start(folder) -- 6c2. Swinging doors and flickering hearths for those buildings.
+BellTower.build(folder, ground) -- 6c3. Bell tower whose clock follows the sky and rings each hour.
 
 -- 6d. Village magic: sky lanterns, wisps, giant snowflakes and floating candles.
 FloatingMagic.start(folder, lampTops)
@@ -393,6 +395,7 @@ for ix = 0, cells - 1 do
 			and not ChristmasVillageLayout.cellInVillage(p, village.Center, villageSkip)
 			and not WinterScenes.covers(p)
 			and not VillageHomes.covers(p)
+			and not BellTower.covers(p)
 			and not nearSnowPile(p)
 			and not SkyIslands.covers(p)
 			and isFree(p)

@@ -1883,6 +1883,27 @@ local Config = {
 			GlideSoundPitchMax = 1.05,
 			SoundFadeRate = 8,
 		}),
+		-- Village bell tower (issue #237, BellTower.luau + BellTowerMath.luau): client-only and cosmetic.
+		-- The clock hands follow Lighting.ClockTime (WinterSky sets it from server time, so every
+		-- player sees the same hands) and the bell rings the hour as 12-hour chimes.
+		BellTower = table.freeze({
+			-- Between the plot lanes at 0 and 45 degrees, just inside the village green's skip circle
+			-- (village center (208, 86) + 53), clear of the plaza, snowball piles and sky deck.
+			Center = Vector3.new(151, 0, 62),
+			SkipRadius = 18, -- decor fill stays this far from the tower center
+			CullDistance = 260, -- studs from the camera; farther the tower stops animating and ringing
+			HandHz = 20, -- clock hand updates per second
+			ChimeInterval = 0.6, -- seconds between chimes of one hour
+			ChimeVoices = 3, -- sound pool, so a chime never cuts off the one before it
+			BellSoundId = 9126073001, -- Config.Sounds.CoinDing, slowed down to a deep bell tone
+			BellVolume = 0.55,
+			BellBaseSpeed = 0.5,
+			BellRollOff = NumberRange.new(24, 120),
+			SwayDegrees = 16, -- first swing of the bell after a chime
+			SwayHz = 1.7,
+			SwaySettleSeconds = 1.1, -- the swing fades to about a third in this long
+			SnowPuffCount = 14, -- snow shaken off the roof per chime
+		}),
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
 	Performance = {
