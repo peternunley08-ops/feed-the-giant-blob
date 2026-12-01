@@ -1,6 +1,7 @@
 --!strict
 
 local Startup = require(script.Parent.Startup)
+local UiStyle = require(script.Parent.UiStyle)
 
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
@@ -9,33 +10,33 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local player = Players.LocalPlayer
 local StoreUI = {}
 
-function StoreUI.AddButton(parent: Instance, label: string): TextButton
+function StoreUI.AddButton(parent: Instance, label: string, kind: string?): TextButton
 	local button = Instance.new("TextButton")
 	button.Size = UDim2.new(1, 0, 0, 44)
-	button.BackgroundColor3 = Color3.fromRGB(56, 44, 87)
-	button.TextColor3 = Color3.new(1, 1, 1)
-	button.Font = Enum.Font.GothamBold
-	button.TextSize = 15
 	button.Text = label
+	UiStyle.Candy(button, kind or "purple")
 	button.Parent = parent
 	return button
 end
 
+-- kind: candy colour of the top toggle and the card's title strip.
 function StoreUI.CreatePanel(
 	name: string,
 	offset: number,
-	width: number
+	width: number,
+	kind: string
 ): (ScrollingFrame?, TextButton?)
 	local gui = Startup.Wait(Startup.Wait(player, "PlayerGui", "StoreUI"), "BlobHUD", "StoreUI")
 	if not gui or not gui:IsA("ScreenGui") then
 		return nil, nil
 	end
-	local toggle = StoreUI.AddButton(gui, name)
+	local toggle = StoreUI.AddButton(gui, name, kind)
 	toggle.AnchorPoint = Vector2.new(0.5, 0)
 	toggle.Position = UDim2.new(0.5, offset, 0, 42)
 	toggle.Size = UDim2.fromOffset(width, 44)
@@ -45,7 +46,6 @@ function StoreUI.CreatePanel(
 	panel.AnchorPoint = Vector2.new(0.5, 0)
 	panel.Position = UDim2.new(0.5, 0, 0, 90)
 	panel.Size = UDim2.new(0.9, 0, 0.68, -86)
-	panel.BackgroundTransparency = 1
 	panel.BorderSizePixel = 0
 	panel.CanvasSize = UDim2.fromOffset(0, 0)
 	panel.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -56,12 +56,23 @@ function StoreUI.CreatePanel(
 	panel.Parent = gui
 
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(300, 264)
+	limit.MaxSize = Vector2.new(300, 300)
 	limit.Parent = panel
+	UiStyle.Card(panel)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, Config.Ui.CardPadPx)
+	pad.PaddingBottom = UDim.new(0, Config.Ui.CardPadPx)
+	pad.PaddingLeft = UDim.new(0, Config.Ui.CardPadPx)
+	pad.PaddingRight = UDim.new(0, 12) -- clear of the scroll bar
+	pad.Parent = panel
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 4)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = panel
+	local header = UiStyle.Header(panel, name, kind, function()
+		panel.Visible = false
+	end)
+	header.LayoutOrder = -1
 
 	local closeActionName = "BlobHUD_Close_" .. panel.Name
 	local function closeOnButtonB(
@@ -140,7 +151,7 @@ function StoreUI.Init()
 	then
 		return
 	end
-	local panel = StoreUI.CreatePanel("Store", -132, 80)
+	local panel = StoreUI.CreatePanel("Store", -132, 80, "gold")
 	if not panel then
 		return
 	end
@@ -155,7 +166,7 @@ function StoreUI.Init()
 		}
 	do
 		if offer.id ~= 0 then
-			local button = StoreUI.AddButton(panel, offer.name)
+			local button = StoreUI.AddButton(panel, offer.name, "green")
 			button.LayoutOrder = index
 			button.ZIndex = 3
 			button.Activated:Connect(function()

@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Startup = require(script.Parent.Startup)
 local StoreUI = require(script.Parent.StoreUI)
+local UiStyle = require(script.Parent.UiStyle)
 
 local CodesUI = {}
 local MESSAGES: { [string]: string } = {
@@ -24,7 +25,7 @@ function CodesUI.Init(gui: ScreenGui)
 		return
 	end
 	-- Offset 147 keeps the Codes toggle clear of Blob-dex on a 360 px phone (both use 44 px height).
-	local panel, toggle = StoreUI.CreatePanel("Codes", 147, 50)
+	local panel, toggle = StoreUI.CreatePanel("Codes", 147, 50, "orange")
 	if not panel or not toggle then
 		return
 	end
@@ -46,15 +47,11 @@ function CodesUI.Init(gui: ScreenGui)
 	input.LayoutOrder = 1
 	input.ZIndex = 4
 	input.Parent = panel
-	panel.BackgroundColor3 = input.BackgroundColor3
-	panel.BackgroundTransparency = 0
+	UiStyle.Round(input, 10)
 
-	local redeem = StoreUI.AddButton(panel, "Redeem")
+	local redeem = StoreUI.AddButton(panel, "Redeem", "green")
 	redeem.LayoutOrder = 2
 	redeem.ZIndex = 4
-	local close = StoreUI.AddButton(panel, "Close")
-	close.LayoutOrder = 3
-	close.ZIndex = 4
 
 	local toast = Instance.new("TextLabel")
 	toast.Name = "RedeemToast"
@@ -68,6 +65,7 @@ function CodesUI.Init(gui: ScreenGui)
 	toast.ZIndex = 4
 	toast.Visible = false
 	toast.Parent = panel
+	UiStyle.Round(toast, 10)
 
 	local function submit()
 		-- Send at most one byte over the limit so the server can reject oversized input.
@@ -78,9 +76,6 @@ function CodesUI.Init(gui: ScreenGui)
 		if enterPressed and panel.Visible then
 			submit()
 		end
-	end)
-	close.Activated:Connect(function()
-		panel.Visible = false
 	end)
 
 	local playerGui = gui.Parent :: PlayerGui

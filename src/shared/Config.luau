@@ -302,6 +302,10 @@ local Config = {
 		LipShare = 0.1, -- bottom share of a candy button painted as the dark bevel
 		PressScale = 0.92,
 		PressSeconds = 0.12,
+		HeaderPx = 52, -- menu title strip; tall enough to hold the round close button
+		CloseButtonPx = 44, -- smallest comfortable thumb target
+		CardRadius = 18,
+		CardPadPx = 8,
 	}),
 	Dopamine = table.freeze({
 		Enabled = true,

@@ -12,6 +12,7 @@ local INK = Color3.fromRGB(43, 29, 74)
 local UiStyle = {}
 
 UiStyle.Ink = INK
+UiStyle.Cream = Color3.fromHex("FFF8EA")
 UiStyle.Font = Enum.Font.FredokaOne
 
 local function pair(top: string, bottom: string): { Color3 }
@@ -26,6 +27,8 @@ local PALETTE: { [string]: { Color3 } } = {
 	pink = pair("FF85C0", "E64891"),
 	purple = pair("B07CFF", "7842E3"),
 	orange = pair("FFB454", "ED7B1C"),
+	red = pair("FF708C", "E5355A"),
+	grey = pair("D9D2E6", "A79FB8"), -- locked / unavailable
 	popFill = pair("6EF79A", "28C968"),
 }
 
@@ -95,6 +98,22 @@ function UiStyle.Bounce(button: GuiButton)
 	end)
 end
 
+local function paintFace(face: TextLabel, kind: string)
+	local dark = kind == "gold" or kind == "grey"
+	face.TextColor3 = if dark then INK else Color3.new(1, 1, 1)
+	face.TextStrokeTransparency = if dark then 1 else 0
+end
+
+-- Recolour a candy button (state changes) without fighting its gradient.
+function UiStyle.SetKind(button: GuiButton, kind: string)
+	local gradient = button:FindFirstChildOfClass("UIGradient")
+	local face = button:FindFirstChild("Face")
+	if gradient and face and face:IsA("TextLabel") then
+		UiStyle.SetGradient(gradient, kind, true)
+		paintFace(face, kind)
+	end
+end
+
 -- Restyle a TextButton as a candy button. A UIGradient also tints its parent's text, so the
 -- caption moves to a child label that follows button.Text.
 function UiStyle.Candy(button: TextButton, kind: string)
@@ -116,9 +135,8 @@ function UiStyle.Candy(button: TextButton, kind: string)
 	face.Size = UDim2.fromScale(1, 1 - Settings.LipShare)
 	face.Font = UiStyle.Font
 	face.TextScaled = true
-	face.TextColor3 = if kind == "gold" then INK else Color3.new(1, 1, 1)
 	face.TextStrokeColor3 = INK
-	face.TextStrokeTransparency = if kind == "gold" then 1 else 0
+	paintFace(face, kind)
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 18
 	limit.MinTextSize = 10
@@ -130,6 +148,71 @@ function UiStyle.Candy(button: TextButton, kind: string)
 	button:GetPropertyChangedSignal("Text"):Connect(function()
 		face.Text = button.Text
 	end)
+	-- Global ZIndex draws a lower-Z child under its parent, so the caption tracks the button's Z.
+	face.ZIndex = button.ZIndex
+	button:GetPropertyChangedSignal("ZIndex"):Connect(function()
+		face.ZIndex = button.ZIndex
+	end)
+end
+
+-- Cream menu card with the dark outline.
+function UiStyle.Card(frame: GuiObject)
+	frame.BackgroundColor3 = UiStyle.Cream
+	frame.BackgroundTransparency = 0
+	UiStyle.Round(frame, Settings.CardRadius)
+	UiStyle.Outline(frame)
+end
+
+-- Glossy coloured title strip with a big round red X. Caller places it and keeps a reference
+-- to the returned label if the title changes.
+function UiStyle.Header(
+	parent: Instance,
+	title: string,
+	kind: string,
+	onClose: () -> ()
+): (Frame, TextLabel)
+	local strip = Instance.new("Frame")
+	strip.Name = "Header"
+	strip.Size = UDim2.new(1, 0, 0, Settings.HeaderPx)
+	strip.BackgroundColor3 = Color3.new(1, 1, 1)
+	strip.ZIndex = 4
+	UiStyle.Round(strip, 14)
+	UiStyle.Outline(strip)
+	UiStyle.Gradient(strip, kind)
+
+	local text = Instance.new("TextLabel")
+	text.Name = "Title"
+	text.BackgroundTransparency = 1
+	text.Position = UDim2.fromOffset(12, 0)
+	text.Size = UDim2.new(1, -(Settings.CloseButtonPx + 24), 1, 0)
+	text.Font = UiStyle.Font
+	text.Text = title
+	text.TextScaled = true
+	text.TextXAlignment = Enum.TextXAlignment.Left
+	text.TextColor3 = Color3.new(1, 1, 1)
+	text.TextStrokeColor3 = INK
+	text.TextStrokeTransparency = 0
+	text.ZIndex = 5
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 26
+	limit.MinTextSize = 12
+	limit.Parent = text
+	text.Parent = strip
+
+	local close = Instance.new("TextButton")
+	close.Name = "Close"
+	close.AnchorPoint = Vector2.new(1, 0.5)
+	close.Position = UDim2.new(1, -4, 0.5, 0)
+	close.Size = UDim2.fromOffset(Settings.CloseButtonPx, Settings.CloseButtonPx)
+	close.Text = "X"
+	close.ZIndex = 5
+	UiStyle.Candy(close, "red")
+	UiStyle.Round(close) -- full radius: a circle
+	close.Activated:Connect(onClose)
+	close.Parent = strip
+
+	strip.Parent = parent
+	return strip, text
 end
 
 return table.freeze(UiStyle)

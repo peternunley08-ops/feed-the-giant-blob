@@ -12,22 +12,17 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local WeeklyLimitedMath = require(ReplicatedStorage.Shared.WeeklyLimitedMath)
+local UiStyle = require(script.Parent.UiStyle)
 
 local WardrobeUI = {}
 
 local player = Players.LocalPlayer
-local PURPLE = Color3.fromRGB(70, 40, 110)
-local GREEN = Color3.fromRGB(90, 200, 90)
-local GREY = Color3.fromRGB(150, 145, 160)
+local INK = UiStyle.Ink
+-- Candy colours: purple = pick me, green = chosen, grey = locked.
+local PURPLE, GREEN, GREY = "purple", "green", "grey"
 
 local panel: Frame
 local prefix, suffix = 1, 1
-
-local function corner(parent: Instance, radius: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius)
-	c.Parent = parent
-end
 
 local function text(object: TextLabel | TextButton, color: Color3, maxSize: number)
 	object.Font = Enum.Font.FredokaOne
@@ -45,19 +40,16 @@ local function label(parent: Instance, value: string, height: number, order: num
 	l.Size = UDim2.new(1, 0, 0, height)
 	l.LayoutOrder = order
 	l.Text = value
-	text(l, PURPLE, 20)
+	text(l, INK, 20)
 	l.Parent = parent
 	return l
 end
 
-local function button(parent: Instance, value: string, size: UDim2, color: Color3): TextButton
+local function button(parent: Instance, value: string, size: UDim2, kind: string): TextButton
 	local b = Instance.new("TextButton")
 	b.Size = size
 	b.Text = value
-	b.BackgroundColor3 = color
-	text(b, Color3.new(1, 1, 1), 18)
-	b.TextStrokeTransparency = 0.6
-	corner(b, 10)
+	UiStyle.Candy(b, kind)
 	b.Parent = parent
 	return b
 end
@@ -94,8 +86,8 @@ local function wordWheel(
 	word.BackgroundColor3 = Color3.new(1, 1, 1)
 	word.Position = UDim2.fromOffset(46, 0)
 	word.Size = UDim2.new(1, -92, 1, 0)
-	text(word, PURPLE, 20)
-	corner(word, 8)
+	text(word, INK, 20)
+	UiStyle.Round(word, 8)
 	word.Parent = row
 	local function show()
 		word.Text = words[get()]
@@ -138,7 +130,7 @@ local function build()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	-- Left edge above the middle; Shouts and Visit Biggest stack below it.
-	local toggle = button(gui, "Wardrobe", UDim2.fromOffset(84, 44), Color3.fromRGB(200, 90, 220))
+	local toggle = button(gui, "Wardrobe", UDim2.fromOffset(84, 44), PURPLE)
 	toggle.Name = "WardrobeToggle"
 	toggle.Position = UDim2.new(0, 8, 0.5, -68)
 
@@ -146,31 +138,28 @@ local function build()
 	panel.Name = "Panel"
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.BackgroundColor3 = Color3.fromRGB(255, 248, 235)
 	panel.Visible = false
+	UiStyle.Card(panel)
 	panel.Parent = gui
-	corner(panel, 16)
 	-- Keep the panel inside small screens (it shrinks, never overflows).
 	local fit = Instance.new("UISizeConstraint")
 	fit.MaxSize = Vector2.new(330, 470)
 	fit.Parent = panel
 	panel.Size = UDim2.fromScale(0.92, 0.84)
-	label(panel, "Wardrobe", 36, 0).Position = UDim2.fromOffset(0, 8)
+	local header = UiStyle.Header(panel, "Wardrobe", "purple", function()
+		panel.Visible = false
+	end)
+	header.Position = UDim2.fromOffset(8, 8)
+	header.Size = UDim2.new(1, -16, 0, Config.Ui.HeaderPx)
 
 	local tabs = Instance.new("Frame")
 	tabs.BackgroundTransparency = 1
-	tabs.Position = UDim2.fromOffset(12, 56)
+	tabs.Position = UDim2.fromOffset(12, 68)
 	tabs.Size = UDim2.new(1, -24, 0, 44)
 	tabs.Parent = panel
 	local hatsTab = button(tabs, "Hats", UDim2.new(0.5, -2, 1, 0), GREEN)
 	local themesTab = button(tabs, "Plot theme", hatsTab.Size, PURPLE)
 	themesTab.Position = UDim2.new(0.5, 2, 0, 0)
-
-	local close = button(panel, "X", UDim2.fromOffset(44, 44), Color3.fromRGB(230, 80, 80))
-	close.Name = "Close"
-	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.new(1, -8, 0, 8)
-	close.ZIndex = 2
 
 	-- Scrolls, so the Blob-dex hats and themes fit on small phones.
 	local body = Instance.new("ScrollingFrame")
@@ -181,8 +170,8 @@ local function build()
 	body.ScrollBarThickness = 4
 	body.VerticalScrollBarInset = Enum.ScrollBarInset.Always
 	body.Selectable = false
-	body.Position = UDim2.fromOffset(12, 100)
-	body.Size = UDim2.new(1, -24, 1, -112)
+	body.Position = UDim2.fromOffset(12, 118)
+	body.Size = UDim2.new(1, -24, 1, -130)
 	body.Parent = panel
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 4)
@@ -264,8 +253,8 @@ local function build()
 	local function selectThemes(showThemes: boolean)
 		hats.Visible = not showThemes
 		themes.Visible = showThemes
-		hatsTab.BackgroundColor3 = if showThemes then PURPLE else GREEN
-		themesTab.BackgroundColor3 = if showThemes then GREEN else PURPLE
+		UiStyle.SetKind(hatsTab, if showThemes then PURPLE else GREEN)
+		UiStyle.SetKind(themesTab, if showThemes then GREEN else PURPLE)
 		body.CanvasPosition = Vector2.zero
 	end
 	hatsTab.Activated:Connect(function()
@@ -280,25 +269,23 @@ local function build()
 		local owned = ownedSet()
 		local hat = player:GetAttribute("Hat")
 		local themeId = player:GetAttribute("Theme")
-		none.BackgroundColor3 = if hat == "" or hat == nil then GREEN else PURPLE
+		UiStyle.SetKind(none, if hat == "" or hat == nil then GREEN else PURPLE)
 		none.Text = if hat == "" or hat == nil then "✓ No hat" else "No hat"
 		for _, item in Config.Wardrobe.Hats do
 			local b = hatButtons[item.Id]
 			local has = (item :: any).Free == true or owned[item.Id] == true
 			local equipped = hat == item.Id
-			b.BackgroundColor3 = if equipped then GREEN elseif has then PURPLE else GREY
+			UiStyle.SetKind(b, if equipped then GREEN elseif has then PURPLE else GREY)
 			b.Text = if equipped
 				then "✓ " .. item.Name
 				elseif has then item.Name
 				else "🔒 " .. item.Name
-			b.AutoButtonColor = has
 		end
 		for _, item in Config.Wardrobe.Themes do
 			local b = themeButtons[item.Id]
 			local has = (item :: any).Free == true or owned[item.Id] == true
 			local equipped = themeId == item.Id
-			b.BackgroundColor3 = if equipped then GREEN elseif has then PURPLE else GREY
-			b.AutoButtonColor = has
+			UiStyle.SetKind(b, if equipped then GREEN elseif has then PURPLE else GREY)
 			if not (item :: any).Robux then
 				b.Text = if equipped
 					then "✓ " .. item.Name
@@ -314,9 +301,6 @@ local function build()
 
 	toggle.Activated:Connect(function()
 		panel.Visible = not panel.Visible
-	end)
-	close.Activated:Connect(function()
-		panel.Visible = false
 	end)
 	UserInputService.InputBegan:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.ButtonB and panel.Visible then
