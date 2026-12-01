@@ -1883,6 +1883,56 @@ local Config = {
 			GlideSoundPitchMax = 1.05,
 			SoundFadeRate = 8,
 		}),
+		-- Toy workshop + bookshop interiors (issue #235, ToyBook.luau). Client-only and cosmetic:
+		-- nothing here grants items or currency. Spots are room X, Z (floor at Y = 0 above F).
+		ToyBook = table.freeze({
+			Seed = 235,
+			CullDistance = 120, -- studs from the camera; farther rooms stop animating and lights go off
+			CheckSeconds = 0.25, -- how often the camera distance is checked
+			MaxLights = 2, -- PointLights across all rooms' props (the nook lamp and the alcove)
+			LightRange = 13,
+			LightBrightness = 1,
+			PromptDistance = 7,
+			PromptCooldown = 1,
+			-- Toys: a little train on a floor track by the left window, a jack-in-the-box.
+			TrainCenter = Vector2.new(-5.8, 1.5),
+			TrainRadius = 1.8,
+			TrainLapSeconds = 9,
+			TrainCars = 3, -- engine + cars
+			TrainSpacing = 0.75, -- radians between cars along the track
+			JackSpot = Vector2.new(7.2, -4.2),
+			JackSeconds = 2.4,
+			JackRamp = 0.15, -- share of the pop spent rising (and again falling)
+			JackRise = 2.5, -- studs the head travels
+			JackShake = 0.2, -- radians of head wobble
+			-- Books: snow globe cabinet, secret bookcase to an alcove, four lore books.
+			GlobeSpot = Vector2.new(7.1, 7.5),
+			GlobeCount = 4,
+			GlobeSeconds = 2,
+			GlobeFlakes = 16,
+			GlobeShake = 0.14, -- radians
+			SecretSeconds = 6, -- the bookcase stays open this long
+			SecretRamp = 0.12,
+			SecretOpenDegrees = 90,
+			Lore = table.freeze({
+				table.freeze({
+					Title = "The First Blob",
+					Text = "Long ago, one tiny blob woke up very hungry. It nibbled an apple, giggled, and grew a little. Then it nibbled a bit more. That is how every giant blob begins!",
+				}),
+				table.freeze({
+					Title = "Why Blobs Wobble",
+					Text = "Blobs wobble because they are happy all the way through. A full tummy goes jiggle-jiggle, and a full heart goes wiggle-wiggle. Try it with a friend!",
+				}),
+				table.freeze({
+					Title = "Blobmas Snow",
+					Text = "On snowy nights the blobs gather by the lights to share cocoa and cookies. Nobody counts the cookies. The more friends who come, the more cozy it gets.",
+				}),
+				table.freeze({
+					Title = "The Secret Shelf",
+					Text = "Psst! You found the hidden nook. Blobs hide their favorite book here, so please keep it a secret. Snuggle in, read a page, and then go share a snack.",
+				}),
+			}),
+		}),
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
 	Performance = {
