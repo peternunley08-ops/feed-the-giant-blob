@@ -1102,6 +1102,7 @@ local Config = {
 		YumSeconds = 30,
 		-- Client sounds (names in Config.Sounds).
 		SnackSound = "Chomp",
+		NoticeSound = "Click", -- for the "Notice" kind (village treats' "You already have one")
 		CoinSound = "CoinShower",
 		GiftSound = "PopBalloon",
 		GoldenSound = "TierSparkle",
@@ -1340,6 +1341,79 @@ local Config = {
 			LanternSize = Vector3.new(1.6, 2.2, 1.6),
 			LightRange = 14,
 			LightBrightness = 1.4,
+		}),
+		-- Village treats (issue #230, Treats.luau / TreatsFx.client.luau): free cosmetic Tools from
+		-- the shop counters. No boosts, coins or saves. Offsets are room coordinates in the
+		-- building (x right, y up from the ground-snapped base, z toward the back wall), matching
+		-- VillageHomes.build's at(x, y, z); y already includes the floor height.
+		Treats = table.freeze({
+			Tag = "VillageTreat", -- on every treat Tool, so the client finds them
+			PromptDistance = 7,
+			ReachSlack = 3, -- the server's own check is a little looser than the prompt for lag
+			CooldownSeconds = 5, -- per player per treat
+			AlreadyHaveText = "You already have one",
+			AlreadyHaveKind = "Notice", -- DropReward kind: floating text with a soft click
+			-- Client sip/bite: the Tool's Grip tips back toward the face, holds, then returns.
+			ActivateCooldown = 1.4,
+			SipSeconds = 0.35,
+			HoldSeconds = 0.3,
+			SipTiltDeg = 55,
+			-- Particles: Lifetime and Speed are shared; each treat sets its own Fx* values.
+			ParticleLifetime = NumberRange.new(0.6, 1.1),
+			ParticleSpeed = NumberRange.new(2, 5),
+			ParticleSize = 0.35,
+			IdleSteamRate = 3,
+			HandleSize = 0.5, -- the invisible Handle every treat is welded to
+			Items = table.freeze({
+				table.freeze({
+					Id = "Cocoa",
+					Name = "Hot cocoa",
+					Shop = "Coffee",
+					Offset = Vector3.new(-3.5, 5.7, 4.5), -- the espresso machine
+					Sound = "Boing",
+					Pitch = 1.5,
+					FxColor = Color3.fromRGB(245, 248, 255),
+					FxCount = 10,
+					FxRise = 4,
+					FxY = 1.1,
+				}),
+				table.freeze({
+					Id = "Cookie",
+					Name = "Cookie",
+					Shop = "Coffee",
+					Offset = Vector3.new(3.5, 5.4, 4.5), -- the glass dome
+					Sound = "Chomp",
+					Pitch = 1.6,
+					FxColor = Color3.fromRGB(190, 130, 75),
+					FxCount = 8,
+					FxRise = -18,
+					FxY = 0.3,
+				}),
+				table.freeze({
+					Id = "Gingerbread",
+					Name = "Gingerbread man",
+					Shop = "Bakery",
+					Offset = Vector3.new(7, 3.25, 6.2), -- the oven
+					Sound = "Chomp",
+					Pitch = 1.9,
+					FxColor = Color3.fromRGB(205, 130, 70),
+					FxCount = 8,
+					FxRise = -18,
+					FxY = 1.2,
+				}),
+				table.freeze({
+					Id = "CandyCane",
+					Name = "Candy cane",
+					Shop = "Sweets",
+					Offset = Vector3.new(6, 5.5, 4.8), -- the candy dispenser
+					Sound = "CoinDing",
+					Pitch = 1.7,
+					FxColor = Color3.fromRGB(255, 185, 85),
+					FxCount = 12,
+					FxRise = 1,
+					FxY = 1.5,
+				}),
+			}),
 		}),
 		-- Snowball piles (issue #222, Snowballs.luau / SnowballThrow.client.luau): make a snowball at a
 		-- pile, throw it at anyone. It only puffs; it never hurts, pushes or touches coins or blobs.

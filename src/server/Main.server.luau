@@ -94,6 +94,8 @@ require(script.Parent.WishLanterns).Init()
 require(script.Parent.Snowballs).Init()
 -- Village seats (issue #224): Christmas only; invisible Seats at the stools and sofas the client draws.
 require(script.Parent.VillageSeats).Init()
+-- Village treats (issue #230): Christmas only; cosmetic Tools from the shop counters.
+require(script.Parent.Treats).Init()
 
 if RunService:IsStudio() then
 	require(script.Parent.StudioTestHooks).Init()
