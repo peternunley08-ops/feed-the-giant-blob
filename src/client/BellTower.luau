@@ -16,13 +16,14 @@ local SoundFx = require(script.Parent.SoundFx)
 
 local CFG = Config.Season.BellTower
 local Block, Ball, Cylinder = BlobmasParts.Block, BlobmasParts.Ball, BlobmasParts.Cylinder
-local SNOW, GOLD, COAL = BlobmasParts.SNOW, BlobmasParts.GOLD, BlobmasParts.COAL
+local SNOW, GOLD = BlobmasParts.SNOW, BlobmasParts.GOLD
 local STONE = Color3.fromRGB(176, 170, 162)
 local STONE_DARK = Color3.fromRGB(128, 122, 118)
 local TIMBER = Color3.fromRGB(120, 82, 52)
 local ROOF_RED = Color3.fromRGB(150, 60, 55)
 local BRASS = Color3.fromRGB(225, 175, 70)
-local FACE = Color3.fromRGB(255, 244, 214)
+local FACE = Color3.fromRGB(244, 232, 198)
+local HAND_INK = Color3.fromRGB(22, 20, 26)
 local COBBLE, BRICK = Enum.Material.Cobblestone, Enum.Material.Brick
 local WOOD, PLANKS, METAL = Enum.Material.Wood, Enum.Material.WoodPlanks, Enum.Material.Metal
 local v3, cf = Vector3.new, CFrame.new
@@ -61,7 +62,7 @@ local function makeSnowPuff(parent: Part): ParticleEmitter
 	return pe
 end
 
--- One clock face on a wall: brass rim, glowing plate, four marks and the two hands.
+-- One clock face on a wall: brass rim, matte cream plate (no neon bloom), marks, hands and soft dial lamp.
 local function buildFace(B: BlobmasParts.Builder, face: CFrame, hands: { Hand })
 	local lie = CFrame.Angles(0, math.rad(90), 0) -- cylinders lie along X, so turn them to the wall
 	B.part(Cylinder, v3(0.3, FACE_SIZE + 0.9, FACE_SIZE + 0.9), face * lie, BRASS, METAL)
@@ -70,23 +71,29 @@ local function buildFace(B: BlobmasParts.Builder, face: CFrame, hands: { Hand })
 		v3(0.3, FACE_SIZE, FACE_SIZE),
 		face * cf(0, 0, 0.12) * lie,
 		FACE,
-		Enum.Material.Neon
+		Enum.Material.SmoothPlastic
 	)
 	for i = 0, 3 do -- marks at 12, 3, 6 and 9
-		local mark = face * CFrame.Angles(0, 0, math.rad(i * 90)) * cf(0, FACE_SIZE / 2 - 0.45, 0.3)
-		B.part(Block, v3(0.3, 0.7, 0.12), mark, COAL)
+		local mark = face
+			* CFrame.Angles(0, 0, math.rad(i * 90))
+			* cf(0, FACE_SIZE / 2 - 0.45, 0.32)
+		B.part(Block, v3(0.34, 0.72, 0.16), mark, HAND_INK)
 	end
 	for _, isHour in { true, false } do
 		local length = if isHour then HOUR_LEN else MINUTE_LEN
-		local part = B.part(Block, v3(if isHour then 0.4 else 0.28, length, 0.12), face, COAL)
+		local part = B.part(Block, v3(if isHour then 0.46 else 0.32, length, 0.16), face, HAND_INK)
 		table.insert(hands, {
 			part = part,
 			face = face,
 			length = length,
-			z = if isHour then 0.34 else 0.44,
+			z = if isHour then 0.36 else 0.48,
 			isHour = isHour,
 		})
 	end
+	local pin = B.part(Ball, v3(0.55, 0.55, 0.55), face * cf(0, 0, 0.52), BRASS, METAL)
+	local lamp = Instance.new("PointLight")
+	lamp.Color, lamp.Brightness, lamp.Range, lamp.Shadows = FACE, 0.75, 8, false
+	lamp.Parent = pin
 end
 
 -- Builds the tower on `base` (ground level; `skirt` studs of foundation reach down).

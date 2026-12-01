@@ -130,7 +130,8 @@ local function buildWisp(parent: Instance, companion: boolean): Wisp
 	trail.Lifetime = WISP.TrailSeconds
 	trail.LightEmission = 1
 	trail.FaceCamera = true
-	trail.Transparency = NumberSequence.new(0.1, 1)
+	trail.WidthScale = NumberSequence.new(1, 0)
+	trail.Transparency = NumberSequence.new(0.35, 1)
 	trail.Parent = part
 	return {
 		root = model,

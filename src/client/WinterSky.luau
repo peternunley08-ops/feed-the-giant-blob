@@ -116,15 +116,19 @@ local function buildAurora(folder: Folder): { Beam }
 		local beam = Instance.new("Beam")
 		beam.Attachment0, beam.Attachment1 = a0, a1
 		beam.Color = AURORA
+		beam.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		beam.TextureMode = Enum.TextureMode.Stretch
+		beam.TextureSpeed = 0.03 + i * 0.01
 		beam.FaceCamera = true
 		beam.LightEmission = 1
 		beam.LightInfluence = 0
 		beam.Segments = 40
-		beam.Width0, beam.Width1 = 90 + i * 20, 150 - i * 15
+		beam.Width0, beam.Width1 = 55 + i * 12, 80 - i * 8
 		beam.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.3, 0.45),
-			NumberSequenceKeypoint.new(0.7, 0.5),
+			NumberSequenceKeypoint.new(0.25, 0.78),
+			NumberSequenceKeypoint.new(0.5, 0.68),
+			NumberSequenceKeypoint.new(0.75, 0.78),
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		beam.Enabled = false
@@ -245,7 +249,7 @@ function WinterSky.start(decorFolder: Folder)
 		local glow = lerp(from.AuroraGlow, to.AuroraGlow, t)
 		for i, beam in beams do
 			beam.Enabled = glow > 0
-			beam.Brightness = 3 * glow
+			beam.Brightness = 1.3 * glow
 			beam.CurveSize0 = 120 * math.sin(now * 0.07 + i)
 			beam.CurveSize1 = -120 * math.cos(now * 0.05 + i * 1.7)
 		end

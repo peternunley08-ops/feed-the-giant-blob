@@ -55,9 +55,32 @@ local function makeGate(index: number, angle: number, height: number): BasePart
 	gate.CanCollide = false
 	gate.CanQuery = false
 	gate.CanTouch = true
-	gate.Material = Enum.Material.Neon
-	gate.Color = Color3.fromHSV((index - 1) / GATE_COUNT, 0.55, 1)
-	gate.Transparency = 0.35
+	-- Invisible trigger box; a hollow glowing hoop makes the gate readable without solid sky slabs.
+	gate.Transparency = 1
+	local color = Color3.fromHSV((index - 1) / GATE_COUNT, 0.6, 0.92)
+	gate.Color = color
+	local segments, rx, ry, thickness = 8, 8.6, 5.6, 0.85
+	for i = 0, segments - 1 do
+		local a0 = (i / segments) * math.pi * 2
+		local a1 = ((i + 1) / segments) * math.pi * 2
+		local p0 =
+			gate.CFrame:PointToWorldSpace(Vector3.new(math.cos(a0) * rx, math.sin(a0) * ry, 0))
+		local p1 =
+			gate.CFrame:PointToWorldSpace(Vector3.new(math.cos(a1) * rx, math.sin(a1) * ry, 0))
+		local bar = Instance.new("Part")
+		bar.Name = "Hoop" .. (i + 1)
+		bar.Size = Vector3.new(thickness, thickness, (p1 - p0).Magnitude + thickness * 0.4)
+		bar.CFrame = CFrame.lookAt((p0 + p1) * 0.5, p1)
+		bar.Anchored = true
+		bar.CanCollide = false
+		bar.CanQuery = false
+		bar.CanTouch = false
+		bar.CastShadow = false
+		bar.Material = Enum.Material.Neon
+		bar.Color = color
+		bar.Transparency = 0.2
+		bar.Parent = gate
+	end
 	gate:SetAttribute("Index", index)
 	CollectionService:AddTag(gate, TAG)
 	gates[index] = gate
