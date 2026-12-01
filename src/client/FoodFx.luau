@@ -394,6 +394,11 @@ function FoodFx.Init()
 			if not hand or hand.Name ~= "BabyHelper" then
 				return
 			end
+			-- A leashed baby out walking with its owner (#244) throws nothing visible; a
+			-- 0.38 s throw from across the map would streak through buildings.
+			if hand:GetAttribute("Leashed") == true then
+				return
+			end
 		end
 		local template = foodTemplate(foodId)
 		if not blob or not mouth or not hand or not hand:IsA("BasePart") or not template then

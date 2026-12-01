@@ -4,6 +4,10 @@ local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local LeashPets = require(script.Parent.LeashPets)
 
 local visuals: { [Player]: { Part } } = {}
 local bodies: { [Player]: BasePart } = {}
@@ -55,15 +59,8 @@ local function makeBaby(player: Player, id: string, rarity: string?): Part
 	baby:SetAttribute("BabyRarity", rarity or "")
 	baby.Shape = Enum.PartType.Ball
 	baby.Size = Vector3.new(2, 1.7, 2)
-	baby.Color = Color3.fromRGB(196, 169, 255)
-	local colors = {
-		Common = Color3.fromRGB(220, 202, 250),
-		Uncommon = Color3.fromRGB(144, 255, 199),
-		Rare = Color3.fromRGB(137, 213, 255),
-		Epic = Color3.fromRGB(227, 166, 255),
-		Legendary = Color3.fromRGB(255, 219, 120),
-	}
-	baby.Color = colors[rarity or ""] or baby.Color
+	local look = Config.LeashLooks[rarity or ""]
+	baby.Color = if look then look.LeashColor else Color3.fromRGB(196, 169, 255)
 	baby.Material = Enum.Material.SmoothPlastic
 	if rarity == "Legendary" then
 		local a = Instance.new("Attachment")
@@ -102,6 +99,7 @@ local function makeBaby(player: Player, id: string, rarity: string?): Part
 	label.TextStrokeTransparency = 0.4
 	label.Text = ":)"
 	label.Parent = face
+	LeashPets.dress(baby, rarity)
 	baby.Parent = workspace
 	return baby
 end
@@ -238,6 +236,7 @@ Players.PlayerRemoving:Connect(function(player)
 	babyRarities[player] = nil
 	dirtyPlayers[player] = nil
 	refreshVisuals(player)
+	LeashPets.forget(player)
 end)
 for _, player in Players:GetPlayers() do
 	watchPlayer(player)
@@ -266,21 +265,9 @@ RunService.Heartbeat:Connect(function()
 		refreshVisuals(player)
 	end
 	table.clear(dirtyPlayers)
+end)
 
-	local now = os.clock()
-	for player, babies in visuals do
-		local body = bodies[player]
-		local size, position = body.Size, body.Position
-		local radius = math.max(size.X, size.Z) / 2 + 2
-		for index, baby in babies do
-			local angle = now * 0.35 + (index - 1) * math.pi * 2 / #babies
-			local hop = math.abs(math.sin(now * 3 + index))
-			baby.Position = position
-				+ Vector3.new(
-					math.cos(angle) * radius,
-					-size.Y / 2 + 1 + hop,
-					math.sin(angle) * radius
-				)
-		end
-	end
+-- One loop moves every pet: orbit at home, leash-follow when the owner walks away.
+RunService.PreRender:Connect(function(dt)
+	LeashPets.step(dt, visuals, bodies)
 end)
