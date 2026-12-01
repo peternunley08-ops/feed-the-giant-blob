@@ -30,9 +30,9 @@ function VillageHomesLayout.slots(): { Slot }
 	return slots
 end
 
--- The four footprint corners of a slot (plus a step in front of the door).
+-- The four corners of a slot's foundation (ground-snap samples these plus the center).
 function VillageHomesLayout.corners(slot: Slot): { Vector3 }
-	local hx, hz = VillageHomesLayout.WIDTH / 2 + 1, VillageHomesLayout.DEPTH / 2 + 3
+	local hx, hz = VillageHomesLayout.WIDTH / 2, VillageHomesLayout.DEPTH / 2
 	local out: { Vector3 } = {}
 	for _, x in { -hx, hx } do
 		for _, z in { -hz, hz } do

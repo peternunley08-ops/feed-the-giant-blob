@@ -1446,6 +1446,8 @@ local Config = {
 				Shops = { "Coffee", "Bakery", "Toys", "Books", "Sweets" },
 				SkipRadius = 22, -- decor fill stays this far from each building center
 				Seed = 5150,
+				RayStartY = 100, -- studs above y = 0 where ground-snap rays start
+				SkirtEpsilon = 0.05, -- ground spread below this adds no foundation skirt
 			}),
 		}),
 	},

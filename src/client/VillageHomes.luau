@@ -3,9 +3,11 @@
 -- sweets) and a home. They have open doorways, a lit room and furniture inside. Cosmetic and
 -- built on each client like WinterScenes; walls, floors, counters and big furniture collide.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local GroundSnap = require(ReplicatedStorage.Shared.GroundSnap)
 local VillageHomesLayout = require(ReplicatedStorage.Shared.VillageHomesLayout)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 
@@ -60,9 +62,16 @@ local function label(board: Part, text: string, color: Color3)
 	gui.Parent = board
 end
 
-local function build(model: Model, slot: VillageHomesLayout.Slot, rng: Random)
+local function build(
+	model: Model,
+	slot: VillageHomesLayout.Slot,
+	rng: Random,
+	baseY: number,
+	skirt: number,
+	stepDrop: number
+)
 	local B = BlobmasParts.makeBuilder(model)
-	local base = slot.base
+	local base = slot.base + Vector3.new(0, baseY, 0)
 	local kind = KINDS[slot.kind] or KINDS.Home
 	local function at(x: number, y: number, z: number): CFrame
 		return base * CFrame.new(x, y, z)
@@ -92,6 +101,9 @@ local function build(model: Model, slot: VillageHomesLayout.Slot, rng: Random)
 
 	-- Shell: floor, walls with a doorway, warm windows, ceiling light, doorstep.
 	box(Vector3.new(W, 1, D), at(0, 0.5, 0), STONE, Enum.Material.Slate, true)
+	if skirt > 0 then
+		box(Vector3.new(W, skirt, D), at(0, -skirt / 2, 0), STONE, Enum.Material.Slate, true)
+	end
 	box(Vector3.new(W - 2 * T, 0.1, D - 2 * T), at(0, F + 0.05, 0), FLOOR, Enum.Material.WoodPlanks)
 	box(Vector3.new(W, H, T), at(0, F + H / 2, HD - T / 2), kind.wall, nil, true)
 	local side = (W - DOOR_W) / 2
@@ -130,7 +142,15 @@ local function build(model: Model, slot: VillageHomesLayout.Slot, rng: Random)
 		nil,
 		true
 	)
-	box(Vector3.new(DOOR_W + 2, 0.5, 3), at(0, 0.25, -HD - 1.5), STONE, Enum.Material.Slate, true)
+	-- The doorstep reaches down to the ground in front of the door when it slopes away.
+	-- shortcut: a drop over ~1.5 studs is too tall to walk up; add steps if the map gets hills.
+	box(
+		Vector3.new(DOOR_W + 2, 0.5 + stepDrop, 3),
+		at(0, 0.25 - stepDrop / 2, -HD - 1.5),
+		STONE,
+		Enum.Material.Slate,
+		true
+	)
 	box(Vector3.new(W, 0.5, D), at(0, F + H + 0.25, 0), CEILING)
 	local light = Instance.new("PointLight")
 	light.Color, light.Brightness, light.Range = WINDOW, 1.6, 24
@@ -324,16 +344,36 @@ local function build(model: Model, slot: VillageHomesLayout.Slot, rng: Random)
 	end
 end
 
-function VillageHomes.build(decorFolder: Folder)
+-- `ground` is the map's ground part; with Terrain it is all a building may stand on.
+function VillageHomes.build(decorFolder: Folder, ground: Instance?)
 	local folder = Instance.new("Folder")
 	folder.Name = "VillageHomes"
 	folder.Parent = decorFolder
 	local rng = Random.new(Config.Season.Scenes.Homes.Seed)
+	local surfaces: { Instance } = { workspace.Terrain }
+	if ground then
+		table.insert(surfaces, ground)
+	end
 	for _, slot in VillageHomesLayout.slots() do
+		local points = VillageHomesLayout.corners(slot)
+		table.insert(points, slot.base.Position)
+		local baseY, skirt = GroundSnap.fit(GroundSnap.sample(points, surfaces))
+		-- The doorstep's four corners; its lowest hit sets how far the step reaches down.
+		local stepPoints: { Vector3 } = {}
+		for _, x in { -(DOOR_W + 2) / 2, (DOOR_W + 2) / 2 } do
+			for _, z in { -HD, -HD - 3 } do
+				table.insert(stepPoints, (slot.base * CFrame.new(x, 0, z)).Position)
+			end
+		end
+		local stepHits = GroundSnap.sample(stepPoints, surfaces)
+		local stepDrop = if #stepHits > 0
+			then math.max(0, baseY - math.min(table.unpack(stepHits)))
+			else 0
 		local model = Instance.new("Model")
 		model.Name = slot.kind
 		model.Parent = folder
-		build(model, slot, rng)
+		build(model, slot, rng, baseY, skirt, stepDrop)
+		CollectionService:AddTag(model, "VillageBuilding")
 		task.wait()
 	end
 end
