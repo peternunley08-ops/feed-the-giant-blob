@@ -582,7 +582,7 @@ function Blobs.RespawnAfterBigBang(player: Player)
 		return
 	end
 	local eyes: { [BasePart]: number } = {}
-	for _, name in { "EyeLeft", "EyeRight", "PupilLeft", "PupilRight" } do
+	for _, name in { "EyeLeft", "EyeRight", "PupilLeft", "PupilRight", "ShineLeft", "ShineRight" } do
 		local eye = newborn.model:FindFirstChild(name)
 		if eye and eye:IsA("BasePart") then
 			eyes[eye] = eye.Transparency
