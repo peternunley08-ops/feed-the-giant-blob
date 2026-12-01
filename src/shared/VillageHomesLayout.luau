@@ -14,6 +14,10 @@ VillageHomesLayout.WIDTH = 22 -- along local X
 VillageHomesLayout.DEPTH = 18 -- along local Z
 VillageHomesLayout.FLOOR = 1 -- floor top
 VillageHomesLayout.HEIGHT = 12 -- floor top (1) + wall height (11); the roof sits above
+VillageHomesLayout.WALL = 0.8 -- wall thickness
+VillageHomesLayout.DOOR_WIDTH = 6
+VillageHomesLayout.DOOR_HEIGHT = 8
+VillageHomesLayout.HEARTH_X = 6 -- the home fireplace's room X; its back is on the +Z wall
 
 function VillageHomesLayout.slots(): { Slot }
 	local slots: { Slot } = {}

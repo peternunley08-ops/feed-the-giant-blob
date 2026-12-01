@@ -13,6 +13,7 @@ local BlobmasParts = require(script.Parent.BlobmasParts)
 local ChristmasVillage = require(script.Parent.ChristmasVillage)
 local FloatingMagic = require(script.Parent.FloatingMagic)
 local VillageHomes = require(script.Parent.VillageHomes)
+local VillageInteriors = require(script.Parent.VillageInteriors)
 local VillageLife = require(script.Parent.VillageLife)
 local WinterSky = require(script.Parent.WinterSky)
 local WinterScenes = require(script.Parent.WinterScenes)
@@ -339,6 +340,7 @@ WishDock.build(folder)
 
 -- 6c. Walk-in shops and homes in the free gaps between plot lanes.
 VillageHomes.build(folder, ground)
+VillageInteriors.start(folder) -- 6c2. Swinging doors and flickering hearths for those buildings.
 
 -- 6d. Village magic: sky lanterns, wisps, giant snowflakes and floating candles.
 FloatingMagic.start(folder, lampTops)
