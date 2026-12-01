@@ -2,8 +2,10 @@
 -- Village treats (issue #230): free cosmetic Tools from the shop counters. Christmas only.
 -- An invisible prompt anchor sits on each treat spot inside the shops VillageHomes builds on
 -- clients. The server lifts each slot with the same shared GroundSnap call, so the anchors match.
--- It checks the player, their distance, a per-player cooldown and that they do not already hold
--- the treat, then clones a Tool into the Backpack. No boosts, coins or saves.
+-- It checks the player, their distance, a per-player cooldown and that they are not already
+-- holding the treat, then clones a Tool and equips it (the shop UI hides the Backpack, so a Tool
+-- left there could not be used). A treat already in the Backpack is equipped instead of cloned.
+-- No boosts, coins or saves.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,10 +26,9 @@ type Item = typeof(settings.Items[1])
 -- shortcut: cooldowns last for the play session; they are not saved.
 local readyAt: { [Player]: { [string]: number } } = {}
 
-local function holds(player: Player, name: string): boolean
-	local backpack, character = player:FindFirstChildOfClass("Backpack"), player.Character
-	return (backpack ~= nil and backpack:FindFirstChild(name) ~= nil)
-		or (character ~= nil and character:FindFirstChild(name) ~= nil)
+local function findTool(parent: Instance?, name: string): Tool?
+	local child = parent and parent:FindFirstChild(name)
+	return if child and child:IsA("Tool") then child else nil
 end
 
 local function onTriggered(
@@ -63,7 +64,13 @@ local function onTriggered(
 	local now = workspace:GetServerTimeNow()
 	local mine = readyAt[player] or {}
 	readyAt[player] = mine
-	local verdict = TreatsMath.decide(now, mine[item.Id], holds(player, item.Name))
+	local packed = findTool(backpack, item.Name)
+	local verdict = TreatsMath.decide(
+		now,
+		mine[item.Id],
+		findTool(player.Character, item.Name) ~= nil,
+		packed ~= nil
+	)
 	if verdict == "cooldown" then
 		return
 	end
@@ -77,7 +84,7 @@ local function onTriggered(
 		)
 		return
 	end
-	template:Clone().Parent = backpack
+	humanoid:EquipTool(packed or template:Clone())
 end
 
 function Treats.Init()
@@ -106,6 +113,7 @@ function Treats.Init()
 	for _, slot in VillageHomesLayout.slots() do
 		local points = VillageHomesLayout.corners(slot)
 		table.insert(points, slot.base.Position)
+		-- shortcut: same lift as VillageHomes/VillageSeats; move to a shared helper once both are on main
 		local baseY = GroundSnap.fit(GroundSnap.sample(points, surfaces))
 		for _, item in settings.Items do
 			if item.Shop ~= slot.kind then

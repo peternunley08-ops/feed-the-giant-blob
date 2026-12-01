@@ -1102,6 +1102,7 @@ local Config = {
 		YumSeconds = 30,
 		-- Client sounds (names in Config.Sounds).
 		SnackSound = "Chomp",
+		NoticeSound = "Click", -- for the "Notice" kind (village treats' "You already have one")
 		CoinSound = "CoinShower",
 		GiftSound = "PopBalloon",
 		GoldenSound = "TierSparkle",
@@ -1349,18 +1350,18 @@ local Config = {
 			ReachSlack = 3, -- the server's own check is a little looser than the prompt for lag
 			CooldownSeconds = 5, -- per player per treat
 			AlreadyHaveText = "You already have one",
-			AlreadyHaveKind = "SnackPile", -- DropReward kind that shows plain floating text
+			AlreadyHaveKind = "Notice", -- DropReward kind: floating text with a soft click
 			-- Client sip/bite: the Tool's Grip tips back toward the face, holds, then returns.
 			ActivateCooldown = 1.4,
 			SipSeconds = 0.35,
 			HoldSeconds = 0.3,
 			SipTiltDeg = 55,
-			SoundDespawnSeconds = 3,
-			-- Particles: Lifetime and Speed are shared; each treat sets its own Fx.
+			-- Particles: Lifetime and Speed are shared; each treat sets its own Fx* values.
 			ParticleLifetime = NumberRange.new(0.6, 1.1),
 			ParticleSpeed = NumberRange.new(2, 5),
 			ParticleSize = 0.35,
 			IdleSteamRate = 3,
+			HandleSize = 0.5, -- the invisible Handle every treat is welded to
 			Items = table.freeze({
 				table.freeze({
 					Id = "Cocoa",
@@ -1369,12 +1370,10 @@ local Config = {
 					Offset = Vector3.new(-3.5, 5.7, 4.5), -- the espresso machine
 					Sound = "Boing",
 					Pitch = 1.5,
-					Fx = table.freeze({
-						Color = Color3.fromRGB(245, 248, 255),
-						Count = 10,
-						Rise = 4,
-						Y = 1.1,
-					}),
+					FxColor = Color3.fromRGB(245, 248, 255),
+					FxCount = 10,
+					FxRise = 4,
+					FxY = 1.1,
 				}),
 				table.freeze({
 					Id = "Cookie",
@@ -1383,12 +1382,10 @@ local Config = {
 					Offset = Vector3.new(3.5, 5.4, 4.5), -- the glass dome
 					Sound = "Chomp",
 					Pitch = 1.6,
-					Fx = table.freeze({
-						Color = Color3.fromRGB(190, 130, 75),
-						Count = 8,
-						Rise = -18,
-						Y = 0.3,
-					}),
+					FxColor = Color3.fromRGB(190, 130, 75),
+					FxCount = 8,
+					FxRise = -18,
+					FxY = 0.3,
 				}),
 				table.freeze({
 					Id = "Gingerbread",
@@ -1397,12 +1394,10 @@ local Config = {
 					Offset = Vector3.new(7, 3.25, 6.2), -- the oven
 					Sound = "Chomp",
 					Pitch = 1.9,
-					Fx = table.freeze({
-						Color = Color3.fromRGB(205, 130, 70),
-						Count = 8,
-						Rise = -18,
-						Y = 1.2,
-					}),
+					FxColor = Color3.fromRGB(205, 130, 70),
+					FxCount = 8,
+					FxRise = -18,
+					FxY = 1.2,
 				}),
 				table.freeze({
 					Id = "CandyCane",
@@ -1411,12 +1406,10 @@ local Config = {
 					Offset = Vector3.new(6, 5.5, 4.8), -- the candy dispenser
 					Sound = "CoinDing",
 					Pitch = 1.7,
-					Fx = table.freeze({
-						Color = Color3.fromRGB(255, 185, 85),
-						Count = 12,
-						Rise = 1,
-						Y = 1.5,
-					}),
+					FxColor = Color3.fromRGB(255, 185, 85),
+					FxCount = 12,
+					FxRise = 1,
+					FxY = 1.5,
 				}),
 			}),
 		}),

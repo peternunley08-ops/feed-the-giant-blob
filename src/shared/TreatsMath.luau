@@ -4,7 +4,7 @@
 
 local TreatsMath = {}
 
-export type Verdict = "grant" | "owned" | "cooldown"
+export type Verdict = "grant" | "equip" | "owned" | "cooldown"
 
 -- World position of a room-coordinate offset. Same math as VillageHomes' at(): the slot base
 -- is lifted by the ground-snap baseY in world Y, then the offset is applied in the room's frame.
@@ -18,11 +18,21 @@ function TreatsMath.inReach(a: Vector3, b: Vector3, promptDistance: number, slac
 end
 
 -- What to do with a trigger. The cooldown is checked first so spamming the prompt stays cheap.
-function TreatsMath.decide(now: number, readyAt: number?, alreadyHave: boolean): Verdict
+-- A treat already in hand is "owned"; one sitting in the Backpack is "equip" (the shop hides
+-- the Backpack, so the player could not reach it any other way).
+function TreatsMath.decide(
+	now: number,
+	readyAt: number?,
+	isHeld: boolean,
+	isInBackpack: boolean
+): Verdict
 	if now < (readyAt or 0) then
 		return "cooldown"
 	end
-	return if alreadyHave then "owned" else "grant"
+	if isHeld then
+		return "owned"
+	end
+	return if isInBackpack then "equip" else "grant"
 end
 
 return table.freeze(TreatsMath)
