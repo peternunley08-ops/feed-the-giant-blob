@@ -1,0 +1,53 @@
+--!strict
+--[[
+Tests for VillageHomesLayout. Run from the Studio command bar:
+
+	require(game.ReplicatedStorage.Shared["VillageHomesLayout.spec"])()
+]]
+
+local Config = require(script.Parent.Config)
+local Layout = require(script.Parent.VillageHomesLayout)
+local Village = require(script.Parent.ChristmasVillageLayout)
+
+local function fail(msg: string)
+	error("VillageHomesLayout.spec: " .. msg, 2)
+end
+
+local function run()
+	local slots = Layout.slots()
+	local scenes = Config.Season.Scenes
+	local taken = {
+		{ Config.Season.Village.Center, Config.Season.Village.Radius },
+		{ scenes.Lake.Center, scenes.Lake.SkipRadius },
+		{ scenes.Market.Center, scenes.Market.SkipRadius },
+	}
+	if #slots ~= 2 * #scenes.Homes.GapAngles then
+		fail("expected a shop and a home per gap, got " .. #slots)
+	end
+	for i, slot in slots do
+		for _, p in Layout.corners(slot) do
+			if not Village.isInsideMap(p) then
+				fail(slot.kind .. " " .. i .. " pokes off the map")
+			end
+			if Village.isNearPlotLane(p) then
+				fail(slot.kind .. " " .. i .. " blocks a plot lane")
+			end
+			for _, zone in taken do
+				if Vector3.new(p.X - zone[1].X, 0, p.Z - zone[1].Z).Magnitude < zone[2] then
+					fail(slot.kind .. " " .. i .. " overlaps another scene")
+				end
+			end
+		end
+		for j = i + 1, #slots do
+			if (slot.base.Position - slots[j].base.Position).Magnitude < Layout.WIDTH + 6 then
+				fail(slot.kind .. " " .. i .. " is too close to building " .. j)
+			end
+		end
+		if slot.base.LookVector:Dot(-slot.base.Position.Unit) < 0.99 then
+			fail(slot.kind .. " " .. i .. " door does not face the plaza")
+		end
+	end
+	print("VillageHomesLayout.spec: " .. #slots .. " buildings OK")
+end
+
+return run

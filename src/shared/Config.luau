@@ -1321,6 +1321,16 @@ local Config = {
 				SkipRadius = 72,
 				Seed = 4120,
 			}),
+			-- Walk-in village (VillageHomes.luau): a shop and a home in each free gap between
+			-- plot lanes (the other gaps hold the Blobmas Village, the lake and the market).
+			Homes = table.freeze({
+				Ring = 205, -- distance from the map center
+				Pair = 17, -- sideways offset of the shop (+) and the home (-)
+				GapAngles = { 67.5, 112.5, 157.5, 247.5, 337.5 }, -- degrees, atan2(Z, X)
+				Shops = { "Coffee", "Bakery", "Toys", "Books", "Sweets" },
+				SkipRadius = 22, -- decor fill stays this far from each building center
+				Seed = 5150,
+			}),
 		}),
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
