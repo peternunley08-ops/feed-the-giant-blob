@@ -45,13 +45,20 @@ function VillageHomesLayout.corners(slot: Slot): { Vector3 }
 end
 
 local cachedSlots: { Slot }? = nil
+local lifts: { [number]: number } = {}
+
+-- The client builder (VillageHomes) records how far ground-snap raised slot `index`, so
+-- inside() matches the placed room. Unset slots count as 0.
+function VillageHomesLayout.setLift(index: number, y: number)
+	lifts[index] = y
+end
 
 -- The building whose room contains p (inside the walls, under the ceiling), else nil.
 function VillageHomesLayout.inside(p: Vector3): Slot?
 	local all = cachedSlots or VillageHomesLayout.slots()
 	cachedSlots = all -- the layout is fixed, and this runs several times a second
-	for _, slot in all do
-		local rel = slot.base:PointToObjectSpace(p)
+	for i, slot in all do
+		local rel = (slot.base + Vector3.new(0, lifts[i] or 0, 0)):PointToObjectSpace(p)
 		if
 			math.abs(rel.X) < VillageHomesLayout.WIDTH / 2
 			and math.abs(rel.Z) < VillageHomesLayout.DEPTH / 2

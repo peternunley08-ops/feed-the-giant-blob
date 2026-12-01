@@ -52,7 +52,7 @@ local loops = { fire, cafe }
 local grouped = false
 
 -- SoundFx makes the SFX group in Init. Nothing plays until every sound has joined it, so SFX
--- volume, hush and mute always apply.
+-- volume, hush and mute always apply. Room checks and the "Indoors" attribute run regardless.
 local function joinSfx(): boolean
 	local group = SoundFx.SfxGroup()
 	if not group then
@@ -73,14 +73,12 @@ end
 local room: VillageHomesLayout.Slot? = nil
 local indoor = 0 -- 0 outside, 1 inside; eases between
 local windTarget = 0
+local windLevel = 0 -- eases toward windTarget, so the wind fades in at start
 local accum = math.huge
 
 RunService.Heartbeat:Connect(function(dt)
 	if not grouped then
 		grouped = joinSfx()
-		if not grouped then
-			return
-		end
 	end
 	accum += dt
 	if accum >= 1 / AMB.CheckHz then
@@ -90,7 +88,7 @@ RunService.Heartbeat:Connect(function(dt)
 		local now = if root and root:IsA("BasePart")
 			then VillageHomesLayout.inside(root.Position)
 			else nil
-		if now and not room and now.kind ~= "Home" then
+		if grouped and now and not room and now.kind ~= "Home" then
 			bell.TimePosition = 0
 			bell:Play()
 		end
@@ -107,9 +105,13 @@ RunService.Heartbeat:Connect(function(dt)
 		windTarget = (from.WindVolume + (to.WindVolume - from.WindVolume) * t) * AMB.WindMaxVolume
 	end
 
+	if not grouped then
+		return
+	end
 	local step = dt / AMB.FadeSeconds
 	indoor = approach(indoor, if room then 1 else 0, step)
-	wind.Volume = windTarget * (1 - indoor * (1 - AMB.WindIndoorShare))
+	windLevel = approach(windLevel, windTarget, step * AMB.WindMaxVolume)
+	wind.Volume = windLevel * (1 - indoor * (1 - AMB.WindIndoorShare))
 	muffle.MidGain = AMB.MuffleMidGain * indoor
 	muffle.HighGain = AMB.MuffleHighGain * indoor
 	for _, loop in loops do

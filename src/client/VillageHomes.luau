@@ -354,7 +354,7 @@ function VillageHomes.build(decorFolder: Folder, ground: Instance?)
 	if ground then
 		table.insert(surfaces, ground)
 	end
-	for _, slot in VillageHomesLayout.slots() do
+	for i, slot in VillageHomesLayout.slots() do
 		local points = VillageHomesLayout.corners(slot)
 		table.insert(points, slot.base.Position)
 		local baseY, skirt = GroundSnap.fit(GroundSnap.sample(points, surfaces))
@@ -373,6 +373,7 @@ function VillageHomes.build(decorFolder: Folder, ground: Instance?)
 		model.Name = slot.kind
 		model.Parent = folder
 		build(model, slot, rng, baseY, skirt, stepDrop)
+		VillageHomesLayout.setLift(i, baseY)
 		CollectionService:AddTag(model, "VillageBuilding")
 		task.wait()
 	end
