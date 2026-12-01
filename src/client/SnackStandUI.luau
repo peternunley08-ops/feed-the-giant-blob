@@ -11,6 +11,7 @@ local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local PopupQueue = require(script.Parent.PopupQueue)
+local UiStyle = require(script.Parent.UiStyle)
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
@@ -24,6 +25,8 @@ local MINT = Color3.fromRGB(113, 241, 194)
 local GOLD = Color3.fromRGB(255, 216, 94)
 local SLOT_KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four }
 local CLOSE_ACTION = "CloseSnackStand"
+-- Modal: header strip, a one-line restock clock, then the scrolling stock rows.
+local ROWS_TOP = 8 + Config.Ui.HeaderPx + 22
 
 local function style(object: GuiObject, color: Color3)
 	object.BackgroundColor3 = color
@@ -54,6 +57,22 @@ local function label(
 	text.Text = caption
 	text.Parent = parent
 	return text
+end
+
+local function candyButton(
+	parent: Instance,
+	caption: string,
+	size: UDim2,
+	position: UDim2,
+	kind: string
+): TextButton
+	local control = Instance.new("TextButton")
+	control.Size = size
+	control.Position = position
+	control.Text = caption
+	UiStyle.Candy(control, kind)
+	control.Parent = parent
+	return control
 end
 
 local function button(parent: Instance, caption: string, size: UDim2, position: UDim2): TextButton
@@ -244,24 +263,38 @@ function SnackStandUI.Init()
 	modal.AnchorPoint = Vector2.new(0.5, 0.5)
 	modal.Position = UDim2.fromScale(0.5, 0.5)
 	modal.Size = UDim2.fromScale(0.92, 0.92)
-	style(modal, CREAM)
+	UiStyle.Card(modal)
 	modal.Parent = overlay
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(360, 280)
 	limit.Parent = modal
-	local title =
-		label(modal, "Snack Stand", UDim2.new(1, -126, 0, 28), UDim2.fromOffset(12, 8), 21)
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	local countdown = label(modal, "", title.Size, UDim2.fromOffset(12, 34), 15)
+	local hide: () -> () -- defined below; the header X closes through it
+	local header = UiStyle.Header(modal, "Snack Stand", "orange", function()
+		hide()
+	end)
+	header.Position = UDim2.fromOffset(8, 8)
+	header.Size = UDim2.new(1, -16, 0, Config.Ui.HeaderPx)
+	local buttonPx = Config.Ui.CloseButtonPx
+	local oddsToggle = candyButton(
+		header,
+		"?",
+		UDim2.fromOffset(buttonPx, buttonPx),
+		UDim2.new(1, -(buttonPx + 8), 0.5, -buttonPx / 2),
+		"blue"
+	)
+	oddsToggle.ZIndex = 5
+	local countdown = label(
+		modal,
+		"",
+		UDim2.new(1, -24, 0, 18),
+		UDim2.fromOffset(12, 8 + Config.Ui.HeaderPx + 2),
+		15
+	)
 	countdown.TextXAlignment = Enum.TextXAlignment.Left
-	local oddsToggle = button(modal, "?", UDim2.fromOffset(44, 48), UDim2.new(1, -116, 0, 12))
-	local close = button(modal, "X", UDim2.fromOffset(56, 56), UDim2.new(1, -64, 0, 8))
-	close.BackgroundColor3 = PINK
-	close.TextSize = 22
 
 	local rows = Instance.new("ScrollingFrame")
-	rows.Size = UDim2.new(1, -16, 1, -76)
-	rows.Position = UDim2.fromOffset(8, 70)
+	rows.Size = UDim2.new(1, -16, 1, -(ROWS_TOP + 6))
+	rows.Position = UDim2.fromOffset(8, ROWS_TOP)
 	rows.BackgroundTransparency = 1
 	rows.BorderSizePixel = 0
 	rows.ScrollBarThickness = 5
@@ -274,8 +307,8 @@ function SnackStandUI.Init()
 	local oddsRowStep = 35
 	local oddsTotalY = #Config.SnackSpecials * oddsRowStep + 2
 	local oddsHeight = oddsTotalY + 24
-	local modalCollapsedHeight = 76 + oddsTop + 12
-	local modalExpandedHeight = 76 + oddsTop + oddsHeight + 8
+	local modalCollapsedHeight = ROWS_TOP + 6 + oddsTop + 12
+	local modalExpandedHeight = ROWS_TOP + 6 + oddsTop + oddsHeight + 8
 	limit.MaxSize = Vector2.new(360, modalCollapsedHeight)
 
 	local odds = Instance.new("Frame")
@@ -320,7 +353,8 @@ function SnackStandUI.Init()
 		for _, item in { name, detail, price } do
 			item.TextXAlignment = Enum.TextXAlignment.Left
 		end
-		local purchase = button(row, "Buy", UDim2.fromOffset(72, 42), UDim2.new(1, -78, 0, 6))
+		local purchase =
+			candyButton(row, "Buy", UDim2.fromOffset(72, 42), UDim2.new(1, -78, 0, 6), "green")
 		local offer = {
 			Frame = row,
 			Name = name,
@@ -431,7 +465,7 @@ function SnackStandUI.Init()
 	table.insert(connections, PopupQueue.OnTopPanelChanged(updateHotbarVisibility))
 	updateHotbarVisibility()
 
-	local function hide()
+	function hide()
 		overlay.Visible = false
 		updateHotbarVisibility()
 		ContextActionService:UnbindAction(CLOSE_ACTION)
@@ -451,7 +485,6 @@ function SnackStandUI.Init()
 		end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
 	end
 
-	table.insert(connections, close.Activated:Connect(hide))
 	table.insert(
 		connections,
 		oddsToggle.Activated:Connect(function()
@@ -540,7 +573,7 @@ function SnackStandUI.Init()
 				and not bagFull
 				and not restocking
 				and maskReady
-			row.Buy.BackgroundColor3 = if row.Buy.Interactable then MINT else CREAM
+			UiStyle.SetKind(row.Buy, if row.Buy.Interactable then "green" else "grey")
 			hasRare = hasRare or (special ~= nil and special.Chance <= 12)
 		end
 		for index, slot in slots do

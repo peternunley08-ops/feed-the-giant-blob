@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
 local PopupQueue = require(script.Parent.PopupQueue)
 local StoreUI = require(script.Parent.StoreUI)
+local UiStyle = require(script.Parent.UiStyle)
 local player = Players.LocalPlayer
 local BlobDex = {}
 
@@ -37,6 +38,7 @@ local function label(parent: Instance, value: string, height: number, size: numb
 	item.Text = value
 	item.ZIndex = 4
 	item.LayoutOrder = #parent:GetChildren()
+	UiStyle.Round(item, 8)
 	item.Parent = parent
 	return item
 end
@@ -73,13 +75,11 @@ local function rewardText(
 end
 
 function BlobDex.Init()
-	local panel = StoreUI.CreatePanel("Blob-dex", 78, 76)
+	local panel = StoreUI.CreatePanel("Blob-dex", 78, 76, "blue")
 	if not panel then
 		return
 	end
 	panel.Size = UDim2.new(0.94, 0, 1, -102)
-	panel.BackgroundColor3 = ink
-	panel.BackgroundTransparency = 0
 	local limit = panel:FindFirstChildOfClass("UISizeConstraint")
 	if limit then
 		limit.MaxSize = Vector2.new(440, 530)
@@ -89,11 +89,11 @@ function BlobDex.Init()
 	panel.AutomaticCanvasSize = Enum.AutomaticSize.None
 	local layout = assert(panel:FindFirstChildOfClass("UIListLayout"))
 	local function updateCanvas()
-		panel.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y)
+		panel.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 16) -- + card padding
 	end
 	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateCanvas)
 
-	local title = label(panel, "", 36, 19)
+	local title = (panel:FindFirstChild("Header") :: Frame):FindFirstChild("Title") :: TextLabel
 	local meterTrack = Instance.new("Frame")
 	meterTrack.Name = "LuckyMeterTrack"
 	meterTrack.Size = UDim2.new(1, -6, 0, 28)

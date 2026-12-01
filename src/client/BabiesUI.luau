@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Startup = require(script.Parent.Startup)
+local UiStyle = require(script.Parent.UiStyle)
 
 type Egg = { Id: string, HatchAt: number }
 type EggButton = { Button: TextButton, SecondsLeft: number? }
@@ -137,6 +138,7 @@ function BabiesUI.Init()
 	gui.DisplayOrder = 20
 	gui.Parent = playerGui
 	local toggle = row(gui, "Babies", 34, true) :: TextButton
+	UiStyle.Candy(toggle, "pink")
 	-- Right column between Start Feast (4-40) and Music (86): lower down it sat on the phone Jump
 	-- button, and further left it ran into the centred banners on small screens.
 	-- y 48 clears the POP meter's 3px outline (ends y 45) on portrait phones.
@@ -149,13 +151,12 @@ function BabiesUI.Init()
 	panel.AnchorPoint = Vector2.new(0.5, 0)
 	panel.Position = UDim2.new(0.5, 0, 0, 164)
 	panel.Size = UDim2.new(1, -24, 0.46, 0)
-	panel.BackgroundColor3 = ink
 	panel.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	panel.CanvasSize = UDim2.new()
 	panel.ScrollBarThickness = 5
 	panel.Visible = false
+	UiStyle.Card(panel)
 	panel.Parent = gui
-	round(panel)
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(420, 420)
 	limit.Parent = panel
@@ -166,6 +167,10 @@ function BabiesUI.Init()
 	padding.PaddingRight = UDim.new(0, 12)
 	padding.Parent = panel
 	list(panel)
+	local header = UiStyle.Header(panel, "Babies", "pink", function()
+		panel.Visible = false
+	end)
+	header.LayoutOrder = -1
 	toggle.Activated:Connect(function()
 		panel.Visible = not panel.Visible
 	end)
@@ -209,6 +214,7 @@ function BabiesUI.Init()
 				48,
 				true
 			) :: TextButton
+			UiStyle.Candy(button, if slot then "green" else "purple")
 			button.LayoutOrder = index
 			button.Activated:Connect(function()
 				local current = decode(player, "EquippedBabiesJson")
@@ -346,7 +352,7 @@ function BabiesUI.Init()
 					if ready then "Hatch!" else countdown
 				)
 				pendingEgg.Button.Interactable = ready
-				pendingEgg.Button.TextColor3 = color
+				UiStyle.SetKind(pendingEgg.Button, if ready then "green" else "grey")
 			end
 			if visual and visual.SecondsLeft ~= left then
 				visual.SecondsLeft = left
@@ -367,6 +373,7 @@ function BabiesUI.Init()
 		row(pending, ("Pending Eggs · %d/%d"):format(#eggs, Config.MaxPendingEggs), 26)
 		for index, egg in eggs do
 			local button = row(pending, "", 56, true) :: TextButton
+			UiStyle.Candy(button, "grey")
 			button.LayoutOrder = index
 			button.Activated:Connect(function()
 				hatch(egg.Id)

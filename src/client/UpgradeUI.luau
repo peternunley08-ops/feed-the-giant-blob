@@ -12,8 +12,12 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local SoundFx = require(script.Parent.SoundFx)
+local UiStyle = require(script.Parent.UiStyle)
 local player = Players.LocalPlayer
 local UpgradeUI = {}
+local PAD = Config.Ui.CardPadPx
+local BUY_HEIGHT = 56
+local PANEL_HEIGHT = Config.Ui.HeaderPx + BUY_HEIGHT + 3 * PAD + 4
 
 function UpgradeUI.Init()
 	local gui = Startup.Wait(Startup.Wait(player, "PlayerGui", "UpgradeUI"), "BlobHUD", "UpgradeUI")
@@ -24,22 +28,16 @@ function UpgradeUI.Init()
 	if not remotes then
 		return
 	end
-	local idleColor = Color3.fromRGB(56, 44, 87)
-	local affordableColor = Color3.fromRGB(95, 42, 165)
 	local toggle = Instance.new("TextButton")
 	toggle.AnchorPoint = Vector2.new(0.5, 0)
 	-- Leave room for Codes and keep the affordability pulse clear of its neighbors.
 	toggle.Position = UDim2.new(0.5, -25, 0, 42)
 	toggle.Size = UDim2.fromOffset(110, 44)
-	toggle.BackgroundColor3 = idleColor
-	toggle.TextColor3 = Color3.new(1, 1, 1)
-	toggle.Font = Enum.Font.GothamBold
-	toggle.TextSize = 16
 	toggle.Text = "Upgrades"
+	UiStyle.Candy(toggle, "green")
 	toggle.Parent = gui
-	local toggleScale = Instance.new("UIScale")
-	toggleScale.Archivable = false
-	toggleScale.Parent = toggle
+	-- The candy press bounce owns this UIScale; the "can afford" pulse borrows it.
+	local toggleScale = toggle:FindFirstChild("PressScale") :: UIScale
 	local pulse = TweenService:Create(
 		toggleScale,
 		TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true),
@@ -58,21 +56,26 @@ function UpgradeUI.Init()
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(positionPanel)
 	positionPanel()
-	panel.Size = UDim2.new(0.9, 0, 0, 48)
-	panel.BackgroundTransparency = 1
+	panel.Size = UDim2.new(0.9, 0, 0, PANEL_HEIGHT)
 	panel.ZIndex = 2
 	panel.Visible = false
+	UiStyle.Card(panel)
 	panel.Parent = gui
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(264, 48)
+	limit.MaxSize = Vector2.new(264, PANEL_HEIGHT)
 	limit.Parent = panel
+	local header = UiStyle.Header(panel, "Upgrades", "green", function()
+		panel.Visible = false
+	end)
+	header.Position = UDim2.fromOffset(PAD, PAD)
+	header.Size = UDim2.new(1, -2 * PAD, 0, Config.Ui.HeaderPx)
 	local affordableTracks: { [string]: boolean } = {}
 	local wasAffordable = false
 	local function refreshToggle()
 		local anyAffordable = affordableTracks.Food == true or affordableTracks.Arm == true
 		local showCue = not panel.Visible and anyAffordable
 		toggle.Text = if panel.Visible then "Close" elseif showCue then "Upgrades!" else "Upgrades"
-		toggle.BackgroundColor3 = if showCue then affordableColor else idleColor
+		UiStyle.SetKind(toggle, if showCue then "gold" else "green")
 		if anyAffordable and not wasAffordable and not panel.Visible then
 			pulse:Cancel()
 			toggleScale.Scale = 1
@@ -153,19 +156,14 @@ function UpgradeUI.Init()
 			if not remote or not remote:IsA("RemoteEvent") then
 				continue
 			end
-			local button = toggle:Clone()
-			button.AnchorPoint = Vector2.new(0.5, 0.5)
-			button.Position = UDim2.fromScale(index * 0.5 - 0.25, 0.5)
-			button.Size = UDim2.fromScale(0.48, 1)
-			button.TextWrapped = true
-			button.TextScaled = true
-			local textSizeConstraint = Instance.new("UITextSizeConstraint")
-			textSizeConstraint.MaxTextSize = 14
-			textSizeConstraint.Parent = button
+			local button = Instance.new("TextButton")
+			button.AnchorPoint = Vector2.new(0.5, 1)
+			button.Position = UDim2.new(index * 0.5 - 0.25, 0, 1, -PAD)
+			button.Size = UDim2.new(0.5, -PAD - 4, 0, BUY_HEIGHT)
+			button.Text = track
+			UiStyle.Candy(button, "purple")
 			button.ZIndex = 2
 			button.Parent = panel
-			local scale = Instance.new("UIScale")
-			scale.Parent = button
 			local affordable = false
 			local isMaxed = false
 			local function refresh()
@@ -185,20 +183,12 @@ function UpgradeUI.Init()
 				else
 					button.Text = track .. " maxed"
 				end
-				button.BackgroundColor3 = if affordable then affordableColor else idleColor
+				UiStyle.SetKind(button, if affordable then "green" else "purple")
 				affordableTracks[track] = affordable
 				refreshToggle()
 			end
-			local release = TweenService:Create(
-				scale,
-				TweenInfo.new(0.16, Enum.EasingStyle.Back),
-				{ Scale = 1 }
-			)
 			local lastRequest = -math.huge
 			button.Activated:Connect(function()
-				release:Cancel()
-				scale.Scale = 0.87
-				release:Play()
 				if affordable and os.clock() - lastRequest >= 0.5 then
 					lastRequest = os.clock()
 					remote:FireServer()
