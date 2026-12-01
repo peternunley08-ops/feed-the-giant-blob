@@ -69,6 +69,18 @@ local function run()
 			fail(slot.kind .. " " .. i .. " counts the air above the roof")
 		end
 	end
+	-- A ground-snap lift moves the room with the building.
+	local first = slots[1].base
+	Layout.setLift(1, 10)
+	local lifted = Layout.inside((first * CFrame.new(0, 15, 0)).Position)
+	local old = Layout.inside((first * CFrame.new(0, 5, 0)).Position)
+	Layout.setLift(1, 0)
+	if not lifted or lifted.base ~= first then
+		fail("a lifted room center is not inside")
+	end
+	if old then
+		fail("the unlifted room spot still counts after a lift")
+	end
 	print("VillageHomesLayout.spec: " .. #slots .. " buildings OK")
 end
 
