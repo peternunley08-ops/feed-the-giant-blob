@@ -24,6 +24,8 @@ return function()
 	local drained = LeashFeedMath.Advance(10, origin, origin, 0.5, s)
 	assert(near(drained, 10 - s.WalkChargeDecayPerSecond * 0.5), "idle should decay")
 	assert(LeashFeedMath.Advance(0.1, origin, origin, 5, s) == 0, "decay should stop at zero")
+	local held = LeashFeedMath.Advance(s.WalkChargeMax, origin, origin, 5, s)
+	assert(held == s.WalkChargeMax, "a full charge should hold while waiting")
 
 	-- A teleport-sized step changes nothing, in either direction.
 	local far = Vector3.new(s.TeleportStepStuds + 1, 5, 0)

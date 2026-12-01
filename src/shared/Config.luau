@@ -607,8 +607,9 @@ local Config = {
 	}),
 	-- Walk-Fed Leash Blobs (issue #245): the server counts how far you walk with a Blob Baby
 	-- equipped. A full charge is delivered as ONE feeding burst when you reach your own blob.
-	-- Charge runs 0..WalkChargeMax. Burst mass = food mass x DeliveryMassMultiplier, so with
-	-- the caps below it never out-earns an Epic baby helper (about 0.25 foods a second).
+	-- Charge runs 0..WalkChargeMax. Burst mass = food mass x DeliveryMassMultiplier. With the
+	-- caps below that is at most 3 x 4 foods a minute = 0.20 foods/s, equal to an Epic helper
+	-- (0.4 x food every 2 s); hand feeding is 2-4 foods/s, so this is a small flat bonus.
 	LeashFeed = table.freeze({
 		WalkChargePerStud = 0.5, -- 200 studs of walking fills the meter
 		WalkChargeMax = 100,
@@ -616,7 +617,7 @@ local Config = {
 		TeleportStepStuds = 40, -- a bigger jump between samples is a teleport or respawn
 		SampleSeconds = 0.5,
 		DeliveryRange = 40, -- studs from the edge of your own blob
-		DeliveryMassMultiplier = 5,
+		DeliveryMassMultiplier = 4,
 		DeliveryCooldownSeconds = 15,
 		DeliveryMaxPerMinute = 3,
 	}),

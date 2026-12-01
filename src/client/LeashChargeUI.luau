@@ -126,7 +126,7 @@ function LeashChargeUI.Init()
 		local full = ratio >= 1
 		fill.BackgroundColor3 = if full then FULL else FILL
 		glow.Thickness = if full then 2 else 0
-		caption.Text = if full then "Full! Run to your blob!" else "Walk-feed charging..."
+		caption.Text = if full then "Full! Take it to your blob!" else "Walk-feed charging..."
 	end
 
 	local lastDelivery = player:GetAttribute("LeashDeliveryId")

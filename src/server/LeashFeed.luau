@@ -34,10 +34,13 @@ end
 
 -- Pays the burst when the player stands at their own full-charged blob. Returns true if it paid.
 local function tryDeliver(player: Player, state: State, position: Vector3, now: number): boolean
+	if state.charge < settings.WalkChargeMax then
+		return false
+	end
 	local data = PlayerData.Get(player)
 	local food = data and Config.Foods[data.FoodLevel]
 	local plot = Blobs.PlotOf(player) -- nil while rebirthing or without a blob
-	if not food or not plot or state.charge < settings.WalkChargeMax then
+	if not food or not plot then
 		return false
 	end
 	if (position - plot.blobCenter).Magnitude - plot.blobRadius > settings.DeliveryRange then

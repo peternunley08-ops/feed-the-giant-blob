@@ -19,6 +19,7 @@ local LeashFeedMath = {}
 
 -- New charge after one sample. Only the flat (X, Z) distance counts, so jumping earns nothing.
 -- A step bigger than TeleportStepStuds is a teleport or respawn: charge neither grows nor drains.
+-- A full charge holds while standing still, so waiting out the cooldown at your blob keeps it.
 function LeashFeedMath.Advance(
 	charge: number,
 	from: Vector3,
@@ -31,6 +32,9 @@ function LeashFeedMath.Advance(
 	if flat > settings.TeleportStepStuds then
 		return charge
 	elseif flat < IDLE_STEP_STUDS then
+		if charge >= settings.WalkChargeMax then
+			return charge
+		end
 		next -= settings.WalkChargeDecayPerSecond * dt
 	else
 		next += flat * settings.WalkChargePerStud
