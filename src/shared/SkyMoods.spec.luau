@@ -29,13 +29,16 @@ return function()
 		local alpha = select(3, at(step * 0.5))
 		assert(alpha >= 0 and alpha <= 1, "alpha stays in 0..1")
 	end
-	assert(select(3, at(hold + blend / 2)) == 0.5, "halfway through a blend is alpha 0.5")
+	-- Smoothstep, not linear: a quarter of the way through a blend is 0.25^2 * (3 - 0.5).
+	assert(select(3, at(hold + blend / 4)) == 0.15625, "a quarter into a blend eases to 0.15625")
 	for i = 1, #moods do
-		local boundary = i * slot
-		assert(
-			math.abs(brightness(boundary - 1e-6) - brightness(boundary + 1e-6)) < 1e-4,
-			"no jump at a boundary"
-		)
+		-- Both edges of each blend: hold -> blend and blend -> next hold.
+		for _, boundary in { (i - 1) * slot + hold, i * slot } do
+			assert(
+				math.abs(brightness(boundary - 1e-6) - brightness(boundary + 1e-6)) < 1e-4,
+				"no jump at a boundary"
+			)
+		end
 	end
 	print("SkyMoods.spec: 7 passed")
 end

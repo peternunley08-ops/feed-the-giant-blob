@@ -1242,7 +1242,6 @@ local Config = {
 		-- One prop per free grid cell fills the empty grass. Raise to cut the part count (~3.9k at 24).
 		DecorCellSize = 28,
 		DecorSeed = 1225,
-		SnowPerSecond = 28,
 		Village = {
 			Center = Vector3.new(208, 0, 86),
 			Radius = 45,
