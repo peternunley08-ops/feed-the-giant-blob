@@ -217,7 +217,11 @@ function SnowTrails.start(decorFolder: Folder, ground: Instance?)
 			else
 				local move = Vector3.new(rootPos.X - prev.X, 0, rootPos.Z - prev.Z)
 				if move.Magnitude >= CFG.MinMoveStuds then
-					local maxBelow = humanoid.HipHeight + root.Size.Y * 0.5 + CFG.GroundSlack
+					-- R6 rigs report HipHeight 0; their legs hang below the root instead.
+					local legs = if humanoid.RigType == Enum.HumanoidRigType.R6
+						then CFG.R6LegStuds
+						else 0
+					local maxBelow = humanoid.HipHeight + legs + root.Size.Y * 0.5 + CFG.GroundSlack
 					local origin = rootPos + Vector3.new(0, CFG.RayUpOffset, 0)
 					local hit = workspace:Raycast(
 						origin,

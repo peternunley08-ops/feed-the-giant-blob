@@ -1634,6 +1634,7 @@ local Config = {
 			Size = Vector3.new(0.75, 0.08, 1.35), -- thin flat oval (width, thickness, length)
 			GroundLift = 0.02, -- lift along ground normal so prints never z-fight
 			RayUpOffset = 1, -- downward ray start above HumanoidRootPart
+			R6LegStuds = 2, -- R6 legs below the root (R6 HipHeight is 0)
 			GroundSlack = 0.75, -- extra downward reach past HipHeight + root half-height for grounded check
 			FadeSeconds = 8, -- how long a print takes to fade out completely
 			BaseTransparency = 0.25, -- starting transparency of a fresh print
