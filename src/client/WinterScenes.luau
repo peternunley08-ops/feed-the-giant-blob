@@ -123,9 +123,21 @@ local function bridge(K: Kit, base: CFrame, length: number, rise: number)
 				WOOD
 			)
 		)
+		-- Solid timber fill under the deck, so skaters bump into it instead of wedging under.
+		local fill = mid.Y - 0.5
+		if fill > 0 then
+			K.solid(
+				K.part(
+					Block,
+					Vector3.new(run.X, fill, 4.6),
+					base * CFrame.new(mid.X, fill / 2, 0),
+					WOOD_DARK
+				)
+			)
+		end
 		for _, side in { -2.4, 2.4 } do
 			local rail = base * CFrame.new(mid + Vector3.new(0, 2.6, side)) * slope
-			K.part(Block, Vector3.new(run.Magnitude + 0.1, 0.3, 0.3), rail, WOOD_DARK)
+			K.solid(K.part(Block, Vector3.new(run.Magnitude + 0.1, 0.3, 0.3), rail, WOOD_DARK))
 			K.part(
 				Block,
 				Vector3.new(run.Magnitude, 0.2, 0.32),
@@ -152,7 +164,7 @@ end
 
 local function dock(K: Kit, base: CFrame, length: number)
 	K.solid(
-		K.part(Block, Vector3.new(4, 0.45, length), base * CFrame.new(0, 0.6, -length / 2), WOOD)
+		K.part(Block, Vector3.new(4, 0.45, length), base * CFrame.new(0, 0.85, -length / 2), WOOD)
 	)
 	for _, x in { -1.8, 1.8 } do
 		for _, z in { -0.5, -length / 2, -length + 0.5 } do
@@ -405,7 +417,7 @@ local function buildMarket(K: Kit)
 		local z = -half + step * (i + 0.5)
 		house(K, base * CFrame.new(11.5, 0, z), ROOFS[i % #ROOFS + 1])
 		local from = (base * CFrame.new(7.4, 10.4, z)).Position
-		stringLights(K, from, (base * CFrame.new(-7, 7.5, z + step / 2)).Position, rng)
+		stringLights(K, from, (base * CFrame.new(-7, 8.9, z + step / 2)).Position, rng)
 	end
 	for i = 0, cfg.Stalls - 1 do
 		stall(K, base * CFrame.new(-10.5, 0, -half + (cfg.Length / cfg.Stalls) * (i + 0.5)), rng)

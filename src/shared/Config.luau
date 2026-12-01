@@ -1318,7 +1318,7 @@ local Config = {
 				Length = 84,
 				Houses = 5,
 				Stalls = 4,
-				SkipRadius = 66,
+				SkipRadius = 72,
 				Seed = 4120,
 			}),
 		}),
