@@ -373,18 +373,30 @@ function ThrowController.Init()
 		throwAt(point)
 	end
 
+	-- A held Tool (the Snowball) owns clicks and taps through Tool.Activated, so they are not food throws.
+	local function holdingTool(): boolean
+		local character = player.Character
+		return character ~= nil and character:FindFirstChildOfClass("Tool") ~= nil
+	end
+
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			if holdingTool() then
+				return
+			end
 			throwFromPointer(UserInputService:GetMouseLocation())
 		elseif input.KeyCode == Enum.KeyCode.ButtonR2 then
+			if holdingTool() then
+				return -- R2 activates the held Tool instead
+			end
 			throwAt(nil)
 		end
 	end)
 	UserInputService.TouchTap:Connect(function(positions, processed)
-		if not processed and #positions == 1 then
+		if not processed and #positions == 1 and not holdingTool() then
 			local inset = GuiService:GetGuiInset()
 			throwFromPointer(positions[1] + inset)
 		end

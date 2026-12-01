@@ -14,10 +14,13 @@ local ChristmasVillage = require(script.Parent.ChristmasVillage)
 local FloatingMagic = require(script.Parent.FloatingMagic)
 local SnowTrails = require(script.Parent.SnowTrails)
 local VillageHomes = require(script.Parent.VillageHomes)
+local VillageInteriors = require(script.Parent.VillageInteriors)
 local VillageLife = require(script.Parent.VillageLife)
 local WinterSky = require(script.Parent.WinterSky)
 local WinterScenes = require(script.Parent.WinterScenes)
 local WishDock = require(script.Parent.WishDock)
+local WonderFx = require(script.Parent.WonderFx)
+local SkyIslands = require(script.Parent.SkyIslands)
 
 local SEASON = Config.Season
 if not SEASON.Christmas then
@@ -208,6 +211,16 @@ local function nearPlot(p: Vector3): boolean
 	return false
 end
 
+-- Snow piles are built by the server (Snowballs.luau), so the map check cannot see them.
+local function nearSnowPile(p: Vector3): boolean
+	for _, pile in SEASON.Snowballs.Piles do
+		if flat(p - pile).Magnitude < SEASON.Snowballs.DecorSkipRadius then
+			return true
+		end
+	end
+	return false
+end
+
 local function isFree(p: Vector3): boolean
 	-- The box reaches 0.1 studs above the ground top, so it catches the flat paths too.
 	for _, hit in
@@ -340,9 +353,14 @@ WishDock.build(folder)
 
 -- 6c. Walk-in shops and homes in the free gaps between plot lanes.
 VillageHomes.build(folder, ground)
+VillageInteriors.start(folder) -- 6c2. Swinging doors and flickering hearths for those buildings.
 
 -- 6d. Village magic: sky lanterns, wisps, giant snowflakes and floating candles.
 FloatingMagic.start(folder, lampTops)
+-- 6e. Village magic: snow-globe orbs, musical market-tree ornaments, night sleigh parade.
+WonderFx.start(folder)
+-- 6f. Floating sky islands, Starlight Cocoa Deck and stepping stones.
+SkyIslands.build(folder)
 
 -- 6e. Snow footprints and frosty breath puffs.
 SnowTrails.start(folder, ground)
@@ -371,6 +389,8 @@ for ix = 0, cells - 1 do
 			and not ChristmasVillageLayout.cellInVillage(p, village.Center, villageSkip)
 			and not WinterScenes.covers(p)
 			and not VillageHomes.covers(p)
+			and not nearSnowPile(p)
+			and not SkyIslands.covers(p)
 			and isFree(p)
 		then
 			local base = CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
