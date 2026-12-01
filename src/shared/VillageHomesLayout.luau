@@ -53,6 +53,11 @@ function VillageHomesLayout.setLift(index: number, y: number)
 	lifts[index] = y
 end
 
+-- How far ground-snap raised slot `index` (0 until VillageHomes has built it).
+function VillageHomesLayout.lift(index: number): number
+	return lifts[index] or 0
+end
+
 -- The building whose room contains p (inside the walls, under the ceiling), else nil.
 function VillageHomesLayout.inside(p: Vector3): Slot?
 	local all = cachedSlots or VillageHomesLayout.slots()

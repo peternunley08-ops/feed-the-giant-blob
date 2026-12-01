@@ -11,6 +11,7 @@ local ChristmasVillageLayout = require(ReplicatedStorage.Shared.ChristmasVillage
 local Startup = require(script.Parent.Startup)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local ChristmasVillage = require(script.Parent.ChristmasVillage)
+local FloatingMagic = require(script.Parent.FloatingMagic)
 local VillageHomes = require(script.Parent.VillageHomes)
 local VillageLife = require(script.Parent.VillageLife)
 local WinterSky = require(script.Parent.WinterSky)
@@ -302,7 +303,8 @@ for _, border in if plotDecor then plotDecor:GetDescendants() else {} do
 	end
 end
 
--- 5. Candy-cane lamps on both sides of every path.
+-- 5. Candy-cane lamps on both sides of every path. FloatingMagic circles wisps around their tops.
+local lampTops: { Vector3 } = {}
 local paths = map:FindFirstChild("Paths")
 for _, path in if paths then paths:GetChildren() else {} do
 	if path:IsA("BasePart") then
@@ -313,7 +315,9 @@ for _, path in if paths then paths:GetChildren() else {} do
 				local base = CFrame.new(spot.Position.X, 0, spot.Position.Z)
 				disc(base, 0, 5, 0.6, WHITE)
 				disc(base, 2.5, 0.8, 0.7, RED)
-				bulb(base * CFrame.new(0, 5.5, 0), GOLD, 1.3)
+				local top = base * CFrame.new(0, 5.5, 0)
+				bulb(top, GOLD, 1.3)
+				table.insert(lampTops, top.Position)
 			end
 		end
 	end
@@ -331,6 +335,9 @@ WinterScenes.build(folder)
 
 -- 6c. Walk-in shops and homes in the free gaps between plot lanes.
 VillageHomes.build(folder, ground)
+
+-- 6d. Village magic: sky lanterns, wisps, giant snowflakes and floating candles.
+FloatingMagic.start(folder, lampTops)
 
 -- 7. Fill every free cell of grass. Each cell has its own seed, so every player sees
 -- the same layout.

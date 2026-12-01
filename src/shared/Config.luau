@@ -1468,6 +1468,106 @@ local Config = {
 			FadeSeconds = 0.8, -- time to go fully indoors or outdoors
 			CheckHz = 8, -- how often the player's position is checked
 		}),
+		-- Village magic (issue #214, FloatingMagic.luau): cosmetic floating lights, all client side.
+		Magic = table.freeze({
+			Seed = 6214,
+			CullDistance = 260, -- studs from the camera; farther items are hidden and not animated
+			-- How dark each Sky mood counts (0 bright day .. 1 deepest night), by mood Name.
+			MoodDarkness = table.freeze({
+				["Crisp Alpine Daylight"] = 0.1,
+				["Cozy Golden Dusk"] = 0.5,
+				["Aurora Borealis Night"] = 0.85,
+				["Cozy Blizzard"] = 0.6,
+				["Starlit Silent Night"] = 1,
+			}),
+			-- Paper sky lanterns that rise over the lake and the village, then fade and recycle.
+			Lanterns = table.freeze({
+				Max = 24, -- pool size; the count shown follows the sky's darkness
+				MinShare = 0.25, -- share of the pool still lit in full daylight
+				SpawnRadius = 60, -- studs around the lake and the village center
+				StartHeight = 10,
+				EndHeight = 120,
+				RiseSeconds = 45, -- one trip from start to end height
+				FadeShare = 0.12, -- share of the trip spent fading in, and again fading out
+				Size = Vector3.new(2.4, 3.2, 2.4),
+				Frame = 0.3, -- thickness of the wood posts and plates
+				GlowTransparency = 0.15,
+				SwayStuds = 4,
+				SwayHz = 0.07,
+				SwayHzZ = 0.05,
+				BobStuds = 0.6,
+				BobHz = 0.4,
+				LightRange = 16,
+				LightBrightness = 1.4,
+			}),
+			-- Glowing motes with trails that circle the candy-cane lamps near the camera and
+			-- keep the player company outdoors.
+			Wisps = table.freeze({
+				Cap = 24, -- lamp wisps plus companions
+				Companions = 3,
+				Range = 80, -- studs from the camera; lamps this near get a wisp
+				RefreshSeconds = 0.5,
+				Size = 0.7,
+				TrailWidth = 0.6,
+				TrailSeconds = 0.9,
+				TrailDelay = 0.15, -- a wisp moved to a new lamp waits this long to restart its trail
+				OrbitRadius = 3.5,
+				OrbitSpeed = 1.1, -- radians per second
+				BobStuds = 1,
+				BobHz = 0.3,
+				CompanionRadius = 6,
+				CompanionHeight = 4,
+				CompanionSpeed = 0.5,
+			}),
+			-- Flat six-armed ice crystals turning slowly high above the plaza and the lake.
+			Snowflakes = table.freeze({
+				Spots = table.freeze({
+					Vector3.new(0, 105, 0),
+					Vector3.new(-48, 118, 36),
+					Vector3.new(50, 98, -42),
+					Vector3.new(-214, 108, -88),
+					Vector3.new(-186, 120, -56),
+				}),
+				ArmLength = 34, -- studs from the center to an arm tip
+				ArmWidth = 3,
+				Thickness = 0.5,
+				BranchShare = 0.35, -- branch length as a share of the arm length
+				BranchAt = 0.55, -- how far out along the arm the branches start (share of arm)
+				BranchWidthShare = 0.7,
+				Transparency = 0.35,
+				SpinSeconds = 60,
+				BobStuds = 5,
+				DriftStuds = 10,
+				DriftHz = 0.03,
+				TiltRadians = 0.18,
+			}),
+			-- Ivory candles hanging near the ceiling inside the shops. Spots are room
+			-- coordinates (x, z) from the building center; the door is at -Z.
+			Candles = table.freeze({
+				Rooms = table.freeze({
+					table.freeze({
+						Kind = "Coffee",
+						Spots = table.freeze({ Vector2.new(-6.5, -1.7), Vector2.new(6.5, -1.7) }),
+					}),
+					table.freeze({
+						Kind = "Books",
+						Spots = table.freeze({ Vector2.new(-5, -3), Vector2.new(5, -3) }),
+					}),
+				}),
+				Height = 9, -- cluster height above the building base; the floor is 1, the ceiling 12
+				HeightJitter = 0.6,
+				PerClusterMin = 3,
+				PerClusterMax = 5,
+				Spread = 1.3,
+				WaxHeight = 1.1,
+				WaxWidth = 0.45,
+				FlameSize = 0.4,
+				BobStuds = 0.35,
+				BobHz = 0.35,
+				LightRange = 9,
+				LightBrightness = 0.7,
+			}),
+		}),
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
 	Performance = {
