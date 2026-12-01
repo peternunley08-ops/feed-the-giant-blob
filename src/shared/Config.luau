@@ -1546,24 +1546,27 @@ local Config = {
 			UpdateSeconds = 0.1,
 			HoldSeconds = 60, -- each mood holds this long, then crossfades into the next
 			BlendSeconds = 25,
+			-- Warm sun tint on lit sides (Lighting.ColorShift_Top; black = none). Fades out as Brightness drops to night.
+			SunTint = Color3.fromRGB(48, 32, 12),
+			SunTintBrightness = NumberRange.new(1.2, 2.4), -- full night .. full day
 			Moods = table.freeze({
 				table.freeze({
 					Name = "Crisp Alpine Daylight",
 					ClockTime = 14.5, -- hours; a mood below the one before it blends forward through midnight
 					Brightness = 2.4,
-					Ambient = Color3.fromRGB(120, 128, 150),
-					OutdoorAmbient = Color3.fromRGB(140, 150, 172),
+					Ambient = Color3.fromRGB(135, 132, 148),
+					OutdoorAmbient = Color3.fromRGB(158, 156, 172),
 					Atmosphere = table.freeze({
 						Density = 0.25,
 						Haze = 1,
-						Color = Color3.fromRGB(199, 215, 235),
+						Color = Color3.fromRGB(215, 222, 238),
 						Decay = Color3.fromRGB(106, 112, 150),
 					}),
-					BloomIntensity = 0.6,
+					BloomIntensity = 0.5,
 					BloomThreshold = 0.95,
 					ColorCorrection = table.freeze({
-						TintColor = Color3.fromRGB(235, 244, 255),
-						Saturation = 0.1,
+						TintColor = Color3.fromRGB(255, 244, 230),
+						Saturation = 0.28,
 						Contrast = 0.1,
 					}),
 					SunRaysIntensity = 0.05,
@@ -1583,11 +1586,11 @@ local Config = {
 						Color = Color3.fromRGB(255, 185, 85),
 						Decay = Color3.fromRGB(200, 110, 70),
 					}),
-					BloomIntensity = 0.85,
+					BloomIntensity = 0.75,
 					BloomThreshold = 0.95,
 					ColorCorrection = table.freeze({
-						TintColor = Color3.fromRGB(255, 225, 190),
-						Saturation = 0.15,
+						TintColor = Color3.fromRGB(255, 218, 175),
+						Saturation = 0.32,
 						Contrast = 0.1,
 					}),
 					SunRaysIntensity = 0.35,
@@ -1611,7 +1614,7 @@ local Config = {
 					BloomThreshold = 0.95,
 					ColorCorrection = table.freeze({
 						TintColor = Color3.fromRGB(200, 220, 255),
-						Saturation = 0.15,
+						Saturation = 0.22,
 						Contrast = 0.15,
 					}),
 					SunRaysIntensity = 0,
@@ -1635,7 +1638,7 @@ local Config = {
 					BloomThreshold = 0.95,
 					ColorCorrection = table.freeze({
 						TintColor = Color3.fromRGB(225, 232, 245),
-						Saturation = -0.2,
+						Saturation = -0.08,
 						Contrast = -0.2,
 					}),
 					SunRaysIntensity = 0,
@@ -1659,7 +1662,7 @@ local Config = {
 					BloomThreshold = 0.95,
 					ColorCorrection = table.freeze({
 						TintColor = Color3.fromRGB(190, 210, 255),
-						Saturation = 0.1,
+						Saturation = 0.18,
 						Contrast = 0.2,
 					}),
 					SunRaysIntensity = 0,

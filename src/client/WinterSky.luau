@@ -178,6 +178,7 @@ local function makeLighting(): Effects
 	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
 	atmosphere.Glare = 0.4
 	atmosphere.Offset = 0.15
+	Lighting.ShadowSoftness = 0.35
 	atmosphere.Parent = Lighting
 	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
 	sky.StarCount = 3000
@@ -227,6 +228,13 @@ function WinterSky.start(decorFolder: Folder)
 		local toClock = if to.ClockTime < from.ClockTime then to.ClockTime + 24 else to.ClockTime
 		Lighting.ClockTime = lerp(from.ClockTime, toClock, t) % 24
 		Lighting.Brightness = lerp(from.Brightness, to.Brightness, t)
+		local sunT = math.clamp(
+			(Lighting.Brightness - SKY.SunTintBrightness.Min)
+				/ (SKY.SunTintBrightness.Max - SKY.SunTintBrightness.Min),
+			0,
+			1
+		)
+		Lighting.ColorShift_Top = Color3.new(0, 0, 0):Lerp(SKY.SunTint, sunT) -- no warm cast in moonlight
 		Lighting.Ambient = from.Ambient:Lerp(to.Ambient, t)
 		Lighting.OutdoorAmbient = from.OutdoorAmbient:Lerp(to.OutdoorAmbient, t)
 		fx.atmosphere.Density = lerp(from.Atmosphere.Density, to.Atmosphere.Density, t)

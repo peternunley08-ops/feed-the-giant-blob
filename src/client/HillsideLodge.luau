@@ -102,6 +102,7 @@ local function buildHillAndStairs(B: BlobmasParts.Builder, base: CFrame, skirt: 
 		local at = base * CFrame.new(s * (CFG.StairWidth / 2 + 2.4), 0, CFG.StairStartZ + 0.8)
 		B.disc(at, 0, 1.4, 1.0, WOOD_DARK)
 		B.disc(at, 1.1, 2.2, 4.4, PINE)
+		B.disc(at, 2.9, 0.45, 3.9, BlobmasParts.SNOW, Enum.Material.Snow)
 		B.disc(at, 2.9, 1.8, 3.0, PINE_DARK)
 		B.bulb(at * CFrame.new(0, 5.0, 0), GOLD, 0.7)
 	end
