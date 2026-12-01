@@ -224,6 +224,8 @@ function SnackStandUI.Init()
 	gui.Name = "SnackStandUI"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 12
+	-- The dim overlay covers the top bar strip too.
+	gui.IgnoreGuiInset = true
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 	local overlay = Instance.new("Frame")
