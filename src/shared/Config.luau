@@ -1619,15 +1619,15 @@ local Config = {
 				LightBrightness = 0.7,
 			}),
 		}),
-		-- Village interiors (issue #224, VillageInteriors.luau): swinging doors, seats and hearths.
-		-- Cosmetic and client side; the doors never collide, so the doorways stay walkable.
+		-- Village interiors (issue #224): swinging doors and hearths (VillageInteriors.luau, client,
+		-- cosmetic; doors never collide) and seats (VillageSeats.luau, server, so seating works).
 		Interiors = table.freeze({
 			CheckHz = 8, -- how often door ranges are checked
-			CullDistance = 140, -- studs from the camera; farther hearths stop flickering and crackling
+			CullDistance = 140, -- studs from the camera; farther hearths stop flickering
 			Door = table.freeze({
 				OpenRange = 12, -- studs from the door center that swing it open
 				CloseRange = 18, -- it swings shut once the player is farther than this
-				OpenDegrees = 100, -- inward swing
+				OpenDegrees = 100, -- outward swing, clear of the furniture and the wall lamps
 				TweenSeconds = 0.55,
 				Thickness = 0.4,
 				Planks = 4,
@@ -1638,8 +1638,8 @@ local Config = {
 				WreathSize = 1.7,
 			}),
 			Seat = table.freeze({
-				StoolSize = Vector3.new(1.4, 0.2, 1.4), -- sits on a stool top
-				SofaSize = Vector3.new(2.4, 0.2, 2), -- one seat on the middle of the sofa
+				StoolSize = Vector3.new(1.4, 0.2, 1.4), -- sunk into a stool top
+				SofaSize = Vector3.new(2.4, 0.2, 2.4), -- one seat resting on the sofa; 2.4 is its depth
 			}),
 			Hearth = table.freeze({
 				FireSize = 3.2,
@@ -1650,9 +1650,6 @@ local Config = {
 				LightBrightness = 1.4,
 				FlickerHz = 2.2,
 				FlickerAmount = 0.3, -- brightness swings +/- this share
-				CrackleVolume = 0.5, -- plays the same looped sound as Ambience.SoundIds.Fireplace
-				CrackleMinDistance = 3,
-				CrackleMaxDistance = 26, -- inaudible beyond this
 			}),
 		}),
 	},

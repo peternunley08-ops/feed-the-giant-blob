@@ -5,8 +5,10 @@
 local Config = require(script.Parent.Config)
 
 local HOMES = Config.Season.Scenes.Homes
+local SEATS = Config.Season.Interiors.Seat
 
 export type Slot = { kind: string, base: CFrame }
+export type SeatSpot = { cf: CFrame, size: Vector3 }
 
 local VillageHomesLayout = {}
 
@@ -18,6 +20,20 @@ VillageHomesLayout.WALL = 0.8 -- wall thickness
 VillageHomesLayout.DOOR_WIDTH = 6
 VillageHomesLayout.DOOR_HEIGHT = 8
 VillageHomesLayout.HEARTH_X = 6 -- the home fireplace's room X; its back is on the +Z wall
+VillageHomesLayout.STOOL_OFFSET = 2.4 -- each table has a stool this far to its left and right
+VillageHomesLayout.STOOL_HEIGHT = 1.6 -- stool top above the floor; the table's center is as high
+VillageHomesLayout.SOFA_X = 5 -- the home sofa's room X and Z
+VillageHomesLayout.SOFA_Z = -1
+VillageHomesLayout.SOFA_HEIGHT = 1.4 -- sofa base top above the floor
+
+-- Table centers (room X, Z) per building kind; Toys has none.
+VillageHomesLayout.TABLES = {
+	Coffee = { { -6.5, -4 }, { -6.5, 0.5 }, { 6.5, -4 }, { 6.5, 0.5 } },
+	Bakery = { { -4.5, -4 }, { 4.5, -4 } },
+	Sweets = { { -4.5, -4 }, { 4.5, -4 } },
+	Books = { { 0, 0.5 } },
+	Home = { { -5.5, -4.5 } },
+} :: { [string]: { { number } } }
 
 function VillageHomesLayout.slots(): { Slot }
 	local slots: { Slot } = {}
@@ -46,6 +62,37 @@ function VillageHomesLayout.corners(slot: Slot): { Vector3 }
 		end
 	end
 	return out
+end
+
+-- Every seat in a `kind` room, in room space (origin on the floor-level base, floor top at
+-- FLOOR). The client furniture and the server seats (VillageSeats) both read this. A sitter
+-- faces the seat's -Z: stools face their table, the sofa faces the fireplace. Stool seats are
+-- sunk into the (non-colliding) stool top; the sofa seat rests on the colliding sofa base.
+function VillageHomesLayout.seatSpots(kind: string): { SeatSpot }
+	local spots: { SeatSpot } = {}
+	local top = VillageHomesLayout.FLOOR + VillageHomesLayout.STOOL_HEIGHT
+	for _, at in VillageHomesLayout.TABLES[kind] or {} do
+		local center = Vector3.new(at[1], top, at[2])
+		for _, side in { -1, 1 } do
+			local stool = center + Vector3.new(side * VillageHomesLayout.STOOL_OFFSET, 0, 0)
+			table.insert(spots, {
+				cf = CFrame.lookAt(stool, center) * CFrame.new(0, -SEATS.StoolSize.Y / 2, 0),
+				size = SEATS.StoolSize,
+			})
+		end
+	end
+	if kind == "Home" then
+		local sofaTop = CFrame.new(
+			VillageHomesLayout.SOFA_X,
+			VillageHomesLayout.FLOOR + VillageHomesLayout.SOFA_HEIGHT,
+			VillageHomesLayout.SOFA_Z
+		) * CFrame.Angles(0, math.pi, 0)
+		table.insert(
+			spots,
+			{ cf = sofaTop * CFrame.new(0, SEATS.SofaSize.Y / 2, 0), size = SEATS.SofaSize }
+		)
+	end
+	return spots
 end
 
 local cachedSlots: { Slot }? = nil

@@ -90,6 +90,8 @@ require(script.Parent.SkyLap).Init()
 require(script.Parent.BabyGift).Init()
 -- Wish lantern dock (issue #216): Christmas only; checks the picked color, distance and cooldown.
 require(script.Parent.WishLanterns).Init()
+-- Village seats (issue #224): Christmas only; invisible Seats at the stools and sofas the client draws.
+require(script.Parent.VillageSeats).Init()
 
 if RunService:IsStudio() then
 	require(script.Parent.StudioTestHooks).Init()

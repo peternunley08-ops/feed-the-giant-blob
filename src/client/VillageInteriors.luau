@@ -1,9 +1,9 @@
 --!strict
--- Village interiors (issue #224): VillageHomes calls addDoor / addHearth / seat while it builds
--- each building; start() then runs one Heartbeat loop that swings the doors open as the local
--- player nears and flickers the home hearths (culled by camera distance). Cosmetic and built on
--- each client. The door never collides, so the doorway stays walkable. The shop bell on
--- entering a room is IndoorAmbience's, so the doors make no sound of their own.
+-- Village interiors (issue #224): VillageHomes calls addDoor / addHearth while it builds each
+-- building; start() then runs one Heartbeat loop that swings the doors open as any player nears
+-- and flickers the home hearths (culled by camera distance). Cosmetic and built on each client.
+-- The door never collides, so the doorway stays walkable. Seats are server-side (VillageSeats).
+-- The shop bell and the fireplace crackle are IndoorAmbience's, so nothing here makes a sound.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -15,7 +15,6 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local VillageHomesLayout = require(ReplicatedStorage.Shared.VillageHomesLayout)
 local VillageInteriorsMath = require(ReplicatedStorage.Shared.VillageInteriorsMath)
 local BlobmasParts = require(script.Parent.BlobmasParts)
-local SoundFx = require(script.Parent.SoundFx)
 
 local Ball, Block, Cylinder = BlobmasParts.Ball, BlobmasParts.Block, BlobmasParts.Cylinder
 local CFG = Config.Season.Interiors
@@ -114,18 +113,8 @@ function VillageInteriors.addDoor(model: Model, base: CFrame)
 	)
 end
 
--- A see-through Seat whose top surface is `top` (the sitter faces its -Z).
-function VillageInteriors.seat(model: Model, top: CFrame, size: Vector3)
-	local seat = Instance.new("Seat")
-	seat.Anchored, seat.CanCollide, seat.CanQuery, seat.CanTouch = true, false, false, true
-	seat.Transparency = 1
-	seat.Size = size
-	seat.CFrame = top * CFrame.new(0, -size.Y / 2, 0)
-	seat.Parent = model
-end
-
 -- Dresses the home's stone fireplace (built in VillageHomes): hearth stone, mantel, stockings,
--- fire, embers, a flickering warm light and a crackle you only hear nearby.
+-- fire, embers and a flickering warm light.
 function VillageInteriors.addHearth(model: Model, base: CFrame)
 	local B = BlobmasParts.makeBuilder(model)
 	local wall = HD - T -- the room's back wall face
@@ -172,13 +161,6 @@ function VillageInteriors.addHearth(model: Model, base: CFrame)
 	light.Color, light.Range, light.Brightness =
 		HEARTH.LightColor, HEARTH.LightRange, HEARTH.LightBrightness
 	light.Parent = anchor
-	local crackle = Instance.new("Sound")
-	crackle.SoundId = "rbxassetid://" .. Config.Season.Ambience.SoundIds.Fireplace
-	crackle.Looped, crackle.Volume = true, HEARTH.CrackleVolume
-	crackle.RollOffMode = Enum.RollOffMode.InverseTapered
-	crackle.RollOffMinDistance = HEARTH.CrackleMinDistance
-	crackle.RollOffMaxDistance = HEARTH.CrackleMaxDistance
-	crackle.Parent = anchor
 	CollectionService:AddTag(anchor, HEARTH_TAG)
 end
 
@@ -195,7 +177,6 @@ type Hearth = {
 	fire: Fire,
 	embers: ParticleEmitter,
 	light: PointLight,
-	crackle: Sound,
 	phase: number,
 	active: boolean,
 }
@@ -207,7 +188,7 @@ local function collectDoors(folder: Folder): { Door }
 			local closed = inst:GetPivot()
 			local angle = Instance.new("NumberValue")
 			angle.Changed:Connect(function(value: number)
-				inst:PivotTo(closed * CFrame.Angles(0, -value, 0)) -- -Y swings the free edge in (+Z)
+				inst:PivotTo(closed * CFrame.Angles(0, value, 0)) -- +Y swings the free edge out (-Z)
 			end)
 			table.insert(doors, {
 				model = inst,
@@ -228,21 +209,12 @@ local function collectHearths(folder: Folder): { Hearth }
 		local fire = inst:FindFirstChildOfClass("Fire")
 		local embers = inst:FindFirstChildOfClass("ParticleEmitter")
 		local light = inst:FindFirstChildOfClass("PointLight")
-		local crackle = inst:FindFirstChildOfClass("Sound")
-		if
-			inst:IsA("BasePart")
-			and inst:IsDescendantOf(folder)
-			and fire
-			and embers
-			and light
-			and crackle
-		then
+		if inst:IsA("BasePart") and inst:IsDescendantOf(folder) and fire and embers and light then
 			table.insert(hearths, {
 				anchor = inst,
 				fire = fire,
 				embers = embers,
 				light = light,
-				crackle = crackle,
 				phase = #hearths * PHASE_STEP,
 				active = true, -- the first pass switches it off if the camera is far
 			})
@@ -266,8 +238,7 @@ end
 -- Call after VillageHomes.build(folder, ground). The loop stops when `folder` is destroyed.
 function VillageInteriors.start(folder: Folder)
 	local doors, hearths = collectDoors(folder), collectHearths(folder)
-	local player = Players.LocalPlayer
-	local clock, accum, grouped = 0, math.huge, false
+	local clock, accum = 0, math.huge
 
 	local connection: RBXScriptConnection
 	connection = RunService.Heartbeat:Connect(function(dt)
@@ -275,20 +246,26 @@ function VillageInteriors.start(folder: Folder)
 		accum += dt
 		if accum >= 1 / CFG.CheckHz then
 			accum = 0
-			local character = player.Character
-			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if root and root:IsA("BasePart") then
-				for _, door in doors do
-					local distance = (root.Position - door.center).Magnitude
-					local want = VillageInteriorsMath.shouldOpen(
-						distance,
-						door.isOpen,
-						DOOR.OpenRange,
-						DOOR.CloseRange
-					)
-					if want ~= door.isOpen then
-						swing(door, want)
-					end
+			local roots: { Vector3 } = {}
+			for _, other in Players:GetPlayers() do
+				local root = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+				if root and root:IsA("BasePart") then
+					table.insert(roots, root.Position)
+				end
+			end
+			for _, door in doors do
+				local distance = math.huge
+				for _, position in roots do
+					distance = math.min(distance, (position - door.center).Magnitude)
+				end
+				local want = VillageInteriorsMath.shouldOpen(
+					distance,
+					door.isOpen,
+					DOOR.OpenRange,
+					DOOR.CloseRange
+				)
+				if want ~= door.isOpen then
+					swing(door, want)
 				end
 			end
 		end
@@ -296,15 +273,6 @@ function VillageInteriors.start(folder: Folder)
 		local camera = workspace.CurrentCamera
 		if not camera then
 			return
-		end
-		if not grouped then -- SoundFx makes the SFX group in Init; the crackle waits for it
-			local group = SoundFx.SfxGroup()
-			if group then
-				grouped = true
-				for _, hearth in hearths do
-					hearth.crackle.SoundGroup = group
-				end
-			end
 		end
 		local camPos = camera.CFrame.Position
 		for _, hearth in hearths do
@@ -321,11 +289,6 @@ function VillageInteriors.start(folder: Folder)
 					HEARTH.FlickerAmount
 				)
 				hearth.light.Brightness = HEARTH.LightBrightness * wave
-			end
-			if near and grouped and not hearth.crackle.IsPlaying then
-				hearth.crackle:Play()
-			elseif not near and hearth.crackle.IsPlaying then
-				hearth.crackle:Stop()
 			end
 		end
 	end)
