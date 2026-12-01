@@ -17,6 +17,7 @@ local SnowTrails = require(script.Parent.SnowTrails)
 local VillageHomes = require(script.Parent.VillageHomes)
 local VillageInteriors = require(script.Parent.VillageInteriors)
 local VillageLife = require(script.Parent.VillageLife)
+local VillageShopkeepers = require(script.Parent.VillageShopkeepers)
 local VillageShops = require(script.Parent.VillageShops)
 local WinterSky = require(script.Parent.WinterSky)
 local WinterScenes = require(script.Parent.WinterScenes)
@@ -361,6 +362,8 @@ VillageHomes.build(folder, ground)
 VillageInteriors.start(folder) -- 6c2. Swinging doors and flickering hearths for those buildings.
 -- 6c3. Cozy shop props and little interactions (cat, register, candy wheel).
 VillageShops.start(folder)
+-- 6c4. A friendly shopkeeper behind each shop counter (sway, wave, speech bubble).
+VillageShopkeepers.start(folder)
 
 -- 6d. Village magic: sky lanterns, wisps, giant snowflakes and floating candles.
 FloatingMagic.start(folder, lampTops)

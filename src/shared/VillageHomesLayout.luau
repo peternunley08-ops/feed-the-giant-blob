@@ -35,6 +35,16 @@ VillageHomesLayout.TABLES = {
 	Home = { { -5.5, -4.5 } },
 } :: { [string]: { { number } } }
 
+-- Counter centers (room X, Z) and length per kind. Mirrors VillageHomes' counter() calls; kinds
+-- without a counter (Books, Home) are absent. COUNTER_DEPTH is the wood trim's front-to-back size.
+VillageHomesLayout.COUNTERS = {
+	Coffee = { 0, 4.5, 12 },
+	Bakery = { 0, 4.5, 10 },
+	Sweets = { 0, 4.5, 10 },
+	Toys = { 0, 5, 8 },
+} :: { [string]: { number } }
+VillageHomesLayout.COUNTER_DEPTH = 2.6
+
 function VillageHomesLayout.slots(): { Slot }
 	local slots: { Slot } = {}
 	for i, degrees in HOMES.GapAngles do
@@ -50,6 +60,21 @@ function VillageHomesLayout.slots(): { Slot }
 		end
 	end
 	return slots
+end
+
+-- Index into slots() of the `kind` building closest (on the ground plane) to `p`, else nil.
+function VillageHomesLayout.slotIndexNear(kind: string, p: Vector3): number?
+	local best: number?, bestDist = nil, math.huge
+	for i, slot in VillageHomesLayout.slots() do
+		if slot.kind == kind then
+			local d =
+				Vector3.new(p.X - slot.base.Position.X, 0, p.Z - slot.base.Position.Z).Magnitude
+			if d < bestDist then
+				best, bestDist = i, d
+			end
+		end
+	end
+	return best
 end
 
 -- The four corners of a slot's foundation (ground-snap samples these plus the center).
