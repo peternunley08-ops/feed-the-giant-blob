@@ -1272,7 +1272,6 @@ local Config = {
 			SmokePulseSpeed = 1.8,
 			FireWarmRadius = 14,
 			FireWarmStrength = 0.22,
-			FireCrackleSoundId = 9112780193, -- Fireplace Constant Burning Flame 1 (SFX), looped
 			FireCrackleVolume = 0.45,
 			PondFriction = 0.02,
 			PondFrictionWeight = 100,
@@ -1449,6 +1448,25 @@ local Config = {
 				RayStartY = 100, -- studs above y = 0 where ground-snap rays start
 				SkirtEpsilon = 0.05, -- ground spread below this adds no foundation skirt
 			}),
+		}),
+		-- Indoor/outdoor sound (issue #209, IndoorAmbience.client.luau). Wind follows the sky mood's
+		-- WindVolume outdoors; inside a building it is muffled and the room loop fades in.
+		Ambience = table.freeze({
+			SoundIds = table.freeze({
+				Wind = 9113286969, -- Barstow Wind Light Blustery Low Howl 2, looped
+				ShopBell = 9125935023, -- Shop Door Bell Ceramic Mug Cowbell Hits Ring
+				CafeRoom = 9119445699, -- Spago Main Dining Room 1, looped
+				Fireplace = 9112780193, -- Fireplace Constant Burning Flame 1 (SFX), looped; also the village fire pit
+			}),
+			WindMaxVolume = 0.5, -- wind volume when the mood's WindVolume is 1
+			WindIndoorShare = 0.2, -- share of the wind still heard indoors
+			MuffleMidGain = -12, -- dB; the equalizer sits at 0 outdoors
+			MuffleHighGain = -40,
+			FireVolume = 0.45,
+			CafeVolume = 0.35,
+			BellVolume = 0.6,
+			FadeSeconds = 0.8, -- time to go fully indoors or outdoors
+			CheckHz = 8, -- how often the player's position is checked
 		}),
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).

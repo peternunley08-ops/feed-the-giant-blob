@@ -5,6 +5,7 @@
 -- see the same sky.
 
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -203,6 +204,8 @@ function WinterSky.start(decorFolder: Folder)
 	local cloud, flurry = makeFlurry(folder)
 	local fx = makeLighting()
 
+	local player = Players.LocalPlayer
+	local wasIndoors = false
 	local accum = math.huge
 	RunService.Heartbeat:Connect(function(dt)
 		local camera = workspace.CurrentCamera
@@ -232,7 +235,13 @@ function WinterSky.start(decorFolder: Folder)
 		fx.tone.Saturation = lerp(from.ColorCorrection.Saturation, to.ColorCorrection.Saturation, t)
 		fx.tone.Contrast = lerp(from.ColorCorrection.Contrast, to.ColorCorrection.Contrast, t)
 		fx.rays.Intensity = lerp(from.SunRaysIntensity, to.SunRaysIntensity, t)
-		flurry.Rate = lerp(from.SnowPerSecond, to.SnowPerSecond, t)
+		-- IndoorAmbience sets "Indoors"; no snow falls through a roof.
+		local indoors = player:GetAttribute("Indoors") == true
+		flurry.Rate = if indoors then 0 else lerp(from.SnowPerSecond, to.SnowPerSecond, t)
+		if indoors and not wasIndoors then
+			flurry:Clear()
+		end
+		wasIndoors = indoors
 		local glow = lerp(from.AuroraGlow, to.AuroraGlow, t)
 		for i, beam in beams do
 			beam.Enabled = glow > 0
