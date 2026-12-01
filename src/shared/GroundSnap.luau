@@ -8,42 +8,45 @@ local HOMES = Config.Season.Scenes.Homes
 
 local GroundSnap = {}
 
+local function finite(y: number): boolean
+	return y == y and math.abs(y) ~= math.huge
+end
+
 -- Pure height math: given sampled ground Y values, return (baseY, skirtDepth).
--- Returns (0, 0) for an empty list, and 0 skirt when the spread is below epsilon.
+-- Nonfinite values are skipped. With no usable sample the building stays at its layout
+-- height (0, 0); a spread below epsilon adds no skirt.
 function GroundSnap.fit(heights: { number }, epsilon: number?): (number, number)
-	if #heights == 0 then
-		return 0, 0
-	end
 	local eps = if epsilon ~= nil then epsilon else HOMES.SkirtEpsilon
-	local lo, hi = heights[1], heights[1]
-	for i = 2, #heights do
-		local y = heights[i]
-		if y < lo then
-			lo = y
+	local lo, hi = math.huge, -math.huge
+	for _, y in heights do
+		if finite(y) then
+			lo = math.min(lo, y)
+			hi = math.max(hi, y)
 		end
-		if y > hi then
-			hi = y
-		end
+	end
+	if hi < lo then
+		return 0, 0
 	end
 	local spread = hi - lo
 	return hi, if spread < eps then 0 else spread
 end
 
--- Raycast straight down at each world XZ point, excluding `ignore` (e.g. the decor folder).
--- Points that hit nothing default to 0.
--- shortcut: excludes only `ignore` (not player characters); filter to Map/Terrain if late joiners ever snap onto a player.
-function GroundSnap.sample(points: { Vector3 }, ignore: Instance?): { number }
+-- Raycast straight down at each world XZ point against `surfaces` only (Terrain, the map
+-- ground), so players, props and other buildings never lift a house. Water is ignored.
+-- Misses are left out, not counted as 0: fit() places on the hits it gets.
+function GroundSnap.sample(points: { Vector3 }, surfaces: { Instance }): { number }
 	local startY = HOMES.RayStartY
 	local down = Vector3.new(0, -startY * 2, 0)
 	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	if ignore then
-		params.FilterDescendantsInstances = { ignore }
-	end
-	local heights: { number } = table.create(#points)
-	for i, p in points do
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = surfaces
+	params.IgnoreWater = true
+	local heights: { number } = {}
+	for _, p in points do
 		local hit = workspace:Raycast(Vector3.new(p.X, startY, p.Z), down, params)
-		heights[i] = if hit then hit.Position.Y else 0
+		if hit then
+			table.insert(heights, hit.Position.Y)
+		end
 	end
 	return heights
 end

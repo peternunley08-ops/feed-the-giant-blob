@@ -330,7 +330,7 @@ VillageLife.start(villageLifeParts)
 WinterScenes.build(folder)
 
 -- 6c. Walk-in shops and homes in the free gaps between plot lanes.
-VillageHomes.build(folder)
+VillageHomes.build(folder, ground)
 
 -- 7. Fill every free cell of grass. Each cell has its own seed, so every player sees
 -- the same layout.

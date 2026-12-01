@@ -67,7 +67,8 @@ local function build(
 	slot: VillageHomesLayout.Slot,
 	rng: Random,
 	baseY: number,
-	skirt: number
+	skirt: number,
+	stepDrop: number
 )
 	local B = BlobmasParts.makeBuilder(model)
 	local base = slot.base + Vector3.new(0, baseY, 0)
@@ -141,7 +142,15 @@ local function build(
 		nil,
 		true
 	)
-	box(Vector3.new(DOOR_W + 2, 0.5, 3), at(0, 0.25, -HD - 1.5), STONE, Enum.Material.Slate, true)
+	-- The doorstep reaches down to the ground in front of the door when it slopes away.
+	-- shortcut: a drop over ~1.5 studs is too tall to walk up; add steps if the map gets hills.
+	box(
+		Vector3.new(DOOR_W + 2, 0.5 + stepDrop, 3),
+		at(0, 0.25 - stepDrop / 2, -HD - 1.5),
+		STONE,
+		Enum.Material.Slate,
+		true
+	)
 	box(Vector3.new(W, 0.5, D), at(0, F + H + 0.25, 0), CEILING)
 	local light = Instance.new("PointLight")
 	light.Color, light.Brightness, light.Range = WINDOW, 1.6, 24
@@ -335,19 +344,27 @@ local function build(
 	end
 end
 
-function VillageHomes.build(decorFolder: Folder)
+-- `ground` is the map's ground part; with Terrain it is all a building may stand on.
+function VillageHomes.build(decorFolder: Folder, ground: Instance?)
 	local folder = Instance.new("Folder")
 	folder.Name = "VillageHomes"
 	folder.Parent = decorFolder
 	local rng = Random.new(Config.Season.Scenes.Homes.Seed)
+	local surfaces: { Instance } = { workspace.Terrain }
+	if ground then
+		table.insert(surfaces, ground)
+	end
 	for _, slot in VillageHomesLayout.slots() do
 		local points = VillageHomesLayout.corners(slot)
 		table.insert(points, slot.base.Position)
-		local baseY, skirt = GroundSnap.fit(GroundSnap.sample(points, decorFolder))
+		local baseY, skirt = GroundSnap.fit(GroundSnap.sample(points, surfaces))
+		local doorY =
+			GroundSnap.sample({ (slot.base * CFrame.new(0, 0, -HD - 1.5)).Position }, surfaces)[1]
+		local stepDrop = if doorY then math.max(0, baseY - doorY) else 0
 		local model = Instance.new("Model")
 		model.Name = slot.kind
 		model.Parent = folder
-		build(model, slot, rng, baseY, skirt)
+		build(model, slot, rng, baseY, skirt, stepDrop)
 		CollectionService:AddTag(model, "VillageBuilding")
 		task.wait()
 	end

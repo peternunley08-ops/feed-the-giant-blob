@@ -19,7 +19,8 @@ local function check(
 	eps: number?
 )
 	local base, skirt = GroundSnap.fit(heights, eps)
-	if math.abs(base - wantBase) > 1e-6 or math.abs(skirt - wantSkirt) > 1e-6 then
+	-- `not (<=)` also fails on NaN, which `>` would let through.
+	if not (math.abs(base - wantBase) <= 1e-6 and math.abs(skirt - wantSkirt) <= 1e-6) then
 		fail(
 			("%s: got (%.4f, %.4f), expected (%.4f, %.4f)"):format(
 				name,
@@ -39,7 +40,10 @@ local function run()
 	check("slope", { 0, 0, 4, 4, 2 }, 4, 4)
 	check("one low corner", { 3, 3, 3, -1, 3 }, 3, 4)
 	check("empty list", {}, 0, 0)
-	print("GroundSnap.spec: 6 cases OK")
+	check("nan first sample skipped", { 0 / 0, 2, 1 }, 2, 1)
+	check("infinite samples skipped", { math.huge, -math.huge, 3 }, 3, 0)
+	check("only nonfinite falls back to layout", { 0 / 0 }, 0, 0)
+	print("GroundSnap.spec: 9 cases OK")
 end
 
 return run
