@@ -92,6 +92,8 @@ require(script.Parent.BabyGift).Init()
 require(script.Parent.WishLanterns).Init()
 -- Snowball piles (issue #222): Christmas only; harmless throwing, validated and capped.
 require(script.Parent.Snowballs).Init()
+-- Village seats (issue #224): Christmas only; invisible Seats at the stools and sofas the client draws.
+require(script.Parent.VillageSeats).Init()
 
 if RunService:IsStudio() then
 	require(script.Parent.StudioTestHooks).Init()
