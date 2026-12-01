@@ -72,7 +72,7 @@
     {
       "Name": "Zzz",
       "ClassName": "Part",
-      "Properties": {"Anchored": true, "CanCollide": false, "CanQuery": false, "Transparency": 1, "CastShadow": false, "Size": [1, 1, 1], "CFrame": [14, 64, 10, 1, 0, 0, 0, 1, 0, 0, 0, 1]},
+      "Properties": {"Anchored": true, "CanCollide": false, "CanQuery": false, "Transparency": 1, "CastShadow": false, "Size": [1, 1, 1], "CFrame": [14, 62, 10, 1, 0, 0, 0, 1, 0, 0, 0, 1]},
       "Children": [
         {
           "Name": "SnoreGui",

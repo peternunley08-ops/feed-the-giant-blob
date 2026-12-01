@@ -24,7 +24,7 @@
         {
           "Name": "WakeGui",
           "ClassName": "BillboardGui",
-          "Properties": {"Size": {"UDim2": [[40, 0], [9, 0]]}, "LightInfluence": 0, "MaxDistance": 600},
+          "Properties": {"Size": {"UDim2": [[40, 0], [7, 0]]}, "LightInfluence": 0, "MaxDistance": 600},
           "Children": [
             {
               "Name": "Label",
