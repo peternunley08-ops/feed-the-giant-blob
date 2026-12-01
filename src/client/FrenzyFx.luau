@@ -30,6 +30,8 @@ local function style(label: TextLabel)
 	label.TextColor3 = Color3.fromRGB(255, 243, 198)
 	label.Font = Enum.Font.GothamBold
 	label.TextScaled = true
+	label.TextStrokeColor3 = Color3.fromRGB(30, 24, 56)
+	label.TextStrokeTransparency = 0.35
 	label.Active = false
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 8)

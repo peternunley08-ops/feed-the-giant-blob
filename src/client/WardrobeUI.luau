@@ -281,20 +281,29 @@ local function build()
 		local hat = player:GetAttribute("Hat")
 		local themeId = player:GetAttribute("Theme")
 		none.BackgroundColor3 = if hat == "" or hat == nil then GREEN else PURPLE
+		none.Text = if hat == "" or hat == nil then "✓ No hat" else "No hat"
 		for _, item in Config.Wardrobe.Hats do
 			local b = hatButtons[item.Id]
 			local has = (item :: any).Free == true or owned[item.Id] == true
-			b.BackgroundColor3 = if hat == item.Id then GREEN elseif has then PURPLE else GREY
-			b.Text = if has then item.Name else "🔒 " .. item.Name
+			local equipped = hat == item.Id
+			b.BackgroundColor3 = if equipped then GREEN elseif has then PURPLE else GREY
+			b.Text = if equipped
+				then "✓ " .. item.Name
+				elseif has then item.Name
+				else "🔒 " .. item.Name
 			b.AutoButtonColor = has
 		end
 		for _, item in Config.Wardrobe.Themes do
 			local b = themeButtons[item.Id]
 			local has = (item :: any).Free == true or owned[item.Id] == true
-			b.BackgroundColor3 = if themeId == item.Id then GREEN elseif has then PURPLE else GREY
+			local equipped = themeId == item.Id
+			b.BackgroundColor3 = if equipped then GREEN elseif has then PURPLE else GREY
 			b.AutoButtonColor = has
 			if not (item :: any).Robux then
-				b.Text = if has then item.Name else "🔒 " .. item.Name
+				b.Text = if equipped
+					then "✓ " .. item.Name
+					elseif has then item.Name
+					else "🔒 " .. item.Name
 			end
 		end
 	end

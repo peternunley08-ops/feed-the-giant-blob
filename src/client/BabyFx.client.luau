@@ -98,6 +98,8 @@ local function makeBaby(player: Player, id: string, rarity: string?): Part
 	label.Font = Enum.Font.GothamBold
 	label.TextSize = 18
 	label.TextColor3 = Color3.fromRGB(48, 30, 70)
+	label.TextStrokeColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0.4
 	label.Text = ":)"
 	label.Parent = face
 	baby.Parent = workspace

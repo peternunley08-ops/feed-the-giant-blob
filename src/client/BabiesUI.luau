@@ -45,6 +45,8 @@ local function row(
 	item.Size = UDim2.new(1, 0, 0, height)
 	item.BackgroundColor3 = tile
 	item.TextColor3 = white
+	item.TextStrokeColor3 = ink
+	item.TextStrokeTransparency = 0.35
 	item.Font = Enum.Font.GothamBold
 	item.TextSize = 14
 	item.TextWrapped = true

@@ -73,6 +73,8 @@ function HudController.Label(parent: Instance, text: string): TextLabel
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
 	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeColor3 = Color3.fromRGB(30, 24, 56)
+	label.TextStrokeTransparency = 0.35
 	label.Font = Enum.Font.GothamBold
 	label.TextScaled = true
 	label.Text = text
@@ -405,6 +407,8 @@ function HudController.Init()
 	padPop.Font = Enum.Font.GothamBold
 	padPop.TextSize = 15
 	padPop.TextColor3 = bar.BackgroundColor3
+	padPop.TextStrokeColor3 = Color3.fromRGB(30, 24, 56)
+	padPop.TextStrokeTransparency = 0.35
 	padPop.BackgroundColor3 = Color3.fromRGB(255, 211, 65)
 	padPop.BackgroundTransparency = 0
 	padPop.Parent = padBillboard
@@ -523,7 +527,7 @@ function HudController.Init()
 					else "POP  " .. barLabel
 			end
 			caption.TextColor3 = if ready then Color3.fromRGB(255, 211, 65) else Color3.new(1, 1, 1)
-			caption.TextStrokeTransparency = if ready then 0 else 1
+			caption.TextStrokeTransparency = if ready then 0 else 0.25
 			fill.Size = UDim2.fromScale(progress, 1)
 			billboard.Adornee = body
 			if body then

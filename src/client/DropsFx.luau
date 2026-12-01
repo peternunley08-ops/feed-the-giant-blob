@@ -263,6 +263,7 @@ local function buildTag(visual: Visual)
 	title.Font = Enum.Font.GothamBlack
 	title.TextScaled = true
 	title.TextColor3 = Color3.new(1, 1, 1)
+	title.TextStrokeColor3 = INK
 	title.TextStrokeTransparency = 0.2
 	title.Text = (KIND_ICONS[visual.kind] or "") .. " " .. DropMath.KindName(visual.kind)
 	title.Parent = gui

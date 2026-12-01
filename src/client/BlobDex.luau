@@ -215,7 +215,8 @@ function BlobDex.Init()
 			for tierIndex in Config.BlobTiers do
 				local cell = cells[rowIndex][tierIndex]
 				local found = unlocked[MutationMath.DexKey(tierIndex, mutation.Id)] == true
-				cell.Text = if found then "\u{2713}" else "?"
+				local tierName = Config.BlobTiers[tierIndex]
+				cell.Text = if found then tierName else "?"
 				cell.TextColor3 = if found then ink else muted
 				cell.BackgroundColor3 = if found
 					then palette[tierIndex]:Lerp(palette[rowIndex], 0.24)

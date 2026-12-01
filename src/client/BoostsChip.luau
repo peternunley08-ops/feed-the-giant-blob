@@ -109,6 +109,11 @@ function BoostsChip.Init()
 	totalsLine.TextColor3 = GOLD
 	local growthNote = makeLabel(chip, 0, SUBTITLE_HEIGHT, 9, false, false)
 	growthNote.TextColor3 = Color3.fromRGB(210, 210, 220)
+	local growthStroke = Instance.new("UIStroke")
+	growthStroke.Color = BACKGROUND
+	growthStroke.Thickness = 1
+	growthStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	growthStroke.Parent = growthNote
 	growthNote.Text = "manual throws, active now"
 
 	local rows: { TextLabel } = {}
