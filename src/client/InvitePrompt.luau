@@ -116,9 +116,11 @@ local function build()
 
 	panel = Instance.new("Frame")
 	panel.Name = "Panel"
-	panel.AnchorPoint = Vector2.new(1, 0.5)
-	panel.Position = UDim2.new(1, -16, 0.55, 0)
-	panel.Size = UDim2.fromOffset(230, 120)
+	panel.AnchorPoint = Vector2.new(1, 0)
+	-- Left of the right-edge column (Drop odds 124 px, phone Jump ~95 px), below the
+	-- Blob-dex/Codes row (ends y 86) and above the phone THROW button (y 191 of 339).
+	panel.Position = UDim2.new(1, -136, 0, 88)
+	panel.Size = UDim2.fromOffset(230, 98)
 	panel.BackgroundColor3 = Color3.fromRGB(70, 40, 110)
 	panel.BackgroundTransparency = 0.1
 	panel.Visible = false
@@ -128,16 +130,16 @@ local function build()
 	reasonLabel = Instance.new("TextLabel")
 	reasonLabel.Name = "Reason"
 	reasonLabel.BackgroundTransparency = 1
-	reasonLabel.Position = UDim2.fromOffset(10, 8)
-	reasonLabel.Size = UDim2.new(1, -20, 0, 34)
+	reasonLabel.Position = UDim2.fromOffset(10, 6)
+	reasonLabel.Size = UDim2.new(1, -20, 0, 30)
 	styleText(reasonLabel, Color3.new(1, 1, 1))
 	reasonLabel.Parent = panel
 
 	local invite = Instance.new("TextButton")
 	invite.Name = "InviteButton"
 	invite.Text = "Invite a friend!"
-	invite.Position = UDim2.fromOffset(10, 50)
-	invite.Size = UDim2.new(1, -64, 0, 56)
+	invite.Position = UDim2.fromOffset(10, 40)
+	invite.Size = UDim2.new(1, -64, 0, 50)
 	invite.BackgroundColor3 = Color3.fromRGB(90, 200, 90)
 	styleText(invite, Color3.new(1, 1, 1))
 	invite.Parent = panel
@@ -148,8 +150,8 @@ local function build()
 	help.Name = "PartyRoomHelp"
 	help.Text = "?"
 	help.AnchorPoint = Vector2.new(1, 0)
-	help.Position = UDim2.new(1, -10, 0, 50)
-	help.Size = UDim2.fromOffset(44, 56)
+	help.Position = UDim2.new(1, -10, 0, 40)
+	help.Size = UDim2.fromOffset(44, 50)
 	help.BackgroundColor3 = Color3.fromRGB(255, 200, 70)
 	styleText(help, Color3.fromRGB(70, 40, 110))
 	help.Parent = panel
