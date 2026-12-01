@@ -1,8 +1,8 @@
 --!strict
--- Winter sky (issue #178): a synced dusk-to-night cycle with stars and an aurora, a ring of
--- snowy block mountains past the map edge, a snowbank at the edge, and snow flurries.
--- Cosmetic only and built on each client. Every timer reads server time, so all players see
--- the same sky and the same flurry.
+-- Winter sky (issues #178, #206): five synced weather moods (Config.Season.Sky.Moods) with stars
+-- and an aurora, a ring of snowy block mountains past the map edge, a snowbank at the edge, and
+-- snow. Cosmetic only and built on each client. Every timer reads server time, so all players
+-- see the same sky.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local BlobmasParts = require(script.Parent.BlobmasParts)
+local SkyMoods = require(ReplicatedStorage.Shared.SkyMoods)
 
 local SKY = Config.Season.Sky
 
@@ -26,22 +27,6 @@ local WinterSky = {}
 
 local function lerp(a: number, b: number, t: number): number
 	return a + (b - a) * t
-end
-
--- 0 at midday, 1 at the darkest point of the night. Same value on every client.
-local function darkness(now: number): number
-	local phase = (now % SKY.CycleSeconds) / SKY.CycleSeconds
-	return (1 - math.cos(phase * 2 * math.pi)) / 2
-end
-
--- 0 outside a flurry, ramping to 1 and back over FlurryRampSeconds at each end.
-local function flurryStrength(now: number): number
-	local t = now % SKY.FlurryEverySeconds
-	if t >= SKY.FlurrySeconds then
-		return 0
-	end
-	local ramp = SKY.FlurryRampSeconds
-	return math.clamp(math.min(t, SKY.FlurrySeconds - t) / ramp, 0, 1)
 end
 
 local function buildMountains(B: BlobmasParts.Builder)
@@ -176,10 +161,16 @@ local function makeFlurry(folder: Folder): (BasePart, ParticleEmitter)
 	return cloud, snow
 end
 
-local function makeLighting(): Atmosphere
+type Effects = {
+	atmosphere: Atmosphere,
+	bloom: BloomEffect,
+	rays: SunRaysEffect,
+	tone: ColorCorrectionEffect,
+}
+
+-- Each mood sets the numbers every update; only the fixed look is set here.
+local function makeLighting(): Effects
 	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
-	atmosphere.Color = Color3.fromRGB(199, 215, 235)
-	atmosphere.Decay = Color3.fromRGB(106, 112, 150)
 	atmosphere.Glare = 0.4
 	atmosphere.Offset = 0.15
 	atmosphere.Parent = Lighting
@@ -189,16 +180,16 @@ local function makeLighting(): Atmosphere
 	sky.Parent = Lighting
 	local bloom = Instance.new("BloomEffect")
 	bloom.Name = "WinterBloom"
-	bloom.Intensity = 0.6
 	bloom.Size = 24
-	bloom.Threshold = 0.95
 	bloom.Parent = Lighting
 	local rays = Instance.new("SunRaysEffect")
 	rays.Name = "WinterRays"
-	rays.Intensity = 0.05
 	rays.Spread = 0.6
 	rays.Parent = Lighting
-	return atmosphere
+	local tone = Instance.new("ColorCorrectionEffect")
+	tone.Name = "WinterTone"
+	tone.Parent = Lighting
+	return { atmosphere = atmosphere, bloom = bloom, rays = rays, tone = tone }
 end
 
 function WinterSky.start(decorFolder: Folder)
@@ -210,12 +201,7 @@ function WinterSky.start(decorFolder: Folder)
 	buildMountains(B)
 	local beams = buildAurora(folder)
 	local cloud, flurry = makeFlurry(folder)
-	local atmosphere = makeLighting()
-
-	local nightAmbient = Color3.fromRGB(70, 82, 125)
-	local nightOutdoor = Color3.fromRGB(100, 112, 160)
-	local dayAmbient = Color3.fromRGB(120, 120, 130)
-	local dayOutdoor = Color3.fromRGB(135, 135, 140)
+	local fx = makeLighting()
 
 	local accum = math.huge
 	RunService.Heartbeat:Connect(function(dt)
@@ -229,17 +215,25 @@ function WinterSky.start(decorFolder: Folder)
 		end
 		accum = 0
 		local now = workspace:GetServerTimeNow()
-		local d = darkness(now)
-		local f = flurryStrength(now)
-		Lighting.ClockTime = lerp(SKY.DayClock, SKY.NightClock, d)
-		Lighting.Brightness = lerp(2, 1.1, d)
-		Lighting.Ambient = dayAmbient:Lerp(nightAmbient, d)
-		Lighting.OutdoorAmbient = dayOutdoor:Lerp(nightOutdoor, d)
-		atmosphere.Density = lerp(0.28, 0.36, d) + 0.18 * f
-		atmosphere.Haze = lerp(1.4, 2, d) + 1.2 * f
-		flurry.Rate = SKY.FlurrySnowPerSecond * f
-		-- The aurora fades in once the sky is mostly dark and ripples slowly.
-		local glow = math.clamp((d - 0.55) / 0.45, 0, 1)
+		local from, to, t = SkyMoods.pick(SKY.Moods, SKY.HoldSeconds, SKY.BlendSeconds, now)
+		-- A mood earlier in the day than the last one means the clock rolls over midnight.
+		local toClock = if to.ClockTime < from.ClockTime then to.ClockTime + 24 else to.ClockTime
+		Lighting.ClockTime = lerp(from.ClockTime, toClock, t) % 24
+		Lighting.Brightness = lerp(from.Brightness, to.Brightness, t)
+		Lighting.Ambient = from.Ambient:Lerp(to.Ambient, t)
+		Lighting.OutdoorAmbient = from.OutdoorAmbient:Lerp(to.OutdoorAmbient, t)
+		fx.atmosphere.Density = lerp(from.Atmosphere.Density, to.Atmosphere.Density, t)
+		fx.atmosphere.Haze = lerp(from.Atmosphere.Haze, to.Atmosphere.Haze, t)
+		fx.atmosphere.Color = from.Atmosphere.Color:Lerp(to.Atmosphere.Color, t)
+		fx.atmosphere.Decay = from.Atmosphere.Decay:Lerp(to.Atmosphere.Decay, t)
+		fx.bloom.Intensity = lerp(from.BloomIntensity, to.BloomIntensity, t)
+		fx.bloom.Threshold = lerp(from.BloomThreshold, to.BloomThreshold, t)
+		fx.tone.TintColor = from.ColorCorrection.TintColor:Lerp(to.ColorCorrection.TintColor, t)
+		fx.tone.Saturation = lerp(from.ColorCorrection.Saturation, to.ColorCorrection.Saturation, t)
+		fx.tone.Contrast = lerp(from.ColorCorrection.Contrast, to.ColorCorrection.Contrast, t)
+		fx.rays.Intensity = lerp(from.SunRaysIntensity, to.SunRaysIntensity, t)
+		flurry.Rate = lerp(from.SnowPerSecond, to.SnowPerSecond, t)
+		local glow = lerp(from.AuroraGlow, to.AuroraGlow, t)
 		for i, beam in beams do
 			beam.Enabled = glow > 0
 			beam.Brightness = 3 * glow

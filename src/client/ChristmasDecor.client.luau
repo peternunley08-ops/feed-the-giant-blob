@@ -217,39 +217,11 @@ local function isFree(p: Vector3): boolean
 	return true
 end
 
--- 1. Snowy ground and falling snow that follows the camera.
+-- 1. Snowy ground. Falling snow comes from WinterSky, so each sky mood sets how much falls.
 if ground and ground:IsA("BasePart") then
 	ground.Color = SNOW
 	ground.Material = Enum.Material.Snow
 end
-
-local snowCloud = part(Block, Vector3.new(160, 1, 160), CFrame.new(0, 60, 0), WHITE)
-snowCloud.Transparency = 1
-local snow = Instance.new("ParticleEmitter")
-snow.Color = ColorSequence.new(WHITE)
-snow.LightEmission = 0.3
-snow.Size = NumberSequence.new(0.35)
-snow.Lifetime = NumberRange.new(7, 9)
-snow.Speed = NumberRange.new(5, 8)
-snow.Rate = SEASON.SnowPerSecond
-snow.EmissionDirection = Enum.NormalId.Bottom
-snow.SpreadAngle = Vector2.new(15, 15)
-snow.Acceleration = Vector3.new(1.5, 0, 0.8)
-snow.RotSpeed = NumberRange.new(-40, 40)
-snow.Parent = snowCloud
-local snowFollowInterval = 1 / Config.Performance.SnowCameraFollowHz
-local snowFollowAccum = 0
-RunService.Heartbeat:Connect(function(dt)
-	snowFollowAccum += dt
-	if snowFollowAccum < snowFollowInterval then
-		return
-	end
-	snowFollowAccum %= snowFollowInterval -- keep the remainder so low FPS still hits the Hz
-	local camera = workspace.CurrentCamera
-	if camera then
-		snowCloud.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 40, 0))
-	end
-end)
 
 -- 2. The plaza: a ring of lights, little trees between the paths, and a banner.
 for i = 0, 47 do
