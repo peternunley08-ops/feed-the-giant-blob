@@ -13,6 +13,7 @@ local GroundSnap = require(ReplicatedStorage.Shared.GroundSnap)
 local LodgeMath = require(ReplicatedStorage.Shared.LodgeMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local BlobmasParts = require(script.Parent.BlobmasParts)
+local LodgeStickerPicker = require(script.Parent.LodgeStickerPicker)
 local SoundFx = require(script.Parent.SoundFx)
 
 local CFG = Config.Season.Lodge
@@ -532,97 +533,6 @@ local function buildCider(B: BlobmasParts.Builder, lodgeBase: CFrame): RBXScript
 	end)
 end
 
-local function makeStickerPicker(): (((number) -> ()) -> (), () -> (), () -> ())
-	local screen: ScreenGui? = nil
-	local onPick: ((number) -> ())? = nil
-	local openToken = 0
-
-	local function close()
-		openToken += 1
-		if screen then
-			screen.Enabled = false
-		end
-	end
-
-	local function buildGui(): ScreenGui
-		local gui = Instance.new("ScreenGui")
-		gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.Enabled =
-			"LodgeStickerPicker", false, true, false
-		local backdrop = Instance.new("TextButton")
-		backdrop.Size, backdrop.BackgroundColor3, backdrop.BackgroundTransparency =
-			UDim2.fromScale(1, 1), SHADOW, 0.55
-		backdrop.AutoButtonColor, backdrop.Text = false, ""
-		backdrop.Activated:Connect(close)
-		backdrop.Parent = gui
-
-		local panel = Instance.new("Frame")
-		panel.AnchorPoint, panel.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-		panel.Size, panel.BackgroundColor3 = UDim2.fromScale(0.9, 0.55), SHADOW
-		corner(panel, 18)
-		local limit = Instance.new("UISizeConstraint")
-		limit.MaxSize, limit.Parent = Vector2.new(460, 310), panel
-		panel.Parent = backdrop
-
-		local title = Instance.new("TextLabel")
-		title.Size, title.BackgroundTransparency = UDim2.fromScale(1, 0.22), 1
-		title.Font, title.Text, title.TextScaled, title.TextColor3 =
-			Enum.Font.FredokaOne, "Stamp a Guestbook Sticker!", true, WARM_GLOW
-		title.Parent = panel
-
-		local gridHolder = Instance.new("Frame")
-		gridHolder.Position, gridHolder.Size =
-			UDim2.new(0, 12, 0.24, 0), UDim2.new(1, -24, 0.72, -10)
-		gridHolder.BackgroundTransparency, gridHolder.Parent = 1, panel
-		local grid = Instance.new("UIGridLayout")
-		grid.CellSize, grid.CellPadding = UDim2.new(1 / 3, -8, 0.5, -8), UDim2.fromOffset(8, 8)
-		grid.Parent = gridHolder
-
-		for index, sticker in CFG.Stickers do
-			local btn = Instance.new("TextButton")
-			btn.BackgroundColor3, btn.Font = sticker.Color, Enum.Font.FredokaOne
-			btn.Text = sticker.Icon .. " " .. sticker.Name
-			btn.TextColor3, btn.TextScaled = SHADOW, true
-			corner(btn, 14)
-			local tc = Instance.new("UITextSizeConstraint")
-			tc.MaxTextSize, tc.MinTextSize, tc.Parent = 22, 12, btn
-			btn.Activated:Connect(function()
-				local cb = onPick
-				close()
-				if cb then
-					cb(index)
-				end
-			end)
-			btn.Parent = gridHolder
-		end
-		gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-		return gui
-	end
-
-	local function open(cb: (number) -> ())
-		onPick = cb
-		local gui = screen or buildGui()
-		screen = gui
-		gui.Enabled = true
-		openToken += 1
-		local mine = openToken
-		task.delay(CFG.PickSeconds, function()
-			if openToken == mine then
-				close()
-			end
-		end)
-	end
-
-	return open,
-		close,
-		function()
-			close()
-			if screen then
-				screen:Destroy()
-				screen = nil
-			end
-		end
-end
-
 local function buildGuestbook(B: BlobmasParts.Builder, lodgeBase: CFrame): () -> ()
 	local box = makeBox(B, lodgeBase)
 	local gx, gz = LodgeMath.GUESTBOOK_X, LodgeMath.GUESTBOOK_Z
@@ -718,7 +628,7 @@ local function buildGuestbook(B: BlobmasParts.Builder, lodgeBase: CFrame): () ->
 	assert(stampRemote:IsA("RemoteEvent"), "LodgeStamp must be a RemoteEvent")
 	assert(syncRemote:IsA("RemoteEvent"), "LodgeGuestbookSync must be a RemoteEvent")
 
-	local openPicker, closePicker, destroyPicker = makeStickerPicker()
+	local openPicker, closePicker, destroyPicker = LodgeStickerPicker.new()
 	local trigConn = prompt.Triggered:Connect(function()
 		openPicker(function(stickerIndex: number)
 			stampRemote:FireServer(stickerIndex)

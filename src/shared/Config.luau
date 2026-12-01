@@ -2023,7 +2023,7 @@ local Config = {
 			SoundFadeRate = 8,
 		}),
 		-- Hillside candy-cane stairs + log lodge (issue #236, HillsideLodge.luau / LodgeGuestbook.luau).
-		-- Placed at the southeast village edge, clear of Blobmas Village, SkyIslands, VillageHomes and plots.
+		-- Placed in the far map corner past Plot 2 (~138 studs from the village), clear of Blobmas Village, SkyIslands, VillageHomes and plots.
 		Lodge = table.freeze({
 			Center = Vector3.new(212, 0, 224),
 			FaceAt = Vector3.new(0, 0, 0),
