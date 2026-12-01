@@ -96,6 +96,8 @@ require(script.Parent.Snowballs).Init()
 require(script.Parent.VillageSeats).Init()
 -- Hillside lodge (issue #236): Christmas only; lodge seats and server-shared sticker guestbook.
 require(script.Parent.LodgeGuestbook).Init()
+-- Village treats (issue #230): Christmas only; cosmetic Tools from the shop counters.
+require(script.Parent.Treats).Init()
 
 if RunService:IsStudio() then
 	require(script.Parent.StudioTestHooks).Init()
