@@ -48,9 +48,23 @@ local bell = makeSound(AMB.SoundIds.ShopBell, false)
 bell.Volume = AMB.BellVolume
 local fire = makeLoop(AMB.SoundIds.Fireplace, AMB.FireVolume)
 local cafe = makeLoop(AMB.SoundIds.CafeRoom, AMB.CafeVolume)
-wind:Play()
 local loops = { fire, cafe }
 local grouped = false
+
+-- SoundFx makes the SFX group in Init. Nothing plays until every sound has joined it, so SFX
+-- volume, hush and mute always apply.
+local function joinSfx(): boolean
+	local group = SoundFx.SfxGroup()
+	if not group then
+		return false
+	end
+	for _, sound in { wind, bell, fire.sound, cafe.sound } do
+		sound.SoundGroup = group
+	end
+	wind.Volume = 0
+	wind:Play()
+	return true
+end
 
 local function approach(value: number, target: number, step: number): number
 	return value + math.clamp(target - value, -step, step)
@@ -62,6 +76,12 @@ local windTarget = 0
 local accum = math.huge
 
 RunService.Heartbeat:Connect(function(dt)
+	if not grouped then
+		grouped = joinSfx()
+		if not grouped then
+			return
+		end
+	end
 	accum += dt
 	if accum >= 1 / AMB.CheckHz then
 		accum = 0
@@ -85,17 +105,6 @@ RunService.Heartbeat:Connect(function(dt)
 			workspace:GetServerTimeNow()
 		)
 		windTarget = (from.WindVolume + (to.WindVolume - from.WindVolume) * t) * AMB.WindMaxVolume
-	end
-
-	if not grouped then
-		-- SoundFx makes the SFX group in Init; join it once it exists so SFX volume, hush and mute apply.
-		local group = SoundFx.SfxGroup()
-		if group then
-			grouped = true
-			for _, sound in { wind, bell, fire.sound, cafe.sound } do
-				sound.SoundGroup = group
-			end
-		end
 	end
 
 	local step = dt / AMB.FadeSeconds
