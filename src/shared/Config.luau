@@ -1290,6 +1290,20 @@ local Config = {
 			CookieMinCoins = 20,
 			CookieMaxCoins = 120,
 		},
+		-- Winter sky (issue #178, WinterSky.luau): synced on server time for every player.
+		Sky = table.freeze({
+			CycleSeconds = 720, -- one full day-dusk-night-dusk loop
+			DayClock = 14.5,
+			NightClock = 19.4,
+			UpdateSeconds = 0.1,
+			FlurryEverySeconds = 300,
+			FlurrySeconds = 50,
+			FlurryRampSeconds = 10,
+			FlurrySnowPerSecond = 120,
+			MountainRadius = 420,
+			MountainCount = 26,
+			Seed = 1912,
+		}),
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
 	Performance = {
