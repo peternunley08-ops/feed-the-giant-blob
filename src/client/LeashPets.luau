@@ -136,10 +136,21 @@ local function setShown(state: PetState, beamOn: boolean, fxOn: boolean)
 	end
 end
 
-local function movePet(baby: Part, state: PetState, target: Vector3, elapsed: number)
+-- `glide` false places the pet on the target (orbit keeps the old exact hop).
+local function movePet(
+	baby: Part,
+	state: PetState,
+	target: Vector3,
+	elapsed: number,
+	glide: boolean
+)
 	local from = state.pos
 	local nextPos = target
-	if from and not LeashMath.shouldSnap((target - from).Magnitude, Config.LeashSnapDistance) then
+	if
+		glide
+		and from
+		and not LeashMath.shouldSnap((target - from).Magnitude, Config.LeashSnapDistance)
+	then
 		nextPos = from:Lerp(target, LeashMath.smoothAlpha(Config.LeashSmoothing, elapsed))
 		local dx, dz = nextPos.X - from.X, nextPos.Z - from.Z
 		if dx * dx + dz * dz > MIN_HEADING_SQ then
@@ -197,7 +208,8 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 			state.acc = 0
 
 			local target: Vector3
-			if root and not home then
+			local following = root ~= nil and not home
+			if root and following then
 				local bob = math.sin(now * Config.LeashBobSpeed + index * BOB_PHASE)
 				target = LeashMath.followTarget(
 					root.Position,
@@ -211,7 +223,7 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 			else
 				target = body.Position + LeashMath.orbitOffset(now, index, count, body.Size)
 			end
-			movePet(baby, state, target, elapsed)
+			movePet(baby, state, target, elapsed, following)
 		end
 	end
 end

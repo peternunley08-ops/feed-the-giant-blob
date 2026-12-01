@@ -4,7 +4,9 @@ local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local LeashPets = require(script.Parent.LeashPets)
 
 local visuals: { [Player]: { Part } } = {}
@@ -57,15 +59,8 @@ local function makeBaby(player: Player, id: string, rarity: string?): Part
 	baby:SetAttribute("BabyRarity", rarity or "")
 	baby.Shape = Enum.PartType.Ball
 	baby.Size = Vector3.new(2, 1.7, 2)
-	baby.Color = Color3.fromRGB(196, 169, 255)
-	local colors = {
-		Common = Color3.fromRGB(220, 202, 250),
-		Uncommon = Color3.fromRGB(144, 255, 199),
-		Rare = Color3.fromRGB(137, 213, 255),
-		Epic = Color3.fromRGB(227, 166, 255),
-		Legendary = Color3.fromRGB(255, 219, 120),
-	}
-	baby.Color = colors[rarity or ""] or baby.Color
+	local look = Config.LeashLooks[rarity or ""]
+	baby.Color = if look then look.LeashColor else Color3.fromRGB(196, 169, 255)
 	baby.Material = Enum.Material.SmoothPlastic
 	if rarity == "Legendary" then
 		local a = Instance.new("Attachment")
