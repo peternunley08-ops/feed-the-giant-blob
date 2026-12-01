@@ -322,11 +322,12 @@ local function addAdminButton(gui: ScreenGui)
 	if not remote or not remote:IsA("RemoteEvent") or gui:FindFirstChild("AdminGloop") then
 		return
 	end
-	-- Beside the LiveOps "Start Feast" button in the top-left strip. Hiding it is a convenience; the server checks.
+	-- Under the LiveOps "Start Feast" button in the top-right corner. Hiding it is a convenience; the server checks.
 	local button = Instance.new("TextButton")
 	button.Name = "AdminGloop"
-	button.Position = UDim2.fromOffset(136, 42)
-	button.Size = UDim2.fromOffset(96, 44)
+	button.AnchorPoint = Vector2.new(1, 0)
+	button.Position = UDim2.new(1, -8, 0, 44)
+	button.Size = UDim2.fromOffset(100, 36)
 	button.BackgroundColor3 = DARK
 	button.Font = Enum.Font.FredokaOne
 	button.TextScaled = true
