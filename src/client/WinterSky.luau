@@ -178,6 +178,8 @@ local function makeLighting(): Effects
 	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
 	atmosphere.Glare = 0.4
 	atmosphere.Offset = 0.15
+	Lighting.ColorShift_Top = Color3.fromRGB(255, 232, 200) -- warm sun tint on lit sides
+	Lighting.ShadowSoftness = 0.35
 	atmosphere.Parent = Lighting
 	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
 	sky.StarCount = 3000

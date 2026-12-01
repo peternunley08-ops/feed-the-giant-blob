@@ -372,7 +372,7 @@ local function bigTree(K: Kit, base: CFrame, rng: Random)
 		local width = 18 - tier * 2.4
 		local y = 3 + tier * 3.1
 		K.disc(base, y, 3.2, width, if tier % 2 == 0 then PINE else PINE_DARK)
-		K.disc(base, y + 3.1, 0.25, width * 0.7, SNOW, Enum.Material.Snow)
+		K.disc(base, y + 2.9, 0.5, width * 0.95, SNOW, Enum.Material.Snow) -- wider than the tier above, so the ledge shows
 		for j = 0, 5 do
 			local a = (j + tier * 0.5) / 6 * 2 * math.pi
 			local at = base * CFrame.new(math.cos(a) * width / 2, y + 0.6, math.sin(a) * width / 2)

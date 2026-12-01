@@ -173,13 +173,13 @@ local function addMiniPine(B: BlobmasParts.Builder, base: CFrame, scale: number,
 	for i, w in { 4.4, 3.1 } do
 		local width, height = w * scale, 2.2 * scale
 		B.disc(base, y, height, width, if i == 1 then PINE else PINE_DARK)
+		B.disc(base, y + height - 0.2 * scale, 0.35 * scale, width * 0.85, SNOW, Enum.Material.Snow)
 		local a = rng:NextNumber(0, 2 * math.pi)
 		local pos =
 			CFrame.new(math.cos(a) * width * 0.48, y + height * 0.45, math.sin(a) * width * 0.48)
 		B.bulb(base * pos, BlobmasParts.pick(rng, BULBS), 0.48 * scale)
 		y += height * 0.78
 	end
-	B.disc(base, y - 0.3 * scale, 0.4 * scale, 2 * scale, SNOW, Enum.Material.Snow)
 	B.bulb(base * CFrame.new(0, y + 0.35 * scale, 0), WARM_GLOW, 0.65 * scale)
 end
 

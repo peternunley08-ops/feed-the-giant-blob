@@ -76,6 +76,7 @@ local function pineTree(base: CFrame, rng: Random, scale: number)
 	for i, width in { 10, 7.5, 5 } do
 		local w, h = width * scale, 3.4 * scale
 		disc(base, y, h, w, if i == 2 then PINE_DARK else PINE)
+		disc(base, y + h - 0.2 * scale, 0.4 * scale, w * 0.85, SNOW, Enum.Material.Snow) -- snow ledge, wider than the tier above
 		local angle = rng:NextNumber(0, 2 * math.pi)
 		bulb(
 			base * CFrame.new(math.cos(angle) * w / 2, y + h / 2, math.sin(angle) * w / 2),
@@ -84,7 +85,6 @@ local function pineTree(base: CFrame, rng: Random, scale: number)
 		)
 		y += h * 0.8
 	end
-	disc(base, y - 0.6 * scale, 0.6 * scale, 4 * scale, SNOW, Enum.Material.Snow)
 	bulb(base * CFrame.new(0, y + 0.6 * scale, 0), GOLD, 1.6 * scale)
 end
 

@@ -45,14 +45,43 @@ local SOFA_X, SOFA_Z, SOFA_H =
 local PITCH = math.rad(30)
 
 -- Wall color, sign text and shelf item per building kind.
-local KINDS: { [string]: { wall: Color3, sign: string, item: string } } = {
-	Coffee = { wall = Color3.fromRGB(196, 160, 120), sign = "Blob Beans Coffee", item = "jar" },
-	Bakery = { wall = Color3.fromRGB(240, 190, 200), sign = "Sugar Loaf Bakery", item = "bread" },
-	Toys = { wall = Color3.fromRGB(150, 190, 240), sign = "Squishy Toys", item = "toy" },
-	Books = { wall = Color3.fromRGB(160, 200, 150), sign = "Cozy Corner Books", item = "book" },
-	Sweets = { wall = Color3.fromRGB(170, 230, 210), sign = "Gumdrop Sweets", item = "jar" },
+local KINDS: { [string]: { wall: Color3, sign: string, item: string, awning: Color3? } } = {
+	Coffee = {
+		wall = Color3.fromRGB(196, 160, 120),
+		sign = "Blob Beans Coffee",
+		item = "jar",
+		awning = RED,
+	},
+	Bakery = {
+		wall = Color3.fromRGB(240, 190, 200),
+		sign = "Sugar Loaf Bakery",
+		item = "bread",
+		awning = Color3.fromRGB(255, 120, 165),
+	},
+	Toys = {
+		wall = Color3.fromRGB(150, 190, 240),
+		sign = "Squishy Toys",
+		item = "toy",
+		awning = Color3.fromRGB(70, 140, 235),
+	},
+	Books = {
+		wall = Color3.fromRGB(160, 200, 150),
+		sign = "Cozy Corner Books",
+		item = "book",
+		awning = Color3.fromRGB(40, 140, 85),
+	},
+	Sweets = {
+		wall = Color3.fromRGB(170, 230, 210),
+		sign = "Gumdrop Sweets",
+		item = "jar",
+		awning = Color3.fromRGB(255, 130, 60),
+	},
 	Home = { wall = Color3.fromRGB(242, 230, 208), sign = "", item = "book" },
 }
+local AWNING_STRIPES = 7 -- alternating colour / white, across AWNING_WIDTH
+local AWNING_WIDTH = 14
+local AWNING_REACH = 3.2 -- how far the awning juts out from the front wall
+local AWNING_TILT = math.rad(20)
 
 local VillageHomes = {}
 VillageHomes.covers = VillageHomesLayout.covers
@@ -184,6 +213,26 @@ local function build(
 			wedge.Color = kind.wall
 			wedge.Parent = model
 		end
+	end
+
+	-- Striped awning over the doorway, just under the sign; a gold trim bar edges the front.
+	if kind.awning then
+		local stripeW = AWNING_WIDTH / AWNING_STRIPES
+		local slope = CFrame.Angles(-AWNING_TILT, 0, 0)
+		local reach = AWNING_REACH * math.cos(AWNING_TILT)
+		for i = 0, AWNING_STRIPES - 1 do
+			local x = -AWNING_WIDTH / 2 + stripeW * (i + 0.5)
+			box(
+				Vector3.new(stripeW, 0.3, AWNING_REACH),
+				at(x, F + DOOR_H + 0.1 - reach * math.tan(AWNING_TILT) / 2, -HD - reach / 2) * slope,
+				if i % 2 == 0 then kind.awning else WHITE
+			)
+		end
+		box(
+			Vector3.new(AWNING_WIDTH, 0.4, 0.3),
+			at(0, F + DOOR_H + 0.1 - reach * math.tan(AWNING_TILT), -HD - reach),
+			GOLD
+		)
 	end
 
 	-- Sign over the door (shops) or a wreath and chimney (homes).
