@@ -82,6 +82,8 @@ require(script.Parent.RedeemCodes).Init()
 require(script.Parent.Advent).Init()
 -- Surprise drops (issue #78): free gifts that fall on your plot while the bar fills.
 require(script.Parent.Drops).Init()
+-- Today's 3 Snack Jobs: Feeding, Blobs and Drops report to it.
+require(script.Parent.DailyJobs).Init()
 -- The Great Gloop (issue #80): after LiveOps (admin list); Feeding sends it throws.
 require(script.Parent.GreatGloop).Init()
 require(script.Parent.GloopRewards).Init()

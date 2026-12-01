@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local SafeTick = require(script.Parent.SafeTick)
 local BonusSources = require(script.Parent.BonusSources)
+local DailyJobs = require(script.Parent.DailyJobs)
 local Friends = require(script.Parent.Friends)
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Bonuses = require(ReplicatedStorage.Shared.Bonuses)
@@ -322,6 +323,7 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	})
 	if not auto then
 		VillageTree.OnThrow(player)
+		DailyJobs.OnEvent(player, if isOwner then "Feed" else "Help")
 	end
 	return true
 end

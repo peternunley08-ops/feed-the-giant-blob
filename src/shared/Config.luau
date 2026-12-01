@@ -880,6 +880,27 @@ local Config = {
 		BannerText = "Happy New Year! Daily gift is doubled today.",
 	},
 
+	-- Today's 3 Snack Jobs: each Pacific day a player gets JobsPerDay jobs from Pool, picked from
+	-- the day and their UserId (never two of the same Kind). Coins are fixed, never sold for Robux.
+	-- Kinds the server already sees: Feed (own blob, manual throw), Help (another player's blob,
+	-- manual throw), Pop, Drop (grab a surprise drop).
+	DailyJobs = {
+		JobsPerDay = 3,
+		CoinsPerJob = 150,
+		AllDoneBonus = 250,
+		RefreshSeconds = 15, -- catches a player who stays online across Pacific midnight
+		Pool = {
+			{ Id = "Feed25", Kind = "Feed", Target = 25, Text = "Feed your blob 25 snacks" },
+			{ Id = "Feed50", Kind = "Feed", Target = 50, Text = "Feed your blob 50 snacks" },
+			{ Id = "Pop1", Kind = "Pop", Target = 1, Text = "POP your blob once" },
+			{ Id = "Pop2", Kind = "Pop", Target = 2, Text = "POP your blob twice" },
+			{ Id = "Help5", Kind = "Help", Target = 5, Text = "Help another blob 5 times" },
+			{ Id = "Help10", Kind = "Help", Target = 10, Text = "Help another blob 10 times" },
+			{ Id = "Drop1", Kind = "Drop", Target = 1, Text = "Grab 1 surprise drop" },
+			{ Id = "Drop2", Kind = "Drop", Target = 2, Text = "Grab 2 surprise drops" },
+		},
+	},
+
 	-- Preset Blob Shouts (M5.5). Players pick one of these; free text is never sent.
 	Shouts = {
 		Messages = {
@@ -2166,6 +2187,11 @@ table.freeze(Config.Season.Village.Tree)
 table.freeze(Config.Season.Village)
 table.freeze(Config.Season)
 table.freeze(Config.Performance)
+for _, job in Config.DailyJobs.Pool do
+	table.freeze(job)
+end
+table.freeze(Config.DailyJobs.Pool)
+table.freeze(Config.DailyJobs)
 table.freeze(Config.NewYear)
 
 return table.freeze(Config)
