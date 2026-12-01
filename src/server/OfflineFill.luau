@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local OfflineMath = require(ReplicatedStorage.Shared.OfflineMath)
+local SafeTick = require(script.Parent.SafeTick)
 local Blobs = require(script.Parent.Blobs)
 local PlayerData = require(script.Parent.PlayerData)
 
@@ -140,7 +141,7 @@ function OfflineFill.Init()
 	task.spawn(function()
 		while true do
 			task.wait(Config.OfflineStampSeconds)
-			stampAll()
+			SafeTick.Run("OfflineFill", stampAll)
 		end
 	end)
 end

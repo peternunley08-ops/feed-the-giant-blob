@@ -888,6 +888,7 @@ local Config = {
 	WeatherSeconds = 60,
 	WeatherWarningSeconds = 30,
 	WeatherSyncSeconds = 0.5,
+	LoopWarnSeconds = 60, -- a failing server loop warns at most this often
 	WeatherPartyToastSeconds = 4,
 	WeatherCooldownFloor = 0.18,
 	WeatherTypes = table.freeze({

@@ -30,6 +30,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GloopMath = require(ReplicatedStorage.Shared.GloopMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local SafeTick = require(script.Parent.SafeTick)
 local LiveOps = require(script.Parent.LiveOps)
 local PlayerData = require(script.Parent.PlayerData)
 local RemoteGuard = require(script.Parent.RemoteGuard)
@@ -83,12 +84,13 @@ function GreatGloop.IsAwake(): boolean
 end
 
 local function setState(value: State)
-	state = value
 	ReplicatedStorage:SetAttribute("GloopState", value)
 	local model = GreatGloop.Model()
 	if model then
 		model:SetAttribute("Sleeping", value ~= "Awake")
 	end
+	-- Assign last. A throw while publishing must leave the old state so the tick retries.
+	state = value
 end
 
 local function rateOf(player: Player): number
@@ -220,10 +222,10 @@ function GreatGloop.WakeNow(): boolean
 	end
 	local t = now()
 	local clock = GloopMath.ClockAt(t)
+	wake(t + settings.AwakeSeconds)
 	if clock.phase == "Awake" then
 		lastScheduledWake = clock.wakesAt
 	end
-	wake(t + settings.AwakeSeconds)
 	return true
 end
 
@@ -261,9 +263,10 @@ local function step()
 		setState("Sleeping")
 	end
 	if clock.phase == "Awake" and clock.wakesAt ~= lastScheduledWake then
-		lastScheduledWake = clock.wakesAt
-		-- A server that starts mid-wake joins in with the time that is left.
+		-- Remember the slot only after wake returns. A throw while waking players
+		-- must not skip this hour on the next tick.
 		wake(clock.endsAt)
+		lastScheduledWake = clock.wakesAt
 		return
 	end
 	local wanted: State = if clock.phase == "Warning" then "Warning" else "Sleeping"
@@ -327,7 +330,7 @@ function GreatGloop.Init()
 
 	task.spawn(function()
 		while true do
-			step()
+			SafeTick.Run("GreatGloop", step)
 			task.wait(settings.TickSeconds)
 		end
 	end)

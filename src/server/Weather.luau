@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local SafeTick = require(script.Parent.SafeTick)
 local Config = require(ReplicatedStorage.Shared.Config)
 local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 
@@ -127,7 +128,7 @@ function Weather.Init()
 	task.spawn(function()
 		while true do
 			task.wait(Config.WeatherSyncSeconds)
-			sync()
+			SafeTick.Run("Weather", sync)
 		end
 	end)
 end

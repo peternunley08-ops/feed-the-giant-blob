@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local WeeklyLimitedMath = require(ReplicatedStorage.Shared.WeeklyLimitedMath)
+local SafeTick = require(script.Parent.SafeTick)
 local PlayerData = require(script.Parent.PlayerData)
 local Wardrobe = require(script.Parent.Wardrobe)
 
@@ -73,9 +74,11 @@ function WeeklyLimited.Init()
 	task.spawn(function()
 		while true do
 			task.wait(settings.RefreshSeconds)
-			for _, player in Players:GetPlayers() do
-				refresh(player)
-			end
+			SafeTick.Run("WeeklyLimited", function()
+				for _, player in Players:GetPlayers() do
+					refresh(player)
+				end
+			end)
 		end
 	end)
 end

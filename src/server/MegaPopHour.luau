@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local SafeTick = require(script.Parent.SafeTick)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MegaPopHourSchedule = require(ReplicatedStorage.Shared.MegaPopHourSchedule)
 
@@ -39,7 +40,7 @@ function MegaPopHour.Init()
 	task.spawn(function()
 		while true do
 			task.wait(1)
-			sync()
+			SafeTick.Run("MegaPopHour", sync)
 		end
 	end)
 end

@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local DailyMath = require(ReplicatedStorage.Shared.DailyMath)
 local NewYearMath = require(ReplicatedStorage.Shared.NewYearMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local SafeTick = require(script.Parent.SafeTick)
 local PlayerData = require(script.Parent.PlayerData)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 local Wardrobe = require(script.Parent.Wardrobe)
@@ -214,9 +215,11 @@ function Rewards.Init()
 	task.spawn(function()
 		while true do
 			task.wait(1)
-			for _, player in Players:GetPlayers() do
-				refresh(player)
-			end
+			SafeTick.Run("Rewards", function()
+				for _, player in Players:GetPlayers() do
+					refresh(player)
+				end
+			end)
 		end
 	end)
 end

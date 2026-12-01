@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local SafeTick = require(script.Parent.SafeTick)
 local Config = require(ReplicatedStorage.Shared.Config)
 local VillageTreeMath = require(ReplicatedStorage.Shared.VillageTreeMath)
 
@@ -142,9 +143,11 @@ function VillageTree.Init()
 	task.spawn(function()
 		while true do
 			task.wait(treeSettings.AttributePublishSeconds)
-			if pendingPublish then
-				publish()
-			end
+			SafeTick.Run("VillageTree", function()
+				if pendingPublish then
+					publish()
+				end
+			end)
 		end
 	end)
 end

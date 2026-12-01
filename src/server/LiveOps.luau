@@ -21,6 +21,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Schedule = require(ReplicatedStorage.Shared.Schedule)
+local SafeTick = require(script.Parent.SafeTick)
 local PlayerData = require(script.Parent.PlayerData)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 
@@ -196,7 +197,7 @@ function LiveOps.Init()
 	task.spawn(function()
 		while true do
 			task.wait(1)
-			checkWeeklyFeast()
+			SafeTick.Run("LiveOps", checkWeeklyFeast)
 		end
 	end)
 

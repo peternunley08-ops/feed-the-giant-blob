@@ -9,6 +9,7 @@ local UserService = game:GetService("UserService")
 
 local settings = require(ReplicatedStorage.Shared.Config).PlazaLeaderboards
 local Ranking = require(ReplicatedStorage.Shared.LeaderboardRanking)
+local SafeTick = require(script.Parent.SafeTick)
 local ProfileStore = require(script.Parent.Packages.ProfileStore)
 
 type Scores = { Pops: number, Size: number }
@@ -131,7 +132,9 @@ function LeaderboardService.Init(submitOnline: () -> ())
 				task.wait()
 			end
 			while not closing and available() do
-				refresh(snapshot)
+				SafeTick.Run("LeaderboardRefresh", function()
+					refresh(snapshot)
+				end)
 				task.wait(settings.RefreshSeconds)
 			end
 		end)
@@ -141,9 +144,11 @@ function LeaderboardService.Init(submitOnline: () -> ())
 	task.spawn(function()
 		while not closing do
 			task.wait(settings.WriteSeconds)
-			if not closing then
-				submitOnline()
-			end
+			SafeTick.Run("LeaderboardWrite", function()
+				if not closing then
+					submitOnline()
+				end
+			end)
 		end
 	end)
 	game:BindToClose(function()

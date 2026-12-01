@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local SafeTick = require(script.Parent.SafeTick)
 local BonusSources = require(script.Parent.BonusSources)
 local Friends = require(script.Parent.Friends)
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
@@ -413,10 +414,12 @@ function Feeding.Init()
 	task.spawn(function()
 		while true do
 			task.wait(1)
-			local now = os.clock()
-			for owner in frenzyFeeders do
-				updateFrenzy(owner, now, nil)
-			end
+			SafeTick.Run("Feeding", function()
+				local now = os.clock()
+				for owner in frenzyFeeders do
+					updateFrenzy(owner, now, nil)
+				end
+			end)
 		end
 	end)
 

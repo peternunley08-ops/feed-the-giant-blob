@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local SnackStandMath = require(ReplicatedStorage.Shared.SnackStandMath)
+local SafeTick = require(script.Parent.SafeTick)
 local PlayerData = require(script.Parent.PlayerData)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 
@@ -61,19 +62,20 @@ local function syncEffects(player: Player, data: PlayerData.Data)
 	player:SetAttribute("NextPopDouble", data.NextPopDouble)
 end
 
-local function syncBag(player: Player, data: PlayerData.Data)
+local function syncBag(player: Player, data: PlayerData.Data, window: number?)
+	local activeWindow = window or stockWindow
 	player:SetAttribute("SnackBagJson", HttpService:JSONEncode(data.SnackBag))
 	player:SetAttribute(
 		"SnackBoughtMaskJson",
 		HttpService:JSONEncode({
-			Window = stockWindow,
-			Mask = data.SnackBought[tostring(stockWindow)] or 0,
+			Window = activeWindow,
+			Mask = data.SnackBought[tostring(activeWindow)] or 0,
 		})
 	)
 end
 
-local function pruneBought(data: PlayerData.Data)
-	local key = tostring(stockWindow)
+local function pruneBought(data: PlayerData.Data, window: number?)
+	local key = tostring(window or stockWindow)
 	local bought: any = data.SnackBought
 	local mask = if typeof(bought) == "table" then bought[key] else nil
 	data.SnackBought = {}
@@ -140,20 +142,22 @@ local function refreshStock(timestamp: number)
 	if window == stockWindow then
 		return
 	end
-	stockWindow = window
-	stock = SnackStandMath.StockForWindow(window)
+	local nextStock = SnackStandMath.StockForWindow(window)
 	publishSnapshot({
 		Window = window,
 		EndsAt = SnackStandMath.NextRestockAt(timestamp),
-		Stock = stock,
+		Stock = nextStock,
 	})
 	for player in initialized do
 		local data = PlayerData.Get(player)
 		if data then
-			pruneBought(data)
-			syncBag(player, data)
+			pruneBought(data, window)
+			syncBag(player, data, window)
 		end
 	end
+	-- Commit only after every player is synced. A throw before that retries next tick.
+	stock = nextStock
+	stockWindow = window
 end
 
 local function buySnack(player: Player, clientWindow: number, slotIndex: number)
@@ -337,7 +341,9 @@ function SnackStand.Init()
 	task.spawn(function()
 		while true do
 			task.wait(1)
-			refreshStock(now())
+			SafeTick.Run("SnackStand", function()
+				refreshStock(now())
+			end)
 		end
 	end)
 end
