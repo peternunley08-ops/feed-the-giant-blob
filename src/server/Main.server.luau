@@ -65,6 +65,8 @@ Feeding.Init()
 Nibblet.Init()
 Shop.Init()
 Babies.Init(Blobs.AddMass)
+-- Walk-Fed Leash Blobs (issue #245): server-measured walking charges a burst for your own blob.
+require(script.Parent.LeashFeed).Init()
 Rewards.Init()
 Badges.Init()
 require(script.Parent.Referrals).Init()
@@ -94,6 +96,8 @@ require(script.Parent.WishLanterns).Init()
 require(script.Parent.Snowballs).Init()
 -- Village seats (issue #224): Christmas only; invisible Seats at the stools and sofas the client draws.
 require(script.Parent.VillageSeats).Init()
+-- Hillside lodge (issue #236): Christmas only; lodge seats and server-shared sticker guestbook.
+require(script.Parent.LodgeGuestbook).Init()
 -- Village treats (issue #230): Christmas only; cosmetic Tools from the shop counters.
 require(script.Parent.Treats).Init()
 

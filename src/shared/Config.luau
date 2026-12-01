@@ -652,6 +652,22 @@ local Config = {
 			LeashColor = Color3.fromRGB(255, 219, 120),
 		}),
 	}),
+	-- Walk-Fed Leash Blobs (issue #245): the server counts how far you walk with a Blob Baby
+	-- equipped. A full charge is delivered as ONE feeding burst when you reach your own blob.
+	-- Charge runs 0..WalkChargeMax. Burst mass = food mass x DeliveryMassMultiplier. With the
+	-- caps below that is at most 3 x 4 foods a minute = 0.20 foods/s, equal to an Epic helper
+	-- (0.4 x food every 2 s); hand feeding is 2-4 foods/s, so this is a small flat bonus.
+	LeashFeed = table.freeze({
+		WalkChargePerStud = 0.5, -- 200 studs of walking fills the meter
+		WalkChargeMax = 100,
+		WalkChargeDecayPerSecond = 2, -- only while standing still
+		TeleportStepStuds = 40, -- a bigger jump between samples is a teleport or respawn
+		SampleSeconds = 0.5,
+		DeliveryRange = 40, -- studs from the edge of your own blob
+		DeliveryMassMultiplier = 4,
+		DeliveryCooldownSeconds = 15,
+		DeliveryMaxPerMinute = 3,
+	}),
 	BlobBaseSize = 6,
 	-- M17: The Nibblet
 	NibbletMinSeconds = 360,
@@ -2069,6 +2085,79 @@ local Config = {
 			GlideSoundPitchMax = 1.05,
 			SoundFadeRate = 8,
 		}),
+		-- Hillside candy-cane stairs + log lodge (issue #236, HillsideLodge.luau / LodgeGuestbook.luau).
+		-- Placed in the far map corner past Plot 2 (~138 studs from the village), clear of Blobmas Village, SkyIslands, VillageHomes and plots.
+		Lodge = table.freeze({
+			Center = Vector3.new(212, 0, 224),
+			FaceAt = Vector3.new(0, 0, 0),
+			HillHeight = 8,
+			HillRadii = table.freeze({ 21.5, 18.5, 15.5, 12.5 }),
+			StairStartZ = -28.5, -- foot of stairs in lodge-base local space (ground level)
+			StairEndZ = -12.5, -- top of stairs meeting the summit plateau edge
+			StairWidth = 6,
+			StepCount = 12,
+			SkipHillRadius = 26, -- decor fill stays outside the hillside
+			SkipStairHalfX = 8, -- decor fill stays outside the stair corridor
+			SkipStairExtraZ = 5, -- extra padding past the foot of the stairs
+			PromptDistance = 10,
+			-- Piano: short original pentatonic jingle using Config.Sounds.CoinDing pitched by semitone.
+			PianoNotes = table.freeze({ 0, 4, 7, 12, 9, 7, 4, 0 }),
+			PianoBaseSpeed = 0.55,
+			PianoStepSeconds = 0.24,
+			PianoVolume = 0.35,
+			PianoCooldownSeconds = 3,
+			-- Cider pot: purely cosmetic steam + sip emote (no item).
+			CiderSteamRate = 5,
+			CiderBurstCount = 14,
+			CiderEmoteSeconds = 2.2,
+			CiderCooldownSeconds = 3,
+			-- Hearth flicker (culled by camera distance).
+			HearthCullDistance = 140,
+			HearthFireSize = 3.2,
+			HearthFireHeat = 6,
+			HearthEmberRate = 8,
+			HearthLightRange = 18,
+			HearthLightBrightness = 1.5,
+			HearthFlickerHz = 2.2,
+			HearthFlickerAmount = 0.25,
+			-- Guestbook: server-shared, rate-limited, capped recent preset sticker stamps (no typed text).
+			GuestbookReach = 16, -- server distance check; slightly looser than PromptDistance for lag
+			StampCooldownSeconds = 15,
+			GuestbookCap = 12,
+			PickSeconds = 8, -- sticker picker auto-closes after this long
+			Stickers = table.freeze({
+				table.freeze({
+					Name = "Star",
+					Icon = "★",
+					Color = Color3.fromRGB(255, 210, 75),
+				}),
+				table.freeze({
+					Name = "Snow",
+					Icon = "❄",
+					Color = Color3.fromRGB(130, 210, 255),
+				}),
+				table.freeze({
+					Name = "Pine",
+					Icon = "▲",
+					Color = Color3.fromRGB(95, 200, 125),
+				}),
+				table.freeze({
+					Name = "Heart",
+					Icon = "♥",
+					Color = Color3.fromRGB(245, 110, 140),
+				}),
+				table.freeze({
+					Name = "Cocoa",
+					Icon = "♨",
+					Color = Color3.fromRGB(220, 155, 95),
+				}),
+				table.freeze({
+					Name = "Sparkle",
+					Icon = "✦",
+					Color = Color3.fromRGB(200, 150, 255),
+				}),
+			}),
+		}),
 		-- Village bell tower (issue #237, BellTower.luau + BellTowerMath.luau): client-only and cosmetic.
 		-- The clock hands follow Lighting.ClockTime (WinterSky sets it from server time, so every
 		-- player sees the same hands) and the bell rings the hour as 12-hour chimes.
@@ -2153,6 +2242,40 @@ local Config = {
 		NewYearBurstsPerShow = 3,
 		NewYearMinQualityLevel = 3,
 	},
+	-- Tool tray (issue #233): lets players equip and put away Backpack Tools while
+	-- SnackStandUI keeps the Roblox Backpack CoreGui hidden for the snack hotbar.
+	ToolTray = table.freeze({
+		-- Below the right-edge HUD (music 0, drop odds 1); -1 so a wrapped tray overlapping
+		-- them on a small screen always draws underneath and their buttons stay clickable.
+		DisplayOrder = -1,
+		-- Pixels kept free at the top of the right edge (music button, friends chip).
+		TopReserve = 200,
+		ButtonWidth = 128,
+		ButtonHeight = 46, -- >= 44 px minimum touch target for phones
+		ButtonGap = 5,
+		CornerRadius = 12,
+		StrokeThickness = 2,
+		HeldStrokeThickness = 3,
+		PaddingX = 8,
+		PaddingY = 4,
+		MinTextSize = 10,
+		MaxTextSize = 15,
+		RightMargin = 12,
+		-- Clears desktop snack bar (1, -12, height 56) and buff chip (1, -74, height 34).
+		BottomOffset = 116,
+		-- Matches SnackStandUI's narrow-touch breakpoint (bar at -144, buff at -206).
+		NarrowTouchWidth = 580,
+		NarrowTouchBottomOffset = 248,
+		-- Fallback clearance on touch screens before TouchGui.JumpButton is measured.
+		TouchBottomOffset = 148,
+		JumpButtonGap = 12,
+		InkColor = Color3.fromRGB(48, 27, 66),
+		IdleColor = Color3.fromRGB(255, 249, 230),
+		HeldColor = Color3.fromRGB(255, 216, 94),
+		PutAwayKey = Enum.KeyCode.Q,
+		-- ButtonY is taken by BabyGift's ProximityPrompt; ButtonR1 is free with Backpack hidden.
+		GamepadToggleKey = Enum.KeyCode.ButtonR1,
+	}),
 }
 
 for _, food in Config.Foods do
