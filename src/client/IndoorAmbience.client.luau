@@ -77,10 +77,12 @@ local windLevel = 0 -- eases toward windTarget, so the wind fades in at start
 local accum = math.huge
 
 RunService.Heartbeat:Connect(function(dt)
+	local justJoined = false
 	if not grouped then
 		grouped = joinSfx()
-		if grouped and room and room.kind ~= "Home" then
-			bell:Play() -- the player walked into a shop before audio was ready
+		justJoined = grouped
+		if justJoined then
+			accum = math.huge -- check the room now, so a shop entered before audio was ready rings
 		end
 	end
 	accum += dt
@@ -91,7 +93,7 @@ RunService.Heartbeat:Connect(function(dt)
 		local now = if root and root:IsA("BasePart")
 			then VillageHomesLayout.inside(root.Position)
 			else nil
-		if grouped and now and not room and now.kind ~= "Home" then
+		if grouped and now and (justJoined or not room) and now.kind ~= "Home" then
 			bell.TimePosition = 0
 			bell:Play()
 		end
