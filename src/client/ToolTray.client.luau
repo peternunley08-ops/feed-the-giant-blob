@@ -129,11 +129,14 @@ end
 local function sizeTray()
 	local rows, cols = ToolTrayMath.Grid(
 		toolCount,
+		gui.AbsoluteSize.X,
 		gui.AbsoluteSize.Y,
 		trayBottom,
 		cfg.TopReserve,
+		cfg.ButtonWidth,
 		cfg.ButtonHeight,
-		cfg.ButtonGap
+		cfg.ButtonGap,
+		cfg.RightMargin
 	)
 	grid.FillDirectionMaxCells = math.max(rows, 1)
 	tray.Size = UDim2.fromOffset(
