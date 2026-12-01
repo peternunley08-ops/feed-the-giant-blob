@@ -35,8 +35,8 @@ VillageHomesLayout.TABLES = {
 	Home = { { -5.5, -4.5 } },
 } :: { [string]: { { number } } }
 
--- Counter centers (room X, Z) and length per kind. Mirrors VillageHomes' counter() calls; kinds
--- without a counter (Books, Home) are absent. COUNTER_DEPTH is the wood trim's front-to-back size.
+-- Counter centers (room X, Z) and length per kind; VillageHomes builds counters from this and
+-- shopkeepers stand behind them. Kinds without a counter (Books, Home) are absent. COUNTER_DEPTH is the wood trim's front-to-back size.
 VillageHomesLayout.COUNTERS = {
 	Coffee = { 0, 4.5, 12 },
 	Bakery = { 0, 4.5, 10 },

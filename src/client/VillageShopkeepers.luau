@@ -60,6 +60,7 @@ local function makeBubble(head: Part): (BillboardGui, TextLabel)
 	local gui = Instance.new("BillboardGui")
 	gui.Size, gui.StudsOffset = K.BubbleSize, v3(0, K.BubbleLift, 0)
 	gui.MaxDistance, gui.LightInfluence, gui.Active, gui.Enabled = K.CullDistance, 0, false, false
+	gui.AlwaysOnTop = true -- the toy shelf sits between the camera and the head
 	gui.Parent = head
 	local frame = Instance.new("Frame")
 	frame.Size, frame.BackgroundColor3 = UDim2.fromScale(1, 1), WHITE

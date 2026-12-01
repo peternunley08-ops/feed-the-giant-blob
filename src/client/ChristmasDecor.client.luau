@@ -9,13 +9,16 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local ChristmasVillageLayout = require(ReplicatedStorage.Shared.ChristmasVillageLayout)
 local Startup = require(script.Parent.Startup)
+local BellTower = require(script.Parent.BellTower)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local ChristmasVillage = require(script.Parent.ChristmasVillage)
 local FloatingMagic = require(script.Parent.FloatingMagic)
+local HillsideLodge = require(script.Parent.HillsideLodge)
 local IceSkating = require(script.Parent.IceSkating)
 local SnowTrails = require(script.Parent.SnowTrails)
 local VillageHomes = require(script.Parent.VillageHomes)
 local VillageInteriors = require(script.Parent.VillageInteriors)
+local ToyBook = require(script.Parent.ToyBook)
 local VillageLife = require(script.Parent.VillageLife)
 local VillageShopkeepers = require(script.Parent.VillageShopkeepers)
 local VillageShops = require(script.Parent.VillageShops)
@@ -362,7 +365,9 @@ VillageHomes.build(folder, ground)
 VillageInteriors.start(folder) -- 6c2. Swinging doors and flickering hearths for those buildings.
 -- 6c3. Cozy shop props and little interactions (cat, register, candy wheel).
 VillageShops.start(folder)
--- 6c4. A friendly shopkeeper behind each shop counter (sway, wave, speech bubble).
+ToyBook.start(folder) -- 6c4. Toy workshop and bookshop props (train, jack-in-the-box, lore books).
+BellTower.build(folder, ground) -- 6c5. Bell tower whose clock follows the sky and rings each hour.
+-- 6c6. A friendly shopkeeper behind each shop counter (sway, wave, speech bubble).
 VillageShopkeepers.start(folder)
 
 -- 6d. Village magic: sky lanterns, wisps, giant snowflakes and floating candles.
@@ -371,6 +376,8 @@ FloatingMagic.start(folder, lampTops)
 WonderFx.start(folder)
 -- 6f. Floating sky islands, Starlight Cocoa Deck and stepping stones.
 SkyIslands.build(folder)
+-- 6g. Hillside candy-cane stairs and cozy log lodge.
+HillsideLodge.start(folder, ground)
 
 -- 6e. Snow footprints and frosty breath puffs.
 SnowTrails.start(folder, ground)
@@ -399,8 +406,10 @@ for ix = 0, cells - 1 do
 			and not ChristmasVillageLayout.cellInVillage(p, village.Center, villageSkip)
 			and not WinterScenes.covers(p)
 			and not VillageHomes.covers(p)
+			and not BellTower.covers(p)
 			and not nearSnowPile(p)
 			and not SkyIslands.covers(p)
+			and not HillsideLodge.covers(p)
 			and isFree(p)
 		then
 			local base = CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)

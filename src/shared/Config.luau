@@ -2063,16 +2063,6 @@ local Config = {
 						"Welcome to the toy workshop!",
 					}),
 				}),
-				table.freeze({
-					Kind = "Books",
-					Apron = Color3.fromRGB(150, 110, 220),
-					Hat = Color3.fromRGB(40, 140, 85),
-					Crown = 0.5,
-					Lines = table.freeze({
-						"Shh... a story is waiting for you.",
-						"Find a cozy book to read!",
-					}),
-				}),
 			}),
 		}),
 		-- Ice skating on the lake + skate rental shack (issue #221, IceSkating.luau).
@@ -2099,6 +2089,152 @@ local Config = {
 			GlideSoundPitchMax = 1.05,
 			SoundFadeRate = 8,
 		}),
+		-- Hillside candy-cane stairs + log lodge (issue #236, HillsideLodge.luau / LodgeGuestbook.luau).
+		-- Placed in the far map corner past Plot 2 (~138 studs from the village), clear of Blobmas Village, SkyIslands, VillageHomes and plots.
+		Lodge = table.freeze({
+			Center = Vector3.new(212, 0, 224),
+			FaceAt = Vector3.new(0, 0, 0),
+			HillHeight = 8,
+			HillRadii = table.freeze({ 21.5, 18.5, 15.5, 12.5 }),
+			StairStartZ = -28.5, -- foot of stairs in lodge-base local space (ground level)
+			StairEndZ = -12.5, -- top of stairs meeting the summit plateau edge
+			StairWidth = 6,
+			StepCount = 12,
+			SkipHillRadius = 26, -- decor fill stays outside the hillside
+			SkipStairHalfX = 8, -- decor fill stays outside the stair corridor
+			SkipStairExtraZ = 5, -- extra padding past the foot of the stairs
+			PromptDistance = 10,
+			-- Piano: short original pentatonic jingle using Config.Sounds.CoinDing pitched by semitone.
+			PianoNotes = table.freeze({ 0, 4, 7, 12, 9, 7, 4, 0 }),
+			PianoBaseSpeed = 0.55,
+			PianoStepSeconds = 0.24,
+			PianoVolume = 0.35,
+			PianoCooldownSeconds = 3,
+			-- Cider pot: purely cosmetic steam + sip emote (no item).
+			CiderSteamRate = 5,
+			CiderBurstCount = 14,
+			CiderEmoteSeconds = 2.2,
+			CiderCooldownSeconds = 3,
+			-- Hearth flicker (culled by camera distance).
+			HearthCullDistance = 140,
+			HearthFireSize = 3.2,
+			HearthFireHeat = 6,
+			HearthEmberRate = 8,
+			HearthLightRange = 18,
+			HearthLightBrightness = 1.5,
+			HearthFlickerHz = 2.2,
+			HearthFlickerAmount = 0.25,
+			-- Guestbook: server-shared, rate-limited, capped recent preset sticker stamps (no typed text).
+			GuestbookReach = 16, -- server distance check; slightly looser than PromptDistance for lag
+			StampCooldownSeconds = 15,
+			GuestbookCap = 12,
+			PickSeconds = 8, -- sticker picker auto-closes after this long
+			Stickers = table.freeze({
+				table.freeze({
+					Name = "Star",
+					Icon = "★",
+					Color = Color3.fromRGB(255, 210, 75),
+				}),
+				table.freeze({
+					Name = "Snow",
+					Icon = "❄",
+					Color = Color3.fromRGB(130, 210, 255),
+				}),
+				table.freeze({
+					Name = "Pine",
+					Icon = "▲",
+					Color = Color3.fromRGB(95, 200, 125),
+				}),
+				table.freeze({
+					Name = "Heart",
+					Icon = "♥",
+					Color = Color3.fromRGB(245, 110, 140),
+				}),
+				table.freeze({
+					Name = "Cocoa",
+					Icon = "♨",
+					Color = Color3.fromRGB(220, 155, 95),
+				}),
+				table.freeze({
+					Name = "Sparkle",
+					Icon = "✦",
+					Color = Color3.fromRGB(200, 150, 255),
+				}),
+			}),
+		}),
+		-- Village bell tower (issue #237, BellTower.luau + BellTowerMath.luau): client-only and cosmetic.
+		-- The clock hands follow Lighting.ClockTime (WinterSky sets it from server time, so every
+		-- player sees the same hands) and the bell rings the hour as 12-hour chimes.
+		BellTower = table.freeze({
+			-- Between the plot lanes at 0 and 45 degrees, ~62 studs from the village center (208, 86)
+			-- and 12 studs off the plaza-to-village line so it doesn't hide the welcome arch.
+			-- Clear of the plaza, the snowball pile at (196, 70) and the sky deck.
+			Center = Vector3.new(147, 0, 74),
+			SkipRadius = 18, -- decor fill stays this far from the tower center
+			CullDistance = 260, -- studs from the camera; farther the tower stops animating and ringing
+			HandHz = 20, -- clock hand updates per second
+			ChimeInterval = 0.6, -- seconds between chimes of one hour
+			RingGapSeconds = 60, -- at most one chime sequence per minute (sky blends sweep hours fast)
+			ChimeVoices = 3, -- sound pool, so a chime never cuts off the one before it
+			BellSoundId = 9126073001, -- Config.Sounds.CoinDing, slowed down to a deep bell tone
+			BellVolume = 0.55,
+			BellBaseSpeed = 0.5,
+			BellRollOff = NumberRange.new(24, 120),
+			SwayDegrees = 16, -- first swing of the bell after a chime
+			SwayHz = 1.7,
+			SwaySettleSeconds = 1.1, -- the swing fades to about a third in this long
+			SnowPuffCount = 14, -- snow shaken off the roof per chime
+		}),
+		-- Toy workshop + bookshop interiors (issue #235, ToyBook.luau). Client-only and cosmetic:
+		-- nothing here grants items or currency. Spots are room X, Z (floor at Y = 0 above F).
+		ToyBook = table.freeze({
+			Seed = 235,
+			CullDistance = 120, -- studs from the camera; farther rooms stop animating and lights go off
+			CheckSeconds = 0.25, -- how often the camera distance is checked
+			MaxLights = 2, -- PointLights across all rooms' props (the nook lamp and the alcove)
+			LightRange = 13,
+			LightBrightness = 1,
+			PromptDistance = 7,
+			PromptCooldown = 1,
+			-- Toys: a little train on a floor track by the left window, a jack-in-the-box.
+			TrainCenter = Vector2.new(-5.8, 1.5),
+			TrainRadius = 1.8,
+			TrainLapSeconds = 9,
+			TrainCars = 3, -- engine + cars
+			TrainSpacing = 0.75, -- radians between cars along the track
+			JackSpot = Vector2.new(7.2, -4.2),
+			JackSeconds = 2.4,
+			JackRamp = 0.15, -- share of the pop spent rising (and again falling)
+			JackRise = 2.5, -- studs the head travels
+			JackShake = 0.2, -- radians of head wobble
+			-- Books: snow globe cabinet, secret bookcase to an alcove, four lore books.
+			GlobeSpot = Vector2.new(7.1, 7.5),
+			GlobeCount = 4,
+			GlobeSeconds = 2,
+			GlobeFlakes = 16,
+			GlobeShake = 0.14, -- radians
+			SecretSeconds = 6, -- the bookcase stays open this long
+			SecretRamp = 0.12,
+			SecretOpenDegrees = 90,
+			Lore = table.freeze({
+				table.freeze({
+					Title = "The First Blob",
+					Text = "Long ago, one tiny blob woke up very hungry. It nibbled an apple, giggled, and grew a little. Then it nibbled a bit more. That is how every giant blob begins!",
+				}),
+				table.freeze({
+					Title = "Why Blobs Wobble",
+					Text = "Blobs wobble because they are happy all the way through. A full tummy goes jiggle-jiggle, and a full heart goes wiggle-wiggle. Try it with a friend!",
+				}),
+				table.freeze({
+					Title = "Blobmas Snow",
+					Text = "On snowy nights the blobs gather by the lights to share cocoa and cookies. Nobody counts the cookies. The more friends who come, the more cozy it gets.",
+				}),
+				table.freeze({
+					Title = "The Secret Shelf",
+					Text = "Psst! You found the hidden nook. Blobs hide their favorite book here, so please keep it a secret. Snuggle in, read a page, and then go share a snack.",
+				}),
+			}),
+		}),
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
 	Performance = {
@@ -2110,6 +2246,40 @@ local Config = {
 		NewYearBurstsPerShow = 3,
 		NewYearMinQualityLevel = 3,
 	},
+	-- Tool tray (issue #233): lets players equip and put away Backpack Tools while
+	-- SnackStandUI keeps the Roblox Backpack CoreGui hidden for the snack hotbar.
+	ToolTray = table.freeze({
+		-- Below the right-edge HUD (music 0, drop odds 1); -1 so a wrapped tray overlapping
+		-- them on a small screen always draws underneath and their buttons stay clickable.
+		DisplayOrder = -1,
+		-- Pixels kept free at the top of the right edge (music button, friends chip).
+		TopReserve = 200,
+		ButtonWidth = 128,
+		ButtonHeight = 46, -- >= 44 px minimum touch target for phones
+		ButtonGap = 5,
+		CornerRadius = 12,
+		StrokeThickness = 2,
+		HeldStrokeThickness = 3,
+		PaddingX = 8,
+		PaddingY = 4,
+		MinTextSize = 10,
+		MaxTextSize = 15,
+		RightMargin = 12,
+		-- Clears desktop snack bar (1, -12, height 56) and buff chip (1, -74, height 34).
+		BottomOffset = 116,
+		-- Matches SnackStandUI's narrow-touch breakpoint (bar at -144, buff at -206).
+		NarrowTouchWidth = 580,
+		NarrowTouchBottomOffset = 248,
+		-- Fallback clearance on touch screens before TouchGui.JumpButton is measured.
+		TouchBottomOffset = 148,
+		JumpButtonGap = 12,
+		InkColor = Color3.fromRGB(48, 27, 66),
+		IdleColor = Color3.fromRGB(255, 249, 230),
+		HeldColor = Color3.fromRGB(255, 216, 94),
+		PutAwayKey = Enum.KeyCode.Q,
+		-- ButtonY is taken by BabyGift's ProximityPrompt; ButtonR1 is free with Backpack hidden.
+		GamepadToggleKey = Enum.KeyCode.ButtonR1,
+	}),
 }
 
 for _, food in Config.Foods do
