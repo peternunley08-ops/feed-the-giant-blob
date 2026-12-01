@@ -1859,6 +1859,71 @@ local Config = {
 			BrazierFireHeat = 3,
 			GazeboLightRange = 28,
 		}),
+		-- Village shop props & local interactions (issue #231, VillageShops.luau).
+		Shops = table.freeze({
+			CullDistance = 120, -- studs from camera; farther shops disable lights, particles & FX
+			MaxLights = 4, -- mobile PointLight cap across Coffee, Bakery and Sweets
+			CoffeeLanternLightCap = 2,
+			LanternLightRange = 10,
+			LanternLightBrightness = 0.85,
+			DomeLightRange = 11,
+			DomeLightBrightness = 1.0,
+			JarLightRange = 9,
+			JarLightBrightness = 0.8,
+			PromptDistance = 8,
+			PromptCooldown = 1.2,
+			MinPromptSpacing = 3, -- studs from Treats (#230) prompt spots
+			RollOff = NumberRange.new(10, 48),
+			-- Coffee shop cat (local to building base, Y above floor F)
+			CoffeeCatSpot = Vector3.new(-3.0, 0, -1.75),
+			CoffeeCatPromptOffset = Vector3.new(0, 1.4, 0),
+			CatPurrSoundId = 9119740811, -- Config.Sounds.Throw (softened & slowed into a purr)
+			CatPurrSpeed = 0.42,
+			CatPurrVolume = 0.35,
+			CatBreathSeconds = 1.6,
+			CatBreathCycles = 2,
+			CatBreathScale = 0.14,
+			CatHeartCount = 4,
+			CatHeartSeconds = 1.4,
+			CatHeartStagger = 0.12,
+			CatHeartRise = 2.4,
+			CatHeartSpread = 0.9,
+			-- Bakery centerpiece, flour dust & brass register
+			BakeryDomeSpot = Vector3.new(0, 0, -0.5),
+			BakeryPrepSpot = Vector3.new(3.2, 3.7, 4.5),
+			BakeryFlourRate = 3,
+			BakeryRegisterSpot = Vector3.new(-3.6, 3.7, 4.5),
+			BakeryRegisterPromptOffset = Vector3.new(0, 1.0, 0),
+			RegisterSoundId = 9126073001, -- Config.Sounds.CoinDing (pitched cha-ching)
+			RegisterSpeed = 1.25,
+			RegisterVolume = 0.55,
+			RegisterSparkleCount = 14,
+			RegisterDrawerSeconds = 0.65,
+			RegisterDrawerSlide = 0.35,
+			-- Sweets candy dispenser wheel & glowing counter jars
+			SweetsWheelSpot = Vector3.new(6, 6, 4.8),
+			SweetsPromptSpot = Vector3.new(8.2, 5.0, 2.2), -- handle side, >= 3 studs from wheel and candy cane
+			WheelSpinSeconds = 1.05,
+			WheelSpinTurns = 3,
+			WheelClickNotches = 4, -- ratchet clicks per turn
+			WheelClickSoundId = 9119717529, -- Config.Sounds.Click
+			WheelClickSpeed = NumberRange.new(0.95, 1.25),
+			WheelClickVolume = 0.45,
+			WheelSparkleCount = 18,
+			-- Treats (#230) prompt anchors, converted to Y above floor F (#230 offset Y minus FLOOR 1)
+			TreatsSpots = table.freeze({
+				Coffee = table.freeze({
+					Vector3.new(-3.5, 4.7, 4.5), -- cocoa
+					Vector3.new(3.5, 4.4, 4.5), -- cookie
+				}),
+				Bakery = table.freeze({
+					Vector3.new(7, 2.25, 6.2), -- gingerbread (oven)
+				}),
+				Sweets = table.freeze({
+					Vector3.new(6, 4.5, 4.8), -- candy cane
+				}),
+			}),
+		}),
 		-- Ice skating on the lake + skate rental shack (issue #221, IceSkating.luau).
 		-- Free and client-only: other players do not see your skates.
 		Skating = table.freeze({
