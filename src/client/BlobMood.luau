@@ -25,6 +25,9 @@ type VisualBinding = {
 	eyeRight: BasePart?,
 	pupilLeft: BasePart?,
 	pupilRight: BasePart?,
+	shineLeft: BasePart?,
+	shineRight: BasePart?,
+	lids: { BasePart }, -- eyes, pupils and shines: squashed together when sleepy
 	mouth: BasePart?,
 	tongue: BasePart?,
 	parts: { BasePart },
@@ -193,6 +196,7 @@ end
 local function shiftPupil(
 	eye: BasePart,
 	pupil: BasePart,
+	shine: BasePart?,
 	gaze: Vector2,
 	blend: number,
 	sleepy: boolean
@@ -220,7 +224,11 @@ local function shiftPupil(
 	end
 
 	local worldPos = eye.CFrame:PointToWorldSpace(Vector3.new(finalX, finalY, eyeLocal.Z))
+	local moved = worldPos - pupil.Position
 	pupil.CFrame = CFrame.new(worldPos) * pupil.CFrame.Rotation
+	if shine then
+		shine.CFrame += moved -- the eye shine stays on its pupil
+	end
 end
 
 local function applyVisualOverlay(entry: BlobEntry)
@@ -237,33 +245,8 @@ local function applyVisualOverlay(entry: BlobEntry)
 
 	-- 1. Sleepy drowsy eyelids (layer cleanly with BlobLife's blinks).
 	if mood == "Sleepy" then
-		if binding.eyeLeft then
-			binding.eyeLeft.Size = Vector3.new(
-				binding.eyeLeft.Size.X,
-				binding.eyeLeft.Size.Y * 0.45,
-				binding.eyeLeft.Size.Z
-			)
-		end
-		if binding.eyeRight then
-			binding.eyeRight.Size = Vector3.new(
-				binding.eyeRight.Size.X,
-				binding.eyeRight.Size.Y * 0.45,
-				binding.eyeRight.Size.Z
-			)
-		end
-		if binding.pupilLeft then
-			binding.pupilLeft.Size = Vector3.new(
-				binding.pupilLeft.Size.X,
-				binding.pupilLeft.Size.Y * 0.45,
-				binding.pupilLeft.Size.Z
-			)
-		end
-		if binding.pupilRight then
-			binding.pupilRight.Size = Vector3.new(
-				binding.pupilRight.Size.X,
-				binding.pupilRight.Size.Y * 0.45,
-				binding.pupilRight.Size.Z
-			)
+		for _, part in binding.lids do
+			part.Size = Vector3.new(part.Size.X, part.Size.Y * 0.45, part.Size.Z)
 		end
 	end
 
@@ -271,12 +254,20 @@ local function applyVisualOverlay(entry: BlobEntry)
 	if entry.inBubbleRange and entry.trackBlend > 0.01 then
 		local sleepy = mood == "Sleepy"
 		if binding.eyeLeft and binding.pupilLeft then
-			shiftPupil(binding.eyeLeft, binding.pupilLeft, entry.gazeDir, entry.trackBlend, sleepy)
+			shiftPupil(
+				binding.eyeLeft,
+				binding.pupilLeft,
+				binding.shineLeft,
+				entry.gazeDir,
+				entry.trackBlend,
+				sleepy
+			)
 		end
 		if binding.eyeRight and binding.pupilRight then
 			shiftPupil(
 				binding.eyeRight,
 				binding.pupilRight,
+				binding.shineRight,
 				entry.gazeDir,
 				entry.trackBlend,
 				sleepy
@@ -390,6 +381,13 @@ local function tryBindVisual(visual: Instance)
 		end
 	end
 	local triggerPart = parts[#parts] or visualBody
+	local lids: { BasePart } = {}
+	for _, name in { "EyeLeft", "EyeRight", "PupilLeft", "PupilRight", "ShineLeft", "ShineRight" } do
+		local lid = findPart(shape, name)
+		if lid then
+			table.insert(lids, lid)
+		end
+	end
 
 	local entry = bestEntry
 	local binding: VisualBinding
@@ -401,6 +399,9 @@ local function tryBindVisual(visual: Instance)
 		eyeRight = findPart(shape, "EyeRight"),
 		pupilLeft = findPart(shape, "PupilLeft"),
 		pupilRight = findPart(shape, "PupilRight"),
+		shineLeft = findPart(shape, "ShineLeft"),
+		shineRight = findPart(shape, "ShineRight"),
+		lids = lids,
 		mouth = findPart(shape, "Mouth"),
 		tongue = findPart(shape, "Tongue"),
 		parts = parts,

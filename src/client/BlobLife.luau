@@ -86,12 +86,23 @@ local kinds: { [string]: Kind } = {
 	EyeRight = "Eye",
 	PupilLeft = "Pupil",
 	PupilRight = "Pupil",
+	-- Eye shines ride on their pupils; the mouth outline and smile corners ride on the mouth.
+	ShineLeft = "Pupil",
+	ShineRight = "Pupil",
 	Mouth = "Mouth",
+	MouthRim = "Mouth",
+	SmileLeft = "Mouth",
+	SmileRight = "Mouth",
 	Tongue = "Mouth",
 	ToothLeft = "Mouth",
 	ToothRight = "Mouth",
 }
-local pupilEyes: { [string]: string } = { PupilLeft = "EyeLeft", PupilRight = "EyeRight" }
+local pupilEyes: { [string]: string } = {
+	PupilLeft = "EyeLeft",
+	PupilRight = "EyeRight",
+	ShineLeft = "EyeLeft",
+	ShineRight = "EyeRight",
+}
 
 local function cosmetic(part: Part)
 	part.Anchored = true
