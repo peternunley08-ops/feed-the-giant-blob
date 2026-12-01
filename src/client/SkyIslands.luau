@@ -40,7 +40,7 @@ type IslandAnim = {
 	effects: { Instance },
 	active: boolean,
 }
-type StoneAnim = { slot: SkyIslandsMath.StoneSlot, top: Part, rim: Part }
+type StoneAnim = { rim: Part, rest: CFrame, phase: number }
 type ChimeVoice = { sound: Sound, anchor: Attachment }
 
 local SkyIslands = {}
@@ -412,10 +412,11 @@ local function buildSteppingStones(
 			)
 		)
 		top.Transparency, top.CanTouch = 0.25, true
+		local rimCf = cf * CFrame.new(-STONES.StoneHeight * 0.35, 0, 0)
 		local rim = B.part(
 			Cylinder,
 			Vector3.new(0.24, STONES.StoneWidth + 0.35, STONES.StoneWidth + 0.35),
-			cf * CFrame.new(-STONES.StoneHeight * 0.35, 0, 0),
+			rimCf,
 			if slot.index % 2 == 1 then ICE_CYAN else WARM_GLOW,
 			Enum.Material.Neon
 		)
@@ -436,7 +437,10 @@ local function buildSteppingStones(
 			lastHit[slot.index] = now
 			playChime(top.Position, pitch)
 		end)
-		table.insert(anims, { slot = slot, top = top, rim = rim })
+		table.insert(
+			anims,
+			{ rim = rim, rest = rimCf, phase = slot.index * STONES.RimBobPhaseStep }
+		)
 	end
 	return anims
 end
@@ -472,10 +476,11 @@ function SkyIslands.build(decorFolder: Folder)
 		table.insert(islands, buildSmallIsland(B, spec))
 	end
 	local voices, playChime = makeChimePool()
-	-- Stones hold still so every player stands on the same spot (only the decor animates).
+	-- Stones hold still so every player stands on the same spot; only their glowing rims bob.
 	-- shortcut: the colliders exist on clients only (characters are client-owned, so this
 	-- works); add server colliders if a server-owned assembly ever needs to land here.
-	buildSteppingStones(B, slots, playChime)
+	local stones = buildSteppingStones(B, slots, playChime)
+	local deckCenter = CFG.Deck.Center
 	local grouped = false
 
 	local connection: RBXScriptConnection
@@ -495,6 +500,15 @@ function SkyIslands.build(decorFolder: Folder)
 		end
 		local camPos, now = camera.CFrame.Position, workspace:GetServerTimeNow()
 		local spin = now * CFG.RingSpinSpeed
+
+		if (camPos - deckCenter).Magnitude <= CFG.CullDistance then
+			local w = 2 * math.pi * STONES.RimBobHz
+			for _, stone in stones do
+				-- The rim is a sideways cylinder, so its local X axis points up.
+				local dy = math.sin(now * w + stone.phase) * STONES.RimBobStuds
+				stone.rim.CFrame = stone.rest * CFrame.new(dy, 0, 0)
+			end
+		end
 
 		for _, island in islands do
 			local near = (camPos - island.center).Magnitude <= CFG.CullDistance
