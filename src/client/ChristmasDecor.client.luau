@@ -12,6 +12,7 @@ local Startup = require(script.Parent.Startup)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local ChristmasVillage = require(script.Parent.ChristmasVillage)
 local FloatingMagic = require(script.Parent.FloatingMagic)
+local IceSkating = require(script.Parent.IceSkating)
 local VillageHomes = require(script.Parent.VillageHomes)
 local VillageLife = require(script.Parent.VillageLife)
 local WinterSky = require(script.Parent.WinterSky)
@@ -337,6 +338,9 @@ WinterScenes.build(folder)
 
 -- 6b2. The wish lantern basket on a lake dock.
 WishDock.build(folder)
+
+-- 6b3. Lake skate rental shack and client-side ice skating.
+IceSkating.start(folder)
 
 -- 6c. Walk-in shops and homes in the free gaps between plot lanes.
 VillageHomes.build(folder, ground)

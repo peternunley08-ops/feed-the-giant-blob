@@ -1664,6 +1664,33 @@ local Config = {
 			BrazierFireHeat = 3,
 			GazeboLightRange = 28,
 		}),
+		-- Ice skating on the lake + skate rental shack (issue #221, IceSkating.luau).
+		-- Free and client-only: other players do not see your skates.
+		Skating = table.freeze({
+			-- Shack spot on the shore, clear of the docks (140, 255), bridge (0, 190) and lamps.
+			ShackAngle = 235, -- degrees around the lake, atan2(Z, X)
+			ShackShoreOffset = 8.5, -- studs past Lake.Radius to the shack center
+			PromptDistance = 10,
+			RackPairs = 5, -- pairs of chunky skates displayed on the shack shelves (4-6)
+			LanternLightBrightness = 1.6,
+			LanternLightRange = 18,
+			-- Matches WinterScenes' attached ice lobe (offset as share of Lake.Radius).
+			LobeOffset = Vector2.new(0.55, 0.35),
+			LobeRadiusScale = 0.6,
+			-- Gliding physics on ice (studs/s and per-second rates).
+			MaxSpeed = 26,
+			Acceleration = 2.4, -- low rate so momentum builds smoothly and turns carve wide
+			Drag = 0.85, -- gentle coasting decay with no movement input
+			StopSpeed = 0.08, -- snaps tiny drift to zero
+			-- Ice effects (sparkle trail + looped glide sound, reusing Ambience Wind pitched up).
+			EffectMinSpeed = 2,
+			TrailLifetime = 0.55,
+			GlideSoundId = 9113286969, -- Ambience.SoundIds.Wind (ProSoundEffects), pitched up
+			GlideSoundVolume = 0.38,
+			GlideSoundPitchMin = 1.85,
+			GlideSoundPitchMax = 2.35,
+			SoundFadeRate = 8,
+		}),
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
 	Performance = {
