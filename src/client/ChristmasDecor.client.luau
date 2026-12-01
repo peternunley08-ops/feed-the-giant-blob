@@ -15,6 +15,7 @@ local VillageHomes = require(script.Parent.VillageHomes)
 local VillageLife = require(script.Parent.VillageLife)
 local WinterSky = require(script.Parent.WinterSky)
 local WinterScenes = require(script.Parent.WinterScenes)
+local WishDock = require(script.Parent.WishDock)
 
 local SEASON = Config.Season
 if not SEASON.Christmas then
@@ -328,6 +329,9 @@ VillageLife.start(villageLifeParts)
 
 -- 6b. Frozen skating lake and the cobblestone market lane.
 WinterScenes.build(folder)
+
+-- 6b2. The wish lantern basket on a lake dock.
+WishDock.build(folder)
 
 -- 6c. Walk-in shops and homes in the free gaps between plot lanes.
 VillageHomes.build(folder, ground)

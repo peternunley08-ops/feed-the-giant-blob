@@ -88,6 +88,8 @@ require(script.Parent.GloopRewards).Init()
 require(script.Parent.SquishPark).Init()
 require(script.Parent.SkyLap).Init()
 require(script.Parent.BabyGift).Init()
+-- Wish lantern dock (issue #216): Christmas only; checks the picked color, distance and cooldown.
+require(script.Parent.WishLanterns).Init()
 
 if RunService:IsStudio() then
 	require(script.Parent.StudioTestHooks).Init()
