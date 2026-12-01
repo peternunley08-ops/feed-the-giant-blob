@@ -1774,7 +1774,7 @@ local Config = {
 			RegisterDrawerSlide = 0.35,
 			-- Sweets candy dispenser wheel & glowing counter jars
 			SweetsWheelSpot = Vector3.new(6, 6, 4.8),
-			SweetsPromptSpot = Vector3.new(8.2, 5.0, 2.6), -- handle side, >= 3 studs from wheel
+			SweetsPromptSpot = Vector3.new(8.2, 5.0, 2.2), -- handle side, >= 3 studs from wheel and candy cane
 			WheelSpinSeconds = 1.05,
 			WheelSpinTurns = 3,
 			WheelClickNotches = 4, -- ratchet clicks per turn
@@ -1782,18 +1782,17 @@ local Config = {
 			WheelClickSpeed = NumberRange.new(0.95, 1.25),
 			WheelClickVolume = 0.45,
 			WheelSparkleCount = 18,
-			-- Treats (#230) reserved prompt spots (Y above floor F), checked by VillageShopsMath.spec
+			-- Treats (#230) prompt anchors, converted to Y above floor F (#230 offset Y minus FLOOR 1)
 			TreatsSpots = table.freeze({
 				Coffee = table.freeze({
-					Vector3.new(-3.5, 3.7, 4.5), -- espresso machine
-					Vector3.new(3.5, 3.7, 4.5), -- cookie dome
+					Vector3.new(-3.5, 4.7, 4.5), -- cocoa
+					Vector3.new(3.5, 4.4, 4.5), -- cookie
 				}),
 				Bakery = table.freeze({
-					Vector3.new(7, 2.25, 6.2), -- brick oven front
+					Vector3.new(7, 2.25, 6.2), -- gingerbread (oven)
 				}),
 				Sweets = table.freeze({
-					Vector3.new(6, 6, 4.8), -- dispenser wheel
-					Vector3.new(6, 3.5, 4.8), -- dispenser stand
+					Vector3.new(6, 4.5, 4.8), -- candy cane
 				}),
 			}),
 		}),
