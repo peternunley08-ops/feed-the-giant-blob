@@ -54,7 +54,7 @@ function WonderMath.isNightMood(sky: any, now: number, startHour: number, endHou
 end
 
 -- Returns 0..1 progress while a night sleigh parade is flying at server time `now`, else nil.
--- Checks night at the slot start so an active parade finishes its arc cleanly.
+-- Flies only when both ends of the flight are night, so the sky can't turn to day mid-arc.
 function WonderMath.paradeProgress(now: number, w: any, sky: any): number?
 	local interval, duration = w.ParadeIntervalSeconds, w.ParadeDurationSeconds
 	if interval <= 0 or duration <= 0 then
@@ -65,10 +65,25 @@ function WonderMath.paradeProgress(now: number, w: any, sky: any): number?
 	if elapsed < 0 or elapsed >= duration then
 		return nil
 	end
-	if not WonderMath.isNightMood(sky, slotStart, w.ParadeNightStartHour, w.ParadeNightEndHour) then
+	local startHour, endHour = w.ParadeNightStartHour, w.ParadeNightEndHour
+	if
+		not WonderMath.isNightMood(sky, slotStart, startHour, endHour)
+		or not WonderMath.isNightMood(sky, slotStart + duration, startHour, endHour)
+	then
 		return nil
 	end
 	return elapsed / duration
+end
+
+-- Studs from `localPoint` to a box of `size` centered on the origin (0 inside it).
+function WonderMath.boxDistance(localPoint: Vector3, size: Vector3): number
+	local h = size / 2
+	local clamped = Vector3.new(
+		math.clamp(localPoint.X, -h.X, h.X),
+		math.clamp(localPoint.Y, -h.Y, h.Y),
+		math.clamp(localPoint.Z, -h.Z, h.Z)
+	)
+	return (localPoint - clamped).Magnitude
 end
 
 -- Position and unit forward direction along the sky arc at progress u in [0, 1].

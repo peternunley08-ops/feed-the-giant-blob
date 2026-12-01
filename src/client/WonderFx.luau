@@ -22,8 +22,6 @@ local WARM_GLOW = Color3.fromRGB(255, 185, 85)
 local ORB_GLASS_TINT = COOL_SHADOW:Lerp(WHITE, 0.8)
 local ORB_SHELL_TINT = COOL_SHADOW:Lerp(WHITE, 0.62)
 local REINDEER_COAT = Color3.fromRGB(215, 170, 110)
-local ORB_FREQS =
-	{ Vector3.new(0.22, 0.43, 0.31), Vector3.new(0.27, 0.37, 0.19), Vector3.new(0.18, 0.49, 0.29) }
 
 type RigPart = { part: Part, offset: CFrame }
 type Voice = { att: Attachment, sound: Sound }
@@ -117,7 +115,7 @@ local function buildOrbs(B: BlobmasParts.Builder): { Orb }
 		local path: WonderMath.OrbPath = {
 			center = center,
 			radius = radius,
-			freq = ORB_FREQS[(i - 1) % #ORB_FREQS + 1],
+			freq = W.OrbPathFreqs[(i - 1) % #W.OrbPathFreqs + 1],
 			phase = i * 1.37,
 		}
 		local cf = CFrame.new(WonderMath.orbPosition(path, W.OrbHeight, 0))
@@ -418,6 +416,11 @@ function WonderFx.start(decorFolder: Folder)
 		local camPos = cam.CFrame.Position
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		local rootPos: Vector3? = if root and root:IsA("BasePart") then root.Position else nil
+		-- Ornaments chime on real contact with the avatar's box, so neighbors don't both ring.
+		local bodyCf, bodySize = CFrame.identity, Vector3.zero
+		if rootPos and (treeCenter - rootPos).Magnitude <= W.OrnamentCullDistance then
+			bodyCf, bodySize = (player.Character :: Model):GetBoundingBox()
+		end
 
 		for _, orb in orbs do
 			if (orb.path.center - camPos).Magnitude > W.OrbCullDistance then
@@ -464,7 +467,7 @@ function WonderFx.start(decorFolder: Folder)
 					local p = math.sin(math.pi * rem)
 					orb.glass.Size, orb.shell.Size =
 						baseGlass * (1 + W.OrbPulseScale * p), baseShell * (1 + W.OrbPulseScale * p)
-					orb.glass.Transparency = W.OrbGlassTransparency * (1 - 0.35 * p)
+					orb.glass.Transparency = W.OrbGlassTransparency * (1 - W.OrbPulseClear * p)
 					orb.light.Brightness = W.OrbLightBrightness.Min
 						+ (W.OrbLightBrightness.Max - W.OrbLightBrightness.Min) * p
 				end
@@ -486,7 +489,8 @@ function WonderFx.start(decorFolder: Folder)
 				if
 					rootPos
 					and clock >= orn.cooldownUntil
-					and (rootPos - pos).Magnitude <= W.OrnamentTouchRange
+					and WonderMath.boxDistance(bodyCf:PointToObjectSpace(pos), bodySize)
+						<= W.OrnamentTouchRange
 				then
 					orn.cooldownUntil, orn.wobbleEnd =
 						clock + W.OrnamentCooldownSeconds, clock + W.OrnamentWobbleSeconds
@@ -516,7 +520,7 @@ function WonderFx.start(decorFolder: Folder)
 					local rCf = rootCf
 						* r.offset
 						* CFrame.new(0, math.sin(ph) * W.ParadeGallopLift, 0)
-						* CFrame.Angles(math.cos(ph) * 0.14, 0, 0)
+						* CFrame.Angles(math.cos(ph) * W.ParadeGallopPitch, 0, 0)
 					for _, rp in r.parts do
 						rp.part.CFrame = rCf * rp.offset
 					end

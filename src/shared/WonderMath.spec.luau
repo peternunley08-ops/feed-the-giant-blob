@@ -89,6 +89,21 @@ return function()
 		"ends"
 	)
 	assert(WonderMath.paradeProgress((daySlot :: number) + 5, W, SKY) == nil, "day slot silent")
+	-- A slot that starts at night but lands in daylight never flies.
+	for t = 0, 20 * W.ParadeIntervalSeconds, W.ParadeIntervalSeconds do
+		local endsDay = not WonderMath.isNightMood(
+			SKY,
+			t + W.ParadeDurationSeconds,
+			W.ParadeNightStartHour,
+			W.ParadeNightEndHour
+		)
+		if endsDay then
+			assert(WonderMath.paradeProgress(t + 1, W, SKY) == nil, "no parade into daylight")
+		end
+	end
+	-- Ornament contact: inside the box is 0, outside is the gap.
+	near(WonderMath.boxDistance(Vector3.new(0.5, 0, 0), Vector3.new(2, 2, 2)), 0, "inside box")
+	near(WonderMath.boxDistance(Vector3.new(4, 0, 0), Vector3.new(2, 2, 2)), 3, "beside box")
 
 	-- 5. Sleigh arc starts at ParadeStart, peaks at +ParadeArcHeight, and lands at ParadeEnd.
 	local p0, f0 = WonderMath.paradeArcPose(W.ParadeStart, W.ParadeEnd, W.ParadeArcHeight, 0)

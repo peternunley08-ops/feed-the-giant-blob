@@ -1629,6 +1629,13 @@ local Config = {
 			BellRollOff = NumberRange.new(16, 90),
 			MaxChimeVoices = 6,
 			OrbCount = 6, -- half over the lake, half over the central plaza ring
+			-- Lissajous path frequencies (Hz on x, y, z), cycled across the orbs.
+			OrbPathFreqs = table.freeze({
+				Vector3.new(0.22, 0.43, 0.31),
+				Vector3.new(0.27, 0.37, 0.19),
+				Vector3.new(0.18, 0.49, 0.29),
+			}),
+			OrbPulseClear = 0.35, -- share the glass clears at the peak of a pulse
 			OrbRadius = 1.9,
 			OrbInnerScale = 0.9,
 			OrbGlassTransparency = 0.5,
@@ -1654,7 +1661,7 @@ local Config = {
 			OrnamentBobAmp = 0.55,
 			OrnamentBobSpeed = 1.6,
 			OrnamentSpinSpeed = 0.9,
-			OrnamentTouchRange = 4.5,
+			OrnamentTouchRange = 1.1, -- studs from the avatar's box to an ornament's center (its half-size)
 			OrnamentCooldownSeconds = 0.55,
 			OrnamentWobbleSeconds = 0.45,
 			OrnamentWobbleAngle = 0.45,
@@ -1671,6 +1678,7 @@ local Config = {
 			ParadeReindeerCount = 4,
 			ParadeGallopSpeed = 6.5,
 			ParadeGallopLift = 0.55,
+			ParadeGallopPitch = 0.14, -- radians the reindeer rock while galloping
 			ParadeStardustRate = 24,
 			ParadeCullDistance = 600,
 			SleighBellSoundId = 9119447936, -- Config.Sounds.TreeLit
