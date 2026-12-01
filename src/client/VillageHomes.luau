@@ -149,8 +149,9 @@ local function build(model: Model, slot: VillageHomesLayout.Slot, rng: Random)
 			local wedge = Instance.new("WedgePart")
 			wedge.Anchored, wedge.CanCollide, wedge.CanQuery, wedge.CanTouch =
 				true, false, false, false
-			wedge.Size = Vector3.new(T, HD * math.tan(PITCH), HD)
-			wedge.CFrame = at(s * (HW - T / 2), top + wedge.Size.Y / 2, z * HD / 2)
+			-- Spans the full roof half so its slope runs inside the roof panel (no slit).
+			wedge.Size = Vector3.new(T, rise, half)
+			wedge.CFrame = at(s * (HW - T / 2), top + rise / 2, z * half / 2)
 				* CFrame.Angles(0, if z > 0 then math.pi else 0, 0)
 			wedge.Color = kind.wall
 			wedge.Parent = model
@@ -291,7 +292,8 @@ local function build(model: Model, slot: VillageHomesLayout.Slot, rng: Random)
 		end
 	elseif name == "Books" then
 		sideShelves(14)
-		shelf(at(0, F, HD - T - 0.7) * CFrame.Angles(0, math.rad(90), 0), 10)
+		-- -90° turns the shelf's item side (local -X) toward the door.
+		shelf(at(0, F, HD - T - 0.7) * CFrame.Angles(0, math.rad(-90), 0), 10)
 		tableSet(0, 0.5)
 		round(-4.5, 4, 0, 3.2, 0.4, WOOD_DARK)
 		B.part(Ball, Vector3.one * 2, at(-4.5, F + 4.2, 4), Color3.fromRGB(80, 160, 230))
