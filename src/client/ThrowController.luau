@@ -389,6 +389,9 @@ function ThrowController.Init()
 			end
 			throwFromPointer(UserInputService:GetMouseLocation())
 		elseif input.KeyCode == Enum.KeyCode.ButtonR2 then
+			if holdingTool() then
+				return -- R2 activates the held Tool instead
+			end
 			throwAt(nil)
 		end
 	end)

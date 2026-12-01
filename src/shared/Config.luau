@@ -1344,9 +1344,9 @@ local Config = {
 		Snowballs = table.freeze({
 			-- Plaza (r 52, between the paths), the market street's plaza side, and the village green.
 			Piles = table.freeze({
-				Vector3.new(48, 0, 20),
-				Vector3.new(-48, 0, -20),
-				Vector3.new(20, 0, -48),
+				Vector3.new(59.1, 0, 24.5), -- plaza piles sit at r=64, clear of the r=50 pines and SquishPark
+				Vector3.new(-59.1, 0, 24.5),
+				Vector3.new(24.5, 0, -59.1),
 				Vector3.new(95, 0, -189),
 				Vector3.new(66, 0, -202),
 				Vector3.new(220, 0, 102),
@@ -1388,6 +1388,8 @@ local Config = {
 			DecorSkipRadius = 14, -- the Christmas decor fill keeps this far from a pile
 			-- The white puff each client draws where a snowball lands or hits someone.
 			PuffCount = 14,
+			PuffPool = 6, -- puffs that can show at once, so same-frame hits don't share one
+			PuffCullDistance = 200, -- studs from the camera; farther hits show no puff
 			PuffSeconds = 0.8, -- how long each puff particle lives
 			PuffSize = 1.6,
 			PuffSpeed = 6,

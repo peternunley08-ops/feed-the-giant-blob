@@ -23,7 +23,8 @@ local PUFF_TEXTURE = "rbxasset://textures/particles/smoke_main.dds" -- built int
 
 local lastThrow: number? = nil
 
--- One invisible anchored part carries the emitter; each impact moves it and emits a burst.
+-- One invisible anchored part holds a small ring of emitters; each impact uses the next one,
+-- so two hits in the same frame each get their own puff.
 local puffAnchor = Instance.new("Part")
 puffAnchor.Name = "SnowballPuff"
 puffAnchor.Anchored = true
@@ -32,29 +33,46 @@ puffAnchor.CanQuery = false
 puffAnchor.CanTouch = false
 puffAnchor.Transparency = 1
 puffAnchor.Size = Vector3.one
-local puff = Instance.new("ParticleEmitter")
-puff.Texture = PUFF_TEXTURE
-puff.Rate = 0
-puff.Lifetime = NumberRange.new(settings.PuffSeconds)
-puff.Speed = NumberRange.new(settings.PuffSpeed)
-puff.SpreadAngle = Vector2.new(180, 180)
-puff.Size = NumberSequence.new({
-	NumberSequenceKeypoint.new(0, settings.PuffSize),
-	NumberSequenceKeypoint.new(1, 0),
-})
-puff.Transparency = NumberSequence.new({
-	NumberSequenceKeypoint.new(0, 0.1),
-	NumberSequenceKeypoint.new(1, 1),
-})
-puff.LightEmission = 0.3
-puff.Parent = puffAnchor
+puffAnchor.CFrame = CFrame.identity
+local puffs: { { attachment: Attachment, emitter: ParticleEmitter } } = {}
+for i = 1, settings.PuffPool do
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "Puff" .. i
+	local puff = Instance.new("ParticleEmitter")
+	puff.Texture = PUFF_TEXTURE
+	puff.Rate = 0
+	puff.Lifetime = NumberRange.new(settings.PuffSeconds)
+	puff.Speed = NumberRange.new(settings.PuffSpeed)
+	puff.SpreadAngle = Vector2.new(180, 180)
+	puff.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, settings.PuffSize),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	puff.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	puff.LightEmission = 0.3
+	puff.Parent = attachment
+	attachment.Parent = puffAnchor
+	table.insert(puffs, { attachment = attachment, emitter = puff })
+end
 puffAnchor.Parent = workspace
+local nextPuff = 1
 
 impactRemote.OnClientEvent:Connect(function(at: unknown)
-	if SnowballMath.isFiniteVector(at) then
-		puffAnchor.Position = at :: Vector3
-		puff:Emit(settings.PuffCount)
+	if not SnowballMath.isFiniteVector(at) then
+		return
 	end
+	local hit = at :: Vector3
+	local camera = workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - hit).Magnitude > settings.PuffCullDistance then
+		return
+	end
+	local slot = puffs[nextPuff]
+	nextPuff = nextPuff % #puffs + 1
+	slot.attachment.WorldPosition = hit
+	slot.emitter:Emit(settings.PuffCount)
 end)
 
 local function aimPoint(character: Model): Vector3

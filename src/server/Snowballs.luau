@@ -98,11 +98,19 @@ local function makeSnowball(player: Player, pile: Vector3)
 	local tool = findTool(player)
 	if tool then
 		setCount(tool, SnowballMath.addCount(heldCount(tool), settings.PerMake, settings.MaxHeld))
-		return
+	else
+		local backpack = player:FindFirstChildOfClass("Backpack")
+		if not backpack then
+			return
+		end
+		tool = newTool(SnowballMath.addCount(0, settings.PerMake, settings.MaxHeld))
+		tool.Parent = backpack
 	end
-	local backpack = player:FindFirstChildOfClass("Backpack")
-	if backpack then
-		newTool(SnowballMath.addCount(0, settings.PerMake, settings.MaxHeld)).Parent = backpack
+	-- The Backpack hotbar is hidden (SnackStandUI), so the server puts the snowball in hand.
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid and tool.Parent ~= character then
+		humanoid:EquipTool(tool)
 	end
 end
 
@@ -195,9 +203,9 @@ local function launch(player: Player, character: Model, start: Vector3, aim: Vec
 	ball.CanTouch = false
 	ball.CanQuery = false
 	ball.CFrame = CFrame.new(start)
-	ball.AssemblyLinearVelocity = velocity
 	ball.Parent = ballsFolder
 	ball:SetNetworkOwner(nil)
+	ball.AssemblyLinearVelocity = velocity -- set once it is in the world so physics keeps it
 	Debris:AddItem(ball, settings.LifetimeSeconds + settings.StraySweepSeconds)
 
 	local params = RaycastParams.new()
