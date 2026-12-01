@@ -1,0 +1,55 @@
+--!strict
+--[[
+Run from Studio command bar:
+
+	require(game.ReplicatedStorage.Shared["ToolTrayMath.spec"])()
+]]
+
+local Config = require(script.Parent.Config)
+local ToolTrayMath = require(script.Parent.ToolTrayMath)
+
+local function eq(actual: any, expected: any, label: string)
+	if actual ~= expected then
+		error(("%s: expected %s, got %s"):format(label, tostring(expected), tostring(actual)), 2)
+	end
+end
+
+local function run()
+	local cfg = Config.ToolTray
+	assert(cfg.ButtonHeight >= 44, "ToolTray button height must be >= 44px for phones")
+
+	eq(ToolTrayMath.FormatCaption("Snowball", ""), "Snowball", "name without tip")
+	eq(ToolTrayMath.FormatCaption(" Hot cocoa ", " Warm sip "), "Hot cocoa\nWarm sip", "name + tip")
+	eq(ToolTrayMath.FormatCaption("   ", "   "), "Tool", "blank fallback")
+
+	eq(ToolTrayMath.TrayHeight(0, 46, 5), 0, "empty height")
+	eq(ToolTrayMath.TrayHeight(1, 46, 5), 46, "one button")
+	eq(ToolTrayMath.TrayHeight(3, 46, 5), 148, "three buttons")
+
+	eq(ToolTrayMath.BottomOffset(1280, false, nil, cfg), cfg.BottomOffset, "desktop")
+	eq(ToolTrayMath.BottomOffset(360, true, 120, cfg), cfg.NarrowTouchBottomOffset, "portrait")
+	eq(ToolTrayMath.BottomOffset(844, true, 110, cfg), 122, "landscape clears jump")
+	eq(ToolTrayMath.BottomOffset(1024, true, 170, cfg), 182, "tablet clears large jump")
+	eq(ToolTrayMath.BottomOffset(844, true, nil, cfg), cfg.TouchBottomOffset, "touch fallback")
+
+	local tools = { "Snowball", "Hot cocoa" }
+	local action, target = ToolTrayMath.PickGamepadTarget(tools, "Snowball", "Hot cocoa")
+	eq(action, "unequip", "held unequipped")
+	eq(target, "Snowball", "held target")
+
+	action, target = ToolTrayMath.PickGamepadTarget(tools, nil, "Snowball")
+	eq(action, "equip", "re-equips last")
+	eq(target, "Snowball", "last target")
+
+	action, target = ToolTrayMath.PickGamepadTarget(tools, nil, "Removed")
+	eq(action, "equip", "falls back to newest")
+	eq(target, "Hot cocoa", "newest target")
+
+	action, target = ToolTrayMath.PickGamepadTarget({}, nil, nil)
+	eq(action, "none", "empty no-op")
+	eq(target, nil, "empty target")
+
+	print("ToolTrayMath.spec: 17 passed")
+end
+
+return run

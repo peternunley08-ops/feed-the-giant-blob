@@ -2033,6 +2033,36 @@ local Config = {
 		NewYearBurstsPerShow = 3,
 		NewYearMinQualityLevel = 3,
 	},
+	-- Tool tray (issue #233): lets players equip and put away Backpack Tools while
+	-- SnackStandUI keeps the Roblox Backpack CoreGui hidden for the snack hotbar.
+	ToolTray = table.freeze({
+		DisplayOrder = 5,
+		ButtonWidth = 128,
+		ButtonHeight = 46, -- >= 44 px minimum touch target for phones
+		ButtonGap = 5,
+		CornerRadius = 12,
+		StrokeThickness = 2,
+		HeldStrokeThickness = 3,
+		PaddingX = 8,
+		PaddingY = 4,
+		MinTextSize = 10,
+		MaxTextSize = 15,
+		RightMargin = 12,
+		-- Clears desktop snack bar (1, -12, height 56) and buff chip (1, -74, height 34).
+		BottomOffset = 116,
+		-- Matches SnackStandUI's narrow-touch breakpoint (bar at -144, buff at -206).
+		NarrowTouchWidth = 580,
+		NarrowTouchBottomOffset = 248,
+		-- Fallback clearance on touch screens before TouchGui.JumpButton is measured.
+		TouchBottomOffset = 148,
+		JumpButtonGap = 12,
+		InkColor = Color3.fromRGB(48, 27, 66),
+		IdleColor = Color3.fromRGB(255, 249, 230),
+		HeldColor = Color3.fromRGB(255, 216, 94),
+		PutAwayKey = Enum.KeyCode.Q,
+		-- ButtonY is taken by BabyGift's ProximityPrompt; ButtonR1 is free with Backpack hidden.
+		GamepadToggleKey = Enum.KeyCode.ButtonR1,
+	}),
 }
 
 for _, food in Config.Foods do
