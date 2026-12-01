@@ -199,6 +199,11 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 				and current ~= nil
 				and LeashMath.isFar((current - cameraPos).Magnitude, Config.LeashMaxVisibleStuds)
 			setShown(state, anchor ~= nil and not far, not far)
+			-- FoodFx reads this to skip throw visuals while the pet is out walking.
+			local leashed = anchor ~= nil
+			if baby:GetAttribute("Leashed") ~= leashed then
+				baby:SetAttribute("Leashed", leashed)
+			end
 
 			state.acc += dt
 			if far and not LeashMath.rateDue(state.acc, Config.LeashFarUpdateHz) then

@@ -396,12 +396,8 @@ function FoodFx.Init()
 			end
 			-- A leashed baby out walking with its owner (#244) throws nothing visible; a
 			-- 0.38 s throw from across the map would streak through buildings.
-			if blob and mouth then
-				local extents = blob:GetExtentsSize()
-				local reach = math.max(extents.X, extents.Z) / 2 + Config.LeashOrbitNearStuds * 2
-				if (hand.Position - mouth.Position).Magnitude > reach then
-					return
-				end
+			if hand:GetAttribute("Leashed") == true then
+				return
 			end
 		end
 		local template = foodTemplate(foodId)
