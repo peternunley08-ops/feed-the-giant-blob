@@ -20,6 +20,7 @@ local VillageHomes = require(script.Parent.VillageHomes)
 local VillageInteriors = require(script.Parent.VillageInteriors)
 local ToyBook = require(script.Parent.ToyBook)
 local VillageLife = require(script.Parent.VillageLife)
+local VillageShopkeepers = require(script.Parent.VillageShopkeepers)
 local VillageShops = require(script.Parent.VillageShops)
 local WinterSky = require(script.Parent.WinterSky)
 local WinterScenes = require(script.Parent.WinterScenes)
@@ -366,6 +367,8 @@ VillageInteriors.start(folder) -- 6c2. Swinging doors and flickering hearths for
 VillageShops.start(folder)
 ToyBook.start(folder) -- 6c4. Toy workshop and bookshop props (train, jack-in-the-box, lore books).
 BellTower.build(folder, ground) -- 6c5. Bell tower whose clock follows the sky and rings each hour.
+-- 6c6. A friendly shopkeeper behind each shop counter (sway, wave, speech bubble).
+VillageShopkeepers.start(folder)
 
 -- 6d. Village magic: sky lanterns, wisps, giant snowflakes and floating candles.
 FloatingMagic.start(folder, lampTops)

@@ -2061,6 +2061,73 @@ local Config = {
 				}),
 			}),
 		}),
+		-- Village shopkeepers (issue #238, VillageShopkeepers.luau): one blocky keeper behind each
+		-- shop counter. Client-only and cosmetic. A Looks entry only gets a keeper when its Kind has a
+		-- VillageHomesLayout.COUNTERS entry (Books has none yet), so a new shop is one entry here.
+		Shopkeepers = table.freeze({
+			Behind = 2.4, -- studs from the counter center toward the back wall, in room Z
+			MinSpacing = 3, -- studs from every Treats (#230) and shop prop (#231) prompt anchor
+			CullDistance = 100, -- studs from camera; farther keepers freeze and hide their bubble
+			NearDistance = 16, -- studs from a player inside the shop that count as "came near"
+			LeaveDistance = 20, -- must walk this far to reset, so edge-standing does not flicker
+			SwayHz = 0.35,
+			SwayYawDeg = 4,
+			SwayBobStuds = 0.07,
+			WaveSeconds = 2.2,
+			WaveSwings = 3,
+			WaveRaiseDeg = 150, -- arm angle from hanging down; 180 is straight up
+			WaveSwingDeg = 18,
+			BubbleSeconds = 4.5,
+			BubbleCooldown = 8, -- seconds before the same keeper speaks again
+			BubbleSize = UDim2.fromOffset(210, 62),
+			BubbleLift = 2.3, -- studs above the head
+			Looks = table.freeze({
+				table.freeze({
+					Kind = "Coffee",
+					Apron = Color3.fromRGB(125, 85, 55),
+					Hat = Color3.fromRGB(235, 60, 75),
+					Crown = 0.55, -- hat crown height in studs
+					Lines = table.freeze({
+						"Fresh cocoa, hot and cozy!",
+						"Welcome in! Warm up by the lanterns.",
+						"Marshmallows make everything better.",
+					}),
+				}),
+				table.freeze({
+					Kind = "Bakery",
+					Apron = Color3.fromRGB(255, 165, 190),
+					Hat = Color3.fromRGB(250, 252, 255),
+					Crown = 1.1,
+					Lines = table.freeze({
+						"Mmm, the gingerbread is ready!",
+						"Come smell the warm cookies!",
+						"Careful, the oven is toasty!",
+					}),
+				}),
+				table.freeze({
+					Kind = "Sweets",
+					Apron = Color3.fromRGB(80, 180, 255),
+					Hat = Color3.fromRGB(255, 130, 200),
+					Crown = 0.8,
+					Lines = table.freeze({
+						"Peppermint swirls and gumdrops!",
+						"Give the candy wheel a spin!",
+						"Sweet to see you today!",
+					}),
+				}),
+				table.freeze({
+					Kind = "Toys",
+					Apron = Color3.fromRGB(80, 210, 120),
+					Hat = Color3.fromRGB(255, 205, 70),
+					Crown = 0.7,
+					Lines = table.freeze({
+						"Peek at the toy train!",
+						"Something fun is in every box!",
+						"Welcome to the toy workshop!",
+					}),
+				}),
+			}),
+		}),
 		-- Ice skating on the lake + skate rental shack (issue #221, IceSkating.luau).
 		-- Free and client-only: other players do not see your skates.
 		Skating = table.freeze({

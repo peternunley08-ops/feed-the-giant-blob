@@ -207,7 +207,11 @@ local function build(
 	-- Furniture helpers (x, z are room coordinates; the door is at -Z).
 	local function counter(x: number, z: number, len: number)
 		box(Vector3.new(len, 3.4, 2.2), at(x, F + 1.7, z), WOOD, Enum.Material.Wood, true)
-		box(Vector3.new(len + 0.4, 0.3, 2.6), at(x, F + 3.55, z), WOOD_DARK)
+		box(
+			Vector3.new(len + 0.4, 0.3, VillageHomesLayout.COUNTER_DEPTH),
+			at(x, F + 3.55, z),
+			WOOD_DARK
+		)
 	end
 	local function tableSet(x: number, z: number)
 		round(x, z, 0, 2.6, 0.5, WOOD_DARK)
@@ -266,8 +270,11 @@ local function build(
 
 	-- Inside: what makes each building different.
 	local name = slot.kind
+	local counterAt = VillageHomesLayout.COUNTERS[name]
+	if counterAt then
+		counter(counterAt[1], counterAt[2], counterAt[3])
+	end
 	if name == "Coffee" then
-		counter(0, 4.5, 12)
 		box(Vector3.new(2.2, 2, 1.4), at(-3.5, F + 4.7, 4.5), STEEL, Enum.Material.Metal)
 		B.bulb(at(-3.5, F + 5, 3.75), RED, 0.4)
 		B.part(Ball, Vector3.new(1.8, 1.4, 1.8), at(3.5, F + 4.4, 4.5), WHITE, Enum.Material.Glass).Transparency =
@@ -282,7 +289,6 @@ local function build(
 			B.part(Ball, Vector3.new(2.2, 2.6, 2.2), at(x * 1.43, F + 2.6, -7.4), PINE)
 		end
 	elseif name == "Bakery" or name == "Sweets" then
-		counter(0, 4.5, 10)
 		sideShelves(10)
 		if name == "Bakery" then
 			box(
@@ -305,7 +311,6 @@ local function build(
 			)
 		end
 	elseif name == "Toys" then
-		counter(0, 5, 8)
 		sideShelves(12)
 		B.part(Ball, Vector3.new(3.2, 3, 3.2), at(4.5, F + 1.5, 2), Color3.fromRGB(120, 220, 120))
 		for _, x in { 3.9, 5.1 } do

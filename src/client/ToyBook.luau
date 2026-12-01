@@ -363,7 +363,7 @@ local function buildToys(
 	end)
 
 	-- Two wall shelves of wooden toys over the counter.
-	for _, y in { 6.4, 8.6 } do
+	for _, y in { 8.2, 10.2 } do -- above the shopkeeper's head and hat (#238)
 		B.part(Block, v3(13, 0.25, 1.1), at(0, y, BACK - 0.55), WOOD_DARK, Wood)
 		for x = -6, 6, 1.3 do
 			local kind, color, z = rng:NextInteger(1, 4), BlobmasParts.pick(rng, BULBS), BACK - 0.6
