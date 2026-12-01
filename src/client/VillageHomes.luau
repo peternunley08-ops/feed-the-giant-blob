@@ -358,9 +358,17 @@ function VillageHomes.build(decorFolder: Folder, ground: Instance?)
 		local points = VillageHomesLayout.corners(slot)
 		table.insert(points, slot.base.Position)
 		local baseY, skirt = GroundSnap.fit(GroundSnap.sample(points, surfaces))
-		local doorY =
-			GroundSnap.sample({ (slot.base * CFrame.new(0, 0, -HD - 1.5)).Position }, surfaces)[1]
-		local stepDrop = if doorY then math.max(0, baseY - doorY) else 0
+		-- The doorstep's four corners; its lowest hit sets how far the step reaches down.
+		local stepPoints: { Vector3 } = {}
+		for _, x in { -(DOOR_W + 2) / 2, (DOOR_W + 2) / 2 } do
+			for _, z in { -HD, -HD - 3 } do
+				table.insert(stepPoints, (slot.base * CFrame.new(x, 0, z)).Position)
+			end
+		end
+		local stepHits = GroundSnap.sample(stepPoints, surfaces)
+		local stepDrop = if #stepHits > 0
+			then math.max(0, baseY - math.min(table.unpack(stepHits)))
+			else 0
 		local model = Instance.new("Model")
 		model.Name = slot.kind
 		model.Parent = folder
