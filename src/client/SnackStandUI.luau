@@ -553,11 +553,6 @@ function SnackStandUI.Init()
 		connections,
 		ReplicatedStorage:GetAttributeChangedSignal("SnackStockSnapshotJson"):Connect(refresh)
 	)
-	task.spawn(function()
-		local cash = player:WaitForChild("leaderstats"):WaitForChild("Cash")
-		table.insert(connections, cash.Changed:Connect(refresh))
-		refresh()
-	end)
 
 	local nextPlotCheck = 0
 	local lastSecond = -1
@@ -677,6 +672,14 @@ function SnackStandUI.Init()
 	refresh()
 	update()
 	table.insert(connections, RunService.Heartbeat:Connect(update))
+	task.spawn(function()
+		local cash = player:WaitForChild("leaderstats"):WaitForChild("Cash")
+		-- Destroyed while waiting: its connections were already cleaned up.
+		if gui.Parent then
+			table.insert(connections, cash.Changed:Connect(refresh))
+			refresh()
+		end
+	end)
 end
 
 return SnackStandUI
