@@ -1286,6 +1286,8 @@ local Config = {
 			FireCrackleVolume = 0.45,
 			PondFriction = 0.02,
 			PondFrictionWeight = 100,
+			PondOffset = Vector3.new(18, 0, -14), -- frozen pond offset from Center (matches ChristmasVillage)
+			PondRadius = 5.5, -- frozen pond ice radius (11-stud diameter in ChristmasVillage)
 			VillagerWalkSpeed = 2.8,
 			VillagerSkatePeriod = 28,
 			VillagerSkateRadius = 4.2,
@@ -1476,6 +1478,8 @@ local Config = {
 			Lake = table.freeze({
 				Center = Vector3.new(-214, 0, -88),
 				Radius = 26,
+				LobeOffset = Vector3.new(0.55, 0, 0.35), -- second ice lobe offset in multiples of Radius (matches WinterScenes)
+				LobeRadiusScale = 0.6, -- second ice lobe radius as a share of Radius (width 1.2r in WinterScenes)
 				SkipRadius = 50,
 				Seed = 3110,
 			}),
@@ -1625,11 +1629,12 @@ local Config = {
 			CullDistance = 120, -- studs from the camera; farther characters are skipped
 			PoolCap = 120, -- fixed print pool; oldest print is reused first
 			StrideStuds = 2.6, -- horizontal travel before stamping the next print
+			MinMoveStuds = 0.05, -- minimum horizontal root displacement per tick to count as walking
 			SideOffset = 0.45, -- left/right half-stance width in studs
 			Size = Vector3.new(0.75, 0.08, 1.35), -- thin flat oval (width, thickness, length)
 			GroundLift = 0.02, -- lift along ground normal so prints never z-fight
 			RayUpOffset = 1, -- downward ray start above HumanoidRootPart
-			RayDownLength = 10, -- downward ray reach in studs
+			GroundSlack = 0.75, -- extra downward reach past HipHeight + root half-height for grounded check
 			FadeSeconds = 8, -- how long a print takes to fade out completely
 			BaseTransparency = 0.25, -- starting transparency of a fresh print
 			BreathMinSeconds = 2.8, -- min pause between frosty breath puffs per character
@@ -1650,7 +1655,7 @@ local Config = {
 			BreathLightInfluence = 0.6,
 			BreathRotSpeed = NumberRange.new(-40, 40),
 			BreathRotation = NumberRange.new(0, 360),
-			RoofRayStuds = 16, -- upward ray length to detect a roof over other players
+			RoofRayStuds = 16, -- upward ray length to detect an overhead roof
 		}),
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).

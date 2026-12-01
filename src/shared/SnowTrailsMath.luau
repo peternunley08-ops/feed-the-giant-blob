@@ -1,10 +1,32 @@
 --!strict
 -- Pure math for SnowTrails (issue #223): alternating left/right stride tracking, ground-aligned
--- footprint placement, lake-ice exclusion, and fade-out curve.
+-- footprint placement, lake/pond ice exclusion, and fade-out curve.
+
+local Config = require(script.Parent.Config)
+
+local LAKE = Config.Season.Scenes.Lake
+local VILLAGE = Config.Season.Village
+
+export type IceDisc = { center: Vector3, radius: number }
 
 local SnowTrailsMath = {}
 
 local EPSILON = 1e-4
+
+local ICE_DISCS: { IceDisc } = table.freeze({
+	-- Frozen skating lake main circle (WinterScenes.buildLake).
+	table.freeze({ center = LAKE.Center, radius = LAKE.Radius }),
+	-- Frozen skating lake second lobe: offset (0.55r, 0, 0.35r), width 1.2r (radius 0.6r).
+	table.freeze({
+		center = LAKE.Center + LAKE.LobeOffset * LAKE.Radius,
+		radius = LAKE.Radius * LAKE.LobeRadiusScale,
+	}),
+	-- Blobmas Village plaza pond (ChristmasVillage.build).
+	table.freeze({
+		center = VILLAGE.Center + VILLAGE.PondOffset,
+		radius = VILLAGE.PondRadius,
+	}),
+})
 
 -- Alternates left (-1) and right (+1) footsteps.
 function SnowTrailsMath.nextSide(side: number): number
@@ -65,10 +87,21 @@ function SnowTrailsMath.fadeTransparency(
 	return baseTransparency + (1 - baseTransparency) * (t * t)
 end
 
--- Flat XZ circle check (used to keep snow prints off the frozen skating lake).
+-- Flat XZ circle check.
 function SnowTrailsMath.inCircle(pos: Vector3, center: Vector3, radius: number): boolean
 	local dx, dz = pos.X - center.X, pos.Z - center.Z
 	return dx * dx + dz * dz <= radius * radius
+end
+
+-- Flat XZ check against every frozen ice disc (lake main circle, lake second lobe, and village
+-- plaza pond). Accepts an optional disc list for testing; defaults to the Config ice discs.
+function SnowTrailsMath.isOnIce(pos: Vector3, discs: { IceDisc }?): boolean
+	for _, disc in discs or ICE_DISCS do
+		if SnowTrailsMath.inCircle(pos, disc.center, disc.radius) then
+			return true
+		end
+	end
+	return false
 end
 
 return table.freeze(SnowTrailsMath)

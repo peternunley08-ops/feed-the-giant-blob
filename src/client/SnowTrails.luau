@@ -13,7 +13,6 @@ local VillageHomesLayout = require(ReplicatedStorage.Shared.VillageHomesLayout)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 
 local CFG = Config.Season.Footprints
-local LAKE = Config.Season.Scenes.Lake
 local PRINT_COLOR = Color3.fromRGB(196, 214, 236) -- slightly darker cool white against snow
 local BREATH_COLOR = Color3.fromRGB(240, 248, 255) -- soft frosty white
 
@@ -61,7 +60,7 @@ local function makeBreath(head: BasePart): (Attachment, ParticleEmitter)
 	return att, emitter
 end
 
-function SnowTrails.start(decorFolder: Folder)
+function SnowTrails.start(decorFolder: Folder, ground: Instance?)
 	if not Config.Season.Christmas then
 		return
 	end
@@ -71,6 +70,7 @@ function SnowTrails.start(decorFolder: Folder)
 	folder.Parent = decorFolder
 
 	-- Pre-allocate the fixed footprint pool (no per-frame Instance.new).
+	-- shortcut: PoolCap shared by all walkers, oldest prints recycle early with 3+ walkers nearby; give the local player a reserved share if playtests show it
 	local builder = BlobmasParts.makeBuilder(folder)
 	local pool: { PrintSlot } = table.create(CFG.PoolCap)
 	for i = 1, CFG.PoolCap do
@@ -90,20 +90,23 @@ function SnowTrails.start(decorFolder: Folder)
 	local rng = Random.new()
 	local tracks: { [Player]: Track } = {}
 
-	local rayParams = RaycastParams.new()
-	rayParams.FilterType = Enum.RaycastFilterType.Exclude
-	rayParams.IgnoreWater = true
-	rayParams.RespectCanCollide = true
-
-	local function refreshRayFilter()
-		local ignored: { Instance } = { folder }
-		for _, track in tracks do
-			if track.character then
-				table.insert(ignored, track.character)
-			end
-		end
-		rayParams.FilterDescendantsInstances = ignored
+	-- Footprints stamp on the map ground / Terrain only (matching ChristmasDecor / GroundSnap).
+	local map = workspace:FindFirstChild("Map")
+	local groundPart = ground or (map and map:FindFirstChild("Ground"))
+	local groundSurfaces: { Instance } = { workspace.Terrain }
+	if groundPart then
+		table.insert(groundSurfaces, groundPart)
 	end
+	local groundRayParams = RaycastParams.new()
+	groundRayParams.FilterType = Enum.RaycastFilterType.Include
+	groundRayParams.FilterDescendantsInstances = groundSurfaces
+	groundRayParams.IgnoreWater = true
+
+	-- Breath roof check excludes the breathing character so it never hits its own head/accessories.
+	local roofRayParams = RaycastParams.new()
+	roofRayParams.FilterType = Enum.RaycastFilterType.Exclude
+	roofRayParams.IgnoreWater = true
+	roofRayParams.RespectCanCollide = true
 
 	local function clearCharacter(track: Track)
 		if track.breathAttachment then
@@ -111,14 +114,12 @@ function SnowTrails.start(decorFolder: Folder)
 			track.breathAttachment, track.breathEmitter = nil, nil
 		end
 		track.character, track.lastPos, track.carry = nil, nil, 0
-		refreshRayFilter()
 	end
 
 	local function setCharacter(track: Track, character: Model)
 		clearCharacter(track)
 		track.character = character
 		track.nextBreathAt = os.clock() + rng:NextNumber(CFG.BreathMinSeconds, CFG.BreathMaxSeconds)
-		refreshRayFilter()
 	end
 
 	local function watchPlayer(player: Player)
@@ -162,7 +163,6 @@ function SnowTrails.start(decorFolder: Folder)
 	for _, player in Players:GetPlayers() do
 		watchPlayer(player)
 	end
-	refreshRayFilter()
 
 	local playerAddedConn = Players.PlayerAdded:Connect(watchPlayer)
 	local playerRemovingConn = Players.PlayerRemoving:Connect(unwatchPlayer)
@@ -205,35 +205,42 @@ function SnowTrails.start(decorFolder: Folder)
 			then track.player:GetAttribute("Indoors") == true
 			else VillageHomesLayout.inside(rootPos) ~= nil
 
-		-- Footprints: walking on ground, outdoors, off the frozen lake / pond ice.
-		local walkingOnSnow = not indoors
-			and humanoid.FloorMaterial ~= Enum.Material.Air
-			and humanoid.FloorMaterial ~= Enum.Material.Ice
-			and humanoid.MoveDirection.Magnitude > 0
-			and not SnowTrailsMath.inCircle(rootPos, LAKE.Center, LAKE.Radius)
-
-		if walkingOnSnow then
+		-- Footprints: outdoors, off frozen lake/pond ice, moving horizontally on map ground.
+		-- Derived from root displacement + downward ray for every character (local and remote)
+		-- because Humanoid.FloorMaterial and Humanoid.MoveDirection do not replicate.
+		if indoors or SnowTrailsMath.isOnIce(rootPos) then
+			track.lastPos = nil
+		else
 			local prev = track.lastPos
-			track.lastPos = rootPos
-			if prev then
-				local shouldStamp, nextCarry, nextSide = SnowTrailsMath.advanceStride(
-					track.carry,
-					rootPos - prev,
-					CFG.StrideStuds,
-					track.side
-				)
-				track.carry, track.side = nextCarry, nextSide
-				if shouldStamp then
+			if not prev then
+				track.lastPos = rootPos
+			else
+				local move = Vector3.new(rootPos.X - prev.X, 0, rootPos.Z - prev.Z)
+				if move.Magnitude >= CFG.MinMoveStuds then
+					local maxBelow = humanoid.HipHeight + root.Size.Y * 0.5 + CFG.GroundSlack
 					local origin = rootPos + Vector3.new(0, CFG.RayUpOffset, 0)
-					local hit =
-						workspace:Raycast(origin, Vector3.new(0, -CFG.RayDownLength, 0), rayParams)
-					if hit and hit.Material ~= Enum.Material.Ice then
-						stampFootprint(hit, humanoid.MoveDirection, nextSide, now)
+					local hit = workspace:Raycast(
+						origin,
+						Vector3.new(0, -(CFG.RayUpOffset + maxBelow), 0),
+						groundRayParams
+					)
+					if hit then
+						track.lastPos = rootPos
+						local shouldStamp, nextCarry, nextSide = SnowTrailsMath.advanceStride(
+							track.carry,
+							move,
+							CFG.StrideStuds,
+							track.side
+						)
+						track.carry, track.side = nextCarry, nextSide
+						if shouldStamp then
+							stampFootprint(hit, move.Unit, nextSide, now)
+						end
+					else
+						track.lastPos = nil
 					end
 				end
 			end
-		else
-			track.lastPos = nil
 		end
 
 		-- Frosty breath puffs: reuse one emitter per character's head, outdoors only.
@@ -249,13 +256,12 @@ function SnowTrails.start(decorFolder: Folder)
 				track.nextBreathAt = now
 					+ rng:NextNumber(CFG.BreathMinSeconds, CFG.BreathMaxSeconds)
 				if not indoors and track.breathEmitter then
-					local roofed = track.player ~= localPlayer
-						and workspace:Raycast(
-								headInst.Position,
-								Vector3.new(0, CFG.RoofRayStuds, 0),
-								rayParams
-							)
-							~= nil
+					roofRayParams.FilterDescendantsInstances = { character }
+					local roofed = workspace:Raycast(
+						headInst.Position,
+						Vector3.new(0, CFG.RoofRayStuds, 0),
+						roofRayParams
+					) ~= nil
 					if not roofed then
 						track.breathEmitter:Emit(CFG.BreathCount)
 					end

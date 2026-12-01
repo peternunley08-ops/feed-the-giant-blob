@@ -345,7 +345,7 @@ VillageHomes.build(folder, ground)
 FloatingMagic.start(folder, lampTops)
 
 -- 6e. Snow footprints and frosty breath puffs.
-SnowTrails.start(folder)
+SnowTrails.start(folder, ground)
 
 -- 7. Fill every free cell of grass. Each cell has its own seed, so every player sees
 -- the same layout.
