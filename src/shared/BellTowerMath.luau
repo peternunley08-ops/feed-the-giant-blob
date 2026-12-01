@@ -46,4 +46,9 @@ function BellTowerMath.swing(
 	return degrees * math.exp(-elapsed / settleSeconds) * math.sin(2 * math.pi * hz * elapsed)
 end
 
+-- True when at least `gap` seconds have passed since the last chime sequence started.
+function BellTowerMath.canRing(now: number, lastRing: number, gap: number): boolean
+	return now - lastRing >= gap
+end
+
 return BellTowerMath

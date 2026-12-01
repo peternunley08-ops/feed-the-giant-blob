@@ -33,6 +33,10 @@ return function()
 	assert(BellTowerMath.struckHour(4.1, 3.9) == nil, "going backward rings nothing")
 	assert(BellTowerMath.struckHour(5, 5) == nil, "standing still")
 
+	-- Ring gap: first ring always allowed, then one sequence per gap.
+	assert(BellTowerMath.canRing(0, -math.huge, 60), "first ring")
+	assert(not BellTowerMath.canRing(30, 0, 60) and BellTowerMath.canRing(60, 0, 60), "gap")
+
 	-- Swing: still at the start, bigger early than late, and settles.
 	assert(
 		BellTowerMath.swing(0, 16, 1.7, 1.1) == 0 and BellTowerMath.swing(-1, 16, 1.7, 1.1) == 0,

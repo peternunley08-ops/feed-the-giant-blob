@@ -97,8 +97,10 @@ local function buildTower(folder: Folder, base: CFrame, skirt: number)
 		return base * cf(0, y, 0)
 	end
 
-	B.part(Block, v3(WIDTH + 1.4, 1 + skirt, WIDTH + 1.4), at(0.5 - skirt / 2), STONE_DARK, COBBLE)
-	B.part(Block, v3(WIDTH, SHAFT_H, WIDTH), at(1 + SHAFT_H / 2), STONE, BRICK)
+	-- Solid stone so players and the camera can't pass through (makeBuilder parts default to ghosts).
+	B.part(Block, v3(WIDTH + 1.4, 1 + skirt, WIDTH + 1.4), at(0.5 - skirt / 2), STONE_DARK, COBBLE).CanCollide =
+		true
+	B.part(Block, v3(WIDTH, SHAFT_H, WIDTH), at(1 + SHAFT_H / 2), STONE, BRICK).CanCollide = true
 	for _, x in { -half, half } do
 		for _, z in { -half, half } do
 			B.part(
@@ -107,7 +109,8 @@ local function buildTower(folder: Folder, base: CFrame, skirt: number)
 				base * cf(x, 1 + SHAFT_H / 2, z),
 				STONE_DARK,
 				COBBLE
-			)
+			).CanCollide =
+				true
 		end
 	end
 
@@ -217,13 +220,18 @@ function BellTower.build(decorFolder: Folder, ground: Instance?)
 	end
 
 	local center = base.Position + v3(0, BELFRY_Y, 0)
-	local clock, handClock, prevClockTime = 0, math.huge, Lighting.ClockTime
+	local clock, handClock, lastRing = 0, math.huge, -math.huge
+	-- nil until the first frame: WinterSky sets ClockTime on its first Heartbeat, so reading it
+	-- at build time could compare the place default against real sky time and ring on join.
+	local prevClockTime: number? = nil
 	local queued, nextChime, voice = 0, 0, 1
 	local swingStart, swinging, grouped = -math.huge, false, false
 	local connection = RunService.Heartbeat:Connect(function(dt)
 		clock += dt
 		local clockTime = Lighting.ClockTime
-		local struck = BellTowerMath.struckHour(prevClockTime, clockTime)
+		local struck = if prevClockTime
+			then BellTowerMath.struckHour(prevClockTime, clockTime)
+			else nil
 		prevClockTime = clockTime
 		if not grouped then
 			local group = SoundFx.SfxGroup()
@@ -239,8 +247,13 @@ function BellTower.build(decorFolder: Folder, ground: Instance?)
 			queued, handClock = 0, math.huge -- far away: nothing rings, and the hands catch up on return
 			return
 		end
-		if struck then
-			queued, nextChime = BellTowerMath.chimeCount(struck), clock
+		-- Sky blends sweep many hours in seconds, so ring at most one full sequence per gap.
+		if
+			struck
+			and queued == 0
+			and BellTowerMath.canRing(clock, lastRing, CFG.RingGapSeconds)
+		then
+			queued, nextChime, lastRing = BellTowerMath.chimeCount(struck), clock, clock
 		end
 		if queued > 0 and clock >= nextChime then
 			queued -= 1

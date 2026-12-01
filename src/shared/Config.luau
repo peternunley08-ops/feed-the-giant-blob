@@ -1887,13 +1887,15 @@ local Config = {
 		-- The clock hands follow Lighting.ClockTime (WinterSky sets it from server time, so every
 		-- player sees the same hands) and the bell rings the hour as 12-hour chimes.
 		BellTower = table.freeze({
-			-- Between the plot lanes at 0 and 45 degrees, just inside the village green's skip circle
-			-- (village center (208, 86) + 53), clear of the plaza, snowball piles and sky deck.
-			Center = Vector3.new(151, 0, 62),
+			-- Between the plot lanes at 0 and 45 degrees, ~62 studs from the village center (208, 86)
+			-- and 12 studs off the plaza-to-village line so it doesn't hide the welcome arch.
+			-- Clear of the plaza, the snowball pile at (196, 70) and the sky deck.
+			Center = Vector3.new(147, 0, 74),
 			SkipRadius = 18, -- decor fill stays this far from the tower center
 			CullDistance = 260, -- studs from the camera; farther the tower stops animating and ringing
 			HandHz = 20, -- clock hand updates per second
 			ChimeInterval = 0.6, -- seconds between chimes of one hour
+			RingGapSeconds = 60, -- at most one chime sequence per minute (sky blends sweep hours fast)
 			ChimeVoices = 3, -- sound pool, so a chime never cuts off the one before it
 			BellSoundId = 9126073001, -- Config.Sounds.CoinDing, slowed down to a deep bell tone
 			BellVolume = 0.55,
