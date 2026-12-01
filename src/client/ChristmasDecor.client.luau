@@ -207,6 +207,16 @@ local function nearPlot(p: Vector3): boolean
 	return false
 end
 
+-- Snow piles are built by the server (Snowballs.luau), so the map check cannot see them.
+local function nearSnowPile(p: Vector3): boolean
+	for _, pile in SEASON.Snowballs.Piles do
+		if flat(p - pile).Magnitude < SEASON.Snowballs.DecorSkipRadius then
+			return true
+		end
+	end
+	return false
+end
+
 local function isFree(p: Vector3): boolean
 	-- The box reaches 0.1 studs above the ground top, so it catches the flat paths too.
 	for _, hit in
@@ -367,6 +377,7 @@ for ix = 0, cells - 1 do
 			and not ChristmasVillageLayout.cellInVillage(p, village.Center, villageSkip)
 			and not WinterScenes.covers(p)
 			and not VillageHomes.covers(p)
+			and not nearSnowPile(p)
 			and isFree(p)
 		then
 			local base = CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)

@@ -30,6 +30,8 @@ return table.freeze({
 	-- Wish lantern dock (issue #216): picked color up, released lantern out to everyone.
 	WishLantern = "WishLantern",
 	WishLanternReleased = "WishLanternReleased",
-	-- Snowballs (issue #222): the aim point of a throw, client to server.
+	-- Snowballs (issue #222): the aim point of a throw (client to server), and where one landed
+	-- (server to every client, which draws the puff).
 	SnowballThrow = "SnowballThrow",
+	SnowballImpact = "SnowballImpact",
 })

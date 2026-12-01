@@ -1,7 +1,9 @@
 --!strict
 -- Throwing a Snowball (issue #222). Using the Tool sends only where to aim: the mouse, or the
 -- camera's look on touch screens. The server checks it and flies the snowball; nothing here
--- decides a hit. The Tool only exists in the Christmas season, so this does nothing otherwise.
+-- decides a hit. The server tells every client where a snowball landed, and each client draws
+-- the white puff itself from one reusable emitter. The Tool only exists in the Christmas season,
+-- so this does nothing otherwise.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,8 +16,46 @@ local SoundFx = require(script.Parent.SoundFx)
 
 local settings = Config.Season.Snowballs
 local player = Players.LocalPlayer
-local throwRemote = ReplicatedStorage:WaitForChild("Remotes")
-	:WaitForChild(RemoteNames.SnowballThrow) :: RemoteEvent
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local throwRemote = remotes:WaitForChild(RemoteNames.SnowballThrow) :: RemoteEvent
+local impactRemote = remotes:WaitForChild(RemoteNames.SnowballImpact) :: RemoteEvent
+local PUFF_TEXTURE = "rbxasset://textures/particles/smoke_main.dds" -- built into the engine
+
+local lastThrow: number? = nil
+
+-- One invisible anchored part carries the emitter; each impact moves it and emits a burst.
+local puffAnchor = Instance.new("Part")
+puffAnchor.Name = "SnowballPuff"
+puffAnchor.Anchored = true
+puffAnchor.CanCollide = false
+puffAnchor.CanQuery = false
+puffAnchor.CanTouch = false
+puffAnchor.Transparency = 1
+puffAnchor.Size = Vector3.one
+local puff = Instance.new("ParticleEmitter")
+puff.Texture = PUFF_TEXTURE
+puff.Rate = 0
+puff.Lifetime = NumberRange.new(settings.PuffSeconds)
+puff.Speed = NumberRange.new(settings.PuffSpeed)
+puff.SpreadAngle = Vector2.new(180, 180)
+puff.Size = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, settings.PuffSize),
+	NumberSequenceKeypoint.new(1, 0),
+})
+puff.Transparency = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.1),
+	NumberSequenceKeypoint.new(1, 1),
+})
+puff.LightEmission = 0.3
+puff.Parent = puffAnchor
+puffAnchor.Parent = workspace
+
+impactRemote.OnClientEvent:Connect(function(at: unknown)
+	if SnowballMath.isFiniteVector(at) then
+		puffAnchor.Position = at :: Vector3
+		puff:Emit(settings.PuffCount)
+	end
+end)
 
 local function aimPoint(character: Model): Vector3
 	local camera = workspace.CurrentCamera
@@ -31,6 +71,10 @@ local function aimPoint(character: Model): Vector3
 end
 
 local function throw()
+	local now = os.clock()
+	if not SnowballMath.canAct(lastThrow, now, settings.ThrowCooldownSeconds) then
+		return
+	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not character or not root or not root:IsA("BasePart") then
@@ -41,6 +85,7 @@ local function throw()
 		aimPoint(character),
 		settings.MaxAimDistance - settings.AimMarginStuds
 	)
+	lastThrow = now
 	throwRemote:FireServer(aim)
 	SoundFx.Play("Throw", nil, nil, settings.ThrowSoundSpeed)
 end

@@ -21,7 +21,6 @@ local Snowballs = {}
 
 local settings = Config.Season.Snowballs
 local SNOW = Color3.fromRGB(246, 250, 255)
-local PUFF_TEXTURE = "rbxasset://textures/particles/smoke_main.dds" -- built into the engine
 
 type Flying = {
 	part: Part,
@@ -31,6 +30,7 @@ type Flying = {
 	params: RaycastParams,
 }
 
+local impactRemote: RemoteEvent -- server to client only, so it needs no RemoteGuard
 local flying: { Flying } = {}
 local flyingByPlayer: { [Player]: number } = {}
 local lastMake: { [Player]: number } = {}
@@ -86,7 +86,7 @@ end
 
 local function makeSnowball(player: Player, pile: Vector3)
 	local root = characterRoot(player)
-	if not root or (root.Position - pile).Magnitude > settings.ReachDistance then
+	if not root or not ((root.Position - pile).Magnitude <= settings.ReachDistance) then
 		return
 	end
 	local now = os.clock()
@@ -165,43 +165,10 @@ local function buildPile(folder: Folder, center: Vector3, index: number)
 	pile.Parent = folder
 end
 
-local function burst(parent: Instance)
-	local puff = Instance.new("ParticleEmitter")
-	puff.Texture = PUFF_TEXTURE
-	puff.Rate = 0
-	puff.Lifetime = NumberRange.new(settings.PuffSeconds)
-	puff.Speed = NumberRange.new(settings.PuffSpeed)
-	puff.SpreadAngle = Vector2.new(180, 180)
-	puff.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, settings.PuffSize),
-		NumberSequenceKeypoint.new(1, 0),
-	})
-	puff.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.1),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	puff.LightEmission = 0.3
-	puff.Parent = parent
-	puff:Emit(settings.PuffCount)
-	Debris:AddItem(puff, settings.PuffCleanupSeconds)
-end
-
--- A landed snowball becomes a puff where it stopped; one that hit a character puffs on them.
-local function impact(ball: Part, hit: Instance?, at: Vector3)
-	local character = hit and hit:FindFirstAncestorOfClass("Model")
-	local root = character
-		and character:FindFirstChildOfClass("Humanoid")
-		and character:FindFirstChild("HumanoidRootPart")
-	if root and root:IsA("BasePart") then
-		burst(root)
-		ball:Destroy()
-		return
-	end
-	ball.Anchored = true
-	ball.CFrame = CFrame.new(at)
-	ball.Transparency = 1
-	burst(ball)
-	Debris:AddItem(ball, settings.PuffCleanupSeconds)
+-- A landed snowball is gone at once; every client draws the puff itself where it stopped.
+local function impact(ball: Part, at: Vector3)
+	impactRemote:FireAllClients(at)
+	ball:Destroy()
 end
 
 local function countDown(player: Player)
@@ -231,7 +198,7 @@ local function launch(player: Player, character: Model, start: Vector3, aim: Vec
 	ball.AssemblyLinearVelocity = velocity
 	ball.Parent = ballsFolder
 	ball:SetNetworkOwner(nil)
-	Debris:AddItem(ball, settings.LifetimeSeconds + settings.PuffCleanupSeconds)
+	Debris:AddItem(ball, settings.LifetimeSeconds + settings.StraySweepSeconds)
 
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -264,11 +231,7 @@ local function step()
 		table.remove(flying, i)
 		countDown(item.owner)
 		if part.Parent then
-			if result then
-				impact(part, result.Instance, result.Position)
-			else
-				impact(part, nil, position)
-			end
+			impact(part, if result then result.Position else position)
 		end
 	end
 end
@@ -291,7 +254,7 @@ local function throw(player: Player, aim: Vector3)
 	end
 	local start = handle.Position
 	if
-		(start - root.Position).Magnitude > settings.HandReach
+		not ((start - root.Position).Magnitude <= settings.HandReach)
 		or not SnowballMath.validAim(aim, root.Position, settings.MaxAimDistance)
 	then
 		return
@@ -330,6 +293,10 @@ function Snowballs.Init()
 	end
 	piles.Parent = workspace
 	ballsFolder.Parent = workspace
+	local remote = ReplicatedStorage:WaitForChild("Remotes")
+		:WaitForChild(RemoteNames.SnowballImpact)
+	assert(remote:IsA("RemoteEvent"), "SnowballImpact must be a RemoteEvent")
+	impactRemote = remote
 
 	RemoteGuard.On(RemoteNames.SnowballThrow, settings.ThrowsPerSecond, validThrow, throw)
 	RunService.Heartbeat:Connect(step)

@@ -1381,13 +1381,14 @@ local Config = {
 			MinFlightSeconds = 0.35,
 			MaxFlightSeconds = 2,
 			LifetimeSeconds = 4, -- a snowball that hits nothing bursts after this long
+			StraySweepSeconds = 1.5, -- Debris sweeps a ball this long after its lifetime, if it somehow stays
 			BallSize = 1.1,
 			PerPlayerCap = 4, -- flying snowballs per player
 			TotalCap = 40, -- flying snowballs on the server
-			-- The white puff when a snowball lands or hits someone.
+			DecorSkipRadius = 14, -- the Christmas decor fill keeps this far from a pile
+			-- The white puff each client draws where a snowball lands or hits someone.
 			PuffCount = 14,
 			PuffSeconds = 0.8, -- how long each puff particle lives
-			PuffCleanupSeconds = 1.5, -- the finished puff is destroyed after this long (Debris)
 			PuffSize = 1.6,
 			PuffSpeed = 6,
 			ThrowSoundSpeed = 1.35, -- Throw sound pitch for a snowball (the food throw uses 1)
