@@ -1286,6 +1286,8 @@ local Config = {
 			FireCrackleVolume = 0.45,
 			PondFriction = 0.02,
 			PondFrictionWeight = 100,
+			PondOffset = Vector3.new(18, 0, -14), -- frozen pond offset from Center (matches ChristmasVillage)
+			PondRadius = 5.5, -- frozen pond ice radius (11-stud diameter in ChristmasVillage)
 			VillagerWalkSpeed = 2.8,
 			VillagerSkatePeriod = 28,
 			VillagerSkateRadius = 4.2,
@@ -1338,6 +1340,62 @@ local Config = {
 			LanternSize = Vector3.new(1.6, 2.2, 1.6),
 			LightRange = 14,
 			LightBrightness = 1.4,
+		}),
+		-- Snowball piles (issue #222, Snowballs.luau / SnowballThrow.client.luau): make a snowball at a
+		-- pile, throw it at anyone. It only puffs; it never hurts, pushes or touches coins or blobs.
+		Snowballs = table.freeze({
+			-- Plaza (r 52, between the paths), the market street's plaza side, and the village green.
+			Piles = table.freeze({
+				Vector3.new(59.1, 0, 24.5), -- plaza piles sit at r=64, clear of the r=50 pines and SquishPark
+				Vector3.new(-59.1, 0, 24.5),
+				Vector3.new(24.5, 0, -59.1),
+				Vector3.new(95, 0, -189),
+				Vector3.new(66, 0, -202),
+				Vector3.new(220, 0, 102),
+				Vector3.new(196, 0, 70),
+			}),
+			ToolName = "Snowball", -- the Tool's name; the client finds it by this
+			CountAttribute = "Count",
+			Seed = 7222,
+			-- Pile look: a lumpy mound of overlapping snow balls with a few sparkles.
+			BallsMin = 3,
+			BallsMax = 5,
+			BallSizeMin = 3.2,
+			BallSizeMax = 5.2,
+			MoundSpread = 2.4, -- studs the lumps wander from the pile center
+			SinkShare = 0.3, -- share of each lump sunk into the ground
+			SparkleRate = 3,
+			SparkleSeconds = 1.6,
+			-- Making a snowball.
+			PromptDistance = 8,
+			PromptHoldSeconds = 0.3,
+			ReachDistance = 12, -- the server's own check; a bit looser than the prompt for lag
+			MakeCooldownSeconds = 1,
+			PerMake = 2,
+			MaxHeld = 10,
+			-- Throwing one.
+			ThrowsPerSecond = 3, -- RemoteGuard rate; ThrowCooldownSeconds is the real limit
+			ThrowCooldownSeconds = 0.5,
+			MaxAimDistance = 90, -- aim must be this close to the thrower
+			AimMarginStuds = 6, -- the client aims this far inside the limit so lag never fails the check
+			HandReach = 8, -- the Tool's handle must be this close to the character's root
+			Speed = 60, -- studs per second the lob aims for
+			MinFlightSeconds = 0.35,
+			MaxFlightSeconds = 2,
+			LifetimeSeconds = 4, -- a snowball that hits nothing bursts after this long
+			StraySweepSeconds = 1.5, -- Debris sweeps a ball this long after its lifetime, if it somehow stays
+			BallSize = 1.1,
+			PerPlayerCap = 4, -- flying snowballs per player
+			TotalCap = 40, -- flying snowballs on the server
+			DecorSkipRadius = 14, -- the Christmas decor fill keeps this far from a pile
+			-- The white puff each client draws where a snowball lands or hits someone.
+			PuffCount = 14,
+			PuffPool = 6, -- puffs that can show at once, so same-frame hits don't share one
+			PuffCullDistance = 200, -- studs from the camera; farther hits show no puff
+			PuffSeconds = 0.8, -- how long each puff particle lives
+			PuffSize = 1.6,
+			PuffSpeed = 6,
+			ThrowSoundSpeed = 1.35, -- Throw sound pitch for a snowball (the food throw uses 1)
 		}),
 		-- Winter sky (issue #178, WinterSky.luau): five moods synced on server time for every player (issue #206).
 		Sky = table.freeze({
@@ -1476,6 +1534,8 @@ local Config = {
 			Lake = table.freeze({
 				Center = Vector3.new(-214, 0, -88),
 				Radius = 26,
+				LobeOffset = Vector3.new(0.55, 0, 0.35), -- second ice lobe offset in multiples of Radius (matches WinterScenes)
+				LobeRadiusScale = 0.6, -- second ice lobe radius as a share of Radius (width 1.2r in WinterScenes)
 				SkipRadius = 50,
 				Seed = 3110,
 			}),
@@ -1617,6 +1677,74 @@ local Config = {
 				BobHz = 0.35,
 				LightRange = 9,
 				LightBrightness = 0.7,
+			}),
+		}),
+		-- Snow footprints and frosty breath puffs (issue #223, SnowTrails.luau). Cosmetic only.
+		Footprints = table.freeze({
+			UpdateHz = 15, -- throttled Heartbeat update rate
+			CullDistance = 120, -- studs from the camera; farther characters are skipped
+			PoolCap = 120, -- fixed print pool; oldest print is reused first
+			StrideStuds = 2.6, -- horizontal travel before stamping the next print
+			MinMoveStuds = 0.05, -- minimum horizontal root displacement per tick to count as walking
+			SideOffset = 0.45, -- left/right half-stance width in studs
+			Size = Vector3.new(0.75, 0.08, 1.35), -- thin flat oval (width, thickness, length)
+			GroundLift = 0.02, -- lift along ground normal so prints never z-fight
+			RayUpOffset = 1, -- downward ray start above HumanoidRootPart
+			R6LegStuds = 2, -- R6 legs below the root (R6 HipHeight is 0)
+			GroundSlack = 0.75, -- extra downward reach past HipHeight + root half-height for grounded check
+			FadeSeconds = 8, -- how long a print takes to fade out completely
+			BaseTransparency = 0.25, -- starting transparency of a fresh print
+			BreathMinSeconds = 2.8, -- min pause between frosty breath puffs per character
+			BreathMaxSeconds = 4.6, -- max pause (random jitter per character)
+			BreathCount = 4, -- particles emitted per breath burst
+			BreathForward = 0.65, -- studs in front of the Head's face (-Z)
+			BreathDown = -0.15, -- vertical offset from Head center toward the mouth
+			BreathLifetime = NumberRange.new(0.65, 1.1),
+			BreathSpeed = NumberRange.new(0.8, 1.8),
+			BreathSpread = Vector2.new(18, 14),
+			BreathSizeStart = 0.22,
+			BreathSizeEnd = 0.7,
+			BreathTransparencyStart = 0.45,
+			BreathFadeInShare = 0.15,
+			BreathDrag = 3,
+			BreathRise = 0.9, -- upward drift acceleration in studs/s^2
+			BreathLightEmission = 0.15,
+			BreathLightInfluence = 0.6,
+			BreathRotSpeed = NumberRange.new(-40, 40),
+			BreathRotation = NumberRange.new(0, 360),
+			RoofRayStuds = 16, -- upward ray length to detect an overhead roof
+		}),
+		-- Village interiors (issue #224): swinging doors and hearths (VillageInteriors.luau, client,
+		-- cosmetic; doors never collide) and seats (VillageSeats.luau, server, so seating works).
+		Interiors = table.freeze({
+			CheckHz = 8, -- how often door ranges are checked
+			CullDistance = 140, -- studs from the camera; farther hearths stop flickering
+			Door = table.freeze({
+				OpenRange = 12, -- studs from the door center that swing it open
+				CloseRange = 18, -- it swings shut once the player is farther than this
+				OpenDegrees = 100, -- outward swing, clear of the furniture and the wall lamps
+				TweenSeconds = 0.55,
+				Thickness = 0.4,
+				Planks = 4,
+				KnobSize = 0.5,
+				KnobHeight = 3.6, -- above the floor
+				BraceInset = 0.6, -- the dark cross boards sit this far from the door top and bottom
+				WreathHeight = 5.4,
+				WreathSize = 1.7,
+			}),
+			Seat = table.freeze({
+				StoolSize = Vector3.new(1.4, 0.2, 1.4), -- sunk into a stool top
+				SofaSize = Vector3.new(2.4, 0.2, 2.4), -- one seat resting on the sofa; 2.4 is its depth
+			}),
+			Hearth = table.freeze({
+				FireSize = 3.2,
+				FireHeat = 6,
+				EmberRate = 8,
+				LightColor = Color3.fromRGB(255, 185, 85),
+				LightRange = 16,
+				LightBrightness = 1.4,
+				FlickerHz = 2.2,
+				FlickerAmount = 0.3, -- brightness swings +/- this share
 			}),
 		}),
 		-- Village magic (issue #217, WonderFx.luau + WonderMath.luau): snow-globe orbs,
@@ -1795,6 +1923,30 @@ local Config = {
 					Vector3.new(6, 4.5, 4.8), -- candy cane
 				}),
 			}),
+		}),
+		-- Ice skating on the lake + skate rental shack (issue #221, IceSkating.luau).
+		-- Free and client-only: other players do not see your skates.
+		Skating = table.freeze({
+			-- Shack spot on the shore, clear of the docks (140, 255), bridge (0, 190) and lamps.
+			ShackAngle = 235, -- degrees around the lake, atan2(Z, X)
+			ShackShoreOffset = 8.5, -- studs past Lake.Radius to the shack center
+			PromptDistance = 10,
+			RackPairs = 3, -- pairs of chunky skates displayed on the shack shelves
+			LanternLightBrightness = 1.6,
+			LanternLightRange = 18,
+			-- Gliding physics on ice (studs/s and per-second rates).
+			MaxSpeed = 26,
+			Acceleration = 2.4, -- low rate so momentum builds smoothly and turns carve wide
+			Drag = 0.85, -- gentle coasting decay with no movement input
+			StopSpeed = 0.08, -- snaps tiny drift to zero
+			BlockedRatio = 0.5, -- release glide velocity if real XZ speed drops below this share
+			-- Ice effects (sparkle trail + looped glide sound, reusing Config.Sounds.Throw).
+			EffectMinSpeed = 2,
+			TrailLifetime = 0.55,
+			GlideSoundVolume = 0.38,
+			GlideSoundPitchMin = 0.65,
+			GlideSoundPitchMax = 1.05,
+			SoundFadeRate = 8,
 		}),
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
