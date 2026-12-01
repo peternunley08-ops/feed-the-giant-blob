@@ -3,9 +3,11 @@
 -- sweets) and a home. They have open doorways, a lit room and furniture inside. Cosmetic and
 -- built on each client like WinterScenes; walls, floors, counters and big furniture collide.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local GroundSnap = require(ReplicatedStorage.Shared.GroundSnap)
 local VillageHomesLayout = require(ReplicatedStorage.Shared.VillageHomesLayout)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 
@@ -60,9 +62,15 @@ local function label(board: Part, text: string, color: Color3)
 	gui.Parent = board
 end
 
-local function build(model: Model, slot: VillageHomesLayout.Slot, rng: Random)
+local function build(
+	model: Model,
+	slot: VillageHomesLayout.Slot,
+	rng: Random,
+	baseY: number,
+	skirt: number
+)
 	local B = BlobmasParts.makeBuilder(model)
-	local base = slot.base
+	local base = slot.base + Vector3.new(0, baseY, 0)
 	local kind = KINDS[slot.kind] or KINDS.Home
 	local function at(x: number, y: number, z: number): CFrame
 		return base * CFrame.new(x, y, z)
@@ -92,6 +100,9 @@ local function build(model: Model, slot: VillageHomesLayout.Slot, rng: Random)
 
 	-- Shell: floor, walls with a doorway, warm windows, ceiling light, doorstep.
 	box(Vector3.new(W, 1, D), at(0, 0.5, 0), STONE, Enum.Material.Slate, true)
+	if skirt > 0 then
+		box(Vector3.new(W, skirt, D), at(0, -skirt / 2, 0), STONE, Enum.Material.Slate, true)
+	end
 	box(Vector3.new(W - 2 * T, 0.1, D - 2 * T), at(0, F + 0.05, 0), FLOOR, Enum.Material.WoodPlanks)
 	box(Vector3.new(W, H, T), at(0, F + H / 2, HD - T / 2), kind.wall, nil, true)
 	local side = (W - DOOR_W) / 2
@@ -330,10 +341,14 @@ function VillageHomes.build(decorFolder: Folder)
 	folder.Parent = decorFolder
 	local rng = Random.new(Config.Season.Scenes.Homes.Seed)
 	for _, slot in VillageHomesLayout.slots() do
+		local points = VillageHomesLayout.corners(slot)
+		table.insert(points, slot.base.Position)
+		local baseY, skirt = GroundSnap.fit(GroundSnap.sample(points, decorFolder))
 		local model = Instance.new("Model")
 		model.Name = slot.kind
 		model.Parent = folder
-		build(model, slot, rng)
+		build(model, slot, rng, baseY, skirt)
+		CollectionService:AddTag(model, "VillageBuilding")
 		task.wait()
 	end
 end
