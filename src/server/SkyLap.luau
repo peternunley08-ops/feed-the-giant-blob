@@ -1,5 +1,6 @@
 --!strict
--- Sky Lap: a ring of gates around the plaza. Fly through them in order for a lap time.
+-- Sky Lap: a ring of gates around the plaza. Walk into the start gate and the server
+-- flies you through the rest in order for a lap time.
 -- No coins. The server is the only clock. shortcut: best time is this session only;
 -- save it on the profile when a save field is worth adding.
 
@@ -11,10 +12,10 @@ local SkyLap = {}
 
 local RADIUS = 78
 local GATE_COUNT = 8
-local HEIGHTS = { 16, 26, 38, 48, 40, 30, 22, 14 }
+-- Gate 1 sits on the ground (y 0-12) so players can walk in without a jump.
+local HEIGHTS = { 6, 26, 38, 48, 40, 30, 22, 14 }
 local LAP_LIMIT = 40
-local BOOST = 86
-local LIFT = 24
+local FLY = 60
 local SPEED = 36
 local TAG = "SkyGate"
 
@@ -145,7 +146,15 @@ local function sameFlight(player: Player, flight: Flight): boolean
 	return root == flight.root and humanoid ~= nil and serverOwns(root)
 end
 
-local function boost(player: Player, flight: Flight, gate: BasePart): boolean
+local function aim(root: BasePart, target: BasePart)
+	local offset = target.Position - root.Position
+	if offset.Magnitude > 0.1 then
+		root.AssemblyLinearVelocity = offset.Unit * FLY
+	end
+end
+
+-- Re-checks ownership and points the flight at the next gate.
+local function boost(player: Player, flight: Flight, target: BasePart): boolean
 	if flopping(player) or not sameFlight(player, flight) then
 		return false
 	end
@@ -159,7 +168,7 @@ local function boost(player: Player, flight: Flight, gate: BasePart): boolean
 	if not ok or not serverOwns(flight.root) then
 		return false
 	end
-	flight.root.AssemblyLinearVelocity = gate.CFrame.LookVector * BOOST + Vector3.yAxis * LIFT
+	aim(flight.root, target)
 	humanoid.WalkSpeed = SPEED
 	return true
 end
@@ -245,13 +254,14 @@ local function onGate(player: Player, index: number)
 		finish(player, run.started)
 		return
 	end
-	local gate = gates[index]
-	if not gate or not boost(player, run, gate) then
+	local nextGate = if index == GATE_COUNT then 1 else index + 1
+	local target = gates[nextGate]
+	if not target or not boost(player, run, target) then
 		releaseRoot(player, run)
 		runs[player] = nil
 		return
 	end
-	run.nextGate = if run.nextGate == GATE_COUNT then 1 else run.nextGate + 1
+	run.nextGate = nextGate
 end
 
 function SkyLap.Init()
@@ -265,10 +275,12 @@ function SkyLap.Init()
 			local armed = pending[player]
 			if armed and armed.frame ~= frame then
 				local startGate = gates[1]
+				local firstTarget = gates[2]
 				local confirmed = startGate
+					and firstTarget
 					and sameFlight(player, armed)
 					and inside(startGate, armed.root.Position)
-					and boost(player, armed, startGate)
+					and boost(player, armed, firstTarget)
 				pending[player] = nil
 				if confirmed then
 					runs[player] = {
@@ -296,6 +308,12 @@ function SkyLap.Init()
 			end
 			if restart then
 				occupied[player] = nil
+			end
+			-- Steer every step so gravity never drops the flight short of the next gate.
+			local flying = runs[player]
+			local target = flying and gates[flying.nextGate]
+			if flying and target then
+				aim(flying.root, target)
 			end
 
 			local root = rootOf(player)
