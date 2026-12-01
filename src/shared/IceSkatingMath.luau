@@ -72,7 +72,7 @@ function IceSkatingMath.isOnLake(
 	pos: Vector3,
 	center: Vector3,
 	radius: number,
-	lobeOffset: Vector2,
+	lobeOffset: Vector3,
 	lobeRadiusScale: number
 ): boolean
 	local dx, dz = pos.X - center.X, pos.Z - center.Z
@@ -80,7 +80,7 @@ function IceSkatingMath.isOnLake(
 		return true
 	end
 	local lx = dx - radius * lobeOffset.X
-	local lz = dz - radius * lobeOffset.Y
+	local lz = dz - radius * lobeOffset.Z
 	local lr = radius * lobeRadiusScale
 	return lx * lx + lz * lz <= lr * lr
 end

@@ -14,8 +14,8 @@ local SOUND_CFG: IceSkatingMath.SoundCfg = {
 	MaxSpeed = 26,
 	EffectMinSpeed = 2,
 	GlideSoundVolume = 0.38,
-	GlideSoundPitchMin = 1.85,
-	GlideSoundPitchMax = 2.35,
+	GlideSoundPitchMin = 0.65,
+	GlideSoundPitchMax = 1.05,
 }
 
 local function near(a: number, b: number): boolean
@@ -77,7 +77,7 @@ return function()
 	assert(stopped == Vector3.zero, "tiny drift should snap to zero")
 
 	-- Lake bounds cover main circle, attached lobe, and reject outside points.
-	local center, r, lobe = Vector3.new(-214, 0, -88), 26, Vector2.new(0.55, 0.35)
+	local center, r, lobe = Vector3.new(-214, 0, -88), 26, Vector3.new(0.55, 0, 0.35)
 	assert(IceSkatingMath.isOnLake(center, center, r, lobe, 0.6), "lake center should be on lake")
 	local lobePoint = center + Vector3.new(r * 0.55 + 10, 0, r * 0.35)
 	assert(IceSkatingMath.isOnLake(lobePoint, center, r, lobe, 0.6), "lobe should be on lake")

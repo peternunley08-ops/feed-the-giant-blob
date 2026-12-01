@@ -272,8 +272,8 @@ function IceSkating.start(decorFolder: Folder)
 				root.Position,
 				LAKE.Center,
 				LAKE.Radius,
-				CFG.LobeOffset,
-				CFG.LobeRadiusScale
+				LAKE.LobeOffset,
+				LAKE.LobeRadiusScale
 			)
 
 		local targetVol, targetPitch = 0, CFG.GlideSoundPitchMin
