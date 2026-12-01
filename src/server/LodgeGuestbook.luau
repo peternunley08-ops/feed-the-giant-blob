@@ -19,7 +19,7 @@ local lastStamp: { [Player]: number } = {}
 local stamps: { LodgeMath.StampEntry } = {}
 
 local function validStamp(...: any): boolean
-	return select("#", ...) == 1 and LodgeMath.validSticker((...), #settings.Stickers)
+	return LodgeMath.validStampArgs(#settings.Stickers, ...)
 end
 
 local function characterPosition(player: Player): Vector3?
@@ -62,7 +62,8 @@ function LodgeGuestbook.Init()
 	end
 
 	local base = LodgeMath.baseCFrame(settings)
-	local lift = GroundSnap.fit(GroundSnap.sample(LodgeMath.groundSamplePoints(base, settings), surfaces))
+	local lift =
+		GroundSnap.fit(GroundSnap.sample(LodgeMath.groundSamplePoints(base, settings), surfaces))
 	local lodgeBase = LodgeMath.lodgeBase(base + Vector3.new(0, lift, 0), settings)
 	local guestbookAt = LodgeMath.guestbookPosition(lodgeBase)
 

@@ -83,7 +83,11 @@ function LodgeMath.lodgeBase(base: CFrame, cfg: LodgeCfg): CFrame
 end
 
 function LodgeMath.guestbookPosition(lodgeBase: CFrame): Vector3
-	return (lodgeBase * CFrame.new(LodgeMath.GUESTBOOK_X, LodgeMath.FLOOR + 3.4, LodgeMath.GUESTBOOK_Z)).Position
+	return (lodgeBase * CFrame.new(
+		LodgeMath.GUESTBOOK_X,
+		LodgeMath.FLOOR + 3.4,
+		LodgeMath.GUESTBOOK_Z
+	)).Position
 end
 
 -- Seats in lodgeBase local space: two on the fireside bench facing the hearth, one at the piano.
@@ -136,6 +140,11 @@ function LodgeMath.validSticker(value: any, count: number): boolean
 	return typeof(value) == "number" and value % 1 == 0 and value >= 1 and value <= count
 end
 
+-- Remote payload check: exactly one argument, and it is a valid sticker index.
+function LodgeMath.validStampArgs(count: number, ...: any): boolean
+	return select("#", ...) == 1 and LodgeMath.validSticker((...), count)
+end
+
 function LodgeMath.canStamp(lastAt: number?, now: number, cooldown: number): boolean
 	return lastAt == nil or now - lastAt >= cooldown
 end
@@ -145,7 +154,11 @@ function LodgeMath.withinReach(a: Vector3, b: Vector3, reach: number): boolean
 end
 
 -- Appends a guestbook stamp, dropping the oldest entries when above cap.
-function LodgeMath.appendStamp(stamps: { StampEntry }, entry: StampEntry, cap: number): { StampEntry }
+function LodgeMath.appendStamp(
+	stamps: { StampEntry },
+	entry: StampEntry,
+	cap: number
+): { StampEntry }
 	local limit = math.max(1, cap)
 	local out: { StampEntry } = {}
 	local startAt = math.max(1, #stamps - limit + 2)

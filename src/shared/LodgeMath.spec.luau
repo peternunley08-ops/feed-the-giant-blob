@@ -17,11 +17,30 @@ return function()
 	-- Sticker index validation.
 	local stickerCount = #cfg.Stickers
 	assert(stickerCount >= 4, "at least four preset stickers")
-	assert(M.validSticker(1, stickerCount) and M.validSticker(stickerCount, stickerCount), "bounds valid")
-	assert(not M.validSticker(0, stickerCount) and not M.validSticker(stickerCount + 1, stickerCount), "out of range rejected")
+	assert(
+		M.validSticker(1, stickerCount) and M.validSticker(stickerCount, stickerCount),
+		"bounds valid"
+	)
+	assert(
+		not M.validSticker(0, stickerCount) and not M.validSticker(stickerCount + 1, stickerCount),
+		"out of range rejected"
+	)
 	assert(not M.validSticker(1.5, stickerCount), "fractions rejected")
-	assert(not M.validSticker(0 / 0, stickerCount) and not M.validSticker(math.huge, stickerCount), "NaN/inf rejected")
-	assert(not M.validSticker("1", stickerCount) and not M.validSticker(nil, stickerCount), "wrong types rejected")
+	assert(
+		not M.validSticker(0 / 0, stickerCount) and not M.validSticker(math.huge, stickerCount),
+		"NaN/inf rejected"
+	)
+	assert(
+		not M.validSticker("1", stickerCount) and not M.validSticker(nil, stickerCount),
+		"wrong types rejected"
+	)
+
+	-- Server remote payload: exactly one valid index; extra, missing or text args are dropped.
+	assert(M.validStampArgs(stickerCount, 2), "one valid index accepted")
+	assert(not M.validStampArgs(stickerCount), "no argument rejected")
+	assert(not M.validStampArgs(stickerCount, 1, 2), "extra argument rejected")
+	assert(not M.validStampArgs(stickerCount, "Merry Blobmas"), "typed text rejected")
+	assert(not M.validStampArgs(stickerCount, { 1 }), "table rejected")
 
 	-- Cooldown, reach, and capped guestbook list.
 	assert(M.canStamp(nil, 2, 15), "first stamp allowed")
@@ -40,13 +59,18 @@ return function()
 	local steps = M.stairSteps(cfg)
 	assert(#steps == cfg.StepCount and steps[1].rise <= 1, "steps are gentle (<= 1 stud rise)")
 	for i = 2, #steps do
-		assert(steps[i].topY > steps[i - 1].topY and steps[i].z > steps[i - 1].z, "steps strictly ascend")
+		assert(
+			steps[i].topY > steps[i - 1].topY and steps[i].z > steps[i - 1].z,
+			"steps strictly ascend"
+		)
 	end
 	assert(math.abs(steps[#steps].topY - cfg.HillHeight) < 1e-4, "top step meets summit")
 	for t = 1, #cfg.HillRadii do
 		local tierTop = (t / #cfg.HillRadii) * cfg.HillHeight
 		local tierR = cfg.HillRadii[t]
-		local stairAtEdge = cfg.HillHeight * (-cfg.StairStartZ - tierR) / (cfg.StairEndZ - cfg.StairStartZ)
+		local stairAtEdge = cfg.HillHeight
+			* (-cfg.StairStartZ - tierR)
+			/ (cfg.StairEndZ - cfg.StairStartZ)
 		assert(stairAtEdge >= tierTop - 1e-4, "hill tier " .. t .. " stays below stairs")
 	end
 
@@ -58,7 +82,10 @@ return function()
 	-- Seats: hearth seats face +Z (hearth); piano seat faces -X (piano).
 	local seats = M.seatSpots()
 	assert(#seats == 3, "two hearth seats + one piano seat")
-	assert(seats[1].cf.LookVector.Z > 0.99 and seats[2].cf.LookVector.Z > 0.99, "hearth bench faces hearth")
+	assert(
+		seats[1].cf.LookVector.Z > 0.99 and seats[2].cf.LookVector.Z > 0.99,
+		"hearth bench faces hearth"
+	)
 	assert(seats[3].cf.LookVector.X < -0.99, "piano bench faces piano")
 
 	-- covers(): includes hill and stairs, excludes far points.
@@ -70,12 +97,29 @@ return function()
 	-- Non-overlap check against map bounds, plot lanes, Village, Lake, Market, SkyIslands, VillageHomes and Snowballs.
 	local scenes = Config.Season.Scenes
 	local taken = {
-		{ Config.Season.Village.Center, Config.Season.Village.Radius + (Config.Season.Village.SkipMargin or 8) },
+		{
+			Config.Season.Village.Center,
+			Config.Season.Village.Radius + (Config.Season.Village.SkipMargin or 8),
+		},
 		{ scenes.Lake.Center, scenes.Lake.SkipRadius },
 		{ scenes.Market.Center, scenes.Market.SkipRadius },
 		{ Config.Season.Islands.Deck.Center, Config.Season.Islands.SkipRadius },
 	}
+	-- Whole decor-skip disc (not just the ground samples) must clear every scene and the map edge.
 	local checks = M.groundSamplePoints(base, cfg)
+	for _, dir in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis } do
+		table.insert(checks, cfg.Center + dir * cfg.SkipHillRadius)
+	end
+	assert(
+		ChristmasVillageLayout.isInsideMap(cfg.Center + Vector3.new(1, 0, 1) * cfg.SkipHillRadius),
+		"skip disc stays inside map"
+	)
+	for _, zone in taken do
+		assert(
+			flatDist(cfg.Center, zone[1]) >= zone[2] + cfg.SkipHillRadius,
+			"hill disc clears existing scene"
+		)
+	end
 	for _, p in checks do
 		assert(ChristmasVillageLayout.isInsideMap(p), "lodge footprint stays inside map")
 		assert(not ChristmasVillageLayout.isNearPlotLane(p), "lodge footprint stays off plot lanes")

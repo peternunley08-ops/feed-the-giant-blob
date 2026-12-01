@@ -17,7 +17,7 @@ local SoundFx = require(script.Parent.SoundFx)
 
 local CFG = Config.Season.Lodge
 local MIX = Config.SoundMix
-local Block, Ball, Cylinder = BlobmasParts.Block, BlobmasParts.Ball, BlobmasParts.Cylinder
+local Block, Cylinder = BlobmasParts.Block, BlobmasParts.Cylinder
 local UPRIGHT = BlobmasParts.UPRIGHT
 local SNOW, WHITE, RED, GOLD =
 	BlobmasParts.SNOW, BlobmasParts.WHITE, BlobmasParts.RED, BlobmasParts.GOLD
@@ -91,7 +91,8 @@ local function buildHillAndStairs(B: BlobmasParts.Builder, base: CFrame, skirt: 
 	for i, radius in CFG.HillRadii do
 		local y = (i - 1) * tierH
 		local h = tierH + (if i == 1 then skirt else 0)
-		local d = B.disc(base, y - (if i == 1 then skirt else 0), h, radius * 2, SNOW, Enum.Material.Snow)
+		local d =
+			B.disc(base, y - (if i == 1 then skirt else 0), h, radius * 2, SNOW, Enum.Material.Snow)
 		d.CanCollide = true
 	end
 
@@ -140,7 +141,11 @@ local function buildHillAndStairs(B: BlobmasParts.Builder, base: CFrame, skirt: 
 		end
 		for i = 0, 3 do
 			local t = i / 3
-			local postBase = Vector3.new(rx, CFG.HillHeight * t, CFG.StairStartZ + (CFG.StairEndZ - CFG.StairStartZ) * t)
+			local postBase = Vector3.new(
+				rx,
+				CFG.HillHeight * t,
+				CFG.StairStartZ + (CFG.StairEndZ - CFG.StairStartZ) * t
+			)
 			B.part(
 				Cylinder,
 				Vector3.new(3.0, 0.48, 0.48),
@@ -154,7 +159,8 @@ local function buildHillAndStairs(B: BlobmasParts.Builder, base: CFrame, skirt: 
 				RED
 			)
 			if i == 0 or i == 3 then
-				local glow = B.bulb(base * CFrame.new(postBase + Vector3.new(0, 3.3, 0)), WARM_GLOW, 0.85)
+				local glow =
+					B.bulb(base * CFrame.new(postBase + Vector3.new(0, 3.3, 0)), WARM_GLOW, 0.85)
 				if i == 0 and s == -1 then
 					local light = Instance.new("PointLight")
 					light.Color, light.Brightness, light.Range = WARM_GLOW, 1.3, 18
@@ -168,19 +174,51 @@ end
 local function buildCabin(B: BlobmasParts.Builder, model: Model, lodgeBase: CFrame)
 	local box = makeBox(B, lodgeBase)
 	-- Front porch deck linking the top stair (-12.5) to the doorway (-HD = -7).
-	box(Vector3.new(DOOR_W + 3, 0.4, 5.6), CFrame.new(0, 0.2, -HD - 2.8), FLOOR_COLOR, Enum.Material.WoodPlanks, true)
+	box(
+		Vector3.new(DOOR_W + 3, 0.4, 5.6),
+		CFrame.new(0, 0.2, -HD - 2.8),
+		FLOOR_COLOR,
+		Enum.Material.WoodPlanks,
+		true
+	)
 	-- Cabin floor and stone trim.
 	box(Vector3.new(W + 0.4, F, D + 0.4), CFrame.new(0, F / 2, 0), STONE, Enum.Material.Slate, true)
-	box(Vector3.new(W - 2 * T, 0.12, D - 2 * T), CFrame.new(0, F + 0.06, 0), FLOOR_COLOR, Enum.Material.WoodPlanks)
+	box(
+		Vector3.new(W - 2 * T, 0.12, D - 2 * T),
+		CFrame.new(0, F + 0.06, 0),
+		FLOOR_COLOR,
+		Enum.Material.WoodPlanks
+	)
 
 	-- Log walls (solid core + protruding corner log ends for cabin silhouette).
 	box(Vector3.new(W, H, T), CFrame.new(0, F + H / 2, HD - T / 2), LOG, Enum.Material.Wood, true)
 	local sideW = (W - DOOR_W) / 2
 	for _, s in { -1, 1 } do
-		box(Vector3.new(T, H, D), CFrame.new(s * (HW - T / 2), F + H / 2, 0), LOG, Enum.Material.Wood, true)
-		box(Vector3.new(sideW, H, T), CFrame.new(s * (DOOR_W + sideW) / 2, F + H / 2, -HD + T / 2), LOG, Enum.Material.Wood, true)
-		box(Vector3.new(0.55, DOOR_H, T + 0.3), CFrame.new(s * (DOOR_W / 2 + 0.28), F + DOOR_H / 2, -HD + T / 2), WOOD_DARK)
-		box(Vector3.new(3.2, 2.8, T + 0.2), CFrame.new(s * 5.8, F + 4.8, -HD + T / 2), WINDOW, Enum.Material.Neon)
+		box(
+			Vector3.new(T, H, D),
+			CFrame.new(s * (HW - T / 2), F + H / 2, 0),
+			LOG,
+			Enum.Material.Wood,
+			true
+		)
+		box(
+			Vector3.new(sideW, H, T),
+			CFrame.new(s * (DOOR_W + sideW) / 2, F + H / 2, -HD + T / 2),
+			LOG,
+			Enum.Material.Wood,
+			true
+		)
+		box(
+			Vector3.new(0.55, DOOR_H, T + 0.3),
+			CFrame.new(s * (DOOR_W / 2 + 0.28), F + DOOR_H / 2, -HD + T / 2),
+			WOOD_DARK
+		)
+		box(
+			Vector3.new(3.2, 2.8, T + 0.2),
+			CFrame.new(s * 5.8, F + 4.8, -HD + T / 2),
+			WINDOW,
+			Enum.Material.Neon
+		)
 		-- Protruding notched log ends at each corner.
 		for _, zSide in { -1, 1 } do
 			for row = 0, 5 do
@@ -196,10 +234,26 @@ local function buildCabin(B: BlobmasParts.Builder, model: Model, lodgeBase: CFra
 			end
 		end
 	end
-	box(Vector3.new(DOOR_W, H - DOOR_H, T), CFrame.new(0, F + DOOR_H + (H - DOOR_H) / 2, -HD + T / 2), LOG, Enum.Material.Wood, true)
+	box(
+		Vector3.new(DOOR_W, H - DOOR_H, T),
+		CFrame.new(0, F + DOOR_H + (H - DOOR_H) / 2, -HD + T / 2),
+		LOG,
+		Enum.Material.Wood,
+		true
+	)
 	-- Side windows placed clear of piano (left) and guestbook board (right).
-	box(Vector3.new(T + 0.2, 2.8, 3.2), CFrame.new(-HW + T / 2, F + 4.8, -3.8), WINDOW, Enum.Material.Neon)
-	box(Vector3.new(T + 0.2, 2.8, 3.2), CFrame.new(HW - T / 2, F + 4.8, 2.2), WINDOW, Enum.Material.Neon)
+	box(
+		Vector3.new(T + 0.2, 2.8, 3.2),
+		CFrame.new(-HW + T / 2, F + 4.8, -3.8),
+		WINDOW,
+		Enum.Material.Neon
+	)
+	box(
+		Vector3.new(T + 0.2, 2.8, 3.2),
+		CFrame.new(HW - T / 2, F + 4.8, 2.2),
+		WINDOW,
+		Enum.Material.Neon
+	)
 
 	-- Ceiling + warm chandelier light.
 	box(Vector3.new(W, 0.45, D), CFrame.new(0, F + H + 0.22, 0), WOOD_DARK, Enum.Material.Wood)
@@ -217,11 +271,22 @@ local function buildCabin(B: BlobmasParts.Builder, model: Model, lodgeBase: CFra
 	for _, s in { -1, 1 } do
 		local slope = CFrame.new(0, top + rise / 2, s * half / 2) * CFrame.Angles(s * pitch, 0, 0)
 		box(Vector3.new(W + 2.4, 0.55, len), slope, ROOF_COLOR, Enum.Material.Wood)
-		box(Vector3.new(W + 2.4, 0.35, len), slope * CFrame.new(0, 0.42, 0), SNOW, Enum.Material.Snow)
-		box(Vector3.new(T, eave, D), CFrame.new(s * (HW - T / 2), top + eave / 2, 0), LOG, Enum.Material.Wood)
+		box(
+			Vector3.new(W + 2.4, 0.35, len),
+			slope * CFrame.new(0, 0.42, 0),
+			SNOW,
+			Enum.Material.Snow
+		)
+		box(
+			Vector3.new(T, eave, D),
+			CFrame.new(s * (HW - T / 2), top + eave / 2, 0),
+			LOG,
+			Enum.Material.Wood
+		)
 		for _, z in { -1, 1 } do
 			local wedge = Instance.new("WedgePart")
-			wedge.Anchored, wedge.CanCollide, wedge.CanQuery, wedge.CanTouch = true, false, false, false
+			wedge.Anchored, wedge.CanCollide, wedge.CanQuery, wedge.CanTouch =
+				true, false, false, false
 			wedge.Size = Vector3.new(T, rise - eave, HD)
 			wedge.CFrame = lodgeBase
 				* CFrame.new(s * (HW - T / 2), top + eave + wedge.Size.Y / 2, z * HD / 2)
@@ -231,7 +296,12 @@ local function buildCabin(B: BlobmasParts.Builder, model: Model, lodgeBase: CFra
 		end
 	end
 
-	local chimney = box(Vector3.new(2.0, 5.2, 2.0), CFrame.new(0, top + 3.8, LodgeMath.HEARTH_Z), STONE, Enum.Material.Brick)
+	local chimney = box(
+		Vector3.new(2.0, 5.2, 2.0),
+		CFrame.new(0, top + 3.8, LodgeMath.HEARTH_Z),
+		STONE,
+		Enum.Material.Brick
+	)
 	local smoke = Instance.new("ParticleEmitter")
 	smoke.Color = ColorSequence.new(Color3.fromRGB(215, 220, 230))
 	smoke.Size, smoke.Lifetime = NumberSequence.new(0.8, 2.0), NumberRange.new(2.2, 3.6)
@@ -240,20 +310,23 @@ local function buildCabin(B: BlobmasParts.Builder, model: Model, lodgeBase: CFra
 	smoke.Parent = chimney
 
 	-- Wooden sign over doorway + cozy red rug inside.
-	local sign = box(Vector3.new(8.5, 1.8, 0.35), CFrame.new(0, F + DOOR_H + 1.2, -HD - 0.25), WOOD_DARK, Enum.Material.Wood)
+	local sign = box(
+		Vector3.new(8.5, 1.8, 0.35),
+		CFrame.new(0, F + DOOR_H + 1.2, -HD - 0.25),
+		WOOD_DARK,
+		Enum.Material.Wood
+	)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face, gui.LightInfluence, gui.Parent = Enum.NormalId.Front, 0, sign
 	local lbl = Instance.new("TextLabel")
 	lbl.Size, lbl.BackgroundTransparency = UDim2.fromScale(1, 1), 1
-	lbl.Font, lbl.Text, lbl.TextScaled, lbl.TextColor3 = Enum.Font.FredokaOne, "Cozy Lodge", true, WARM_GLOW
+	lbl.Font, lbl.Text, lbl.TextScaled, lbl.TextColor3 =
+		Enum.Font.FredokaOne, "Cozy Lodge", true, WARM_GLOW
 	lbl.Parent = gui
 	box(Vector3.new(7.4, 0.08, 5.2), CFrame.new(0, F + 0.12, 0.6), RED, Enum.Material.Fabric)
 end
 
-local function buildHearth(
-	B: BlobmasParts.Builder,
-	lodgeBase: CFrame
-): (Part, Fire, ParticleEmitter, PointLight)
+local function buildHearth(B: BlobmasParts.Builder, lodgeBase: CFrame): (Part, PointLight)
 	local box = makeBox(B, lodgeBase)
 	local hz = LodgeMath.HEARTH_Z
 	box(Vector3.new(5.2, 5.4, 1.6), CFrame.new(0, F + 2.7, hz), STONE, Enum.Material.Brick, true)
@@ -261,9 +334,15 @@ local function buildHearth(
 	box(Vector3.new(5.8, 0.4, 2.0), CFrame.new(0, F + 3.5, hz - 0.4), WOOD_DARK, Enum.Material.Wood)
 	box(Vector3.new(2.8, 2.2, 0.3), CFrame.new(0, F + 1.3, hz - 0.72), COAL)
 	for i, c in { RED, PINE, GOLD } do
-		box(Vector3.new(0.55, 1.2, 0.25), CFrame.new((i - 2) * 1.6, F + 2.6, hz - 1.45), c, Enum.Material.Fabric)
+		box(
+			Vector3.new(0.55, 1.2, 0.25),
+			CFrame.new((i - 2) * 1.6, F + 2.6, hz - 1.45),
+			c,
+			Enum.Material.Fabric
+		)
 	end
-	local fireAnchor = box(Vector3.one * 0.6, CFrame.new(0, F + 0.9, hz - 0.9), ORANGE, Enum.Material.Neon)
+	local fireAnchor =
+		box(Vector3.one * 0.6, CFrame.new(0, F + 0.9, hz - 0.9), ORANGE, Enum.Material.Neon)
 	local fire = Instance.new("Fire")
 	fire.Size, fire.Heat = CFG.HearthFireSize, CFG.HearthFireHeat
 	fire.Color, fire.SecondaryColor, fire.Parent = WARM_GLOW, ORANGE, fireAnchor
@@ -274,22 +353,41 @@ local function buildHearth(
 	embers.Size, embers.Transparency = NumberSequence.new(0.18, 0), NumberSequence.new(0, 1)
 	embers.Parent = fireAnchor
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = WARM_GLOW, CFG.HearthLightRange, CFG.HearthLightBrightness
+	light.Color, light.Range, light.Brightness =
+		WARM_GLOW, CFG.HearthLightRange, CFG.HearthLightBrightness
 	light.Parent = fireAnchor
 
 	-- Fireside log bench matching the two server-created Seats.
 	local bh = LodgeMath.BENCH_HEIGHT
-	box(Vector3.new(5.2, 0.35, 1.6), CFrame.new(0, F + bh - 0.18, LodgeMath.BENCH_Z), LOG, Enum.Material.Wood, true)
+	box(
+		Vector3.new(5.2, 0.35, 1.6),
+		CFrame.new(0, F + bh - 0.18, LodgeMath.BENCH_Z),
+		LOG,
+		Enum.Material.Wood,
+		true
+	)
 	for _, lx in { -2.1, 2.1 } do
-		box(Vector3.new(0.45, bh - 0.3, 1.3), CFrame.new(lx, F + (bh - 0.3) / 2, LodgeMath.BENCH_Z), WOOD_DARK, Enum.Material.Wood, true)
+		box(
+			Vector3.new(0.45, bh - 0.3, 1.3),
+			CFrame.new(lx, F + (bh - 0.3) / 2, LodgeMath.BENCH_Z),
+			WOOD_DARK,
+			Enum.Material.Wood,
+			true
+		)
 	end
-	return fireAnchor, fire, embers, light
+	return fireAnchor, light
 end
 
 local function buildPiano(B: BlobmasParts.Builder, lodgeBase: CFrame): RBXScriptConnection
 	local box = makeBox(B, lodgeBase)
 	local px, pz = LodgeMath.PIANO_X, LodgeMath.PIANO_Z
-	local body = box(Vector3.new(1.9, 4.4, 5.2), CFrame.new(px, F + 2.2, pz), WOOD_DARK, Enum.Material.Wood, true)
+	local body = box(
+		Vector3.new(1.9, 4.4, 5.2),
+		CFrame.new(px, F + 2.2, pz),
+		WOOD_DARK,
+		Enum.Material.Wood,
+		true
+	)
 	box(Vector3.new(0.9, 0.35, 4.8), CFrame.new(px + 1.15, F + 2.45, pz), WHITE)
 	for i = -4, 4 do
 		if i % 3 ~= 0 then
@@ -299,9 +397,20 @@ local function buildPiano(B: BlobmasParts.Builder, lodgeBase: CFrame): RBXScript
 	box(Vector3.new(0.15, 0.9, 1.6), CFrame.new(px + 0.98, F + 3.4, pz), PAPER)
 	-- Piano bench matching server Seat.
 	local bh = LodgeMath.BENCH_HEIGHT
-	box(Vector3.new(1.3, 0.3, 2.6), CFrame.new(LodgeMath.PIANO_BENCH_X, F + bh - 0.15, pz), WOOD_DARK, Enum.Material.Wood, true)
+	box(
+		Vector3.new(1.3, 0.3, 2.6),
+		CFrame.new(LodgeMath.PIANO_BENCH_X, F + bh - 0.15, pz),
+		WOOD_DARK,
+		Enum.Material.Wood,
+		true
+	)
 	for _, lz in { -1.0, 1.0 } do
-		box(Vector3.new(1.0, bh - 0.3, 0.3), CFrame.new(LodgeMath.PIANO_BENCH_X, F + (bh - 0.3) / 2, pz + lz), WOOD_DARK, Enum.Material.Wood)
+		box(
+			Vector3.new(1.0, bh - 0.3, 0.3),
+			CFrame.new(LodgeMath.PIANO_BENCH_X, F + (bh - 0.3) / 2, pz + lz),
+			WOOD_DARK,
+			Enum.Material.Wood
+		)
 	end
 
 	local sparkle = Instance.new("ParticleEmitter")
@@ -357,7 +466,8 @@ local function buildCider(B: BlobmasParts.Builder, lodgeBase: CFrame): RBXScript
 	box(Vector3.new(2.2, 2.5, 4.0), CFrame.new(cx, F + 1.25, cz), LOG, Enum.Material.Wood, true)
 	box(Vector3.new(2.5, 0.25, 4.3), CFrame.new(cx, F + 2.62, cz), WOOD_DARK, Enum.Material.Wood)
 	B.disc(lodgeBase * CFrame.new(cx, F + 2.75, cz), 0, 1.4, 1.8, COPPER, Enum.Material.Metal)
-	local surface = B.disc(lodgeBase * CFrame.new(cx, F + 4.1, cz), 0, 0.14, 1.5, CIDER, Enum.Material.Neon)
+	local surface =
+		B.disc(lodgeBase * CFrame.new(cx, F + 4.1, cz), 0, 0.14, 1.5, CIDER, Enum.Material.Neon)
 	for _, dz in { -1.35, 1.35 } do
 		B.disc(lodgeBase * CFrame.new(cx - 0.3, F + 2.75, cz + dz), 0, 0.65, 0.52, WHITE)
 	end
@@ -398,7 +508,8 @@ local function buildCider(B: BlobmasParts.Builder, lodgeBase: CFrame): RBXScript
 			bill.Size, bill.StudsOffset = UDim2.fromOffset(170, 42), Vector3.new(0, 2.6, 0)
 			bill.AlwaysOnTop, bill.Parent = true, head
 			local txt = Instance.new("TextLabel")
-			txt.Size, txt.BackgroundColor3, txt.BackgroundTransparency = UDim2.fromScale(1, 1), SHADOW, 0.2
+			txt.Size, txt.BackgroundColor3, txt.BackgroundTransparency =
+				UDim2.fromScale(1, 1), SHADOW, 0.2
 			txt.Font, txt.Text, txt.TextScaled, txt.TextColor3 =
 				Enum.Font.FredokaOne, "*sip* Warm cider!", true, WARM_GLOW
 			corner(txt, 10)
@@ -421,7 +532,7 @@ local function buildCider(B: BlobmasParts.Builder, lodgeBase: CFrame): RBXScript
 	end)
 end
 
-local function makeStickerPicker(): ((number) -> ()) -> () & () -> ()
+local function makeStickerPicker(): (((number) -> ()) -> (), () -> (), () -> ())
 	local screen: ScreenGui? = nil
 	local onPick: ((number) -> ())? = nil
 	local openToken = 0
@@ -435,9 +546,11 @@ local function makeStickerPicker(): ((number) -> ()) -> () & () -> ()
 
 	local function buildGui(): ScreenGui
 		local gui = Instance.new("ScreenGui")
-		gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.Enabled = "LodgeStickerPicker", false, true, false
+		gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.Enabled =
+			"LodgeStickerPicker", false, true, false
 		local backdrop = Instance.new("TextButton")
-		backdrop.Size, backdrop.BackgroundColor3, backdrop.BackgroundTransparency = UDim2.fromScale(1, 1), SHADOW, 0.55
+		backdrop.Size, backdrop.BackgroundColor3, backdrop.BackgroundTransparency =
+			UDim2.fromScale(1, 1), SHADOW, 0.55
 		backdrop.AutoButtonColor, backdrop.Text = false, ""
 		backdrop.Activated:Connect(close)
 		backdrop.Parent = gui
@@ -457,7 +570,8 @@ local function makeStickerPicker(): ((number) -> ()) -> () & () -> ()
 		title.Parent = panel
 
 		local gridHolder = Instance.new("Frame")
-		gridHolder.Position, gridHolder.Size = UDim2.new(0, 12, 0.24, 0), UDim2.new(1, -24, 0.72, -10)
+		gridHolder.Position, gridHolder.Size =
+			UDim2.new(0, 12, 0.24, 0), UDim2.new(1, -24, 0.72, -10)
 		gridHolder.BackgroundTransparency, gridHolder.Parent = 1, panel
 		local grid = Instance.new("UIGridLayout")
 		grid.CellSize, grid.CellPadding = UDim2.new(1 / 3, -8, 0.5, -8), UDim2.fromOffset(8, 8)
@@ -498,24 +612,41 @@ local function makeStickerPicker(): ((number) -> ()) -> () & () -> ()
 		end)
 	end
 
-	return open, close, function()
-		close()
-		if screen then
-			screen:Destroy()
-			screen = nil
+	return open,
+		close,
+		function()
+			close()
+			if screen then
+				screen:Destroy()
+				screen = nil
+			end
 		end
-	end
 end
 
 local function buildGuestbook(B: BlobmasParts.Builder, lodgeBase: CFrame): () -> ()
 	local box = makeBox(B, lodgeBase)
 	local gx, gz = LodgeMath.GUESTBOOK_X, LodgeMath.GUESTBOOK_Z
-	box(Vector3.new(1.5, 3.0, 2.2), CFrame.new(gx, F + 1.5, gz), WOOD_DARK, Enum.Material.Wood, true)
-	box(Vector3.new(1.3, 0.22, 1.9), CFrame.new(gx - 0.1, F + 3.12, gz) * CFrame.Angles(0, 0, math.rad(14)), PAPER)
+	box(
+		Vector3.new(1.5, 3.0, 2.2),
+		CFrame.new(gx, F + 1.5, gz),
+		WOOD_DARK,
+		Enum.Material.Wood,
+		true
+	)
+	box(
+		Vector3.new(1.3, 0.22, 1.9),
+		CFrame.new(gx - 0.1, F + 3.12, gz) * CFrame.Angles(0, 0, math.rad(14)),
+		PAPER
+	)
 	box(Vector3.new(0.2, 0.25, 1.95), CFrame.new(gx - 0.1, F + 3.16, gz), RED)
 
 	-- Wall-mounted guestbook board showing recent server-shared sticker stamps.
-	local board = box(Vector3.new(0.3, 4.4, 5.4), CFrame.new(HW - T - 0.2, F + 5.6, gz), WOOD_DARK, Enum.Material.Wood)
+	local board = box(
+		Vector3.new(0.3, 4.4, 5.4),
+		CFrame.new(HW - T - 0.2, F + 5.6, gz),
+		WOOD_DARK,
+		Enum.Material.Wood
+	)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face, gui.LightInfluence = Enum.NormalId.Left, 0.15
 	gui.SizingMode, gui.CanvasSize = Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(540, 440)
@@ -531,7 +662,7 @@ local function buildGuestbook(B: BlobmasParts.Builder, lodgeBase: CFrame): () ->
 	header.Parent = bg
 
 	local listFrame = Instance.new("Frame")
-	listFrame.Position, listFrame.Size = UDim2.new(0, 12, 0, 64), UDim2.new(1, -24, 1, -74)
+	listFrame.Position, listFrame.Size = UDim2.fromOffset(12, 64), UDim2.new(1, -24, 1, -74)
 	listFrame.BackgroundTransparency, listFrame.Parent = 1, bg
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize, grid.CellPadding = UDim2.new(0.5, -6, 0, 52), UDim2.fromOffset(8, 6)
@@ -547,7 +678,11 @@ local function buildGuestbook(B: BlobmasParts.Builder, lodgeBase: CFrame): () ->
 		if typeof(entries) == "table" then
 			for i = #entries, 1, -1 do
 				local item = entries[i]
-				if typeof(item) == "table" and typeof(item.name) == "string" and LodgeMath.validSticker(item.sticker, #CFG.Stickers) then
+				if
+					typeof(item) == "table"
+					and typeof(item.name) == "string"
+					and LodgeMath.validSticker(item.sticker, #CFG.Stickers)
+				then
 					local st = CFG.Stickers[item.sticker]
 					local chip = Instance.new("TextLabel")
 					chip.BackgroundColor3, chip.Font = st.Color, Enum.Font.FredokaOne
@@ -572,7 +707,8 @@ local function buildGuestbook(B: BlobmasParts.Builder, lodgeBase: CFrame): () ->
 		end
 	end
 
-	local anchor = B.part(Block, Vector3.one, CFrame.new(LodgeMath.guestbookPosition(lodgeBase)), WHITE)
+	local anchor =
+		B.part(Block, Vector3.one, CFrame.new(LodgeMath.guestbookPosition(lodgeBase)), WHITE)
 	anchor.Transparency = 1
 	local prompt = makePrompt(anchor, "Stamp guestbook", "Lodge Guestbook")
 
@@ -628,17 +764,26 @@ function HillsideLodge.start(decorFolder: Folder, ground: Instance?)
 		table.insert(surfaces, ground)
 	end
 	local rawBase = LodgeMath.baseCFrame(CFG)
-	local baseY, skirt = GroundSnap.fit(GroundSnap.sample(LodgeMath.groundSamplePoints(rawBase, CFG), surfaces))
+	local baseY, skirt =
+		GroundSnap.fit(GroundSnap.sample(LodgeMath.groundSamplePoints(rawBase, CFG), surfaces))
 	local base = rawBase + Vector3.new(0, baseY, 0)
 	local lodgeBase = LodgeMath.lodgeBase(base, CFG)
 
 	local B = BlobmasParts.makeBuilder(model)
 	buildHillAndStairs(B, base, skirt)
 	buildCabin(B, model, lodgeBase)
-	local fireAnchor, fire, embers, hearthLight = buildHearth(B, lodgeBase)
+	local fireAnchor, hearthLight = buildHearth(B, lodgeBase)
 	local pianoConn = buildPiano(B, lodgeBase)
 	local ciderConn = buildCider(B, lodgeBase)
 	local cleanupGuestbook = buildGuestbook(B, lodgeBase)
+
+	-- Everything that runs by itself (fire, steam, smoke, lights) pauses when the camera is far away.
+	local ambient: { Instance } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Fire") or d:IsA("PointLight") or (d:IsA("ParticleEmitter") and d.Rate > 0) then
+			table.insert(ambient, d)
+		end
+	end
 
 	local clock, hearthActive = 0, true
 	local hbConn = RunService.Heartbeat:Connect(function(dt)
@@ -650,10 +795,13 @@ function HillsideLodge.start(decorFolder: Folder, ground: Instance?)
 		local near = (fireAnchor.Position - cam.CFrame.Position).Magnitude <= CFG.HearthCullDistance
 		if near ~= hearthActive then
 			hearthActive = near
-			fire.Enabled, embers.Enabled, hearthLight.Enabled = near, near, near
+			for _, d in ambient do
+				(d :: any).Enabled = near
+			end
 		end
 		if near then
-			local wave = 1 + math.sin(clock * 2 * math.pi * CFG.HearthFlickerHz) * CFG.HearthFlickerAmount
+			local wave = 1
+				+ math.sin(clock * 2 * math.pi * CFG.HearthFlickerHz) * CFG.HearthFlickerAmount
 			hearthLight.Brightness = CFG.HearthLightBrightness * wave
 		end
 	end)
