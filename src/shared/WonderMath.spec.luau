@@ -104,6 +104,11 @@ return function()
 	-- Ornament contact: inside the box is 0, outside is the gap.
 	near(WonderMath.boxDistance(Vector3.new(0.5, 0, 0), Vector3.new(2, 2, 2)), 0, "inside box")
 	near(WonderMath.boxDistance(Vector3.new(4, 0, 0), Vector3.new(2, 2, 2)), 3, "beside box")
+	-- A body between two ornaments rings only one, and keeps it until contact ends.
+	assert(WonderMath.pickOrnament({ 0.98, 0.97 }, nil, 1.1) == 2, "nearest of two in range")
+	assert(WonderMath.pickOrnament({ 0.5, 0.2 }, 1, 1.1) == 1, "held ornament stays picked")
+	assert(WonderMath.pickOrnament({ 2, 0.2 }, 1, 1.1) == 2, "moves on once held leaves range")
+	assert(WonderMath.pickOrnament({ 2, 3 }, 1, 1.1) == nil, "nothing in range")
 
 	-- 5. Sleigh arc starts at ParadeStart, peaks at +ParadeArcHeight, and lands at ParadeEnd.
 	local p0, f0 = WonderMath.paradeArcPose(W.ParadeStart, W.ParadeEnd, W.ParadeArcHeight, 0)

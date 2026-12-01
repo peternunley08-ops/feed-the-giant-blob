@@ -366,6 +366,8 @@ function WonderFx.start(decorFolder: Folder)
 	local starCross = CFrame.Angles(0, 0, math.rad(45))
 	local orbNotes, rng, player = #W.PentatonicSemitones * 2, Random.new(), Players.LocalPlayer
 	local grouped, paradeVisible, clock = false, false, 0
+	local heldOrnament: number? = nil -- the ornament the body is touching, so neighbors stay quiet
+	local gaps: { number } = table.create(#ornaments, math.huge)
 
 	local function setParadeVisible(visible: boolean)
 		if visible == paradeVisible then
@@ -475,7 +477,7 @@ function WonderFx.start(decorFolder: Folder)
 		end
 
 		if (treeCenter - camPos).Magnitude <= W.OrnamentCullDistance then
-			for _, orn in ornaments do
+			for i, orn in ornaments do
 				local off, spin = WonderMath.ornamentOffset(orn.index, W, clock)
 				local pos, tilt = treeCenter + off, 0
 				if clock < orn.wobbleEnd then
@@ -486,20 +488,21 @@ function WonderFx.start(decorFolder: Folder)
 				for _, rp in orn.parts do
 					rp.part.CFrame = cf * rp.offset
 				end
-				if
-					rootPos
-					and clock >= orn.cooldownUntil
-					and WonderMath.boxDistance(bodyCf:PointToObjectSpace(pos), bodySize)
-						<= W.OrnamentTouchRange
-				then
-					orn.cooldownUntil, orn.wobbleEnd =
-						clock + W.OrnamentCooldownSeconds, clock + W.OrnamentWobbleSeconds
-					orn.sparkle:Emit(W.OrnamentBurstCount)
-					if grouped then
-						playChime(pos, orn.noteSpeed)
-					end
+				gaps[i] = if rootPos
+					then WonderMath.boxDistance(bodyCf:PointToObjectSpace(pos), bodySize)
+					else math.huge
+			end
+			local touched = WonderMath.pickOrnament(gaps, heldOrnament, W.OrnamentTouchRange)
+			local orn = if touched and touched ~= heldOrnament then ornaments[touched] else nil
+			if orn and clock >= orn.cooldownUntil then
+				orn.cooldownUntil, orn.wobbleEnd =
+					clock + W.OrnamentCooldownSeconds, clock + W.OrnamentWobbleSeconds
+				orn.sparkle:Emit(W.OrnamentBurstCount)
+				if grouped then
+					playChime(orn.parts[1].part.Position, orn.noteSpeed)
 				end
 			end
+			heldOrnament = touched
 		end
 
 		local progress = WonderMath.paradeProgress(

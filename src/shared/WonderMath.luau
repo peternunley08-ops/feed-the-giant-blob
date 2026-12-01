@@ -86,6 +86,21 @@ function WonderMath.boxDistance(localPoint: Vector3, size: Vector3): number
 	return (localPoint - clamped).Magnitude
 end
 
+-- Which ornament a body touch rings: the held one while it stays in range (one chime per
+-- contact), else the nearest in range, else nil. gaps[i] is ornament i's distance to the body.
+function WonderMath.pickOrnament(gaps: { number }, held: number?, range: number): number?
+	if held and gaps[held] and gaps[held] <= range then
+		return held
+	end
+	local best: number?, bestGap = nil, range
+	for i, gap in gaps do
+		if gap <= bestGap then
+			best, bestGap = i, gap
+		end
+	end
+	return best
+end
+
 -- Position and unit forward direction along the sky arc at progress u in [0, 1].
 function WonderMath.paradeArcPose(
 	startPos: Vector3,
