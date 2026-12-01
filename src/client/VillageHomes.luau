@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local GroundSnap = require(ReplicatedStorage.Shared.GroundSnap)
 local VillageHomesLayout = require(ReplicatedStorage.Shared.VillageHomesLayout)
 local BlobmasParts = require(script.Parent.BlobmasParts)
+local VillageInteriors = require(script.Parent.VillageInteriors)
 
 local Ball, Block, Cylinder = BlobmasParts.Ball, BlobmasParts.Block, BlobmasParts.Cylinder
 local UPRIGHT = BlobmasParts.UPRIGHT
@@ -33,10 +34,14 @@ local SOFA = Color3.fromRGB(140, 90, 170)
 local ROOFS =
 	{ Color3.fromRGB(150, 60, 55), Color3.fromRGB(70, 90, 140), Color3.fromRGB(70, 110, 80) }
 
-local W, D, H, T = VillageHomesLayout.WIDTH, VillageHomesLayout.DEPTH, 11, 0.8
+local W, D, H, T = VillageHomesLayout.WIDTH, VillageHomesLayout.DEPTH, 11, VillageHomesLayout.WALL
 local HW, HD = W / 2, D / 2
 local F = VillageHomesLayout.FLOOR
-local DOOR_W, DOOR_H = 6, 8
+local DOOR_W, DOOR_H = VillageHomesLayout.DOOR_WIDTH, VillageHomesLayout.DOOR_HEIGHT
+local HX = VillageHomesLayout.HEARTH_X
+local STOOL_OFFSET, STOOL_HEIGHT = VillageHomesLayout.STOOL_OFFSET, VillageHomesLayout.STOOL_HEIGHT
+local SOFA_X, SOFA_Z, SOFA_H =
+	VillageHomesLayout.SOFA_X, VillageHomesLayout.SOFA_Z, VillageHomesLayout.SOFA_HEIGHT
 local PITCH = math.rad(30)
 
 -- Wall color, sign text and shelf item per building kind.
@@ -208,7 +213,7 @@ local function build(
 		round(x, z, 0, 2.6, 0.5, WOOD_DARK)
 		round(x, z, 2.6, 0.3, 3.4, WOOD, true)
 		for _, s in { -1, 1 } do
-			round(x + s * 2.4, z, 0, 1.6, 1.4, RED)
+			round(x + s * STOOL_OFFSET, z, 0, STOOL_HEIGHT, 1.4, RED)
 		end
 		round(x + 0.6, z, 2.9, 0.6, 0.6, WHITE)
 	end
@@ -273,8 +278,6 @@ local function build(
 			WHITE
 		)
 		for _, x in { -6.5, 6.5 } do
-			tableSet(x, -4)
-			tableSet(x, 0.5)
 			round(x * 1.43, -7.4, 0, 1.4, 1.6, GINGER)
 			B.part(Ball, Vector3.new(2.2, 2.6, 2.2), at(x * 1.43, F + 2.6, -7.4), PINE)
 		end
@@ -301,8 +304,6 @@ local function build(
 				RED
 			)
 		end
-		tableSet(-4.5, -4)
-		tableSet(4.5, -4)
 	elseif name == "Toys" then
 		counter(0, 5, 8)
 		sideShelves(12)
@@ -317,7 +318,6 @@ local function build(
 		sideShelves(14)
 		-- -90° turns the shelf's item side (local -X) toward the door.
 		shelf(at(0, F, HD - T - 0.7) * CFrame.Angles(0, math.rad(-90), 0), 10)
-		tableSet(0, 0.5)
 		round(-4.5, 4, 0, 3.2, 0.4, WOOD_DARK)
 		B.part(Ball, Vector3.one * 2, at(-4.5, F + 4.2, 4), Color3.fromRGB(80, 160, 230))
 	else
@@ -331,17 +331,27 @@ local function build(
 			Enum.Material.Fabric
 		)
 		box(Vector3.new(3, 0.6, 1.4), at(-6.8, F + 2.4, 7.1), WHITE, Enum.Material.Fabric)
-		box(Vector3.new(5, 5, 1.6), at(6, F + 2.5, HD - T - 0.8), STONE, Enum.Material.Brick, true)
-		box(Vector3.new(2.6, 2, 0.2), at(6, F + 1.3, HD - T - 1.65), COAL)
-		B.bulb(at(6, F + 1, HD - T - 1.9), ORANGE, 1.2)
-		box(Vector3.new(6, 1.4, 2.4), at(5, F + 0.7, -1), SOFA, Enum.Material.Fabric, true)
-		box(Vector3.new(6, 2.2, 0.6), at(5, F + 1.8, -2.2), SOFA, Enum.Material.Fabric)
-		tableSet(-5.5, -4.5)
+		box(Vector3.new(5, 5, 1.6), at(HX, F + 2.5, HD - T - 0.8), STONE, Enum.Material.Brick, true)
+		box(Vector3.new(2.6, 2, 0.2), at(HX, F + 1.3, HD - T - 1.65), COAL)
+		B.bulb(at(HX, F + 1, HD - T - 1.9), ORANGE, 1.2)
+		VillageInteriors.addHearth(model, base)
+		box(
+			Vector3.new(6, SOFA_H, 2.4),
+			at(SOFA_X, F + SOFA_H / 2, SOFA_Z),
+			SOFA,
+			Enum.Material.Fabric,
+			true
+		)
+		box(Vector3.new(6, 2.2, 0.6), at(SOFA_X, F + 1.8, SOFA_Z - 1.2), SOFA, Enum.Material.Fabric)
 		for i, y in { 1.2, 2.6, 3.8 } do
 			B.part(Ball, Vector3.one * (3.2 - i * 0.8), at(-8.6, F + y, -6.8), PINE)
 		end
 		B.bulb(at(-8.6, F + 4.8, -6.8), GOLD, 0.6)
 	end
+	for _, spot in VillageHomesLayout.TABLES[name] or {} do
+		tableSet(spot[1], spot[2])
+	end
+	VillageInteriors.addDoor(model, base)
 end
 
 -- `ground` is the map's ground part; with Terrain it is all a building may stand on.
