@@ -1286,6 +1286,8 @@ local Config = {
 			FireCrackleVolume = 0.45,
 			PondFriction = 0.02,
 			PondFrictionWeight = 100,
+			PondOffset = Vector3.new(18, 0, -14), -- frozen pond offset from Center (matches ChristmasVillage)
+			PondRadius = 5.5, -- frozen pond ice radius (11-stud diameter in ChristmasVillage)
 			VillagerWalkSpeed = 2.8,
 			VillagerSkatePeriod = 28,
 			VillagerSkateRadius = 4.2,
@@ -1532,6 +1534,8 @@ local Config = {
 			Lake = table.freeze({
 				Center = Vector3.new(-214, 0, -88),
 				Radius = 26,
+				LobeOffset = Vector3.new(0.55, 0, 0.35), -- second ice lobe offset in multiples of Radius (matches WinterScenes)
+				LobeRadiusScale = 0.6, -- second ice lobe radius as a share of Radius (width 1.2r in WinterScenes)
 				SkipRadius = 50,
 				Seed = 3110,
 			}),
@@ -1674,6 +1678,41 @@ local Config = {
 				LightRange = 9,
 				LightBrightness = 0.7,
 			}),
+		}),
+		-- Snow footprints and frosty breath puffs (issue #223, SnowTrails.luau). Cosmetic only.
+		Footprints = table.freeze({
+			UpdateHz = 15, -- throttled Heartbeat update rate
+			CullDistance = 120, -- studs from the camera; farther characters are skipped
+			PoolCap = 120, -- fixed print pool; oldest print is reused first
+			StrideStuds = 2.6, -- horizontal travel before stamping the next print
+			MinMoveStuds = 0.05, -- minimum horizontal root displacement per tick to count as walking
+			SideOffset = 0.45, -- left/right half-stance width in studs
+			Size = Vector3.new(0.75, 0.08, 1.35), -- thin flat oval (width, thickness, length)
+			GroundLift = 0.02, -- lift along ground normal so prints never z-fight
+			RayUpOffset = 1, -- downward ray start above HumanoidRootPart
+			R6LegStuds = 2, -- R6 legs below the root (R6 HipHeight is 0)
+			GroundSlack = 0.75, -- extra downward reach past HipHeight + root half-height for grounded check
+			FadeSeconds = 8, -- how long a print takes to fade out completely
+			BaseTransparency = 0.25, -- starting transparency of a fresh print
+			BreathMinSeconds = 2.8, -- min pause between frosty breath puffs per character
+			BreathMaxSeconds = 4.6, -- max pause (random jitter per character)
+			BreathCount = 4, -- particles emitted per breath burst
+			BreathForward = 0.65, -- studs in front of the Head's face (-Z)
+			BreathDown = -0.15, -- vertical offset from Head center toward the mouth
+			BreathLifetime = NumberRange.new(0.65, 1.1),
+			BreathSpeed = NumberRange.new(0.8, 1.8),
+			BreathSpread = Vector2.new(18, 14),
+			BreathSizeStart = 0.22,
+			BreathSizeEnd = 0.7,
+			BreathTransparencyStart = 0.45,
+			BreathFadeInShare = 0.15,
+			BreathDrag = 3,
+			BreathRise = 0.9, -- upward drift acceleration in studs/s^2
+			BreathLightEmission = 0.15,
+			BreathLightInfluence = 0.6,
+			BreathRotSpeed = NumberRange.new(-40, 40),
+			BreathRotation = NumberRange.new(0, 360),
+			RoofRayStuds = 16, -- upward ray length to detect an overhead roof
 		}),
 		-- Village interiors (issue #224): swinging doors and hearths (VillageInteriors.luau, client,
 		-- cosmetic; doors never collide) and seats (VillageSeats.luau, server, so seating works).

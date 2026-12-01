@@ -12,6 +12,7 @@ local Startup = require(script.Parent.Startup)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local ChristmasVillage = require(script.Parent.ChristmasVillage)
 local FloatingMagic = require(script.Parent.FloatingMagic)
+local SnowTrails = require(script.Parent.SnowTrails)
 local VillageHomes = require(script.Parent.VillageHomes)
 local VillageInteriors = require(script.Parent.VillageInteriors)
 local VillageLife = require(script.Parent.VillageLife)
@@ -360,6 +361,9 @@ FloatingMagic.start(folder, lampTops)
 WonderFx.start(folder)
 -- 6f. Floating sky islands, Starlight Cocoa Deck and stepping stones.
 SkyIslands.build(folder)
+
+-- 6e. Snow footprints and frosty breath puffs.
+SnowTrails.start(folder, ground)
 
 -- 7. Fill every free cell of grass. Each cell has its own seed, so every player sees
 -- the same layout.
