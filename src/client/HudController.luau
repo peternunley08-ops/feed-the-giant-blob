@@ -83,7 +83,7 @@ function HudController.Label(parent: Instance, text: string): TextLabel
 	return label
 end
 
--- Left-side toggles live in their own ScreenGuis; restyle them as one candy rail.
+-- Toggles that live in their own ScreenGuis (Babies sits top-right); restyle them as one candy rail.
 local RAIL_BUTTONS: { [string]: string } =
 	{ Wardrobe = "purple", Shouts = "blue", BabiesUI = "pink" }
 
@@ -560,7 +560,7 @@ function HudController.Init()
 					elseif nearBurst then "About to burst!  " .. barLabel
 					else "POP  " .. barLabel
 			end
-			caption.TextColor3 = if ready then Color3.fromRGB(255, 211, 65) else Color3.new(1, 1, 1)
+			caption.TextColor3 = Color3.new(1, 1, 1)
 			caption.TextStrokeTransparency = if ready then 0 else 0.25
 			fill.Size = UDim2.fromScale(progress, 1)
 			billboard.Adornee = body

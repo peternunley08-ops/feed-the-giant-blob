@@ -89,11 +89,18 @@ function UiStyle.Bounce(button: GuiButton)
 	button.MouseLeave:Connect(function()
 		tweenTo(1)
 	end)
+	-- A touch that slides off and lifts never fires MouseButton1Up.
+	button.InputEnded:Connect(function()
+		tweenTo(1)
+	end)
 end
 
 -- Restyle a TextButton as a candy button. A UIGradient also tints its parent's text, so the
 -- caption moves to a child label that follows button.Text.
 function UiStyle.Candy(button: TextButton, kind: string)
+	if button:FindFirstChild("Face") then
+		return -- already candy
+	end
 	button.BackgroundColor3 = Color3.new(1, 1, 1)
 	button.BackgroundTransparency = 0
 	button.BorderSizePixel = 0
