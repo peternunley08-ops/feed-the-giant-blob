@@ -27,4 +27,7 @@ return table.freeze({
 	AdminGloop = "AdminGloop",
 	GloopFed = "GloopFed",
 	GloopReward = "GloopReward",
+	-- Wish lantern dock (issue #216): picked color up, released lantern out to everyone.
+	WishLantern = "WishLantern",
+	WishLanternReleased = "WishLanternReleased",
 })

@@ -145,6 +145,17 @@ local Config = {
 			MinInterval = 0.12,
 			Group = "SFX",
 		},
+		-- Wish lantern release (issue #216): the same sparkle ding as CoinDing, slower and softer.
+		WishRelease = {
+			Id = 9126073001,
+			Volume = 0.35,
+			PlaybackSpeed = 0.75,
+			Jitter = 0.05,
+			MaxConcurrent = 2,
+			MinInterval = 0.5,
+			Group = "SFX",
+			World = true,
+		},
 		-- Alternatives: 9113849651 Coin Throws 3, 9113849583 Coin Throws 2.
 		CoinShower = {
 			Id = 9113849445, -- Coins Or Keys Jingle 5
@@ -1288,6 +1299,46 @@ local Config = {
 			CookieMinCoins = 20,
 			CookieMaxCoins = 120,
 		},
+		-- Wish lantern dock (issue #216, WishDock.luau / WishLanterns.luau): a basket on one lake
+		-- dock. Pick a color, a paper lantern floats up across the village for everyone.
+		WishDock = table.freeze({
+			Colors = table.freeze({
+				table.freeze({ Name = "Gold", Color = Color3.fromRGB(255, 185, 85) }),
+				table.freeze({ Name = "Rose", Color = Color3.fromRGB(245, 120, 150) }),
+				table.freeze({ Name = "Mint", Color = Color3.fromRGB(130, 225, 180) }),
+				table.freeze({ Name = "Sky", Color = Color3.fromRGB(120, 190, 255) }),
+			}),
+			-- The lake dock that holds the basket (WinterScenes builds both lake docks from these).
+			DockAngle = 140, -- degrees around the lake, atan2(Z, X)
+			DockLength = 12,
+			ShoreGap = 3, -- the dock starts this far past the lake radius
+			BasketX = -1, -- sideways on the 4-wide deck
+			BasketInset = 2, -- from the dock's lake end
+			DeckTop = 1.08,
+			BasketHeight = 2.8, -- lanterns lift off from this high above the deck
+			PromptDistance = 10,
+			ReachDistance = 16, -- the server's own check; a bit looser than the prompt for lag
+			CooldownSeconds = 20, -- per player
+			LiveCap = 12, -- server-wide; the oldest floats away early when it is full
+			PickSeconds = 6, -- the color picker closes itself after this long
+			-- Flight: every client draws the same path from (start time, seed).
+			MinSeconds = 40,
+			MaxSeconds = 60,
+			RiseStuds = 80,
+			DriftStuds = 150,
+			AimAt = Vector3.new(0, 0, 0), -- drifts toward the plaza, over the village
+			HeadingSpreadDeg = 35,
+			LiftSeconds = 4, -- sway and bob ease in over this long
+			SwayStuds = 3,
+			SwayRate = 0.9,
+			BobStuds = 0.6,
+			BobRate = 1.7,
+			RollDeg = 8,
+			FadeSeconds = 6,
+			LanternSize = Vector3.new(1.6, 2.2, 1.6),
+			LightRange = 14,
+			LightBrightness = 1.4,
+		}),
 		-- Winter sky (issue #178, WinterSky.luau): five moods synced on server time for every player (issue #206).
 		Sky = table.freeze({
 			UpdateSeconds = 0.1,

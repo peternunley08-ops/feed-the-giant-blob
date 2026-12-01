@@ -8,8 +8,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local BlobmasParts = require(script.Parent.BlobmasParts)
+local WishLanternMath = require(ReplicatedStorage.Shared.WishLanternMath)
 
 local SCENES = Config.Season.Scenes
+local WISH = Config.Season.WishDock
 local VILLAGE = Config.Season.Village
 
 local Ball, Block, Cylinder = BlobmasParts.Ball, BlobmasParts.Block, BlobmasParts.Cylinder
@@ -241,10 +243,9 @@ local function buildLake(K: Kit)
 	bridge(K, base * CFrame.new(0, 0, -r * 0.2), r * 2 + 6, 3.2)
 	-- Angles are hand-placed around the main shore: the lobe covers about -10..70 degrees,
 	-- the bridge ends sit near 0 and 190, and the ice sculpture near 128.
-	for _, angle in { 140, 255 } do
-		local a = math.rad(angle)
-		local edge = (base * CFrame.new(math.cos(a) * (r + 3), 0, math.sin(a) * (r + 3))).Position
-		dock(K, CFrame.lookAt(edge, cfg.Center), 12)
+	-- The first dock holds the wish lantern basket (WishDock.luau), so its numbers live in Config.
+	for _, angle in { WISH.DockAngle, 255 } do
+		dock(K, WishLanternMath.dockCFrame(cfg.Center, r, angle, WISH.ShoreGap), WISH.DockLength)
 	end
 	for _, angle in { 95, 110, 175, 215, 290, 325 } do
 		local a = math.rad(angle)
