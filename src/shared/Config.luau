@@ -1619,6 +1619,51 @@ local Config = {
 				LightBrightness = 0.7,
 			}),
 		}),
+		-- Sky islands, starlight stepping stones and cocoa deck (issue #215, SkyIslands.luau).
+		Islands = table.freeze({
+			Small = table.freeze({
+				table.freeze({ Center = Vector3.new(242, 46, 38), Radius = 9, Seed = 6101 }),
+				table.freeze({ Center = Vector3.new(-222, 32, -96), Radius = 9.5, Seed = 6102 }),
+				table.freeze({ Center = Vector3.new(-242, 50, -48), Radius = 8.5, Seed = 6103 }),
+			}),
+			Deck = table.freeze({
+				Center = Vector3.new(244, 34, 140),
+				Radius = 12.5,
+				Seed = 6200,
+			}),
+			Stones = table.freeze({
+				Count = 14,
+				StartY = 2,
+				Radius = 16.8,
+				EndRadius = 15.8,
+				StartAngle = math.rad(235), -- faces the Blobmas Village so the first stone invites players up
+				Turns = 1.15,
+				StoneWidth = 5,
+				StoneHeight = 0.7,
+				RimBobStuds = 0.3, -- only the non-colliding glow rim bobs; the stone stays put
+				RimBobHz = 0.4,
+				RimBobPhaseStep = 0.7,
+				MaxJumpUp = 6,
+				MaxJumpAcross = 10.5,
+				ChimeVolume = 0.4,
+				ChimeBaseSpeed = 0.55,
+				ChimeCooldown = 1.2,
+				ChimeVoices = 4,
+				PentatonicSteps = table.freeze({ 0, 2, 4, 7, 9 }),
+			}),
+			RingSpinSpeed = 0.35, -- rad/s for the golden stardust rings
+			RingSegments = 6,
+			RingDrop = 8.5, -- studs below the island top
+			CullDistance = 240, -- studs from camera; farther islands pause bobbing, spin and particles
+			SkipRadius = 36, -- spiral base (24) plus a pine canopy's overhang (11), so no tree pokes through
+			StardustRate = 8,
+			SteamRate = 4,
+			BrazierLightRange = 22,
+			BrazierLightBrightness = 1.4,
+			BrazierFireSize = 2.4,
+			BrazierFireHeat = 3,
+			GazeboLightRange = 28,
+		}),
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
 	Performance = {
