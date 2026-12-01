@@ -39,6 +39,15 @@ function UiStyle.Round(parent: GuiObject, radius: number?): UICorner
 	return corner
 end
 
+-- Concentric corners for a box inset CardPadPx inside a card: same centre as the card's curve,
+-- so the gap is even all round. Both strokes draw outside, so they count in the gap. Floored
+-- at half the card radius so the two corners still read as a pair.
+-- shortcut: no ease-back to the child's own radius for big pads; add it if a pad nears 2x CardRadius.
+function UiStyle.InnerRadius(): number
+	local gap = Settings.CardPadPx - Settings.StrokePx -- card's inner edge to the child's stroke
+	return math.max(Settings.CardRadius - gap - Settings.StrokePx, Settings.CardRadius / 2)
+end
+
 function UiStyle.Outline(parent: GuiObject): UIStroke
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = INK
@@ -124,7 +133,7 @@ function UiStyle.Candy(button: TextButton, kind: string)
 	button.BackgroundTransparency = 0
 	button.BorderSizePixel = 0
 	button.AutoButtonColor = false
-	UiStyle.Round(button, 12)
+	UiStyle.Round(button, UiStyle.InnerRadius())
 	UiStyle.Outline(button)
 	UiStyle.Gradient(button, kind, true)
 	UiStyle.Bounce(button)
@@ -176,7 +185,7 @@ function UiStyle.Header(
 	strip.Size = UDim2.new(1, 0, 0, Settings.HeaderPx)
 	strip.BackgroundColor3 = Color3.new(1, 1, 1)
 	strip.ZIndex = 4
-	UiStyle.Round(strip, 14)
+	UiStyle.Round(strip, UiStyle.InnerRadius())
 	UiStyle.Outline(strip)
 	UiStyle.Gradient(strip, kind)
 
