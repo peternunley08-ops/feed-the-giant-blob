@@ -90,6 +90,8 @@ require(script.Parent.SkyLap).Init()
 require(script.Parent.BabyGift).Init()
 -- Wish lantern dock (issue #216): Christmas only; checks the picked color, distance and cooldown.
 require(script.Parent.WishLanterns).Init()
+-- Snowball piles (issue #222): Christmas only; harmless throwing, validated and capped.
+require(script.Parent.Snowballs).Init()
 -- Village seats (issue #224): Christmas only; invisible Seats at the stools and sofas the client draws.
 require(script.Parent.VillageSeats).Init()
 
