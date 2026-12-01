@@ -13,6 +13,7 @@ local BellTower = require(script.Parent.BellTower)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local ChristmasVillage = require(script.Parent.ChristmasVillage)
 local FloatingMagic = require(script.Parent.FloatingMagic)
+local HillsideLodge = require(script.Parent.HillsideLodge)
 local IceSkating = require(script.Parent.IceSkating)
 local SnowTrails = require(script.Parent.SnowTrails)
 local VillageHomes = require(script.Parent.VillageHomes)
@@ -372,6 +373,8 @@ FloatingMagic.start(folder, lampTops)
 WonderFx.start(folder)
 -- 6f. Floating sky islands, Starlight Cocoa Deck and stepping stones.
 SkyIslands.build(folder)
+-- 6g. Hillside candy-cane stairs and cozy log lodge.
+HillsideLodge.start(folder, ground)
 
 -- 6e. Snow footprints and frosty breath puffs.
 SnowTrails.start(folder, ground)
@@ -403,6 +406,7 @@ for ix = 0, cells - 1 do
 			and not BellTower.covers(p)
 			and not nearSnowPile(p)
 			and not SkyIslands.covers(p)
+			and not HillsideLodge.covers(p)
 			and isFree(p)
 		then
 			local base = CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
