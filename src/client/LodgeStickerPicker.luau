@@ -6,6 +6,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
@@ -122,7 +123,9 @@ function LodgeStickerPicker.new(): (((number) -> ()) -> (), () -> (), () -> ())
 		local gui = screen or buildGui()
 		screen = gui
 		gui.Enabled = true
-		GuiService.SelectedObject = firstButton
+		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+			GuiService.SelectedObject = firstButton
+		end
 		ContextActionService:BindActionAtPriority(CLOSE_ACTION, function(_, state)
 			if state == Enum.UserInputState.Begin then
 				close()

@@ -628,7 +628,7 @@ local function buildGuestbook(B: BlobmasParts.Builder, lodgeBase: CFrame): () ->
 	assert(stampRemote:IsA("RemoteEvent"), "LodgeStamp must be a RemoteEvent")
 	assert(syncRemote:IsA("RemoteEvent"), "LodgeGuestbookSync must be a RemoteEvent")
 
-	local openPicker, closePicker, destroyPicker = LodgeStickerPicker.new()
+	local openPicker, _, destroyPicker = LodgeStickerPicker.new()
 	local trigConn = prompt.Triggered:Connect(function()
 		openPicker(function(stickerIndex: number)
 			stampRemote:FireServer(stickerIndex)
@@ -640,7 +640,6 @@ local function buildGuestbook(B: BlobmasParts.Builder, lodgeBase: CFrame): () ->
 			end)
 		end)
 	end)
-	local hideConn = prompt.PromptHidden:Connect(closePicker)
 	local syncConn = syncRemote.OnClientEvent:Connect(render)
 
 	-- Hydrate from the server's snapshot attribute for late joiners.
@@ -654,7 +653,6 @@ local function buildGuestbook(B: BlobmasParts.Builder, lodgeBase: CFrame): () ->
 
 	return function()
 		trigConn:Disconnect()
-		hideConn:Disconnect()
 		syncConn:Disconnect()
 		destroyPicker()
 	end
