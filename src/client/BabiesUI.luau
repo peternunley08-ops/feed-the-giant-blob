@@ -412,7 +412,7 @@ function BabiesUI.Init()
 					:Play()
 				task.delay(0.25, function()
 					if reveal == card then
-						card.Text = ("✦ New Baby! %s (%s) ✦\n%s"):format(
+						card.Text = ("★ New Baby! %s (%s) ★\n%s"):format(
 							baby,
 							rarity.Id,
 							stats(rarity)
@@ -420,7 +420,7 @@ function BabiesUI.Init()
 						card.BackgroundColor3 = white
 						card.TextColor3 = ink
 						for index = 1, 8 do
-							local sparkle = row(card, "✦", 20) :: TextLabel
+							local sparkle = row(card, "★", 20) :: TextLabel
 							sparkle.Size = UDim2.fromOffset(20, 20)
 							sparkle.AnchorPoint = Vector2.new(0.5, 0.5)
 							sparkle.Position = UDim2.fromScale(0.5, 0.5)
