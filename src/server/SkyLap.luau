@@ -60,27 +60,26 @@ local function makeGate(index: number, angle: number, height: number): BasePart
 	local color = Color3.fromHSV((index - 1) / GATE_COUNT, 0.6, 0.92)
 	gate.Color = color
 	local w, h, t = gate.Size.X, gate.Size.Y, 0.85
-	local innerH = h - 2 * t
 	local frameBars = {
 		{
 			name = "FrameTop",
-			size = Vector3.new(w, t, t),
-			offset = Vector3.new(0, (h - t) * 0.5, 0),
+			size = Vector3.new(w + 2 * t, t, t),
+			offset = Vector3.new(0, (h + t) * 0.5, 0),
 		},
 		{
 			name = "FrameBottom",
-			size = Vector3.new(w, t, t),
-			offset = Vector3.new(0, -(h - t) * 0.5, 0),
+			size = Vector3.new(w + 2 * t, t, t),
+			offset = Vector3.new(0, -(h + t) * 0.5, 0),
 		},
 		{
 			name = "FrameLeft",
-			size = Vector3.new(t, innerH, t),
-			offset = Vector3.new(-(w - t) * 0.5, 0, 0),
+			size = Vector3.new(t, h, t),
+			offset = Vector3.new(-(w + t) * 0.5, 0, 0),
 		},
 		{
 			name = "FrameRight",
-			size = Vector3.new(t, innerH, t),
-			offset = Vector3.new((w - t) * 0.5, 0, 0),
+			size = Vector3.new(t, h, t),
+			offset = Vector3.new((w + t) * 0.5, 0, 0),
 		},
 	}
 	for _, spec in frameBars do
