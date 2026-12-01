@@ -79,6 +79,9 @@ local accum = math.huge
 RunService.Heartbeat:Connect(function(dt)
 	if not grouped then
 		grouped = joinSfx()
+		if grouped and room and room.kind ~= "Home" then
+			bell:Play() -- the player walked into a shop before audio was ready
+		end
 	end
 	accum += dt
 	if accum >= 1 / AMB.CheckHz then
