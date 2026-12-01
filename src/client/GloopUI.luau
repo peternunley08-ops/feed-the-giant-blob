@@ -28,8 +28,11 @@ local PANEL_WIDTH = 440
 local PANEL_HEIGHT = 145
 local ROW_HEIGHT = 22
 local BOARD_WIDTH = 190
--- The board sits right of the centred 420 px banner stack; below this width it would go off screen.
-local BOARD_MIN_VIEWPORT = 2 * (210 + 4 + BOARD_WIDTH + 8)
+-- The board sits right of the centred 420 px banner stack. It shows only when it also clears the
+-- right-hand column, whose widest item is the Drop odds panel (250 px + 12 px margin, DropsFx);
+-- Music, Babies, the Frenzy chip and the Invite card are all narrower.
+local RIGHT_COLUMN_WIDTH = 262
+local BOARD_MIN_VIEWPORT = 2 * (210 + 4 + BOARD_WIDTH + 4 + RIGHT_COLUMN_WIDTH)
 -- Phones in landscape: drop the two-line rewards text so the panel covers less of the blob.
 local COMPACT_HEIGHT = 500
 local REWARDS_HEIGHT = 34
