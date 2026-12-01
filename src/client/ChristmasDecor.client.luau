@@ -12,6 +12,7 @@ local Startup = require(script.Parent.Startup)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local ChristmasVillage = require(script.Parent.ChristmasVillage)
 local VillageLife = require(script.Parent.VillageLife)
+local WinterSky = require(script.Parent.WinterSky)
 
 local SEASON = Config.Season
 if not SEASON.Christmas then
@@ -343,6 +344,9 @@ for _, path in if paths then paths:GetChildren() else {} do
 		end
 	end
 end
+
+-- 5b. Winter sky: day-night cycle, aurora, mountains, map-edge snowbank and flurries.
+WinterSky.start(folder)
 
 -- 6. The Blobmas Village set piece between Plot 1 and Plot 2.
 local _, villageLifeParts = ChristmasVillage.build(folder)
