@@ -234,7 +234,7 @@ function WinterSky.start(decorFolder: Folder)
 			0,
 			1
 		)
-		Lighting.ColorShift_Top = Color3.new(1, 1, 1):Lerp(SKY.SunTint, sunT) -- moonlight stays white
+		Lighting.ColorShift_Top = Color3.new(0, 0, 0):Lerp(SKY.SunTint, sunT) -- no warm cast in moonlight
 		Lighting.Ambient = from.Ambient:Lerp(to.Ambient, t)
 		Lighting.OutdoorAmbient = from.OutdoorAmbient:Lerp(to.OutdoorAmbient, t)
 		fx.atmosphere.Density = lerp(from.Atmosphere.Density, to.Atmosphere.Density, t)

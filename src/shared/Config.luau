@@ -1546,8 +1546,8 @@ local Config = {
 			UpdateSeconds = 0.1,
 			HoldSeconds = 60, -- each mood holds this long, then crossfades into the next
 			BlendSeconds = 25,
-			-- Warm sun tint on lit sides; fades to plain white as Brightness drops to night levels.
-			SunTint = Color3.fromRGB(255, 232, 200),
+			-- Warm sun tint on lit sides (Lighting.ColorShift_Top; black = none). Fades out as Brightness drops to night.
+			SunTint = Color3.fromRGB(48, 32, 12),
 			SunTintBrightness = NumberRange.new(1.2, 2.4), -- full night .. full day
 			Moods = table.freeze({
 				table.freeze({
