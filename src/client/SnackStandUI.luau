@@ -508,6 +508,10 @@ function SnackStandUI.Init()
 			else 0
 		hasRare = false
 		local offers = SnackStandOffers.Build(stock, mask)
+		-- Display only: the server checks coins on every buy. Unknown balance never dims.
+		local leaderstats = player:FindFirstChild("leaderstats")
+		local cash = leaderstats and leaderstats:FindFirstChild("Cash")
+		local wallet = if cash and cash:IsA("IntValue") then cash.Value else math.huge
 		odds.Position = UDim2.fromOffset(3, 6 + math.max(1, #offers) * 62)
 		for index, row in stockRows do
 			local offer = offers[index]
@@ -518,11 +522,14 @@ function SnackStandUI.Init()
 			local bagFull = #bag >= Config.SnackBagMaxSlots
 			row.Name.Text = if special then special.Name else "Waiting for stock"
 			row.Effect.Text = if special then effect(special) else ""
+			local price = if special then SnackStandMath.Price(special.Id, foodLevel) else 0
 			row.Price.Text = if special
-				then coins(SnackStandMath.Price(special.Id, foodLevel))
+				then coins(price) .. SnackStandOffers.LeftNote(offer)
 				else ""
+			row.Buy.Visible = special ~= nil
 			row.Buy.Text = SnackStandOffers.BuyCaption(offer, bagFull)
 			row.Buy.Interactable = special ~= nil
+				and price <= wallet
 				and not bought
 				and not bagFull
 				and not restocking
@@ -546,6 +553,11 @@ function SnackStandUI.Init()
 		connections,
 		ReplicatedStorage:GetAttributeChangedSignal("SnackStockSnapshotJson"):Connect(refresh)
 	)
+	task.spawn(function()
+		local cash = player:WaitForChild("leaderstats"):WaitForChild("Cash")
+		table.insert(connections, cash.Changed:Connect(refresh))
+		refresh()
+	end)
 
 	local nextPlotCheck = 0
 	local lastSecond = -1
