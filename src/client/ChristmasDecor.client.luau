@@ -11,6 +11,7 @@ local ChristmasVillageLayout = require(ReplicatedStorage.Shared.ChristmasVillage
 local Startup = require(script.Parent.Startup)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local ChristmasVillage = require(script.Parent.ChristmasVillage)
+local VillageHomes = require(script.Parent.VillageHomes)
 local VillageLife = require(script.Parent.VillageLife)
 local WinterSky = require(script.Parent.WinterSky)
 local WinterScenes = require(script.Parent.WinterScenes)
@@ -356,6 +357,9 @@ VillageLife.start(villageLifeParts)
 -- 6b. Frozen skating lake and the cobblestone market lane.
 WinterScenes.build(folder)
 
+-- 6c. Walk-in shops and homes in the free gaps between plot lanes.
+VillageHomes.build(folder)
+
 -- 7. Fill every free cell of grass. Each cell has its own seed, so every player sees
 -- the same layout.
 local cell = SEASON.DecorCellSize
@@ -379,6 +383,7 @@ for ix = 0, cells - 1 do
 			and not nearPlot(p)
 			and not ChristmasVillageLayout.cellInVillage(p, village.Center, villageSkip)
 			and not WinterScenes.covers(p)
+			and not VillageHomes.covers(p)
 			and isFree(p)
 		then
 			local base = CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
