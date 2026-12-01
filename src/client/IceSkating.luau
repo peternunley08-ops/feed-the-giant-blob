@@ -10,14 +10,14 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local IceSkatingMath = require(ReplicatedStorage.Shared.IceSkatingMath)
+local WishLanternMath = require(ReplicatedStorage.Shared.WishLanternMath)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local SoundFx = require(script.Parent.SoundFx)
 
 local CFG = Config.Season.Skating
 local LAKE = Config.Season.Scenes.Lake
-local Ball, Block = BlobmasParts.Ball, BlobmasParts.Block
-local WHITE, SNOW, RED, GOLD =
-	BlobmasParts.WHITE, BlobmasParts.SNOW, BlobmasParts.RED, BlobmasParts.GOLD
+local Block = BlobmasParts.Block
+local WHITE, SNOW, RED = BlobmasParts.WHITE, BlobmasParts.SNOW, BlobmasParts.RED
 local PINE, COAL = BlobmasParts.PINE, BlobmasParts.COAL
 
 local SHADOW = Color3.fromRGB(28, 42, 82)
@@ -41,24 +41,17 @@ local MAX_DT, SOUND_CUTOFF = 0.1, 0.005
 
 local IceSkating = {}
 
--- Builds one shaped skate (ankle cuff, fur trim, vamp, rounded toe, 3 laces, sole, stanchions
--- and steel blade). Origin sits at the sole center, toe facing -Z. Returns the blade part.
+-- Builds one chunky skate (origin at sole center, toe facing -Z). Rack skates use the cheap
+-- 4-part variant (boot, sole, blade); worn skates add the snow cuff trim. Returns the blade.
 local function buildSkate(
 	B: BlobmasParts.Builder,
 	origin: CFrame,
 	bootColor: Color3,
-	laceColor: Color3,
 	s: number,
 	weldTo: BasePart?
 ): Part
-	local function add(
-		shape: Enum.PartType,
-		size: Vector3,
-		at: CFrame,
-		color: Color3,
-		mat: Enum.Material?
-	): Part
-		local p = B.part(shape, size * s, origin * at, color, mat)
+	local function add(size: Vector3, at: CFrame, color: Color3, mat: Enum.Material?): Part
+		local p = B.part(Block, size * s, origin * at, color, mat)
 		if weldTo then
 			p.Anchored = false
 			p.Massless = true
@@ -68,27 +61,13 @@ local function buildSkate(
 		return p
 	end
 
-	add(Block, v3(0.62, 0.72, 0.68), cf(0, 0.48 * s, 0.14 * s), bootColor)
-	add(Block, v3(0.68, 0.18, 0.74), cf(0, 0.82 * s, 0.14 * s), WHITE, MAT_SNOW)
-	add(Block, v3(0.64, 0.38, 1.05), cf(0, 0.24 * s, -0.08 * s), bootColor)
-	add(Ball, v3(0.62, 0.36, 0.44), cf(0, 0.22 * s, -0.58 * s), bootColor)
-	for i = 0, 2 do
-		add(Block, v3(0.42, 0.07, 0.08), cf(0, (0.44 + i * 0.13) * s, -0.22 * s), laceColor)
+	add(v3(0.62, 0.72, 0.68), cf(0, 0.48 * s, 0.14 * s), bootColor)
+	if weldTo then
+		add(v3(0.68, 0.18, 0.74), cf(0, 0.82 * s, 0.14 * s), WHITE, MAT_SNOW)
 	end
-	add(Block, v3(0.66, 0.1, 1.24), cf(0, 0.02 * s, -0.1 * s), COAL)
-	for _, z in { -0.38, 0.28 } do
-		add(Block, v3(0.16, 0.2, 0.22), cf(0, -0.12 * s, z * s), WHITE)
-	end
-	local blade =
-		add(Block, v3(0.08, 0.12, 1.42), cf(0, -0.24 * s, -0.12 * s), BLADE_METAL, MAT_METAL)
-	add(
-		Block,
-		v3(0.08, 0.1, 0.24),
-		cf(0, -0.18 * s, -0.84 * s) * CFrame.Angles(math.rad(35), 0, 0),
-		BLADE_METAL,
-		MAT_METAL
-	)
-	return blade
+	add(v3(0.64, 0.38, 1.18), cf(0, 0.24 * s, -0.14 * s), bootColor)
+	add(v3(0.66, 0.12, 1.26), cf(0, 0.01 * s, -0.12 * s), COAL)
+	return add(v3(0.08, 0.26, 1.38), cf(0, -0.17 * s, -0.12 * s), BLADE_METAL, MAT_METAL)
 end
 
 local function buildShack(folder: Folder, base: CFrame): ProximityPrompt
@@ -165,12 +144,11 @@ local function buildShack(folder: Folder, base: CFrame): ProximityPrompt
 			+ 0.11
 			+ SOLE_TO_BLADE * RACK_SCALE
 		local color = RACK_COLORS[(pair - 1) % #RACK_COLORS + 1]
-		local lace = if color == WHITE then RED else GOLD
 		for _, side in { -1, 1 } do
 			local skateCf = base
 				* cf(xCenter + side * PAIR_SPACING / 2, shelfTop, RACK_Z)
 				* CFrame.Angles(0, math.rad(side * -10), 0)
-			buildSkate(B, skateCf, color, lace, RACK_SCALE)
+			buildSkate(B, skateCf, color, RACK_SCALE)
 		end
 	end
 
@@ -200,11 +178,11 @@ function IceSkating.start(decorFolder: Folder)
 	folder.Parent = decorFolder
 
 	local shackBase =
-		IceSkatingMath.shackCFrame(LAKE.Center, LAKE.Radius, CFG.ShackAngle, CFG.ShackShoreOffset)
+		WishLanternMath.dockCFrame(LAKE.Center, LAKE.Radius, CFG.ShackAngle, CFG.ShackShoreOffset)
 	local prompt = buildShack(folder, shackBase)
 
 	local glideSound = Instance.new("Sound")
-	glideSound.Name, glideSound.SoundId = "IceSkateGlide", "rbxassetid://" .. CFG.GlideSoundId
+	glideSound.Name, glideSound.SoundId = "IceSkateGlide", "rbxassetid://" .. Config.Sounds.Throw.Id
 	glideSound.Looped, glideSound.Volume = true, 0
 	glideSound.PlaybackSpeed, glideSound.Parent = CFG.GlideSoundPitchMin, folder
 
@@ -237,12 +215,12 @@ function IceSkating.start(decorFolder: Folder)
 				return nil
 			end
 			local at = foot.CFrame * cf(0, -foot.Size.Y / 2 + WORN_FOOT_LIFT, 0)
-			return buildSkate(B, at, WHITE, RED, WORN_SCALE, foot)
+			return buildSkate(B, at, WHITE, WORN_SCALE, foot)
 		end
 		local leftBlade, rightBlade = fit(leftFoot), fit(rightFoot)
 		if leftBlade and rightBlade then
 			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-			a0.Position, a1.Position = v3(0, 0, 0.35), v3(0, 0, 0.35)
+			a0.Position, a1.Position = v3(0, -0.08, 0.35), v3(0, -0.08, 0.35)
 			a0.Parent, a1.Parent = leftBlade, rightBlade
 			local trail = Instance.new("Trail")
 			trail.Attachment0, trail.Attachment1 = a0, a1
@@ -267,6 +245,12 @@ function IceSkating.start(decorFolder: Folder)
 	local removingConn = player.CharacterRemoving:Connect(removeSkates)
 
 	local heartbeatConn = RunService.Heartbeat:Connect(function(rawDt)
+		if wearing and (not wornModel or not wornModel.Parent) then
+			removeSkates()
+		end
+		if not wearing and soundVol == 0 then
+			return
+		end
 		local dt = math.min(rawDt, MAX_DT)
 		if not soundGrouped then
 			local group = SoundFx.SfxGroup()
@@ -274,19 +258,16 @@ function IceSkating.start(decorFolder: Folder)
 				glideSound.SoundGroup, soundGrouped = group, true
 			end
 		end
-		if wearing and (not wornModel or not wornModel.Parent) then
-			removeSkates()
-		end
-		local character = player.Character
+		local character = if wearing then player.Character else nil
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local rootInst = character and character:FindFirstChild("HumanoidRootPart")
 		local root = if rootInst and rootInst:IsA("BasePart") then rootInst else nil
+		local floor = if humanoid then humanoid.FloorMaterial else Enum.Material.Air
 		local onIce = wearing
 			and humanoid ~= nil
 			and root ~= nil
 			and humanoid.Health > 0
-			and humanoid.FloorMaterial == Enum.Material.Ice
-			and humanoid:GetState() ~= Enum.HumanoidStateType.Swimming
+			and (floor == Enum.Material.Ice or (wasOnIce and floor == Enum.Material.Air))
 			and IceSkatingMath.isOnLake(
 				root.Position,
 				LAKE.Center,
@@ -297,22 +278,26 @@ function IceSkating.start(decorFolder: Folder)
 
 		local targetVol, targetPitch = 0, CFG.GlideSoundPitchMin
 		if onIce and root and humanoid then
+			local cur = root.AssemblyLinearVelocity
 			if not wasOnIce then
 				if skateTrail then
 					skateTrail:Clear()
 				end
-				glideVel =
-					IceSkatingMath.stepVelocity(root.AssemblyLinearVelocity, Vector3.zero, 0, CFG)
+				glideVel = IceSkatingMath.stepVelocity(cur, Vector3.zero, 0, CFG)
 				wasOnIce = true
+			else
+				glideVel = IceSkatingMath.releaseBlocked(glideVel, cur, CFG.BlockedRatio)
 			end
 			glideVel = IceSkatingMath.stepVelocity(glideVel, humanoid.MoveDirection, dt, CFG)
-			local cur = root.AssemblyLinearVelocity
 			root.AssemblyLinearVelocity = v3(glideVel.X, cur.Y, glideVel.Z)
 			local speed = glideVel.Magnitude
+			local bladesDown = floor == Enum.Material.Ice
 			if skateTrail then
-				skateTrail.Enabled = speed >= CFG.EffectMinSpeed
+				skateTrail.Enabled = bladesDown and speed >= CFG.EffectMinSpeed
 			end
-			targetVol, targetPitch = IceSkatingMath.soundLevels(speed, CFG)
+			if bladesDown then
+				targetVol, targetPitch = IceSkatingMath.soundLevels(speed, CFG)
+			end
 		else
 			wasOnIce, glideVel = false, Vector3.zero
 			if skateTrail then

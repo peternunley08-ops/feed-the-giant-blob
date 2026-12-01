@@ -1,6 +1,6 @@
 --!strict
 -- Pure math for lake ice skating (issue #221): horizontal glide velocity easing with gentle
--- drag, lake-ice bounds (main circle + WinterScenes' lobe), skate sound scaling and shack spot.
+-- drag, wall-block release, lake-ice bounds (main circle + WinterScenes' lobe) and skate sound.
 
 export type GlideCfg = {
 	MaxSpeed: number,
@@ -22,7 +22,8 @@ local EPSILON = 1e-4
 local IceSkatingMath = {}
 
 -- Advances horizontal glide velocity (XZ only). With movement input, eases slowly toward
--- moveDir * MaxSpeed so turns carve wide. Without input, coasts with gentle exponential drag.
+-- flatDir (clamped to length 1) * MaxSpeed so light stick tilt gives lower speed and turns
+-- carve wide. Without input, coasts with gentle exponential drag.
 function IceSkatingMath.stepVelocity(
 	current: Vector3,
 	moveDir: Vector3,
@@ -32,8 +33,9 @@ function IceSkatingMath.stepVelocity(
 	local vel = Vector3.new(current.X, 0, current.Z)
 	if dt > 0 then
 		local flatDir = Vector3.new(moveDir.X, 0, moveDir.Z)
-		if flatDir.Magnitude > EPSILON then
-			local target = flatDir.Unit * cfg.MaxSpeed
+		local dirMag = flatDir.Magnitude
+		if dirMag > EPSILON then
+			local target = flatDir * (math.min(dirMag, 1) / dirMag * cfg.MaxSpeed)
 			local alpha = 1 - math.exp(-cfg.Acceleration * dt)
 			vel = vel:Lerp(target, alpha)
 		else
@@ -48,6 +50,21 @@ function IceSkatingMath.stepVelocity(
 		vel = vel * (cfg.MaxSpeed / speed)
 	end
 	return vel
+end
+
+-- Drops stored glide velocity to actual XZ velocity when physics slowed the skater below
+-- blockedRatio of the glide speed (e.g. against the bridge or a dock), preventing wall grinding.
+function IceSkatingMath.releaseBlocked(
+	glideVel: Vector3,
+	actualVel: Vector3,
+	blockedRatio: number
+): Vector3
+	local glide = Vector3.new(glideVel.X, 0, glideVel.Z)
+	local actual = Vector3.new(actualVel.X, 0, actualVel.Z)
+	if actual.Magnitude < blockedRatio * glide.Magnitude then
+		return actual
+	end
+	return glide
 end
 
 -- True when `pos` (XZ) lies inside the lake's main circle or its attached lobe.
@@ -78,18 +95,6 @@ function IceSkatingMath.soundLevels(speed: number, cfg: SoundCfg): (number, numb
 	local volume = cfg.GlideSoundVolume * t
 	local pitch = cfg.GlideSoundPitchMin + (cfg.GlideSoundPitchMax - cfg.GlideSoundPitchMin) * t
 	return volume, pitch
-end
-
--- Places the rental shack `shoreOffset` studs past the lake edge at `angleDeg`, facing center.
-function IceSkatingMath.shackCFrame(
-	center: Vector3,
-	radius: number,
-	angleDeg: number,
-	shoreOffset: number
-): CFrame
-	local a = math.rad(angleDeg)
-	local spot = center + Vector3.new(math.cos(a), 0, math.sin(a)) * (radius + shoreOffset)
-	return CFrame.lookAt(spot, center)
 end
 
 return table.freeze(IceSkatingMath)
