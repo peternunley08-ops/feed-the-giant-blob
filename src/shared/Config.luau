@@ -2109,9 +2109,9 @@ local Config = {
 	-- Tool tray (issue #233): lets players equip and put away Backpack Tools while
 	-- SnackStandUI keeps the Roblox Backpack CoreGui hidden for the snack hotbar.
 	ToolTray = table.freeze({
-		-- Below the right-edge HUD (music 0, drop odds 1), so where a wrapped tray still
-		-- overlaps them on a tiny screen their buttons stay on top and clickable.
-		DisplayOrder = 0,
+		-- Below the right-edge HUD (music 0, drop odds 1); -1 so a wrapped tray overlapping
+		-- them on a small screen always draws underneath and their buttons stay clickable.
+		DisplayOrder = -1,
 		-- Pixels kept free at the top of the right edge (music button, friends chip).
 		TopReserve = 200,
 		ButtonWidth = 128,
