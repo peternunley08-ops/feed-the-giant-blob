@@ -47,6 +47,24 @@ local function run()
 			fail(slot.kind .. " " .. i .. " door does not face the plaza")
 		end
 	end
+	for i, slot in slots do
+		local function at(x: number, y: number, z: number): Vector3
+			return (slot.base * CFrame.new(x, y, z)).Position
+		end
+		local half = Vector3.new(Layout.WIDTH / 2, 0, Layout.DEPTH / 2)
+		if Layout.inside(at(0, 5, 0)) ~= slot then
+			fail(slot.kind .. " " .. i .. " room center is not inside")
+		end
+		if Layout.inside(at(half.X + 0.5, 5, 0)) then
+			fail(slot.kind .. " " .. i .. " counts a spot just outside the side wall")
+		end
+		if Layout.inside(at(0, 3, -half.Z - 1.5)) then
+			fail(slot.kind .. " " .. i .. " counts the doorstep as inside")
+		end
+		if Layout.inside(at(0, Layout.HEIGHT + 3, 0)) then
+			fail(slot.kind .. " " .. i .. " counts the air above the roof")
+		end
+	end
 	print("VillageHomesLayout.spec: " .. #slots .. " buildings OK")
 end
 

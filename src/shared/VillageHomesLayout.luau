@@ -12,6 +12,7 @@ local VillageHomesLayout = {}
 
 VillageHomesLayout.WIDTH = 22 -- along local X
 VillageHomesLayout.DEPTH = 18 -- along local Z
+VillageHomesLayout.HEIGHT = 12 -- floor top (1) + wall height (11); the roof sits above
 
 function VillageHomesLayout.slots(): { Slot }
 	local slots: { Slot } = {}
@@ -40,6 +41,26 @@ function VillageHomesLayout.corners(slot: Slot): { Vector3 }
 		end
 	end
 	return out
+end
+
+local cachedSlots: { Slot }? = nil
+
+-- The building whose room contains p (inside the walls, under the ceiling), else nil.
+function VillageHomesLayout.inside(p: Vector3): Slot?
+	local all = cachedSlots or VillageHomesLayout.slots()
+	cachedSlots = all -- the layout is fixed, and this runs several times a second
+	for _, slot in all do
+		local rel = slot.base:PointToObjectSpace(p)
+		if
+			math.abs(rel.X) < VillageHomesLayout.WIDTH / 2
+			and math.abs(rel.Z) < VillageHomesLayout.DEPTH / 2
+			and rel.Y > 0
+			and rel.Y < VillageHomesLayout.HEIGHT
+		then
+			return slot
+		end
+	end
+	return nil
 end
 
 function VillageHomesLayout.covers(p: Vector3): boolean
