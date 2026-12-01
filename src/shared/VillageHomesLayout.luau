@@ -12,6 +12,7 @@ local VillageHomesLayout = {}
 
 VillageHomesLayout.WIDTH = 22 -- along local X
 VillageHomesLayout.DEPTH = 18 -- along local Z
+VillageHomesLayout.FLOOR = 1 -- floor top
 VillageHomesLayout.HEIGHT = 12 -- floor top (1) + wall height (11); the roof sits above
 
 function VillageHomesLayout.slots(): { Slot }
@@ -54,7 +55,7 @@ function VillageHomesLayout.inside(p: Vector3): Slot?
 		if
 			math.abs(rel.X) < VillageHomesLayout.WIDTH / 2
 			and math.abs(rel.Z) < VillageHomesLayout.DEPTH / 2
-			and rel.Y > 0
+			and rel.Y > VillageHomesLayout.FLOOR
 			and rel.Y < VillageHomesLayout.HEIGHT
 		then
 			return slot

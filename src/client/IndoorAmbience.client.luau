@@ -13,6 +13,11 @@ local SoundService = game:GetService("SoundService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local SkyMoods = require(ReplicatedStorage.Shared.SkyMoods)
 local VillageHomesLayout = require(ReplicatedStorage.Shared.VillageHomesLayout)
+local SoundFx = require(script.Parent.SoundFx)
+
+if not Config.Season.Christmas then
+	return -- the buildings are not built, so there is nothing to step into
+end
 
 local AMB = Config.Season.Ambience
 local SKY = Config.Season.Sky
@@ -45,6 +50,7 @@ local fire = makeLoop(AMB.SoundIds.Fireplace, AMB.FireVolume)
 local cafe = makeLoop(AMB.SoundIds.CafeRoom, AMB.CafeVolume)
 wind:Play()
 local loops = { fire, cafe }
+local grouped = false
 
 local function approach(value: number, target: number, step: number): number
 	return value + math.clamp(target - value, -step, step)
@@ -79,6 +85,17 @@ RunService.Heartbeat:Connect(function(dt)
 			workspace:GetServerTimeNow()
 		)
 		windTarget = (from.WindVolume + (to.WindVolume - from.WindVolume) * t) * AMB.WindMaxVolume
+	end
+
+	if not grouped then
+		-- SoundFx makes the SFX group in Init; join it once it exists so SFX volume, hush and mute apply.
+		local group = SoundFx.SfxGroup()
+		if group then
+			grouped = true
+			for _, sound in { wind, bell, fire.sound, cafe.sound } do
+				sound.SoundGroup = group
+			end
+		end
 	end
 
 	local step = dt / AMB.FadeSeconds

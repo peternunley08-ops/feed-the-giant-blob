@@ -512,6 +512,11 @@ local function watchLocalRewards()
 	end)
 end
 
+-- The SFX group (nil until Init runs), for client sounds that should follow the SFX volume and hush.
+function SoundFx.SfxGroup(): SoundGroup?
+	return groups.SFX
+end
+
 function SoundFx.Init()
 	if started then
 		return

@@ -33,7 +33,7 @@ local ROOFS =
 
 local W, D, H, T = VillageHomesLayout.WIDTH, VillageHomesLayout.DEPTH, 11, 0.8
 local HW, HD = W / 2, D / 2
-local F = 1 -- floor top
+local F = VillageHomesLayout.FLOOR
 local DOOR_W, DOOR_H = 6, 8
 local PITCH = math.rad(30)
 

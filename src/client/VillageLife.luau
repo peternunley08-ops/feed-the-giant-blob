@@ -251,7 +251,7 @@ function VillageLife.start(parts: VillageLifeParts)
 	crackleAnchor.Size = Vector3.new(1, 1, 1)
 	crackleAnchor.Position = parts.firePit + Vector3.new(0, 1, 0)
 	local crackle = Instance.new("Sound")
-	crackle.SoundId = "rbxassetid://" .. tostring(cfg.FireCrackleSoundId)
+	crackle.SoundId = "rbxassetid://" .. tostring(Config.Season.Ambience.SoundIds.Fireplace)
 	crackle.Volume = cfg.FireCrackleVolume
 	crackle.Looped = true
 	crackle.RollOffMode = Enum.RollOffMode.InverseTapered
