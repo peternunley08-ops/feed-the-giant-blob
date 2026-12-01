@@ -224,6 +224,8 @@ function SnackStandUI.Init()
 	gui.Name = "SnackStandUI"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 12
+	-- The dim overlay covers the top bar strip too.
+	gui.IgnoreGuiInset = true
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 	local overlay = Instance.new("Frame")
@@ -233,6 +235,10 @@ function SnackStandUI.Init()
 	overlay.Active = true
 	overlay.Visible = false
 	overlay.Parent = gui
+	-- Keep the modal below the top bar, where it sat before the overlay ignored the inset.
+	local insetPadding = Instance.new("UIPadding")
+	insetPadding.PaddingTop = UDim.new(0, GuiService:GetGuiInset().Y)
+	insetPadding.Parent = overlay
 
 	local modal = Instance.new("Frame")
 	modal.AnchorPoint = Vector2.new(0.5, 0.5)
