@@ -5,8 +5,8 @@
 --   PopupQueue.Request("WelcomeBack", open, isShowing, suspend)  -- open() draws the card
 --   PopupQueue.Closed("WelcomeBack")                              -- call when the card goes away
 --
--- A card and a panel never share the screen. If an Upgrades, Store, Blob-dex or Wardrobe
--- panel opens while a card is showing, the queue calls suspend(true): the card hides, drops
+-- A card and a panel never share the screen. If an Upgrades, Store, Blob-dex, Wardrobe or
+-- Babies panel opens while a card is showing, the queue calls suspend(true): the card hides, drops
 -- its controller binding and pauses its timer. When the last panel closes, suspend(false)
 -- puts it back where it was. The card keeps its place as the current card meanwhile.
 --
@@ -30,6 +30,7 @@ local STALE_SECONDS = settings.StaleSeconds :: { [string]: number }
 local BLOCKING_PANELS: { [string]: { [string]: boolean } } = {
 	BlobHUD = { UpgradesPanel = true, Store = true, ["Blob-dex"] = true, Codes = true },
 	Wardrobe = { Panel = true },
+	BabiesUI = { Panel = true },
 }
 type Entry = {
 	id: string,
