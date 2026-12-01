@@ -2095,6 +2095,79 @@ local Config = {
 				}),
 			}),
 		}),
+		-- Village bell tower (issue #237, BellTower.luau + BellTowerMath.luau): client-only and cosmetic.
+		-- The clock hands follow Lighting.ClockTime (WinterSky sets it from server time, so every
+		-- player sees the same hands) and the bell rings the hour as 12-hour chimes.
+		BellTower = table.freeze({
+			-- Between the plot lanes at 0 and 45 degrees, ~62 studs from the village center (208, 86)
+			-- and 12 studs off the plaza-to-village line so it doesn't hide the welcome arch.
+			-- Clear of the plaza, the snowball pile at (196, 70) and the sky deck.
+			Center = Vector3.new(147, 0, 74),
+			SkipRadius = 18, -- decor fill stays this far from the tower center
+			CullDistance = 260, -- studs from the camera; farther the tower stops animating and ringing
+			HandHz = 20, -- clock hand updates per second
+			ChimeInterval = 0.6, -- seconds between chimes of one hour
+			RingGapSeconds = 60, -- at most one chime sequence per minute (sky blends sweep hours fast)
+			ChimeVoices = 3, -- sound pool, so a chime never cuts off the one before it
+			BellSoundId = 9126073001, -- Config.Sounds.CoinDing, slowed down to a deep bell tone
+			BellVolume = 0.55,
+			BellBaseSpeed = 0.5,
+			BellRollOff = NumberRange.new(24, 120),
+			SwayDegrees = 16, -- first swing of the bell after a chime
+			SwayHz = 1.7,
+			SwaySettleSeconds = 1.1, -- the swing fades to about a third in this long
+			SnowPuffCount = 14, -- snow shaken off the roof per chime
+		}),
+		-- Toy workshop + bookshop interiors (issue #235, ToyBook.luau). Client-only and cosmetic:
+		-- nothing here grants items or currency. Spots are room X, Z (floor at Y = 0 above F).
+		ToyBook = table.freeze({
+			Seed = 235,
+			CullDistance = 120, -- studs from the camera; farther rooms stop animating and lights go off
+			CheckSeconds = 0.25, -- how often the camera distance is checked
+			MaxLights = 2, -- PointLights across all rooms' props (the nook lamp and the alcove)
+			LightRange = 13,
+			LightBrightness = 1,
+			PromptDistance = 7,
+			PromptCooldown = 1,
+			-- Toys: a little train on a floor track by the left window, a jack-in-the-box.
+			TrainCenter = Vector2.new(-5.8, 1.5),
+			TrainRadius = 1.8,
+			TrainLapSeconds = 9,
+			TrainCars = 3, -- engine + cars
+			TrainSpacing = 0.75, -- radians between cars along the track
+			JackSpot = Vector2.new(7.2, -4.2),
+			JackSeconds = 2.4,
+			JackRamp = 0.15, -- share of the pop spent rising (and again falling)
+			JackRise = 2.5, -- studs the head travels
+			JackShake = 0.2, -- radians of head wobble
+			-- Books: snow globe cabinet, secret bookcase to an alcove, four lore books.
+			GlobeSpot = Vector2.new(7.1, 7.5),
+			GlobeCount = 4,
+			GlobeSeconds = 2,
+			GlobeFlakes = 16,
+			GlobeShake = 0.14, -- radians
+			SecretSeconds = 6, -- the bookcase stays open this long
+			SecretRamp = 0.12,
+			SecretOpenDegrees = 90,
+			Lore = table.freeze({
+				table.freeze({
+					Title = "The First Blob",
+					Text = "Long ago, one tiny blob woke up very hungry. It nibbled an apple, giggled, and grew a little. Then it nibbled a bit more. That is how every giant blob begins!",
+				}),
+				table.freeze({
+					Title = "Why Blobs Wobble",
+					Text = "Blobs wobble because they are happy all the way through. A full tummy goes jiggle-jiggle, and a full heart goes wiggle-wiggle. Try it with a friend!",
+				}),
+				table.freeze({
+					Title = "Blobmas Snow",
+					Text = "On snowy nights the blobs gather by the lights to share cocoa and cookies. Nobody counts the cookies. The more friends who come, the more cozy it gets.",
+				}),
+				table.freeze({
+					Title = "The Secret Shelf",
+					Text = "Psst! You found the hidden nook. Blobs hide their favorite book here, so please keep it a secret. Snuggle in, read a page, and then go share a snack.",
+				}),
+			}),
+		}),
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
 	Performance = {
