@@ -18,6 +18,7 @@ local WinterSky = require(script.Parent.WinterSky)
 local WinterScenes = require(script.Parent.WinterScenes)
 local WishDock = require(script.Parent.WishDock)
 local WonderFx = require(script.Parent.WonderFx)
+local SkyIslands = require(script.Parent.SkyIslands)
 
 local SEASON = Config.Season
 if not SEASON.Christmas then
@@ -345,6 +346,8 @@ VillageHomes.build(folder, ground)
 FloatingMagic.start(folder, lampTops)
 -- 6e. Village magic: snow-globe orbs, musical market-tree ornaments, night sleigh parade.
 WonderFx.start(folder)
+-- 6f. Floating sky islands, Starlight Cocoa Deck and stepping stones.
+SkyIslands.build(folder)
 
 -- 7. Fill every free cell of grass. Each cell has its own seed, so every player sees
 -- the same layout.
@@ -370,6 +373,7 @@ for ix = 0, cells - 1 do
 			and not ChristmasVillageLayout.cellInVillage(p, village.Center, villageSkip)
 			and not WinterScenes.covers(p)
 			and not VillageHomes.covers(p)
+			and not SkyIslands.covers(p)
 			and isFree(p)
 		then
 			local base = CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
