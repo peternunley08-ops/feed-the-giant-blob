@@ -19,18 +19,27 @@ type State = { Day: number, Progress: { number } }
 local DailyJobs = {}
 local settings = Config.DailyJobs
 
--- True when every slot is a real number. A string or a missing list must not reach `#` or Advance.
+-- True only for exactly JobsPerDay numeric slots. An extra key, a hole, or a non-number resets the day.
 local function progressOk(progress: any): boolean
 	if typeof(progress) ~= "table" or #progress ~= settings.JobsPerDay then
 		return false
 	end
-	for index = 1, settings.JobsPerDay do
-		local value = (progress :: { any })[index]
-		if typeof(value) ~= "number" or value ~= value then
+	local seen = 0
+	for key, value in progress :: { [any]: any } do
+		seen += 1
+		local index = key
+		if
+			typeof(index) ~= "number"
+			or index ~= math.floor(index)
+			or index < 1
+			or index > settings.JobsPerDay
+			or typeof(value) ~= "number"
+			or value ~= value
+		then
 			return false
 		end
 	end
-	return true
+	return seen == settings.JobsPerDay
 end
 
 -- The saved state for today; a new day or a damaged save starts from zero.

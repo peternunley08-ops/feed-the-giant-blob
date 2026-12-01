@@ -106,8 +106,8 @@ headerLimit.MinTextSize = 10
 headerLimit.Parent = header
 header.Parent = chip
 
--- Above the touch snack bar (its top is 200 px from the bottom of a phone screen).
-local HOTBAR_CLEAR = 208
+-- Above the touch snack bar (top 200px up) and its buff label (top 240px up).
+local HOTBAR_CLEAR = 244
 local details = Instance.new("Frame")
 details.Name = "DailyJobsLines"
 details.AnchorPoint = Vector2.new(0.5, 1)
