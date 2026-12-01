@@ -232,13 +232,23 @@ local function spawnPoint(index: number, cycle: number): Vector3
 	return area + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
 end
 
--- A lantern lit when its trip starts stays lit to the end, so a falling count never pops one.
-local function updateLanterns(lanterns: { Lantern }, now: number, camPos: Vector3, count: number)
+-- How many lanterns the sky mood lights at server time `t`.
+local function activeCountAt(t: number): number
+	local from, to, k = SkyMoods.pick(SKY.Moods, SKY.HoldSeconds, SKY.BlendSeconds, t)
+	local darkness = mix(MAGIC.MoodDarkness[from.Name] or 0, MAGIC.MoodDarkness[to.Name] or 0, k)
+	return FloatingMagicMath.activeCount(LANTERN.Max, LANTERN.MinShare, darkness)
+end
+
+-- A lantern is lit by the count at its trip's server-time start, so every player (late joiners
+-- too) agrees, and a falling count never pops one mid-trip.
+local function updateLanterns(lanterns: { Lantern }, now: number, camPos: Vector3)
 	for _, l in lanterns do
-		local cycle, frac =
-			FloatingMagicMath.cycle(now, LANTERN.RiseSeconds, (l.index - 1) / LANTERN.Max)
+		local offset = (l.index - 1) / LANTERN.Max
+		local cycle, frac = FloatingMagicMath.cycle(now, LANTERN.RiseSeconds, offset)
 		if cycle ~= l.cycle then
-			l.cycle, l.enabled, l.spawn = cycle, l.index <= count, spawnPoint(l.index, cycle)
+			local tripStart = (cycle - offset) * LANTERN.RiseSeconds
+			l.cycle, l.enabled, l.spawn =
+				cycle, l.index <= activeCountAt(tripStart), spawnPoint(l.index, cycle)
 		end
 		local pos = Vector3.new(
 			l.spawn.X + bob(now, l.phase, LANTERN.SwayStuds, LANTERN.SwayHz),
@@ -397,40 +407,41 @@ function FloatingMagic.start(decorFolder: Folder, lampTops: { Vector3 })
 
 	local player = Players.LocalPlayer
 	local refreshIn = 0
-	RunService.Heartbeat:Connect(function(dt)
+	local connection: RBXScriptConnection
+	connection = RunService.Heartbeat:Connect(function(dt)
 		local camera = workspace.CurrentCamera
 		if not camera then
 			return
 		end
 		local camPos, now = camera.CFrame.Position, workspace:GetServerTimeNow()
 		updateCandles(candles, now, camPos)
-		-- IndoorAmbience sets "Indoors"; the sky and the lamps are out of sight under a roof.
-		if player:GetAttribute("Indoors") == true then
-			for _, w in wisps do
-				if w.companion then
-					show(w, false)
-				end
-			end
-			return
-		end
-		local from, to, t = SkyMoods.pick(SKY.Moods, SKY.HoldSeconds, SKY.BlendSeconds, now)
-		local darkness =
-			mix(MAGIC.MoodDarkness[from.Name] or 0, MAGIC.MoodDarkness[to.Name] or 0, t)
-		updateLanterns(
-			lanterns,
-			now,
-			camPos,
-			FloatingMagicMath.activeCount(LANTERN.Max, LANTERN.MinShare, darkness)
-		)
+		updateLanterns(lanterns, now, camPos)
 		updateFlakes(flakes, now, camPos)
 		refreshIn -= dt
 		if refreshIn <= 0 then
 			refreshIn = WISP.RefreshSeconds
 			refreshWisps(wisps, lampTops, camPos)
 		end
+		-- IndoorAmbience sets "Indoors": the companion wisps stay outside, the rest keep moving.
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		updateWisps(wisps, lampTops, now, if root and root:IsA("BasePart") then root else nil)
+		local indoors = player:GetAttribute("Indoors") == true
+		updateWisps(
+			wisps,
+			lampTops,
+			now,
+			if not indoors and root and root:IsA("BasePart") then root else nil
+		)
+	end)
+
+	-- Hidden pool items sit unparented, so destroying the folder alone would leak them.
+	folder.Destroying:Connect(function()
+		connection:Disconnect()
+		for _, pool: { any } in { lanterns, wisps, flakes, candles } do
+			for _, item: Item in pool do
+				item.root:Destroy()
+			end
+		end
 	end)
 end
 
