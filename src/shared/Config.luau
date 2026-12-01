@@ -1102,6 +1102,7 @@ local Config = {
 		YumSeconds = 30,
 		-- Client sounds (names in Config.Sounds).
 		SnackSound = "Chomp",
+		NoticeSound = "Click", -- for the "Notice" kind (village treats' "You already have one")
 		CoinSound = "CoinShower",
 		GiftSound = "PopBalloon",
 		GoldenSound = "TierSparkle",
@@ -1340,6 +1341,79 @@ local Config = {
 			LanternSize = Vector3.new(1.6, 2.2, 1.6),
 			LightRange = 14,
 			LightBrightness = 1.4,
+		}),
+		-- Village treats (issue #230, Treats.luau / TreatsFx.client.luau): free cosmetic Tools from
+		-- the shop counters. No boosts, coins or saves. Offsets are room coordinates in the
+		-- building (x right, y up from the ground-snapped base, z toward the back wall), matching
+		-- VillageHomes.build's at(x, y, z); y already includes the floor height.
+		Treats = table.freeze({
+			Tag = "VillageTreat", -- on every treat Tool, so the client finds them
+			PromptDistance = 7,
+			ReachSlack = 3, -- the server's own check is a little looser than the prompt for lag
+			CooldownSeconds = 5, -- per player per treat
+			AlreadyHaveText = "You already have one",
+			AlreadyHaveKind = "Notice", -- DropReward kind: floating text with a soft click
+			-- Client sip/bite: the Tool's Grip tips back toward the face, holds, then returns.
+			ActivateCooldown = 1.4,
+			SipSeconds = 0.35,
+			HoldSeconds = 0.3,
+			SipTiltDeg = 55,
+			-- Particles: Lifetime and Speed are shared; each treat sets its own Fx* values.
+			ParticleLifetime = NumberRange.new(0.6, 1.1),
+			ParticleSpeed = NumberRange.new(2, 5),
+			ParticleSize = 0.35,
+			IdleSteamRate = 3,
+			HandleSize = 0.5, -- the invisible Handle every treat is welded to
+			Items = table.freeze({
+				table.freeze({
+					Id = "Cocoa",
+					Name = "Hot cocoa",
+					Shop = "Coffee",
+					Offset = Vector3.new(-3.5, 5.7, 4.5), -- the espresso machine
+					Sound = "Boing",
+					Pitch = 1.5,
+					FxColor = Color3.fromRGB(245, 248, 255),
+					FxCount = 10,
+					FxRise = 4,
+					FxY = 1.1,
+				}),
+				table.freeze({
+					Id = "Cookie",
+					Name = "Cookie",
+					Shop = "Coffee",
+					Offset = Vector3.new(3.5, 5.4, 4.5), -- the glass dome
+					Sound = "Chomp",
+					Pitch = 1.6,
+					FxColor = Color3.fromRGB(190, 130, 75),
+					FxCount = 8,
+					FxRise = -18,
+					FxY = 0.3,
+				}),
+				table.freeze({
+					Id = "Gingerbread",
+					Name = "Gingerbread man",
+					Shop = "Bakery",
+					Offset = Vector3.new(7, 3.25, 6.2), -- the oven
+					Sound = "Chomp",
+					Pitch = 1.9,
+					FxColor = Color3.fromRGB(205, 130, 70),
+					FxCount = 8,
+					FxRise = -18,
+					FxY = 1.2,
+				}),
+				table.freeze({
+					Id = "CandyCane",
+					Name = "Candy cane",
+					Shop = "Sweets",
+					Offset = Vector3.new(6, 5.5, 4.8), -- the candy dispenser
+					Sound = "CoinDing",
+					Pitch = 1.7,
+					FxColor = Color3.fromRGB(255, 185, 85),
+					FxCount = 12,
+					FxRise = 1,
+					FxY = 1.5,
+				}),
+			}),
 		}),
 		-- Snowball piles (issue #222, Snowballs.luau / SnowballThrow.client.luau): make a snowball at a
 		-- pile, throw it at anyone. It only puffs; it never hurts, pushes or touches coins or blobs.
@@ -1858,6 +1932,71 @@ local Config = {
 			BrazierFireSize = 2.4,
 			BrazierFireHeat = 3,
 			GazeboLightRange = 28,
+		}),
+		-- Village shop props & local interactions (issue #231, VillageShops.luau).
+		Shops = table.freeze({
+			CullDistance = 120, -- studs from camera; farther shops disable lights, particles & FX
+			MaxLights = 4, -- mobile PointLight cap across Coffee, Bakery and Sweets
+			CoffeeLanternLightCap = 2,
+			LanternLightRange = 10,
+			LanternLightBrightness = 0.85,
+			DomeLightRange = 11,
+			DomeLightBrightness = 1.0,
+			JarLightRange = 9,
+			JarLightBrightness = 0.8,
+			PromptDistance = 8,
+			PromptCooldown = 1.2,
+			MinPromptSpacing = 3, -- studs from Treats (#230) prompt spots
+			RollOff = NumberRange.new(10, 48),
+			-- Coffee shop cat (local to building base, Y above floor F)
+			CoffeeCatSpot = Vector3.new(-3.0, 0, -1.75),
+			CoffeeCatPromptOffset = Vector3.new(0, 1.4, 0),
+			CatPurrSoundId = 9119740811, -- Config.Sounds.Throw (softened & slowed into a purr)
+			CatPurrSpeed = 0.42,
+			CatPurrVolume = 0.35,
+			CatBreathSeconds = 1.6,
+			CatBreathCycles = 2,
+			CatBreathScale = 0.14,
+			CatHeartCount = 4,
+			CatHeartSeconds = 1.4,
+			CatHeartStagger = 0.12,
+			CatHeartRise = 2.4,
+			CatHeartSpread = 0.9,
+			-- Bakery centerpiece, flour dust & brass register
+			BakeryDomeSpot = Vector3.new(0, 0, -0.5),
+			BakeryPrepSpot = Vector3.new(3.2, 3.7, 4.5),
+			BakeryFlourRate = 3,
+			BakeryRegisterSpot = Vector3.new(-3.6, 3.7, 4.5),
+			BakeryRegisterPromptOffset = Vector3.new(0, 1.0, 0),
+			RegisterSoundId = 9126073001, -- Config.Sounds.CoinDing (pitched cha-ching)
+			RegisterSpeed = 1.25,
+			RegisterVolume = 0.55,
+			RegisterSparkleCount = 14,
+			RegisterDrawerSeconds = 0.65,
+			RegisterDrawerSlide = 0.35,
+			-- Sweets candy dispenser wheel & glowing counter jars
+			SweetsWheelSpot = Vector3.new(6, 6, 4.8),
+			SweetsPromptSpot = Vector3.new(8.2, 5.0, 2.2), -- handle side, >= 3 studs from wheel and candy cane
+			WheelSpinSeconds = 1.05,
+			WheelSpinTurns = 3,
+			WheelClickNotches = 4, -- ratchet clicks per turn
+			WheelClickSoundId = 9119717529, -- Config.Sounds.Click
+			WheelClickSpeed = NumberRange.new(0.95, 1.25),
+			WheelClickVolume = 0.45,
+			WheelSparkleCount = 18,
+			-- Treats (#230) prompt anchors, converted to Y above floor F (#230 offset Y minus FLOOR 1)
+			TreatsSpots = table.freeze({
+				Coffee = table.freeze({
+					Vector3.new(-3.5, 4.7, 4.5), -- cocoa
+					Vector3.new(3.5, 4.4, 4.5), -- cookie
+				}),
+				Bakery = table.freeze({
+					Vector3.new(7, 2.25, 6.2), -- gingerbread (oven)
+				}),
+				Sweets = table.freeze({
+					Vector3.new(6, 4.5, 4.8), -- candy cane
+				}),
+			}),
 		}),
 		-- Ice skating on the lake + skate rental shack (issue #221, IceSkating.luau).
 		-- Free and client-only: other players do not see your skates.

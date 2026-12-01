@@ -526,6 +526,7 @@ local function onReward(position: any, text: any, kind: any, isGift: any)
 	local sound = if kind == "CoinBag"
 		then settings.CoinSound
 		elseif kind == "GoldenSnack" then settings.GoldenSound
+		elseif kind == "Notice" then settings.NoticeSound -- plain text, no reward sound
 		else settings.SnackSound
 	SoundFx.Play(sound, position)
 	floatText(position, text, KIND_COLORS[kind] or GOLD)
