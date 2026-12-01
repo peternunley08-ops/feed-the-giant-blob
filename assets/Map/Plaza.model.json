@@ -19,7 +19,7 @@
     {
       "Name": "WakeSign",
       "ClassName": "Part",
-      "Properties": {"Anchored": true, "CanCollide": false, "CanQuery": false, "CanTouch": false, "Transparency": 1, "CastShadow": false, "Size": [1, 1, 1], "CFrame": [0, 72, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]},
+      "Properties": {"Anchored": true, "CanCollide": false, "CanQuery": false, "CanTouch": false, "Transparency": 1, "CastShadow": false, "Size": [1, 1, 1], "CFrame": [0, 72, 10, 1, 0, 0, 0, 1, 0, 0, 0, 1]},
       "Children": [
         {
           "Name": "WakeGui",
