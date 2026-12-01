@@ -81,6 +81,21 @@ local function run()
 	if old then
 		fail("the unlifted room spot still counts after a lift")
 	end
+	-- Seats: two stools per table, plus the home sofa resting on top of its base.
+	local expected = { Coffee = 8, Bakery = 4, Sweets = 4, Books = 2, Toys = 0, Home = 3 }
+	for kind, count in expected do
+		if #Layout.seatSpots(kind) ~= count then
+			fail(kind .. " should have " .. count .. " seats")
+		end
+	end
+	local sofa = Layout.seatSpots("Home")[3]
+	local sofaTop = Layout.FLOOR + Layout.SOFA_HEIGHT
+	if math.abs(sofa.cf.Position.Y - sofa.size.Y / 2 - sofaTop) > 1e-3 then
+		fail("the sofa seat is not resting on the sofa base")
+	end
+	if sofa.cf.LookVector.Z < 0.99 then
+		fail("the sofa seat does not face the fireplace")
+	end
 	print("VillageHomesLayout.spec: " .. #slots .. " buildings OK")
 end
 

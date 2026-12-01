@@ -1619,6 +1619,39 @@ local Config = {
 				LightBrightness = 0.7,
 			}),
 		}),
+		-- Village interiors (issue #224): swinging doors and hearths (VillageInteriors.luau, client,
+		-- cosmetic; doors never collide) and seats (VillageSeats.luau, server, so seating works).
+		Interiors = table.freeze({
+			CheckHz = 8, -- how often door ranges are checked
+			CullDistance = 140, -- studs from the camera; farther hearths stop flickering
+			Door = table.freeze({
+				OpenRange = 12, -- studs from the door center that swing it open
+				CloseRange = 18, -- it swings shut once the player is farther than this
+				OpenDegrees = 100, -- outward swing, clear of the furniture and the wall lamps
+				TweenSeconds = 0.55,
+				Thickness = 0.4,
+				Planks = 4,
+				KnobSize = 0.5,
+				KnobHeight = 3.6, -- above the floor
+				BraceInset = 0.6, -- the dark cross boards sit this far from the door top and bottom
+				WreathHeight = 5.4,
+				WreathSize = 1.7,
+			}),
+			Seat = table.freeze({
+				StoolSize = Vector3.new(1.4, 0.2, 1.4), -- sunk into a stool top
+				SofaSize = Vector3.new(2.4, 0.2, 2.4), -- one seat resting on the sofa; 2.4 is its depth
+			}),
+			Hearth = table.freeze({
+				FireSize = 3.2,
+				FireHeat = 6,
+				EmberRate = 8,
+				LightColor = Color3.fromRGB(255, 185, 85),
+				LightRange = 16,
+				LightBrightness = 1.4,
+				FlickerHz = 2.2,
+				FlickerAmount = 0.3, -- brightness swings +/- this share
+			}),
+		}),
 		-- Village magic (issue #217, WonderFx.luau + WonderMath.luau): snow-globe orbs,
 		-- musical ornaments around the market tree, and a night-only sleigh parade.
 		Wonder = table.freeze({
