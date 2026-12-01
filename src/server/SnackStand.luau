@@ -62,19 +62,20 @@ local function syncEffects(player: Player, data: PlayerData.Data)
 	player:SetAttribute("NextPopDouble", data.NextPopDouble)
 end
 
-local function syncBag(player: Player, data: PlayerData.Data)
+local function syncBag(player: Player, data: PlayerData.Data, window: number?)
+	local activeWindow = window or stockWindow
 	player:SetAttribute("SnackBagJson", HttpService:JSONEncode(data.SnackBag))
 	player:SetAttribute(
 		"SnackBoughtMaskJson",
 		HttpService:JSONEncode({
-			Window = stockWindow,
-			Mask = data.SnackBought[tostring(stockWindow)] or 0,
+			Window = activeWindow,
+			Mask = data.SnackBought[tostring(activeWindow)] or 0,
 		})
 	)
 end
 
-local function pruneBought(data: PlayerData.Data)
-	local key = tostring(stockWindow)
+local function pruneBought(data: PlayerData.Data, window: number?)
+	local key = tostring(window or stockWindow)
 	local bought: any = data.SnackBought
 	local mask = if typeof(bought) == "table" then bought[key] else nil
 	data.SnackBought = {}
@@ -150,8 +151,8 @@ local function refreshStock(timestamp: number)
 	for player in initialized do
 		local data = PlayerData.Get(player)
 		if data then
-			pruneBought(data)
-			syncBag(player, data)
+			pruneBought(data, window)
+			syncBag(player, data, window)
 		end
 	end
 	-- Commit only after every player is synced. A throw before that retries next tick.

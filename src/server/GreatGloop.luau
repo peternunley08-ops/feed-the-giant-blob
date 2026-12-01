@@ -84,12 +84,13 @@ function GreatGloop.IsAwake(): boolean
 end
 
 local function setState(value: State)
-	state = value
 	ReplicatedStorage:SetAttribute("GloopState", value)
 	local model = GreatGloop.Model()
 	if model then
 		model:SetAttribute("Sleeping", value ~= "Awake")
 	end
+	-- Assign last. A throw while publishing must leave the old state so the tick retries.
+	state = value
 end
 
 local function rateOf(player: Player): number
@@ -221,10 +222,10 @@ function GreatGloop.WakeNow(): boolean
 	end
 	local t = now()
 	local clock = GloopMath.ClockAt(t)
+	wake(t + settings.AwakeSeconds)
 	if clock.phase == "Awake" then
 		lastScheduledWake = clock.wakesAt
 	end
-	wake(t + settings.AwakeSeconds)
 	return true
 end
 
