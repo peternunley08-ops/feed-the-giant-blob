@@ -41,10 +41,15 @@ function SnackStandOffers.BuyCaption(offer: Offer?, bagFull: boolean): string
 	if bagFull then
 		return "Bag Full"
 	end
-	if offer.copies > 1 then
-		return string.format("x%d left", offer.remaining)
-	end
 	return "Buy"
+end
+
+-- Shown after the price for a snack with more than one copy, e.g. " (2 left)".
+function SnackStandOffers.LeftNote(offer: Offer?): string
+	if not offer or offer.copies <= 1 or offer.remaining == 0 then
+		return ""
+	end
+	return string.format(" (%d left)", offer.remaining)
 end
 
 return table.freeze(SnackStandOffers)
