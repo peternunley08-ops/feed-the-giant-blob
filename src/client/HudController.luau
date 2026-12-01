@@ -3,6 +3,7 @@
 local Startup = require(script.Parent.Startup)
 local CoinCounter = require(script.Parent.Dopamine.CoinCounter)
 local Pressure = require(script.Parent.Dopamine.Pressure)
+local UiStyle = require(script.Parent.UiStyle)
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -82,7 +83,24 @@ function HudController.Label(parent: Instance, text: string): TextLabel
 	return label
 end
 
-local function showDailyButton(stack: Frame, background: Color3)
+-- Toggles that live in their own ScreenGuis (Babies sits top-right); restyle them as one candy rail.
+local RAIL_BUTTONS: { [string]: string } =
+	{ Wardrobe = "purple", Shouts = "blue", BabiesUI = "pink" }
+
+local function styleRail(playerGui: PlayerGui)
+	local function restyle(item: Instance)
+		local kind = item.Parent and RAIL_BUTTONS[item.Parent.Name]
+		if kind and item:IsA("TextButton") and item.Parent:IsA("ScreenGui") then
+			UiStyle.Candy(item, kind)
+		end
+	end
+	playerGui.DescendantAdded:Connect(restyle)
+	for _, item in playerGui:GetDescendants() do
+		restyle(item)
+	end
+end
+
+local function showDailyButton(stack: Frame)
 	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "HudController")
 	local claim = Startup.Wait(remotes, RemoteNames.ClaimDaily, "HudController")
 	if not claim or not claim:IsA("RemoteEvent") then
@@ -93,16 +111,7 @@ local function showDailyButton(stack: Frame, background: Color3)
 	button.Name = "DailyButton"
 	button.LayoutOrder = 12
 	button.Size = UDim2.fromOffset(96, 44)
-	button.BackgroundColor3 = background
-	button.BorderSizePixel = 0
-	button.Font = Enum.Font.GothamBold
-	button.TextScaled = true
-	button.TextColor3 = Color3.new(1, 1, 1)
-
-	local textSizeConstraint = Instance.new("UITextSizeConstraint")
-	textSizeConstraint.MaxTextSize = 14
-	textSizeConstraint.MinTextSize = 12
-	textSizeConstraint.Parent = button
+	UiStyle.Candy(button, "gold")
 
 	local function updateButton()
 		local nextReward = player:GetAttribute("DailyNextReward")
@@ -260,7 +269,8 @@ function HudController.Init()
 	bar.AnchorPoint = Vector2.new(0.5, 0)
 	bar.Position = UDim2.new(0.5, 0, 0, 6)
 	bar.Size = UDim2.new(0.92, 0, 0, 36)
-	bar.BackgroundColor3 = Color3.fromRGB(30, 24, 56)
+	bar.BackgroundColor3 = Color3.fromRGB(30, 24, 56) -- the HUD's ink; the pills below draw the bar
+	bar.BackgroundTransparency = 1
 	bar.Parent = gui
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(400, 36)
@@ -268,7 +278,8 @@ function HudController.Init()
 
 	local banners = require(script.Parent.PopupQueue).TopBanners()
 	showPopsLeaderboard(gui, bar.BackgroundColor3)
-	task.spawn(showDailyButton, banners, bar.BackgroundColor3)
+	styleRail(playerGui)
+	task.spawn(showDailyButton, banners)
 	task.spawn(require(script.Parent.CodesUI).Init, gui)
 
 	local snackStorm = HudController.Label(banners, "")
@@ -288,14 +299,27 @@ function HudController.Init()
 	snackStorm.TextSize = 12
 	snackStorm.Visible = false
 
-	local coins = HudController.Label(bar, "Coins  ...")
-	coins.Size = UDim2.fromScale(0.37, 0.42)
-	coins.Position = UDim2.fromScale(0.02, 0.06)
+	local coinPill = Instance.new("Frame")
+	coinPill.Name = "CoinPill"
+	coinPill.Size = UDim2.fromScale(0.37, 1)
+	coinPill.BackgroundColor3 = Color3.new(1, 1, 1)
+	coinPill.Parent = bar
+	UiStyle.Round(coinPill)
+	UiStyle.Outline(coinPill)
+	UiStyle.Gradient(coinPill, "gold")
 
-	local foodName = HudController.Label(bar, "")
+	local function pillText(text: string, size: UDim2, position: UDim2): TextLabel
+		local label = HudController.Label(coinPill, text)
+		label.Font = UiStyle.Font
+		label.TextColor3 = UiStyle.Ink
+		label.TextStrokeTransparency = 1
+		label.Size = size
+		label.Position = position
+		return label
+	end
+	local coins = pillText("Coins  ...", UDim2.fromScale(0.9, 0.46), UDim2.fromScale(0.05, 0.04))
+	local foodName = pillText("", UDim2.fromScale(0.9, 0.38), UDim2.fromScale(0.05, 0.54))
 	foodName.Name = "FoodName"
-	foodName.Size = UDim2.fromScale(0.37, 0.42)
-	foodName.Position = UDim2.fromScale(0.02, 0.52)
 
 	local function updateFoodName()
 		local level = player:GetAttribute("FoodLevel")
@@ -306,16 +330,26 @@ function HudController.Init()
 	updateFoodName()
 
 	local meter = Instance.new("Frame")
-	meter.Position = UDim2.fromScale(0.41, 0.12)
-	meter.Size = UDim2.fromScale(0.57, 0.76)
-	meter.BackgroundColor3 = Color3.fromRGB(56, 44, 87)
+	meter.Position = UDim2.fromScale(0.41, 0)
+	meter.Size = UDim2.fromScale(0.57, 1)
+	meter.BackgroundColor3 = UiStyle.Ink
+	meter.ClipsDescendants = true
 	meter.Parent = bar
+	UiStyle.Round(meter)
+	UiStyle.Outline(meter)
 	local fill = Instance.new("Frame")
-	fill.BackgroundColor3 = Color3.fromRGB(95, 42, 165)
+	fill.BackgroundColor3 = Color3.new(1, 1, 1)
 	fill.BorderSizePixel = 0
 	fill.Parent = meter
+	UiStyle.Round(fill)
+	local fillGradient = UiStyle.Gradient(fill, "popFill")
 	local updatePressure = Pressure.Meter(fill)
+	local stripes = fill:FindFirstChild("PressureStripes")
+	if stripes and stripes:IsA("GuiObject") then
+		UiStyle.Round(stripes) -- keep the burst stripes inside the rounded fill
+	end
 	local caption = HudController.Label(meter, "")
+	caption.Font = UiStyle.Font
 	caption.AnchorPoint = Vector2.new(0.5, 0.5)
 	caption.Position = UDim2.fromScale(0.5, 0.5)
 	caption.Size = UDim2.fromScale(0.85, 0.64)
@@ -526,7 +560,7 @@ function HudController.Init()
 					elseif nearBurst then "About to burst!  " .. barLabel
 					else "POP  " .. barLabel
 			end
-			caption.TextColor3 = if ready then Color3.fromRGB(255, 211, 65) else Color3.new(1, 1, 1)
+			caption.TextColor3 = Color3.new(1, 1, 1)
 			caption.TextStrokeTransparency = if ready then 0 else 0.25
 			fill.Size = UDim2.fromScale(progress, 1)
 			billboard.Adornee = body
@@ -550,9 +584,7 @@ function HudController.Init()
 			worldFill.Size = UDim2.fromScale(progress, 1)
 			if ready ~= wasReady then
 				wasReady = ready
-				fill.BackgroundColor3 = if ready
-					then Color3.fromRGB(255, 211, 65)
-					else Color3.fromRGB(95, 42, 165)
+				UiStyle.SetGradient(fillGradient, if ready then "gold" else "popFill")
 				worldFill.BackgroundColor3 = if ready
 					then Color3.fromRGB(255, 211, 65)
 					else Color3.fromRGB(183, 130, 255)

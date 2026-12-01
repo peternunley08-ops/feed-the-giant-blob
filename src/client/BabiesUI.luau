@@ -137,10 +137,11 @@ function BabiesUI.Init()
 	gui.DisplayOrder = 20
 	gui.Parent = playerGui
 	local toggle = row(gui, "Babies", 34, true) :: TextButton
-	-- Right column above Music (86): lower down it sat on the phone Jump button,
-	-- and further left it ran into the centred banners on small screens.
-	toggle.Position = UDim2.new(1, -90, 0, 40)
-	toggle.Size = UDim2.fromOffset(82, 44)
+	-- Right column between Start Feast (4-40) and Music (86): lower down it sat on the phone Jump
+	-- button, and further left it ran into the centred banners on small screens.
+	-- y 48 clears the POP meter's 3px outline (ends y 45) on portrait phones.
+	toggle.Position = UDim2.new(1, -90, 0, 48)
+	toggle.Size = UDim2.fromOffset(82, 34)
 
 	local panel = Instance.new("ScrollingFrame")
 	-- PopupQueue hides the Daily, Invite and other cards while a panel with this name is open.

@@ -296,6 +296,13 @@ local Config = {
 		DuckSeconds = 2.5,
 		DuckFade = 6, -- how fast the duck moves (per second)
 	}),
+	-- Candy HUD look (client/UiStyle.luau).
+	Ui = table.freeze({
+		StrokePx = 3,
+		LipShare = 0.1, -- bottom share of a candy button painted as the dark bevel
+		PressScale = 0.92,
+		PressSeconds = 0.12,
+	}),
 	Dopamine = table.freeze({
 		Enabled = true,
 		HitStop = 0.09,
