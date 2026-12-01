@@ -40,12 +40,11 @@ function UiStyle.Round(parent: GuiObject, radius: number?): UICorner
 end
 
 -- Concentric corners for a box inset CardPadPx inside a card: same centre as the card's curve,
--- so the gap is even all round. Both strokes draw outside, so they count in the gap. Floored
+-- so the gap is even all round (card and child share the stroke width, so it cancels). Floored
 -- at half the card radius so the two corners still read as a pair.
 -- shortcut: no ease-back to the child's own radius for big pads; add it if a pad nears 2x CardRadius.
 function UiStyle.InnerRadius(): number
-	local gap = Settings.CardPadPx - Settings.StrokePx -- card's inner edge to the child's stroke
-	return math.max(Settings.CardRadius - gap - Settings.StrokePx, Settings.CardRadius / 2)
+	return math.max(Settings.CardRadius - Settings.CardPadPx, Settings.CardRadius / 2)
 end
 
 function UiStyle.Outline(parent: GuiObject): UIStroke
