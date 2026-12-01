@@ -34,4 +34,7 @@ return table.freeze({
 	-- (server to every client, which draws the puff).
 	SnowballThrow = "SnowballThrow",
 	SnowballImpact = "SnowballImpact",
+	-- Hillside lodge guestbook (issue #236): preset sticker index up, capped stamp list out.
+	LodgeStamp = "LodgeStamp",
+	LodgeGuestbookSync = "LodgeGuestbookSync",
 })

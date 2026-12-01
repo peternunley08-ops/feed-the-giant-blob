@@ -1883,6 +1883,79 @@ local Config = {
 			GlideSoundPitchMax = 1.05,
 			SoundFadeRate = 8,
 		}),
+		-- Hillside candy-cane stairs + log lodge (issue #236, HillsideLodge.luau / LodgeGuestbook.luau).
+		-- Placed at the southeast village edge, clear of Blobmas Village, SkyIslands, VillageHomes and plots.
+		Lodge = table.freeze({
+			Center = Vector3.new(212, 0, 224),
+			FaceAt = Vector3.new(0, 0, 0),
+			HillHeight = 8,
+			HillRadii = table.freeze({ 21.5, 18.5, 15.5, 12.5 }),
+			StairStartZ = -28.5, -- foot of stairs in lodge-base local space (ground level)
+			StairEndZ = -12.5, -- top of stairs meeting the summit plateau edge
+			StairWidth = 6,
+			StepCount = 12,
+			SkipHillRadius = 26, -- decor fill stays outside the hillside
+			SkipStairHalfX = 8, -- decor fill stays outside the stair corridor
+			SkipStairExtraZ = 5, -- extra padding past the foot of the stairs
+			PromptDistance = 10,
+			-- Piano: short original pentatonic jingle using Config.Sounds.CoinDing pitched by semitone.
+			PianoNotes = table.freeze({ 0, 4, 7, 12, 9, 7, 4, 0 }),
+			PianoBaseSpeed = 0.55,
+			PianoStepSeconds = 0.24,
+			PianoVolume = 0.35,
+			PianoCooldownSeconds = 3,
+			-- Cider pot: purely cosmetic steam + sip emote (no item).
+			CiderSteamRate = 5,
+			CiderBurstCount = 14,
+			CiderEmoteSeconds = 2.2,
+			CiderCooldownSeconds = 3,
+			-- Hearth flicker (culled by camera distance).
+			HearthCullDistance = 140,
+			HearthFireSize = 3.2,
+			HearthFireHeat = 6,
+			HearthEmberRate = 8,
+			HearthLightRange = 18,
+			HearthLightBrightness = 1.5,
+			HearthFlickerHz = 2.2,
+			HearthFlickerAmount = 0.25,
+			-- Guestbook: server-shared, rate-limited, capped recent preset sticker stamps (no typed text).
+			GuestbookReach = 16, -- server distance check; slightly looser than PromptDistance for lag
+			StampCooldownSeconds = 15,
+			GuestbookCap = 12,
+			PickSeconds = 8, -- sticker picker auto-closes after this long
+			Stickers = table.freeze({
+				table.freeze({
+					Name = "Star",
+					Icon = "★",
+					Color = Color3.fromRGB(255, 210, 75),
+				}),
+				table.freeze({
+					Name = "Snow",
+					Icon = "❄",
+					Color = Color3.fromRGB(130, 210, 255),
+				}),
+				table.freeze({
+					Name = "Pine",
+					Icon = "▲",
+					Color = Color3.fromRGB(95, 200, 125),
+				}),
+				table.freeze({
+					Name = "Heart",
+					Icon = "♥",
+					Color = Color3.fromRGB(245, 110, 140),
+				}),
+				table.freeze({
+					Name = "Cocoa",
+					Icon = "♨",
+					Color = Color3.fromRGB(220, 155, 95),
+				}),
+				table.freeze({
+					Name = "Sparkle",
+					Icon = "✦",
+					Color = Color3.fromRGB(200, 150, 255),
+				}),
+			}),
+		}),
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
 	Performance = {
