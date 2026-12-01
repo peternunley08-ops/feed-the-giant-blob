@@ -137,7 +137,8 @@ function BabiesUI.Init()
 	gui.DisplayOrder = 20
 	gui.Parent = playerGui
 	local toggle = row(gui, "Babies", 34, true) :: TextButton
-	toggle.Position = UDim2.new(1, -90, 0, 172)
+	-- Beside the Music button (86-130): lower down, it sat on the phone Jump button.
+	toggle.Position = UDim2.new(1, -176, 0, 86)
 	toggle.Size = UDim2.fromOffset(82, 44)
 
 	local panel = Instance.new("ScrollingFrame")
