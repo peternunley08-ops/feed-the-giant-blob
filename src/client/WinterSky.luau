@@ -97,8 +97,8 @@ local function buildEdge(B: BlobmasParts.Builder)
 		)
 		local wall = B.part(
 			BlobmasParts.Block,
-			Vector3.new(GROUND_HALF * 2 + 8, 60, 2),
-			rot * CFrame.new(0, 30, GROUND_HALF + 3),
+			Vector3.new(GROUND_HALF * 2 + 8, 66, 2),
+			rot * CFrame.new(0, 27, GROUND_HALF), -- straddles the ground edge and dips below it, so no gap to fall through
 			BlobmasParts.WHITE
 		)
 		wall.Transparency = 1
