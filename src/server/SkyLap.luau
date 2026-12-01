@@ -302,7 +302,7 @@ function SkyLap.Init()
 				restart = root == run.root and startGate ~= nil and inside(startGate, root.Position)
 				releaseRoot(player, run)
 				runs[player] = nil
-			elseif run and not sameFlight(player, run) then
+			elseif run and (flopping(player) or not sameFlight(player, run)) then
 				releaseRoot(player, run)
 				runs[player] = nil
 			end
