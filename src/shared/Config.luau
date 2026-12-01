@@ -1546,6 +1546,9 @@ local Config = {
 			UpdateSeconds = 0.1,
 			HoldSeconds = 60, -- each mood holds this long, then crossfades into the next
 			BlendSeconds = 25,
+			-- Warm sun tint on lit sides; fades to plain white as Brightness drops to night levels.
+			SunTint = Color3.fromRGB(255, 232, 200),
+			SunTintBrightness = NumberRange.new(1.2, 2.4), -- full night .. full day
 			Moods = table.freeze({
 				table.freeze({
 					Name = "Crisp Alpine Daylight",
