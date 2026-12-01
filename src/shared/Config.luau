@@ -1652,6 +1652,118 @@ local Config = {
 				FlickerAmount = 0.3, -- brightness swings +/- this share
 			}),
 		}),
+		-- Village magic (issue #217, WonderFx.luau + WonderMath.luau): snow-globe orbs,
+		-- musical ornaments around the market tree, and a night-only sleigh parade.
+		Wonder = table.freeze({
+			PentatonicSemitones = table.freeze({ 0, 2, 4, 7, 9 }),
+			BellSoundId = 9126073001, -- Config.Sounds.CoinDing
+			BellBaseSpeed = 0.58,
+			BellVolume = 0.5,
+			BellRollOff = NumberRange.new(16, 90),
+			MaxChimeVoices = 6,
+			OrbCount = 6, -- half over the lake, half over the central plaza ring
+			-- Lissajous path frequencies (Hz on x, y, z), cycled across the orbs.
+			OrbPathFreqs = table.freeze({
+				Vector3.new(0.22, 0.43, 0.31),
+				Vector3.new(0.27, 0.37, 0.19),
+				Vector3.new(0.18, 0.49, 0.29),
+			}),
+			OrbPulseClear = 0.35, -- share the glass clears at the peak of a pulse
+			OrbRadius = 1.9,
+			OrbInnerScale = 0.9,
+			OrbGlassTransparency = 0.5,
+			OrbShellTransparency = 0.78,
+			OrbHeight = NumberRange.new(8, 14),
+			OrbLakeRadius = Vector2.new(16, 14),
+			OrbPlazaRing = 31,
+			OrbPlazaDrift = 6,
+			OrbTriggerRange = 10,
+			OrbCooldownSeconds = 1.2,
+			OrbPulseSeconds = 0.6,
+			OrbPulseScale = 0.35,
+			OrbSnowRate = 5,
+			OrbBurstCount = 18,
+			OrbLightBrightness = NumberRange.new(1.2, 3.2), -- idle..pulse
+			OrbLightRange = 14,
+			OrbStarSpinSpeed = 2.2,
+			OrbCullDistance = 220,
+			MarketTreeOffset = 12, -- matches WinterScenes bigTree (half + 12 along local +Z)
+			OrnamentCount = 12,
+			OrnamentRadius = 11.5,
+			OrnamentHeight = NumberRange.new(4, 12),
+			OrnamentBobAmp = 0.55,
+			OrnamentBobSpeed = 1.6,
+			OrnamentSpinSpeed = 0.9,
+			OrnamentTouchRange = 1.1, -- studs from the avatar's box to an ornament's center (its half-size)
+			OrnamentCooldownSeconds = 0.55,
+			OrnamentWobbleSeconds = 0.45,
+			OrnamentWobbleAngle = 0.45,
+			OrnamentBurstCount = 14,
+			OrnamentCullDistance = 160,
+			ParadeIntervalSeconds = 600,
+			ParadeDurationSeconds = 25,
+			ParadeTimeOffsetSeconds = 0, -- Studio test knob: shift server time to trigger on demand
+			ParadeNightStartHour = 20,
+			ParadeNightEndHour = 5,
+			ParadeStart = Vector3.new(-290, 68, -170),
+			ParadeEnd = Vector3.new(290, 68, 170),
+			ParadeArcHeight = 52,
+			ParadeReindeerCount = 4,
+			ParadeGallopSpeed = 6.5,
+			ParadeGallopLift = 0.55,
+			ParadeGallopPitch = 0.14, -- radians the reindeer rock while galloping
+			ParadeStardustRate = 24,
+			ParadeCullDistance = 600,
+			SleighBellSoundId = 9119447936, -- Config.Sounds.TreeLit
+			SleighBellVolume = 0.8,
+			SleighBellSpeed = 1.15,
+			SleighBellRollOff = NumberRange.new(80, 420),
+		}),
+		-- Sky islands, starlight stepping stones and cocoa deck (issue #215, SkyIslands.luau).
+		Islands = table.freeze({
+			Small = table.freeze({
+				table.freeze({ Center = Vector3.new(242, 46, 38), Radius = 9, Seed = 6101 }),
+				table.freeze({ Center = Vector3.new(-222, 32, -96), Radius = 9.5, Seed = 6102 }),
+				table.freeze({ Center = Vector3.new(-242, 50, -48), Radius = 8.5, Seed = 6103 }),
+			}),
+			Deck = table.freeze({
+				Center = Vector3.new(244, 34, 140),
+				Radius = 12.5,
+				Seed = 6200,
+			}),
+			Stones = table.freeze({
+				Count = 14,
+				StartY = 2,
+				Radius = 16.8,
+				EndRadius = 15.8,
+				StartAngle = math.rad(235), -- faces the Blobmas Village so the first stone invites players up
+				Turns = 1.15,
+				StoneWidth = 5,
+				StoneHeight = 0.7,
+				RimBobStuds = 0.3, -- only the non-colliding glow rim bobs; the stone stays put
+				RimBobHz = 0.4,
+				RimBobPhaseStep = 0.7,
+				MaxJumpUp = 6,
+				MaxJumpAcross = 10.5,
+				ChimeVolume = 0.4,
+				ChimeBaseSpeed = 0.55,
+				ChimeCooldown = 1.2,
+				ChimeVoices = 4,
+				PentatonicSteps = table.freeze({ 0, 2, 4, 7, 9 }),
+			}),
+			RingSpinSpeed = 0.35, -- rad/s for the golden stardust rings
+			RingSegments = 6,
+			RingDrop = 8.5, -- studs below the island top
+			CullDistance = 240, -- studs from camera; farther islands pause bobbing, spin and particles
+			SkipRadius = 36, -- spiral base (24) plus a pine canopy's overhang (11), so no tree pokes through
+			StardustRate = 8,
+			SteamRate = 4,
+			BrazierLightRange = 22,
+			BrazierLightBrightness = 1.4,
+			BrazierFireSize = 2.4,
+			BrazierFireHeat = 3,
+			GazeboLightRange = 28,
+		}),
 	},
 	-- Cosmetic client FX budgets (weather sparkles, camera-followed particles).
 	Performance = {
