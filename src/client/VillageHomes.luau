@@ -145,13 +145,16 @@ local function build(model: Model, slot: VillageHomesLayout.Slot, rng: Random)
 		local len = half / math.cos(PITCH)
 		box(Vector3.new(W + 2, 0.6, len), slope, roof)
 		box(Vector3.new(W + 2, 0.35, len), slope * CFrame.new(0, 0.45, 0), SNOW, Enum.Material.Snow)
+		-- Gable end, cut at the wall plane: a strip up to the roof line at the wall, then wedges
+		-- whose slope runs along the roof panel's center line (no slit, no fin under the eave).
+		local eave = (half - HD) * math.tan(PITCH)
+		box(Vector3.new(T, eave, D), at(s * (HW - T / 2), top + eave / 2, 0), kind.wall)
 		for _, z in { -1, 1 } do
 			local wedge = Instance.new("WedgePart")
 			wedge.Anchored, wedge.CanCollide, wedge.CanQuery, wedge.CanTouch =
 				true, false, false, false
-			-- Spans the full roof half so its slope runs inside the roof panel (no slit).
-			wedge.Size = Vector3.new(T, rise, half)
-			wedge.CFrame = at(s * (HW - T / 2), top + rise / 2, z * half / 2)
+			wedge.Size = Vector3.new(T, rise - eave, HD)
+			wedge.CFrame = at(s * (HW - T / 2), top + eave + wedge.Size.Y / 2, z * HD / 2)
 				* CFrame.Angles(0, if z > 0 then math.pi else 0, 0)
 			wedge.Color = kind.wall
 			wedge.Parent = model
