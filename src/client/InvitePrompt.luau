@@ -117,7 +117,9 @@ local function build()
 	panel = Instance.new("Frame")
 	panel.Name = "Panel"
 	panel.AnchorPoint = Vector2.new(1, 0.5)
-	panel.Position = UDim2.new(1, -16, 0.55, 0)
+	-- Left of the right-edge column (Drop odds 124 px, phone Jump ~95 px) and above
+	-- the phone THROW button (y 191 of 339), which a lower card covered for 15 s.
+	panel.Position = UDim2.new(1, -136, 0.35, 0)
 	panel.Size = UDim2.fromOffset(230, 120)
 	panel.BackgroundColor3 = Color3.fromRGB(70, 40, 110)
 	panel.BackgroundTransparency = 0.1
