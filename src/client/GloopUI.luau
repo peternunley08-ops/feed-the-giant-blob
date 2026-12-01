@@ -346,25 +346,12 @@ local function addAdminButton(gui: ScreenGui)
 	if not remote or not remote:IsA("RemoteEvent") or gui:FindFirstChild("AdminGloop") then
 		return
 	end
-	-- Beside "Start Feast" on wide screens; below "Music: On" on narrow screens so it never covers the HUD or Babies. Hiding it is a convenience; the server checks.
+	-- Right column under "Music: On" (Feast 4, Babies 42, Music 86): never on Start Feast or Babies, and ends at 164 where the Babies panel starts. Hiding it is a convenience; the server checks.
 	local button = Instance.new("TextButton")
 	button.Name = "AdminGloop"
 	button.AnchorPoint = Vector2.new(1, 0)
-	local function layoutAdminButton()
-		local width = gui.AbsoluteSize.X
-		if width <= 0 and workspace.CurrentCamera then
-			width = workspace.CurrentCamera.ViewportSize.X
-		end
-		if width >= 840 then
-			button.Position = UDim2.new(1, -114, 0, 4)
-			button.Size = UDim2.fromOffset(100, 36)
-		else
-			button.Position = UDim2.new(1, -8, 0, 134)
-			button.Size = UDim2.fromOffset(82, 36)
-		end
-	end
-	layoutAdminButton()
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutAdminButton)
+	button.Position = UDim2.new(1, -8, 0, 134)
+	button.Size = UDim2.fromOffset(82, 30)
 	button.BackgroundColor3 = DARK
 	button.Font = Enum.Font.FredokaOne
 	button.TextScaled = true
