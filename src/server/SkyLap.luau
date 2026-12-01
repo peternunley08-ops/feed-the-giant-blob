@@ -20,10 +20,14 @@ local TAG = "SkyGate"
 
 local CENTER = Vector3.new(0, 0, 0)
 
-type Run = { nextGate: number, started: number, walkSpeed: number }
+type Flight = { root: BasePart, walkSpeed: number }
+type Run = Flight & { nextGate: number, started: number }
+type Pending = Flight & { frame: number }
 local runs: { [Player]: Run } = {}
+local pending: { [Player]: Pending } = {}
 local gates: { BasePart } = {}
 local bestLabel: TextLabel? = nil
+local frame = 0
 
 local function formatTime(seconds: number): string
 	local tenths = math.floor(seconds * 10 + 0.5)
@@ -77,34 +81,87 @@ local function rootOf(player: Player): (BasePart?, Humanoid?)
 	return nil, nil
 end
 
--- The server flies the character for a scored lap, so a client cannot teleport the clock.
-local function boost(player: Player, gate: BasePart)
+local function serverOwns(root: BasePart): boolean
+	local ok, owner = pcall(function()
+		return root:GetNetworkOwner()
+	end)
+	return ok and owner == nil
+end
+
+local function flopping(player: Player): boolean
 	local character = player.Character
-	if character and character:GetAttribute("Flopping") == true then
+	return character ~= nil and character:GetAttribute("Flopping") == true
+end
+
+-- Give the root back only if it is the one this flight started on.
+local function releaseRoot(player: Player, flight: Flight)
+	local root = flight.root
+	if not root.Parent then
 		return
 	end
-	local root, humanoid = rootOf(player)
-	if not root or not humanoid then
-		return
+	local humanoid = root.Parent:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = flight.walkSpeed
 	end
 	pcall(function()
-		root:SetNetworkOwner(nil)
+		root:SetNetworkOwner(player)
 	end)
-	root.AssemblyLinearVelocity = gate.CFrame.LookVector * BOOST + Vector3.yAxis * LIFT
-	humanoid.WalkSpeed = SPEED
 end
 
 local function release(player: Player)
 	local run = runs[player]
+	if run then
+		releaseRoot(player, run)
+	end
+	local armed = pending[player]
+	if armed then
+		releaseRoot(player, armed)
+	end
+end
+
+-- Take ownership without boosting. The boost waits until the next physics step
+-- so the character is still inside the start ring when the clock begins.
+local function claim(player: Player): Flight?
+	if flopping(player) then
+		return nil
+	end
 	local root, humanoid = rootOf(player)
-	if humanoid and run then
-		humanoid.WalkSpeed = run.walkSpeed
+	if not root or not humanoid then
+		return nil
 	end
-	if root then
-		pcall(function()
-			root:SetNetworkOwner(player)
-		end)
+	local walkSpeed = humanoid.WalkSpeed
+	local ok = pcall(function()
+		root:SetNetworkOwner(nil)
+	end)
+	if not ok or not serverOwns(root) then
+		return nil
 	end
+	return { root = root, walkSpeed = walkSpeed }
+end
+
+-- True only when this exact root is alive and the server still owns it.
+local function sameFlight(player: Player, flight: Flight): boolean
+	local root, humanoid = rootOf(player)
+	return root == flight.root and humanoid ~= nil and serverOwns(root)
+end
+
+local function boost(player: Player, flight: Flight, gate: BasePart): boolean
+	if flopping(player) or not sameFlight(player, flight) then
+		return false
+	end
+	local _, humanoid = rootOf(player)
+	if not humanoid then
+		return false
+	end
+	local ok = pcall(function()
+		flight.root:SetNetworkOwner(nil)
+	end)
+	if not ok or not serverOwns(flight.root) then
+		return false
+	end
+	flight.root.AssemblyLinearVelocity = gate.CFrame.LookVector * BOOST + Vector3.yAxis * LIFT
+	humanoid.WalkSpeed = SPEED
+	return true
 end
 
 local function buildCourse(parent: Instance)
@@ -163,29 +220,22 @@ local function finish(player: Player, started: number)
 end
 
 local function onGate(player: Player, index: number)
-	local now = os.clock()
 	local run = runs[player]
 	if not run then
-		if index == 1 then
-			local _, humanoid = rootOf(player)
-			runs[player] = {
-				nextGate = 2,
-				started = now,
-				walkSpeed = if humanoid then humanoid.WalkSpeed else 16,
-			}
-			local startGate = gates[1]
-			if startGate then
-				boost(player, startGate)
-			end
+		if index ~= 1 or pending[player] then
+			return
+		end
+		local startGate = gates[1]
+		local flight = if startGate then claim(player) else nil
+		if flight then
+			-- The clock starts on a later heartbeat, after ownership is confirmed.
+			pending[player] = { root = flight.root, walkSpeed = flight.walkSpeed, frame = frame }
 		end
 		return
 	end
-	if now - run.started > LAP_LIMIT then
-		release(player)
+	if not sameFlight(player, run) then
+		releaseRoot(player, run)
 		runs[player] = nil
-		if index == 1 then
-			onGate(player, 1)
-		end
 		return
 	end
 	if index ~= run.nextGate then
@@ -195,11 +245,13 @@ local function onGate(player: Player, index: number)
 		finish(player, run.started)
 		return
 	end
-	run.nextGate = if run.nextGate == GATE_COUNT then 1 else run.nextGate + 1
-	local next = gates[index]
-	if next then
-		boost(player, next)
+	local gate = gates[index]
+	if not gate or not boost(player, run, gate) then
+		releaseRoot(player, run)
+		runs[player] = nil
+		return
 	end
+	run.nextGate = if run.nextGate == GATE_COUNT then 1 else run.nextGate + 1
 end
 
 function SkyLap.Init()
@@ -208,7 +260,44 @@ function SkyLap.Init()
 
 	local occupied: { [Player]: number? } = {}
 	RunService.Heartbeat:Connect(function()
+		frame += 1
 		for _, player in Players:GetPlayers() do
+			local armed = pending[player]
+			if armed and armed.frame ~= frame then
+				local startGate = gates[1]
+				local confirmed = startGate
+					and sameFlight(player, armed)
+					and inside(startGate, armed.root.Position)
+					and boost(player, armed, startGate)
+				pending[player] = nil
+				if confirmed then
+					runs[player] = {
+						root = armed.root,
+						walkSpeed = armed.walkSpeed,
+						nextGate = 2,
+						started = os.clock(),
+					}
+				else
+					releaseRoot(player, armed)
+				end
+			end
+
+			local run = runs[player]
+			local restart = false
+			if run and os.clock() - run.started > LAP_LIMIT then
+				local root = rootOf(player)
+				local startGate = gates[1]
+				restart = root == run.root and startGate ~= nil and inside(startGate, root.Position)
+				releaseRoot(player, run)
+				runs[player] = nil
+			elseif run and not sameFlight(player, run) then
+				releaseRoot(player, run)
+				runs[player] = nil
+			end
+			if restart then
+				occupied[player] = nil
+			end
+
 			local root = rootOf(player)
 			if not root then
 				continue
@@ -233,6 +322,7 @@ function SkyLap.Init()
 	Players.PlayerRemoving:Connect(function(player)
 		release(player)
 		runs[player] = nil
+		pending[player] = nil
 		occupied[player] = nil
 	end)
 end
