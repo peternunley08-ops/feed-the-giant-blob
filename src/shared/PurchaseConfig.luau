@@ -10,6 +10,7 @@ local PurchaseConfig = {
 	Passes = table.freeze({
 		DoubleCoins = 0,
 		AutoThrower = 0,
+		BlobPassPremium = 0,
 	}),
 	-- Direct-purchase plot themes for the Wardrobe (never random). Zero keeps them disabled.
 	Themes = table.freeze({

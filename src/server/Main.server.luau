@@ -108,6 +108,8 @@ require(script.Parent.Settings).Init()
 require(script.Parent.Worlds).Init()
 -- Daily Task Board (issue #298): 3 daily tasks + free egg bonus, server-tracked.
 require(script.Parent.TaskBoard).Init()
+-- Blob Pass (issue #302): free + premium season track with server-only XP and claims.
+require(script.Parent.BlobPass).Init()
 
 if RunService:IsStudio() then
 	require(script.Parent.StudioTestHooks).Init()

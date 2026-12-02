@@ -25,6 +25,7 @@ local Nibblet = require(script.Parent.Nibblet)
 local GreatGloop = require(script.Parent.GreatGloop)
 local TaskBoard = require(script.Parent.TaskBoard)
 local VillageTree = require(script.Parent.VillageTree)
+local BlobPass = require(script.Parent.BlobPass)
 
 local Feeding = {}
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -331,6 +332,7 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	if not auto then
 		VillageTree.OnThrow(player)
 		TaskBoard.OnFeed(player)
+		BlobPass.OnThrow(player)
 	end
 	return true
 end
@@ -392,6 +394,7 @@ local function throwAtGloop(player: Player, aim: Vector3): boolean
 		return false
 	end
 	VillageTree.OnThrow(player)
+	BlobPass.OnThrow(player)
 	gloopFed:FireAllClients(player, food.Id, combo[player], crit)
 	return true
 end

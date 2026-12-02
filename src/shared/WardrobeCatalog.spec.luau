@@ -53,6 +53,16 @@ return function()
 	for _, id in Config.Season.Advent.DoorCosmetics do
 		check(hats[id] == true or themes[id] == true, id .. " is an advent cosmetic")
 	end
+	for _, tier in Config.BlobPass.Tiers do
+		for _, reward in { tier.Free :: any, tier.Premium :: any } do
+			if reward.Kind == "Cosmetic" then
+				check(
+					hats[reward.Id] == true or themes[reward.Id] == true,
+					reward.Id .. " is a Blob Pass cosmetic"
+				)
+			end
+		end
+	end
 	-- Every theme has a pad color except Classic, which keeps the plot's own color.
 	for _, item in Config.Wardrobe.Themes do
 		local hasColor = (item :: any).Color ~= nil
