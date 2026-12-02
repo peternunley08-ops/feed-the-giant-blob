@@ -408,6 +408,7 @@ local Config = {
 		PanelCloseSpeed = 0.9, -- close click plays a little lower than the open click
 		-- "Need N more" on an Upgrades button you can't afford yet.
 		NeedMoreSeconds = 1.5,
+		UnlockHintSeconds = 3.5, -- Wardrobe "how to unlock" hints are longer than "Need N more"
 		ShakeOffsetsPx = table.freeze({ -6, 6, -4, 4, -2, 0 }),
 		ShakeStepSeconds = 0.035,
 	}),
@@ -1390,25 +1391,38 @@ local Config = {
 		"Puff",
 	},
 	Wardrobe = {
-		-- Free items are owned by everyone. Others are granted by other systems via Wardrobe.Grant.
+		-- Free items are owned by everyone. Others are granted by other systems via Wardrobe.Grant
+		-- and carry a short How line shown when a player taps a locked tile (#291).
 		Hats = {
 			{ Id = "Sprout", Name = "Sprout", Free = true },
-			{ Id = "StreakStar", Name = "Streak Star" },
-			{ Id = "BuddyCap", Name = "Buddy Cap" },
-			{ Id = "GlitterBow", Name = "Glitter Bow" },
-			{ Id = "Crown", Name = "Crown" },
-			{ Id = "ChefHat", Name = "Chef Hat" },
-			{ Id = "PropellerCap", Name = "Propeller Cap" },
-			{ Id = "Flower", Name = "Flower" },
-			{ Id = "PartyHat", Name = "Party Hat" },
+			{ Id = "StreakStar", Name = "Streak Star", How = "7-day daily streak" },
+			{ Id = "BuddyCap", Name = "Buddy Cap", How = "Join through a friend's invite" },
+			{ Id = "GlitterBow", Name = "Glitter Bow", How = "Fill Sparkly row in Blob-dex" },
+			{ Id = "Crown", Name = "Crown", How = "POP 10 blobs in its Weekly Limited week" },
+			{ Id = "ChefHat", Name = "Chef Hat", How = "POP 10 blobs in its Weekly Limited week" },
+			{
+				Id = "PropellerCap",
+				Name = "Propeller Cap",
+				How = "POP 10 blobs in its Weekly Limited week",
+			},
+			{ Id = "Flower", Name = "Flower", How = "POP 10 blobs in its Weekly Limited week" },
+			{
+				Id = "PartyHat",
+				Name = "Party Hat",
+				How = "POP 10 blobs in its Weekly Limited week",
+			},
 			-- Blob-dex 2.0 row rewards (Config.DexRowRewards); GlitterBow is above.
-			{ Id = "ClassicCap", Name = "Classic Cap" },
-			{ Id = "JellyCrown", Name = "Jelly Crown" },
-			{ Id = "SnowflakeBeanie", Name = "Snowflake Beanie" },
-			{ Id = "BubbleHalo", Name = "Bubble Halo" },
-			{ Id = "StarryTiara", Name = "Starry Tiara" },
+			{ Id = "ClassicCap", Name = "Classic Cap", How = "Fill None row in Blob-dex" },
+			{ Id = "JellyCrown", Name = "Jelly Crown", How = "Fill Jelly row in Blob-dex" },
+			{
+				Id = "SnowflakeBeanie",
+				Name = "Snowflake Beanie",
+				How = "Fill Frosty row in Blob-dex",
+			},
+			{ Id = "BubbleHalo", Name = "Bubble Halo", How = "Fill Bubbly row in Blob-dex" },
+			{ Id = "StarryTiara", Name = "Starry Tiara", How = "Fill Starry row in Blob-dex" },
 			-- The Great Gloop prize (Config.GreatGloop.Prizes); never sold.
-			{ Id = "GloopEarmuffs", Name = "Gloop Earmuffs" },
+			{ Id = "GloopEarmuffs", Name = "Gloop Earmuffs", How = "Feed the Great Gloop" },
 		},
 		-- Robux themes name a PurchaseConfig.Themes key; id 0 there keeps them disabled.
 		Themes = {
@@ -1418,28 +1432,61 @@ local Config = {
 				Id = "Galaxy",
 				Name = "Galaxy",
 				Robux = "GalaxyTheme",
+				How = "Coming soon",
 				Color = Color3.fromRGB(70, 45, 130),
 			},
 			{
 				Id = "Sunset",
 				Name = "Sunset",
 				Robux = "SunsetTheme",
+				How = "Coming soon",
 				Color = Color3.fromRGB(255, 140, 80),
 			},
 			-- Blob-dex 2.0 column rewards (Config.DexColRewards): a pad tint plus a
 			-- decoration WardrobeFx builds in the back corner of the plot.
-			{ Id = "CloverPatch", Name = "Clover Patch", Color = Color3.fromRGB(120, 200, 110) },
+			{
+				Id = "CloverPatch",
+				Name = "Clover Patch",
+				How = "Fill Green column in Blob-dex",
+				Color = Color3.fromRGB(120, 200, 110),
+			},
 			{
 				Id = "SplashFountain",
 				Name = "Splash Fountain",
+				How = "Fill Blue column in Blob-dex",
 				Color = Color3.fromRGB(120, 190, 240),
 			},
-			{ Id = "CandyArch", Name = "Candy Arch", Color = Color3.fromRGB(255, 190, 220) },
-			{ Id = "GoldTrophy", Name = "Gold Trophy", Color = Color3.fromRGB(240, 210, 120) },
-			{ Id = "StarLantern", Name = "Star Lantern", Color = Color3.fromRGB(90, 70, 160) },
-			{ Id = "RainbowGate", Name = "Rainbow Gate", Color = Color3.fromRGB(250, 245, 255) },
+			{
+				Id = "CandyArch",
+				Name = "Candy Arch",
+				How = "Fill Pink column in Blob-dex",
+				Color = Color3.fromRGB(255, 190, 220),
+			},
+			{
+				Id = "GoldTrophy",
+				Name = "Gold Trophy",
+				How = "Fill Gold column in Blob-dex",
+				Color = Color3.fromRGB(240, 210, 120),
+			},
+			{
+				Id = "StarLantern",
+				Name = "Star Lantern",
+				How = "Fill Galaxy column in Blob-dex",
+				Color = Color3.fromRGB(90, 70, 160),
+			},
+			{
+				Id = "RainbowGate",
+				Name = "Rainbow Gate",
+				How = "Fill Rainbow column in Blob-dex",
+				Color = Color3.fromRGB(250, 245, 255),
+			},
 			-- The Great Gloop prize (Config.GreatGloop.Prizes); never sold.
-			{ Id = "GloopPuddle", Name = "Gloop Puddle", Color = Color3.fromRGB(170, 130, 250) },
+			{
+				Id = "GloopPuddle",
+				Name = "Gloop Puddle",
+				How = "Feed the Great Gloop",
+				Color = Color3.fromRGB(170, 130, 250),
+			},
 		},
 	},
 

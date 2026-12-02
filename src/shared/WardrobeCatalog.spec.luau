@@ -58,6 +58,18 @@ return function()
 		local hasColor = (item :: any).Color ~= nil
 		check(hasColor or item.Id == "Classic", item.Id .. " has a pad color")
 	end
+	-- Every item that starts locked has a short unlock hint (#291).
+	for _, list in { Config.Wardrobe.Hats, Config.Wardrobe.Themes } do
+		for _, item in list do
+			local entry = item :: any
+			if entry.Free ~= true then
+				check(
+					typeof(entry.How) == "string" and #entry.How > 0,
+					entry.Id .. " has a non-empty How unlock hint"
+				)
+			end
+		end
+	end
 
 	print(("WardrobeCatalog.spec: %d passed"):format(passed))
 end

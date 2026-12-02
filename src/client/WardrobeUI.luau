@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local WeeklyLimitedMath = require(ReplicatedStorage.Shared.WeeklyLimitedMath)
+local SoundFx = require(script.Parent.SoundFx)
 local Startup = require(script.Parent.Startup)
 local UiStyle = require(script.Parent.UiStyle)
 
@@ -227,10 +228,64 @@ local function build()
 		setName:FireServer(prefix, suffix)
 	end)
 
+	local hint = Instance.new("TextLabel")
+	hint.Name = "UnlockHint"
+	hint.AnchorPoint = Vector2.new(0.5, 1)
+	hint.Position = UDim2.new(0.5, 0, 1, -10)
+	hint.Size = UDim2.new(1, -24, 0, 46)
+	hint.BackgroundColor3 = Color3.fromRGB(255, 226, 106)
+	hint.TextWrapped = true
+	hint.Visible = false
+	hint.ZIndex = 10
+	text(hint, INK, 18)
+	local hintLimit = hint:FindFirstChildOfClass("UITextSizeConstraint")
+	if hintLimit then
+		hintLimit.MinTextSize = 14
+	end
+	local hintPad = Instance.new("UIPadding")
+	hintPad.PaddingLeft = UDim.new(0, 10)
+	hintPad.PaddingRight = UDim.new(0, 10)
+	hintPad.PaddingTop = UDim.new(0, 4)
+	hintPad.PaddingBottom = UDim.new(0, 4)
+	hintPad.Parent = hint
+	UiStyle.Round(hint, UiStyle.InnerRadius())
+	UiStyle.Outline(hint)
+	hint.Parent = panel
+
+	local hintToken = 0
+	local function hideHint()
+		hintToken += 1
+		hint.Visible = false
+	end
+	local function showHint(item: any)
+		SoundFx.Play("NoCoins")
+		local how = if typeof(item.How) == "string" and #item.How > 0
+			then item.How
+			else "Unlock by playing"
+		hint.Text = ("🔒 %s: %s"):format(item.Name, how)
+		hint.Visible = true
+		hintToken += 1
+		local token = hintToken
+		task.delay(Config.Ui.UnlockHintSeconds, function()
+			if hintToken == token then
+				hint.Visible = false
+			end
+		end)
+	end
+	local function onItemTap(slot: string, item: any)
+		if item.Free == true or ownedSet()[item.Id] == true then
+			hideHint()
+			equip:FireServer(slot, item.Id)
+		else
+			showHint(item)
+		end
+	end
+
 	local hats = itemGrid(body, 7, math.ceil((#Config.Wardrobe.Hats + 1) / 3))
 	local none = button(hats, "No hat", UDim2.new(), PURPLE)
 	none.LayoutOrder = 0
 	none.Activated:Connect(function()
+		hideHint()
 		equip:FireServer("Hat", "")
 	end)
 	local hatButtons: { [string]: TextButton } = {}
@@ -239,7 +294,7 @@ local function build()
 		b.LayoutOrder = index
 		hatButtons[hat.Id] = b
 		b.Activated:Connect(function()
-			equip:FireServer("Hat", hat.Id)
+			onItemTap("Hat", hat)
 		end)
 	end
 
@@ -252,7 +307,7 @@ local function build()
 		b.LayoutOrder = index
 		themeButtons[theme.Id] = b
 		b.Activated:Connect(function()
-			equip:FireServer("Theme", theme.Id)
+			onItemTap("Theme", item)
 		end)
 		if item.Robux and (PurchaseConfig.Themes :: any)[item.Robux] == 0 then
 			b.Text = theme.Name .. " (soon)"
@@ -260,6 +315,7 @@ local function build()
 	end
 
 	local function selectThemes(showThemes: boolean)
+		hideHint()
 		hats.Visible = not showThemes
 		themes.Visible = showThemes
 		UiStyle.SetKind(hatsTab, if showThemes then PURPLE else GREEN)
@@ -310,6 +366,11 @@ local function build()
 
 	toggle.Activated:Connect(function()
 		panel.Visible = not panel.Visible
+	end)
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not panel.Visible then
+			hideHint()
+		end
 	end)
 	UserInputService.InputBegan:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.ButtonB and panel.Visible then
