@@ -13,19 +13,15 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Bonuses = require(ReplicatedStorage.Shared.Bonuses)
+local Config = require(ReplicatedStorage.Shared.Config)
 local PopupQueue = require(script.Parent.PopupQueue)
+local UiStyle = require(script.Parent.UiStyle)
 
 local player = Players.LocalPlayer
 local BoostsChip = {}
 
-local STACK_WIDTH = 196
-local PILL_WIDTH = 188
-local PILL_HEIGHT = 28
 local ROW_HEIGHT = 16
 local MAX_ROWS = 4
--- Centered 400 px Coin + POP bar ends at W/2 + 200; a 196 px stack at (1, -10) clears it at W >= 820.
-local WIDE_BREAKPOINT_PX = 820
-local SHORT_VIEWPORT_PX = 380
 local BACKGROUND = Color3.fromRGB(30, 24, 56)
 local GOLD = Color3.fromRGB(255, 214, 92)
 
@@ -46,22 +42,21 @@ function BoostsChip.RightStack(): (Frame, ScreenGui)
 	local stack = Instance.new("Frame")
 	stack.Name = "RightStack"
 	stack.AnchorPoint = Vector2.new(1, 0)
-	stack.Size = UDim2.fromOffset(STACK_WIDTH, 0)
+	stack.Size = UDim2.fromOffset(Config.Ui.RightStackWidthPx, 0)
 	stack.AutomaticSize = Enum.AutomaticSize.Y
 	stack.BackgroundTransparency = 1
 	stack.Parent = gui
 
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 6)
+	layout.Padding = UDim.new(0, Config.Ui.RightStackGapPx)
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = stack
 
 	local function placeStack()
-		local top = if gui.AbsoluteSize.X > 0 and gui.AbsoluteSize.X < WIDE_BREAKPOINT_PX
-			then 50
-			else 8
-		stack.Position = UDim2.new(1, -10, 0, top)
+		local m = UiStyle.RightStackLayout(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
+		stack.Position = UDim2.new(1, -m.edge, 0, m.top)
+		layout.Padding = UDim.new(0, m.gap)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeStack)
 	placeStack()
@@ -83,10 +78,13 @@ end
 function BoostsChip.Init()
 	local stack, gui = BoostsChip.RightStack()
 
+	local pillWidth = Config.Ui.BoostsPillWidthPx
+	local defaultHeight = Config.Ui.BoostsPillHeightPx
+
 	local chip = Instance.new("TextButton")
 	chip.Name = "BoostsChip"
 	chip.LayoutOrder = 1
-	chip.Size = UDim2.fromOffset(PILL_WIDTH, PILL_HEIGHT)
+	chip.Size = UDim2.fromOffset(pillWidth, defaultHeight)
 	chip.BackgroundColor3 = BACKGROUND
 	chip.BackgroundTransparency = 0.1
 	chip.BorderSizePixel = 0
@@ -101,7 +99,7 @@ function BoostsChip.Init()
 	local summaryLabel = Instance.new("TextLabel")
 	summaryLabel.BackgroundTransparency = 1
 	summaryLabel.Position = UDim2.fromOffset(8, 2)
-	summaryLabel.Size = UDim2.new(1, -16, 0, PILL_HEIGHT - 4)
+	summaryLabel.Size = UDim2.new(1, -16, 0, defaultHeight - 4)
 	summaryLabel.Font = Enum.Font.GothamBold
 	summaryLabel.TextColor3 = GOLD
 	summaryLabel.TextScaled = true
@@ -116,7 +114,7 @@ function BoostsChip.Init()
 	for index = 1, MAX_ROWS do
 		local row = Instance.new("TextLabel")
 		row.BackgroundTransparency = 1
-		row.Position = UDim2.fromOffset(8, PILL_HEIGHT + (index - 1) * ROW_HEIGHT)
+		row.Position = UDim2.fromOffset(8, defaultHeight + (index - 1) * ROW_HEIGHT)
 		row.Size = UDim2.new(1, -16, 0, ROW_HEIGHT)
 		row.Font = Enum.Font.GothamBold
 		row.TextColor3 = Color3.new(1, 1, 1)
@@ -157,11 +155,11 @@ function BoostsChip.Init()
 			return
 		end
 
+		local m = UiStyle.RightStackLayout(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
 		local invitePanel = stack:FindFirstChild("InviteToast")
 		if
 			expanded
-			and gui.AbsoluteSize.Y > 0
-			and gui.AbsoluteSize.Y < SHORT_VIEWPORT_PX
+			and m.compact
 			and invitePanel
 			and invitePanel:IsA("GuiObject")
 			and invitePanel.Visible
@@ -169,11 +167,14 @@ function BoostsChip.Init()
 			expanded = false
 		end
 
+		local pillHeight = m.boostsHeight
+		summaryLabel.Size = UDim2.new(1, -16, 0, pillHeight - 4)
 		summaryLabel.Text = "⚡ " .. table.concat(parts, " · ")
 		local items = summary.items
 		local shown = if expanded then math.min(#items, MAX_ROWS) else 0
 		for index, row in rows do
 			local item = items[index]
+			row.Position = UDim2.fromOffset(8, pillHeight + (index - 1) * ROW_HEIGHT)
 			if index == MAX_ROWS and #items > MAX_ROWS then
 				row.Text = string.format("+%d more", #items - (MAX_ROWS - 1))
 			else
@@ -182,8 +183,8 @@ function BoostsChip.Init()
 			row.Visible = index <= shown
 		end
 		chip.Size = UDim2.fromOffset(
-			PILL_WIDTH,
-			if shown > 0 then PILL_HEIGHT + shown * ROW_HEIGHT + 6 else PILL_HEIGHT
+			pillWidth,
+			if shown > 0 then pillHeight + shown * ROW_HEIGHT + 6 else pillHeight
 		)
 	end
 
@@ -191,6 +192,7 @@ function BoostsChip.Init()
 		expanded = not expanded
 		refresh()
 	end)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
 	stack.ChildAdded:Connect(function(child)
 		if child.Name == "InviteToast" and child:IsA("GuiObject") then
 			child:GetPropertyChangedSignal("Visible"):Connect(refresh)

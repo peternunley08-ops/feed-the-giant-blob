@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local BoostsChip = require(script.Parent.BoostsChip)
 local SuperBite = require(script.Parent.Dopamine.SuperBite)
 local PopupQueue = require(script.Parent.PopupQueue)
+local UiStyle = require(script.Parent.UiStyle)
 
 local InvitePrompt = {}
 
@@ -115,30 +116,27 @@ local function build()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
 
+	local stack, stackGui = BoostsChip.RightStack()
 	panel = Instance.new("Frame")
 	panel.Name = "InviteToast"
 	panel.LayoutOrder = 3
 	-- Shared right-edge stack under BoostsChip and FriendChip, clear of center and THROW / Jump.
-	panel.Size = UDim2.fromOffset(196, 86)
 	panel.BackgroundColor3 = Color3.fromRGB(70, 40, 110)
 	panel.BackgroundTransparency = 0.1
 	panel.Visible = false
-	panel.Parent = BoostsChip.RightStack()
+	panel.Parent = stack
 	corner(panel, 14)
 
 	reasonLabel = Instance.new("TextLabel")
 	reasonLabel.Name = "Reason"
 	reasonLabel.BackgroundTransparency = 1
-	reasonLabel.Position = UDim2.fromOffset(10, 6)
-	reasonLabel.Size = UDim2.new(1, -20, 0, 24)
 	styleText(reasonLabel, Color3.new(1, 1, 1))
 	reasonLabel.Parent = panel
 
 	local invite = Instance.new("TextButton")
 	invite.Name = "InviteButton"
 	invite.Text = "Invite a friend!"
-	invite.Position = UDim2.fromOffset(10, 34)
-	invite.Size = UDim2.new(1, -68, 0, 44)
+	invite.Size = UDim2.new(1, -68, 0, Config.Ui.CloseButtonPx)
 	invite.BackgroundColor3 = Color3.fromRGB(90, 200, 90)
 	styleText(invite, Color3.new(1, 1, 1))
 	invite.Parent = panel
@@ -149,12 +147,25 @@ local function build()
 	help.Name = "PartyRoomHelp"
 	help.Text = "?"
 	help.AnchorPoint = Vector2.new(1, 0)
-	help.Position = UDim2.new(1, -10, 0, 34)
-	help.Size = UDim2.fromOffset(44, 44)
+	help.Size = UDim2.fromOffset(Config.Ui.CloseButtonPx, Config.Ui.CloseButtonPx)
 	help.BackgroundColor3 = Color3.fromRGB(255, 200, 70)
 	styleText(help, Color3.fromRGB(70, 40, 110))
 	help.Parent = panel
 	corner(help, 12)
+
+	local function layoutToast()
+		local m = UiStyle.RightStackLayout(stackGui.AbsoluteSize.X, stackGui.AbsoluteSize.Y)
+		local reasonY = if m.compact then 4 else 6
+		local reasonH = if m.compact then 20 else 24
+		local buttonY = if m.compact then 26 else 34
+		panel.Size = UDim2.fromOffset(Config.Ui.InviteToastWidthPx, m.inviteHeight)
+		reasonLabel.Position = UDim2.fromOffset(10, reasonY)
+		reasonLabel.Size = UDim2.new(1, -20, 0, reasonH)
+		invite.Position = UDim2.fromOffset(10, buttonY)
+		help.Position = UDim2.new(1, -10, 0, buttonY)
+	end
+	stackGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutToast)
+	layoutToast()
 
 	card = Instance.new("Frame")
 	card.Name = "PartyRoomCard"

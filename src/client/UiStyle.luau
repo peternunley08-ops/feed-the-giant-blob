@@ -24,6 +24,24 @@ export type DockMetrics = {
 	clearLeft: number,
 }
 
+export type RightStackMetrics = {
+	top: number,
+	gap: number,
+	compact: boolean,
+	width: number,
+	edge: number,
+	boostsHeight: number,
+	friendHeight: number,
+	inviteHeight: number,
+}
+
+export type PanelRect = {
+	left: number,
+	top: number,
+	width: number,
+	height: number,
+}
+
 type DockSlot = { Order: number, Icon: string, More: boolean?, Attention: boolean? }
 local DOCK = (Settings.Dock :: any) :: { [string]: DockSlot }
 
@@ -215,13 +233,17 @@ function UiStyle.DockLayout(viewportW: number, viewportH: number, touch: boolean
 	end
 	local cell = Settings.DockTilePx
 	local columnHeight = 4 * cell + 3 * gap
-	-- Short PC windows: a 1x4 column under the chat would run off the bottom, so use a 2x2 grid.
-	local cols = if h >= Settings.DockPcChatClearPx + columnHeight + left then 1 else 2
+	local availH = h - Settings.DockPcChatClearPx
+	-- Short PC windows: wrap into a 2x2 grid so the dock stays above the bottom-left chat.
+	local cols = if availH >= columnHeight + left then 1 else 2
 	local height = if cols == 1 then columnHeight else 2 * cell + gap
 	local width = cols * cell + (cols - 1) * gap
-	local top = if cols == 1
-		then math.max(Settings.DockPcChatClearPx, math.floor((h - height) * 0.5))
-		else math.max(left, math.min(Settings.DockPcChatClearPx, h - height - left))
+	local minTop = if w < Settings.DockLandscapeWidthPx
+			and h >= Settings.DockTopNarrowPx + height + left
+		then Settings.DockTopNarrowPx
+		else left
+	local top =
+		math.clamp(math.floor((availH - height) * 0.5), minTop, math.max(minTop, h - height - left))
 	return {
 		left = left,
 		top = top,
@@ -231,6 +253,64 @@ function UiStyle.DockLayout(viewportW: number, viewportH: number, touch: boolean
 		height = height,
 		clearLeft = left + width + gap,
 	}
+end
+
+-- Pure top-right stack geometry shared by BoostsChip, FriendChip, InviteToast, and DropOddsToggle.
+function UiStyle.RightStackLayout(viewportW: number, viewportH: number): RightStackMetrics
+	local narrow = viewportW > 0 and viewportW < Settings.RightStackWidePx
+	local compact = viewportH > 0 and viewportH < Settings.RightStackShortPx
+	return {
+		top = if narrow then Settings.RightStackTopNarrowPx else Settings.RightStackTopWidePx,
+		gap = if compact then Settings.RightStackCompactGapPx else Settings.RightStackGapPx,
+		compact = compact,
+		width = Settings.RightStackWidthPx,
+		edge = Settings.RightStackEdgePx,
+		boostsHeight = if compact
+			then Settings.BoostsPillCompactHeightPx
+			else Settings.BoostsPillHeightPx,
+		friendHeight = if compact
+			then Settings.FriendChipCompactHeightPx
+			else Settings.FriendChipHeightPx,
+		inviteHeight = if compact
+			then Settings.InviteToastCompactHeightPx
+			else Settings.InviteToastHeightPx,
+	}
+end
+
+-- Pure Drop odds panel geometry: opens left of RightStack when it clears the left dock,
+-- otherwise sits below RightStack on narrow portrait screens, clamped inside the viewport.
+function UiStyle.DropOddsPanelLayout(
+	viewportW: number,
+	viewportH: number,
+	touch: boolean,
+	rightStackBottom: number,
+	rightStackWidth: number
+): PanelRect
+	local w = if viewportW > 0 then viewportW else (if touch then 844 else 1280)
+	local h = if viewportH > 0 then viewportH else (if touch then 340 else 720)
+	local dock = UiStyle.DockLayout(w, h, touch)
+	local edge = Settings.RightStackEdgePx
+	local gap = Settings.DropOddsGapPx
+	local panelW = Settings.DropOddsPanelWidthPx
+	local panelH = Settings.DropOddsPanelHeightPx
+	local minTop = Settings.RightStackTopNarrowPx
+	local rightLeft = w - edge - rightStackWidth
+
+	if rightLeft - gap - panelW >= dock.clearLeft then
+		local left = rightLeft - gap - panelW
+		local maxTop = math.max(minTop, h - panelH - edge)
+		local targetTop = if touch and h < Settings.RightStackShortPx
+			then minTop
+			else rightStackBottom - panelH
+		local top = math.clamp(targetTop, minTop, maxTop)
+		return { left = left, top = top, width = panelW, height = panelH }
+	end
+
+	local width = math.min(panelW, math.max(160, w - dock.clearLeft - edge))
+	local left = math.max(dock.clearLeft, w - edge - width)
+	local maxTop = math.max(minTop, h - panelH - edge)
+	local top = math.clamp(rightStackBottom + gap, minTop, maxTop)
+	return { left = left, top = top, width = width, height = panelH }
 end
 
 -- Cream menu card with the dark outline.

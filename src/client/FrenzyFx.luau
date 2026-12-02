@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local BoostsChip = require(script.Parent.BoostsChip)
 local PopupQueue = require(script.Parent.PopupQueue)
+local UiStyle = require(script.Parent.UiStyle)
 local player = Players.LocalPlayer
 local FrenzyFx = {}
 local gold = Color3.fromRGB(255, 214, 90)
@@ -179,14 +180,20 @@ end
 FrenzyFx.Confetti = confetti -- also used by NewYearFx
 
 function FrenzyFx.Init()
-	local stack = BoostsChip.RightStack()
+	local stack, gui = BoostsChip.RightStack()
 
 	local chip = Instance.new("TextLabel")
 	chip.Name = "FriendChip"
 	chip.LayoutOrder = 2
-	chip.Size = UDim2.fromOffset(168, 24)
 	style(chip)
 	chip.Parent = stack
+
+	local function sizeChip()
+		local m = UiStyle.RightStackLayout(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
+		chip.Size = UDim2.fromOffset(Config.Ui.FriendChipWidthPx, m.friendHeight)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeChip)
+	sizeChip()
 
 	local function refreshChip()
 		local count = tonumber(player:GetAttribute("FriendsInServer")) or 0

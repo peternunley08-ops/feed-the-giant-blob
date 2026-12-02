@@ -12,13 +12,16 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local DropMath = require(ReplicatedStorage.Shared.DropMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local BoostsChip = require(script.Parent.BoostsChip)
 local PopupQueue = require(script.Parent.PopupQueue)
 local SoundFx = require(script.Parent.SoundFx)
 local Startup = require(script.Parent.Startup)
+local UiStyle = require(script.Parent.UiStyle)
 
 type Visual = {
 	id: number,
@@ -553,17 +556,14 @@ local function oddsText(): string
 	return table.concat(lines, "\n")
 end
 
--- A small "Drop odds" button on the right edge, clear of the feast button, shown while one of your drops is out.
+-- A small "Drop odds" button in the shared top-right stack, shown while one of your drops is out.
 local function buildOddsPanel(): () -> ()
-	local screen = Instance.new("ScreenGui")
-	screen.Name = "DropOdds"
-	screen.ResetOnSpawn = false
-	screen.DisplayOrder = 1
-	screen.Parent = player:WaitForChild("PlayerGui")
+	local stack, gui = BoostsChip.RightStack()
 	local toggle = Instance.new("TextButton")
-	toggle.AnchorPoint = Vector2.new(1, 0.5)
-	toggle.Position = UDim2.new(1, -12, 0.5, 62)
-	toggle.Size = UDim2.fromOffset(112, 44)
+	toggle.Name = "DropOddsToggle"
+	toggle.LayoutOrder = 4
+	toggle.Size =
+		UDim2.fromOffset(Config.Ui.DropOddsToggleWidthPx, Config.Ui.DropOddsToggleHeightPx)
 	toggle.BackgroundColor3 = INK
 	toggle.TextColor3 = Color3.new(1, 1, 1)
 	toggle.Font = Enum.Font.GothamBold
@@ -571,11 +571,11 @@ local function buildOddsPanel(): () -> ()
 	toggle.Text = "🎁 Drop odds"
 	toggle.Visible = false
 	Instance.new("UICorner").Parent = toggle
-	toggle.Parent = screen
+	toggle.Parent = stack
+
 	local panel = Instance.new("TextLabel")
-	panel.AnchorPoint = Vector2.new(1, 1)
-	panel.Position = UDim2.new(1, -12, 0.5, 34)
-	panel.Size = UDim2.fromOffset(250, 132)
+	panel.Name = "DropOddsPanel"
+	panel.AnchorPoint = Vector2.zero
 	panel.BackgroundColor3 = INK
 	panel.BackgroundTransparency = 0.1
 	panel.TextColor3 = Color3.new(1, 1, 1)
@@ -585,16 +585,45 @@ local function buildOddsPanel(): () -> ()
 	panel.TextXAlignment = Enum.TextXAlignment.Left
 	panel.Text = oddsText()
 	panel.Visible = false
+	panel.ZIndex = 6
 	Instance.new("UICorner").Parent = panel
 	local padding = Instance.new("UIPadding")
 	padding.PaddingLeft = UDim.new(0, 8)
 	padding.PaddingRight = UDim.new(0, 8)
 	padding.Parent = panel
-	panel.Parent = screen
+	panel.Parent = gui
+
+	local function placePanel()
+		local size = gui.AbsoluteSize
+		local stackTop = stack.Position.Y.Offset
+		local stackBottom = if stack.AbsoluteSize.Y > 0
+			then (stack.AbsolutePosition.Y - gui.AbsolutePosition.Y) + stack.AbsoluteSize.Y
+			else stackTop + Config.Ui.DropOddsToggleHeightPx
+		local stackWidth = if stack.AbsoluteSize.X > 0
+			then stack.AbsoluteSize.X
+			else Config.Ui.RightStackWidthPx
+		local rect = UiStyle.DropOddsPanelLayout(
+			size.X,
+			size.Y,
+			UserInputService.TouchEnabled,
+			stackBottom,
+			stackWidth
+		)
+		panel.Position = UDim2.fromOffset(rect.left, rect.top)
+		panel.Size = UDim2.fromOffset(rect.width, rect.height)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placePanel)
+	stack:GetPropertyChangedSignal("AbsoluteSize"):Connect(placePanel)
+	stack:GetPropertyChangedSignal("AbsolutePosition"):Connect(placePanel)
+	placePanel()
+
 	toggle.Activated:Connect(function()
 		panel.Visible = not panel.Visible
+		if panel.Visible then
+			placePanel()
+		end
 	end)
-	return function()
+	local function refresh()
 		local mine = false
 		for _, visual in visuals do
 			mine = mine or visual.ownerId == player.UserId
@@ -606,6 +635,8 @@ local function buildOddsPanel(): () -> ()
 			panel.Visible = false
 		end
 	end
+	PopupQueue.OnTopPanelChanged(refresh)
+	return refresh
 end
 
 function DropsFx.Init()
