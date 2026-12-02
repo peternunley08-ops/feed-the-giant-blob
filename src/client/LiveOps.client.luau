@@ -20,7 +20,6 @@ local UiStyle = require(script.Parent.UiStyle)
 
 local BUTTON_FEEDBACK_SECONDS = 2
 local ORANGE = Color3.fromRGB(255, 140, 90)
-local DARK = Color3.fromRGB(40, 30, 60)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
