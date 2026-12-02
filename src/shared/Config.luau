@@ -880,6 +880,12 @@ local Config = {
 	}),
 
 	DailyRewards = { 100, 250, 500, 1000, 2000, 4000, 8000 },
+	-- 28-day daily login milestone (issue #296): exclusive Legendary baby blob, granted once.
+	DailyGoal = table.freeze({
+		Days = 28,
+		BabyId = "Sunbeam Blob",
+		Rarity = "Legendary",
+	}),
 
 	-- Daily Task Board (issue #298): 3 daily tasks from Pool; finish all 3 for a free egg.
 	TaskBoard = table.freeze({

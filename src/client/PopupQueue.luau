@@ -36,6 +36,7 @@ local BLOCKING_PANELS: { [string]: { [string]: boolean } } = {
 		Store = true,
 		["Blob-dex"] = true,
 		Codes = true,
+		DailyButton = true,
 		Settings = true,
 		Tasks = true,
 	},

@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local DailyMath = require(ReplicatedStorage.Shared.DailyMath)
 local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local PopImpact = require(script.Parent.Dopamine.PopImpact)
@@ -318,7 +319,7 @@ local function createToastController(
 	card.Parent = gui
 
 	local sizeLimit = Instance.new("UISizeConstraint")
-	sizeLimit.MaxSize = Vector2.new(340, 220)
+	sizeLimit.MaxSize = Vector2.new(340, 260)
 	sizeLimit.Parent = card
 
 	local corner = Instance.new("UICorner")
@@ -398,6 +399,7 @@ local function createToastController(
 	local coinsLabel = makeDetailLabel("CoinsLine", 2, GOLD)
 	local saverLabel = makeDetailLabel("SaverLine", 3, SAVER_MINT)
 	local day7Label = makeDetailLabel("Day7Line", 4, DAY7_SKY)
+	local goalLabel = makeDetailLabel("GoalLine", 5, GOLD)
 
 	local toastToken = 0
 	-- When the toast's auto-close timer runs out (os.clock), and how much was left at suspend.
@@ -465,6 +467,18 @@ local function createToastController(
 		local isDay7 = safeDay == totalDays
 		day7Label.Visible = isDay7
 		day7Label.Text = if isDay7 then "Streak Star hat + Guaranteed Mutation unlocked!" else ""
+		local logins = numberAttribute("DailyLoginCount")
+		local clamped, goalDays = DailyMath.GoalProgress(logins)
+		local unlockedGoal = player:GetAttribute("DailyLastUnlockedGoal") == true
+		goalLabel.Visible = true
+		goalLabel.Text = if unlockedGoal
+			then "⭐ Exclusive " .. Config.DailyGoal.BabyId .. " unlocked! Check Babies!"
+			else string.format(
+				"⭐ %s goal: %d / %d",
+				Config.DailyGoal.BabyId,
+				clamped,
+				goalDays
+			)
 
 		card.Visible = true
 		bindClose()

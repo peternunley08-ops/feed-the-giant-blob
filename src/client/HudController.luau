@@ -13,9 +13,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
-local DailyMath = require(ReplicatedStorage.Shared.DailyMath)
-local NewYearMath = require(ReplicatedStorage.Shared.NewYearMath)
-local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
 local player = Players.LocalPlayer
 local HudController = {}
@@ -83,63 +80,6 @@ function HudController.Label(parent: Instance, text: string): TextLabel
 	return label
 end
 
-local function showDailyButton(hud: ScreenGui)
-	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "HudController")
-	local claim = Startup.Wait(remotes, RemoteNames.ClaimDaily, "HudController")
-	if not claim or not claim:IsA("RemoteEvent") then
-		return
-	end
-
-	local button = Instance.new("TextButton")
-	button.Name = "DailyButton"
-
-	local function updateButton()
-		local nextReward = player:GetAttribute("DailyNextReward")
-		local amount: number? = nil
-		if
-			typeof(nextReward) == "number"
-			and nextReward == nextReward
-			and nextReward > 0
-			and nextReward < math.huge
-		then
-			amount = math.floor(nextReward)
-		else
-			local streak = player:GetAttribute("DailyStreak")
-			if typeof(streak) == "number" and streak == streak and streak % 1 == 0 then
-				local nextDay = streak % #Config.DailyRewards + 1
-				local tier = player:GetAttribute("Tier")
-				local safeTier = if typeof(tier) == "number" then tier else 1
-				amount = DailyMath.ScaledReward(Config.DailyRewards[nextDay], safeTier)
-					* NewYearMath.GiftMultiplier(workspace:GetServerTimeNow())
-			end
-		end
-		if amount then
-			local reward = string.format("%.0f", amount)
-			local groupedReward = reward:reverse():gsub("(%d%d%d)", "%1,"):gsub(",$", "")
-			button.Text = "Daily " .. groupedReward:reverse()
-		else
-			button.Text = "Daily"
-		end
-		button.Visible = player:GetAttribute("TutorialDone") == true
-			and player:GetAttribute("DailyReady") == true
-	end
-	player:GetAttributeChangedSignal("TutorialDone"):Connect(updateButton)
-	player:GetAttributeChangedSignal("DailyReady"):Connect(updateButton)
-	player:GetAttributeChangedSignal("DailyStreak"):Connect(updateButton)
-	player:GetAttributeChangedSignal("DailyNextReward"):Connect(updateButton)
-	player:GetAttributeChangedSignal("Tier"):Connect(updateButton)
-	updateButton()
-	local lastClaimAt = -math.huge
-	button.Activated:Connect(function()
-		if os.clock() - lastClaimAt < 0.5 then
-			return
-		end
-		lastClaimAt = os.clock()
-		claim:FireServer()
-	end)
-	UiStyle.DockMenu(hud, button, "DailyButton", "gold")
-end
-
 function HudController.Init()
 	local playerGui = Startup.Wait(player, "PlayerGui", "HudController")
 	if not playerGui or not playerGui:IsA("PlayerGui") then
@@ -163,7 +103,7 @@ function HudController.Init()
 	limit.Parent = bar
 
 	local banners = require(script.Parent.PopupQueue).TopBanners()
-	task.spawn(showDailyButton, gui)
+	task.spawn(require(script.Parent.DailyRewardsUI).Init)
 	task.spawn(require(script.Parent.CodesUI).Init, gui)
 
 	local snackStorm = HudController.Label(banners, "")
