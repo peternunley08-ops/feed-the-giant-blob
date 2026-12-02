@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local PopupQueue = require(script.Parent.PopupQueue)
 local Startup = require(script.Parent.Startup)
 
@@ -85,6 +86,9 @@ local function computeBoxCFrame(plot: Model): CFrame?
 end
 
 local function playSparkleBurst(center: Vector3)
+	if PopImpact.ReducedMotion() then
+		return
+	end
 	for index = 1, 14 do
 		local piece = Instance.new("Part")
 		piece.Anchored = true

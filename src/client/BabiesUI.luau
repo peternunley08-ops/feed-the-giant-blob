@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local BabyMath = require(ReplicatedStorage.Shared.BabyMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local SoundFx = require(script.Parent.SoundFx)
 local Startup = require(script.Parent.Startup)
@@ -495,11 +496,14 @@ function BabiesUI.Init()
 				local cap = Instance.new("UISizeConstraint")
 				cap.MaxSize = Vector2.new(340, 90)
 				cap.Parent = card
-				card.Rotation = -6
+				local reduced = PopImpact.ReducedMotion()
 				SoundFx.Play("EggCrack")
-				TweenService
-					:Create(card, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Rotation = 0 })
-					:Play()
+				if not reduced then
+					card.Rotation = -6
+					TweenService
+						:Create(card, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Rotation = 0 })
+						:Play()
+				end
 				task.delay(0.25, function()
 					if reveal == card then
 						SoundFx.Play("BabySqueak")
@@ -508,8 +512,12 @@ function BabiesUI.Init()
 							rarity.Id,
 							stats(rarity)
 						)
-						card.BackgroundColor3 = white
 						card.TextColor3 = ink
+						if reduced then
+							card.BackgroundColor3 = colors[rarity.Id]
+							return
+						end
+						card.BackgroundColor3 = white
 						for index = 1, 8 do
 							local sparkle = row(card, "★", 20) :: TextLabel
 							sparkle.Size = UDim2.fromOffset(20, 20)
