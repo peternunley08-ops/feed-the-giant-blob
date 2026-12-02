@@ -948,13 +948,15 @@ local Config = {
 		StartupGatherSeconds = 1,
 		Priority = {
 			Welcome = 0, -- the Welcome card (with the update notes) always goes first
-			WelcomeBack = 1,
-			DailyGift = 2,
+			PickBlob = 1, -- first join only, right after Welcome
+			WelcomeBack = 2,
+			DailyGift = 3,
 			Invite = 4,
 		},
 		-- These cards open even while the first-POP tutorial holds the others back.
 		SkipsTutorialWait = {
 			Welcome = true,
+			PickBlob = true,
 		},
 		-- A card still waiting after this long is dropped (the moment has passed).
 		StaleSeconds = {
@@ -973,6 +975,37 @@ local Config = {
 		SwayRadians = 0.35, -- the live blob turns gently left and right
 		SwaySeconds = 3,
 		BobStuds = 0.3,
+	}),
+
+	-- First-join starter blob picker (issue #300): 4 free cosmetic looks, chosen once.
+	StarterBlobs = table.freeze({
+		DefaultId = "ClassicPink",
+		-- Saves from before the picker get Lime: it matches the old green Tier 1 blob, so nothing changes for them.
+		ReturningId = "Lime",
+		RateLimit = 2,
+		MaxSize = Vector2.new(460, 420),
+		TitlePx = 56,
+		ButtonPx = 56,
+		BounceScale = 1.08,
+		BounceSeconds = 0.22,
+		Looks = table.freeze({
+			table.freeze({
+				Id = "ClassicPink",
+				Name = "Classic Pink",
+				Color = Color3.fromRGB(255, 120, 193),
+			}),
+			table.freeze({
+				Id = "OceanBlue",
+				Name = "Ocean Blue",
+				Color = Color3.fromRGB(80, 159, 255),
+			}),
+			table.freeze({ Id = "Lime", Name = "Lime", Color = Color3.fromRGB(92, 235, 107) }),
+			table.freeze({
+				Id = "SunnyYellow",
+				Name = "Sunny Yellow",
+				Color = Color3.fromRGB(255, 212, 59),
+			}),
+		}),
 	}),
 
 	-- LiveOps (M10). Every weekly publish: bump Version, set LiveOps.ReleasedOn to the
