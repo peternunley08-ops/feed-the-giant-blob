@@ -18,6 +18,12 @@ export type WorldEntry = {
 local WorldMath = {}
 local LIST = Config.Worlds.List :: { WorldEntry }
 
+-- World geometry and unlocks are shared by both looks.
+function WorldMath.Style(christmas: boolean?): "holiday" | "all-year"
+	local isHoliday = if christmas == nil then Config.Season.Christmas else christmas
+	return if isHoliday then "holiday" else "all-year"
+end
+
 local function flatDist(a: Vector3, b: Vector3): number
 	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
 end

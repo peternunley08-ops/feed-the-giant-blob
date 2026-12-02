@@ -29,8 +29,13 @@ return function()
 		"unlocked Sky opens Hillside Lodge"
 	)
 
-	-- Off-season collapses worlds to Spawn and key places to core landmarks.
-	assert(#BlobGuideMath.WorldCards(3, 9999, false) == 1, "off-season shows Spawn only")
+	-- Seasonal dressing leaves world progress and the route to the next gate available.
+	local offSeason = BlobGuideMath.WorldCards(2, 4500, false)
+	assert(#offSeason == #c2, "both seasons show all worlds")
+	assert(
+		offSeason[2].status == "unlocked" and offSeason[3].status == "ready",
+		"off-season progress"
+	)
 	assert(#BlobGuideMath.KeyPlaces(false) == 2, "off-season has My Blob + Plaza")
 	assert(#BlobGuideMath.KeyPlaces(true) == 5, "holiday season has 5 key places")
 
