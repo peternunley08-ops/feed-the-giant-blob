@@ -1318,7 +1318,8 @@ local Config = {
 		-- + Frenzy 1) = x13.5. Comet Cupcake + full combo = 1.5 x 10 = x15.
 		GrowthCap = 15,
 		-- (1 + Buddies 0.3 + Golden Hour 1 + Fizzy Soda 1) x 4 Big Bangs 2.0 = x6.6.
-		-- With Double Coins: x13.2, at most x16.
+		-- With Double Coins: x13.2. World multipliers (up to Candy Cliffs x3.4) also stack under this cap,
+		-- so buffed players hit 8 (16 with Double Coins) — the cap is the intended ceiling.
 		CoinsCap = 8,
 		-- Starry 10 x 2 Big Bangs 1.5 x (1 + Sprinkles 1) = x30. With Double Coins: x60.
 		PopCap = 30,
