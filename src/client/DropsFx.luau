@@ -630,12 +630,32 @@ local function buildOddsPanel(): () -> ()
 		end
 		-- Never share the screen with Upgrades, Store, Blob-dex or Wardrobe: hide and close.
 		local show = mine and not PopupQueue.IsPanelOpen()
+		-- short phones: the stack only fits THROW/Jump clearance without the invite toast
+		local toast = stack:FindFirstChild("InviteToast")
+		if
+			toast
+			and toast:IsA("GuiObject")
+			and toast.Visible
+			and UiStyle.RightStackLayout(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).compact
+		then
+			show = false
+		end
 		toggle.Visible = show
 		if not show then
 			panel.Visible = false
 		end
 	end
 	PopupQueue.OnTopPanelChanged(refresh)
+	local function watchToast(child: Instance)
+		if child.Name == "InviteToast" then
+			child:GetPropertyChangedSignal("Visible"):Connect(refresh)
+		end
+	end
+	stack.ChildAdded:Connect(watchToast)
+	for _, child in stack:GetChildren() do
+		watchToast(child)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
 	return refresh
 end
 
