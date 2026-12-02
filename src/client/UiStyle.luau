@@ -375,13 +375,15 @@ function UiStyle.TopBannerLayout(w: number, h: number, touch: boolean): PanelRec
 		then w - Settings.RightStackEdgePx
 		else hud.tracker.left - Settings.HudGapPx
 	local width = math.max(0, math.min(Settings.HudBannerMaxWidthPx, right - left))
+	local top = if narrow
+		then hud.pop.top + hud.pop.height + Settings.HudGapPx
+		else Settings.BannerTopPx
+	local stack = UiStyle.RightStackLayout(w, h)
 	return {
 		left = math.max(left, math.min((w - width) * 0.5, right - width)),
-		top = if narrow
-			then hud.pop.top + hud.pop.height + Settings.HudGapPx
-			else Settings.BannerTopPx,
+		top = top,
 		width = width,
-		height = 0,
+		height = if stack.beside then math.max(0, stack.top - top - 8) else math.huge,
 	}
 end
 
@@ -402,7 +404,10 @@ function UiStyle.DropOddsPanelLayout(
 	local panelH = Settings.DropOddsPanelHeightPx
 	local maxTop = math.max(edge, h - panelH - edge)
 	local leftOfStack = w - stack.edge - stack.width - gap
-	if stack.beside or leftOfStack >= panelW + edge then
+	-- Reserve the bottom 124 px for small-phone THROW/Jump controls in safe-area coordinates.
+	local belowTop = math.min(rightStackBottom + gap, maxTop)
+	local moveLeft = touch and leftOfStack > edge and belowTop + panelH > h - 124
+	if stack.beside or leftOfStack >= panelW + edge or moveLeft then
 		local width = math.min(panelW, leftOfStack - edge)
 		local left = leftOfStack - width
 		local minTop = if left < dock.clearLeft
@@ -414,8 +419,7 @@ function UiStyle.DropOddsPanelLayout(
 	end
 
 	local width = math.min(panelW, w - dock.clearLeft - edge)
-	local top = math.min(rightStackBottom + gap, maxTop)
-	return { left = w - edge - width, top = top, width = width, height = panelH }
+	return { left = w - edge - width, top = belowTop, width = width, height = panelH }
 end
 
 -- Cream menu card with the dark outline.

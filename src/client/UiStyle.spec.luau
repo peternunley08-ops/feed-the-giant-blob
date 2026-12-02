@@ -76,7 +76,7 @@ local function assertHudClear(
 	assert(rs.gap > 0 and rs.inviteHeight >= Config.Ui.CloseButtonPx, label .. ": utility spacing")
 
 	local banners = UiStyle.TopBannerLayout(w, h, touch)
-	banners.height = Config.Tutorial.HintHeightPx
+	banners.height = math.min(banners.height, Config.Tutorial.HintHeightPx)
 	for _, item in rects do
 		assert(
 			not overlaps(banners, item.rect),
@@ -94,8 +94,19 @@ local function assertDropOddsClear(w: number, h: number, touch: boolean)
 	local dockRect = { left = dock.left, top = dock.top, width = dock.width, height = dock.height }
 	assert(not overlaps(panel, dockRect), "Drop odds panel clears the dock")
 	assert(not overlaps(panel, stack), "Drop odds panel clears the utilities")
+	if touch then
+		local controls = { left = w - 190, top = h - 124, width = 190, height = 124 }
+		assert(
+			not overlaps(panel, controls),
+			string.format("%dx%d: Drop odds clear THROW/Jump", w, h)
+		)
+	end
 	assert(
-		panel.left >= 0 and panel.top >= 0 and panel.top + panel.height <= h,
+		panel.left >= 0
+			and panel.width > 0
+			and panel.left + panel.width <= w
+			and panel.top >= 0
+			and panel.top + panel.height <= h,
 		"Drop odds panel is on screen"
 	)
 end
@@ -124,6 +135,8 @@ return function()
 
 	for _, case in
 		{
+			{ w = 844, h = 354, touch = true, cols = 3, bottom = 150 },
+			{ w = 667, h = 339, touch = true, cols = 3, bottom = 150 },
 			{ w = 844, h = 334, touch = true, cols = 3, bottom = 150 },
 			{ w = 667, h = 315, touch = true, cols = 3, bottom = 150 },
 			{ w = 360, h = 584, touch = true, cols = 1, bottom = 300 },
@@ -152,7 +165,21 @@ return function()
 	-- Conservative bounds for Roblox's small and large touch controls.
 	assertHudClear(844, 390, true, 190, 124)
 	assertHudClear(667, 375, true, 190, 124)
+	assertHudClear(844, 354, true, 190, 124)
+	assertHudClear(667, 339, true, 190, 124)
 	assertHudClear(667, 315, true, 190, 124)
+
+	local banner = UiStyle.TopBannerLayout(667, 315, true)
+	local utilities = UiStyle.RightStackLayout(667, 315)
+	local tutorialHeight = 68 + 4 + Config.Tutorial.HintHeightPx
+	assert(
+		utilities.beside and tutorialHeight > banner.height,
+		"Hint and goal overflow the banner cap"
+	)
+	assert(
+		banner.height > 0 and banner.top + banner.height == utilities.top - 8,
+		"Banner cap clears the utilities by 8 px"
+	)
 	assertHudClear(390, 844, true, 190, 124)
 	assertHudClear(1024, 768, true, 286, 180)
 	assertHudClear(1280, 720, false)
@@ -160,6 +187,8 @@ return function()
 
 	assertDropOddsClear(1920, 1024, false)
 	assertDropOddsClear(1280, 664, false)
+	assertDropOddsClear(844, 354, true)
+	assertDropOddsClear(667, 339, true)
 	assertDropOddsClear(844, 334, true)
 	assertDropOddsClear(667, 315, true)
 	assertDropOddsClear(360, 584, true)
