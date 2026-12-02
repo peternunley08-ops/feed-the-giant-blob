@@ -780,6 +780,8 @@ local Config = {
 		PileLift = 2.5,
 		PickupRange = 4,
 		BeamWidth = 0.8,
+		BobHeight = 0.6, -- studs the apple marker floats up and down
+		BobSeconds = 0.8, -- one way; the bob is still under Reduced Motion
 	}),
 
 	-- Inviter thank-you (issue #150): coins when a referred friend gets their first POP.
