@@ -137,6 +137,8 @@ function PopupQueue.TopBanners(): Frame
 		scroll.CanvasSize = UDim2.fromOffset(0, contentHeight)
 		scroll.ScrollingEnabled = contentHeight > rect.height
 		scroll.Active = scroll.ScrollingEnabled
+		-- Clip only while scrolling so card outlines and pop-in overshoot are not cut off.
+		scroll.ClipsDescendants = scroll.ScrollingEnabled
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitStack)
 	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitStack)
