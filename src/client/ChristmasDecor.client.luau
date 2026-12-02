@@ -181,11 +181,6 @@ local function snowMound(base: CFrame, rng: Random)
 	end
 end
 
-local function gumdropLamp(base: CFrame, rng: Random)
-	disc(base, 0, 6, 0.5, WHITE)
-	bulb(base * CFrame.new(0, 6.8, 0), pick(rng, BULBS), 2.4)
-end
-
 -- Free-space check: off the plaza and plots, and no map part in the prop's box.
 local plotSegments: { { a: Vector3, b: Vector3 } } = {}
 local plots = map:FindFirstChild("Plots")
@@ -311,7 +306,7 @@ for _, border in if plotDecor then plotDecor:GetDescendants() else {} do
 	if border:IsA("BasePart") and border.Name:sub(1, 6) == "Border" then
 		local alongX = border.Size.X >= border.Size.Z
 		local length = if alongX then border.Size.X else border.Size.Z
-		local count = math.floor(length / 3.5)
+		local count = math.max(math.floor(length / SEASON.PlotLightSpacing), 1)
 		for i = 0, count do
 			local t = -length / 2 + i * length / count
 			local offset = if alongX then Vector3.new(t, 0, 0) else Vector3.new(0, 0, t)
@@ -426,10 +421,9 @@ for ix = 0, cells - 1 do
 				candyCane(base, rng:NextNumber(1, 1.5))
 			elseif roll < 0.79 then
 				gingerbreadHut(base, rng)
-			elseif roll < 0.9 then
-				snowMound(base, rng)
 			else
-				gumdropLamp(base, rng)
+				-- No gumdrop lamps: a big glowing ball on a thin stick read as clutter floating in the air.
+				snowMound(base, rng)
 			end
 			built += 1
 			if built % BUILD_BATCH == 0 then
