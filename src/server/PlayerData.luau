@@ -26,6 +26,8 @@ export type Data = {
 	Eggs: { EggEntry },
 	Babies: { BabyEntry },
 	EquippedBabies: { string },
+	-- Golden Eggs bought (issue #279); every Config.GoldenEgg.PityEvery-th one is Epic or better.
+	GoldenEggs: number,
 	ArmLevel: number,
 	Pops: number,
 	BestBlobSize: number, -- Peak height in hundredths of a stud.
@@ -111,6 +113,7 @@ local TEMPLATE: Data = {
 	Eggs = {},
 	Babies = {},
 	EquippedBabies = {},
+	GoldenEggs = 0,
 	ArmLevel = 1,
 	Pops = 0,
 	BestBlobSize = 0,

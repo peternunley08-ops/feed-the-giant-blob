@@ -43,4 +43,46 @@ function BabyMath.RollEgg(rng: Random): (string, string)
 	error("BabyRarities must contain at least one rarity")
 end
 
+-- True when the nth Golden Egg bought (counting from 1) is a guaranteed Epic-or-better one.
+function BabyMath.IsGoldenPity(eggNumber: number): boolean
+	return eggNumber % Config.GoldenEgg.PityEvery == 0
+end
+
+-- Golden Egg odds in BabyRarities order; on a pity egg, rarities below PityMinRarity get 0.
+function BabyMath.GoldenOdds(pity: boolean): { { id: string, odds: number } }
+	local result = {}
+	local allowed = not pity
+	for _, rarity in Config.BabyRarities do
+		allowed = allowed or rarity.Id == Config.GoldenEgg.PityMinRarity
+		table.insert(result, {
+			id = rarity.Id,
+			odds = if allowed then Config.GoldenEgg.Odds[rarity.Id] or 0 else 0,
+		})
+	end
+	return result
+end
+
+function BabyMath.RollGoldenEgg(rng: Random, eggNumber: number): (string, string)
+	local odds = BabyMath.GoldenOdds(BabyMath.IsGoldenPity(eggNumber))
+	local total = 0
+	for _, entry in odds do
+		total += entry.odds
+	end
+	assert(total > 0, "Config.GoldenEgg.Odds must give at least one rarity a chance")
+	local roll = rng:NextNumber(0, total)
+	local picked = ""
+	for _, entry in odds do
+		if entry.odds > 0 then
+			-- Keeps the last allowed rarity if NextNumber returns exactly the total.
+			picked = entry.id
+			if roll < entry.odds then
+				break
+			end
+			roll -= entry.odds
+		end
+	end
+	local rarity = BabyMath.GetRarity(picked) :: typeof(Config.BabyRarities[1])
+	return rarity.Id, rarity.Babies[rng:NextInteger(1, #rarity.Babies)]
+end
+
 return table.freeze(BabyMath)

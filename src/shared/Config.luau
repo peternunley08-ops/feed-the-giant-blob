@@ -682,6 +682,16 @@ local Config = {
 			PopPayoutBonus = 0.2,
 		}),
 	}),
+	-- Golden Egg (issue #279): bought with coins only, hatches a baby from BabyRarities right away.
+	-- Price sits between a tier-3 POP (1,200) and a tier-4 POP (4,800): a mid-game treat.
+	-- Odds are percent per rarity Id (no Commons) and must sum to 100; they are shown before buying.
+	-- Every PityEvery-th Golden Egg rolls only Epic and Legendary, keeping their relative odds.
+	GoldenEgg = table.freeze({
+		Price = 2500,
+		Odds = table.freeze({ Uncommon = 60, Rare = 28, Epic = 10, Legendary = 2 }),
+		PityEvery = 10,
+		PityMinRarity = "Epic",
+	}),
 	-- Leash pets (#244): cosmetic only. Equipped babies trail behind their owner on a Beam.
 	LeashFollowDistance = 4, -- studs behind the owner's root
 	LeashSideSpacing = 2.5, -- studs between pets standing side by side

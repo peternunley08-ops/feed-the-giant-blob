@@ -156,6 +156,10 @@ local function load(player: Player)
 	data.Eggs = eggs
 	data.Babies = owned
 	data.EquippedBabies = equipped
+	if type(data.GoldenEggs) ~= "number" or data.GoldenEggs < 0 or data.GoldenEggs % 1 ~= 0 then
+		data.GoldenEggs = 0
+	end
+	player:SetAttribute("GoldenEggs", data.GoldenEggs)
 	refreshHelpers(player, data)
 	sync(player, data)
 end
@@ -186,6 +190,18 @@ function Babies.OnPop(player: Player, pops: number)
 	end
 end
 
+local function grantBaby(player: Player, data: PlayerData.Data, rarity: string, babyId: string)
+	table.insert(data.Babies, {
+		InstanceId = HttpService:GenerateGUID(false),
+		BabyId = babyId,
+		Rarity = rarity,
+	})
+	sync(player, data)
+	player:SetAttribute("LastHatchedBabyId", babyId)
+	player:SetAttribute("LastHatchedRarity", rarity)
+	player:SetAttribute("LastHatchedEventId", (player:GetAttribute("LastHatchedEventId") or 0) + 1)
+end
+
 local function hatchEgg(player: Player, eggIndex: number)
 	local data = PlayerData.Get(player)
 	local egg = if data then data.Eggs[eggIndex] else nil
@@ -194,15 +210,32 @@ local function hatchEgg(player: Player, eggIndex: number)
 	end
 
 	table.remove(data.Eggs, eggIndex)
-	table.insert(data.Babies, {
-		InstanceId = HttpService:GenerateGUID(false),
-		BabyId = egg.BabyId,
-		Rarity = egg.Rarity,
-	})
-	sync(player, data)
-	player:SetAttribute("LastHatchedBabyId", egg.BabyId)
-	player:SetAttribute("LastHatchedRarity", egg.Rarity)
-	player:SetAttribute("LastHatchedEventId", (player:GetAttribute("LastHatchedEventId") or 0) + 1)
+	grantBaby(player, data, egg.Rarity, egg.BabyId)
+end
+
+-- Golden Egg (issue #279): coins only, hatches at once with the same reveal as a nest egg.
+local function buyGoldenEgg(player: Player): string
+	local data = PlayerData.Get(player)
+	if not data then
+		return "error"
+	end
+	-- The Golden Egg is laid in the nest and cracks right away, so the nest needs a free spot.
+	if #data.Eggs >= Config.MaxPendingEggs then
+		return "full"
+	end
+	local eggNumber = data.GoldenEggs + 1
+	local rarity, babyId = BabyMath.RollGoldenEgg(rng, eggNumber)
+	if not PlayerData.AddCash(player, -Config.GoldenEgg.Price) then
+		return "coins"
+	end
+	if not pcall(grantBaby, player, data, rarity, babyId) then
+		PlayerData.AddCash(player, Config.GoldenEgg.Price)
+		return "error"
+	end
+	data.GoldenEggs = eggNumber
+	player:SetAttribute("GoldenEggs", eggNumber)
+	PlayerData.Save(player)
+	return "ok"
 end
 
 function Babies.StudioHatchEgg(player: Player): boolean
@@ -332,6 +365,12 @@ function Babies.Init(addMass: (Player, number) -> ())
 			and eggIndex <= Config.MaxPendingEggs
 			and eggIndex % 1 == 0
 	end, hatchEgg)
+	local goldenRemote = ReplicatedStorage.Remotes[RemoteNames.BuyGoldenEgg] :: RemoteEvent
+	RemoteGuard.On(RemoteNames.BuyGoldenEgg, 1, function(...)
+		return select("#", ...) == 0
+	end, function(player)
+		goldenRemote:FireClient(player, buyGoldenEgg(player))
+	end)
 end
 
 return table.freeze(Babies)

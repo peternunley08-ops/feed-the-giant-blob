@@ -39,4 +39,6 @@ return table.freeze({
 	LodgeGuestbookSync = "LodgeGuestbookSync",
 	-- Settings panel (issue #275): music volume, sound effects volume, reduced motion.
 	SaveSettings = "SaveSettings",
+	-- Golden Egg (issue #279): buy request up, status reply ("ok", "full", "coins") down.
+	BuyGoldenEgg = "BuyGoldenEgg",
 })
