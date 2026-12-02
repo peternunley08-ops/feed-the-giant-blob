@@ -15,11 +15,33 @@ local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 local FoodFx = require(script.Parent.FoodFx)
 local DropsFx = require(script.Parent.DropsFx)
 local SoundFx = require(script.Parent.SoundFx)
+local FloatLabel = require(script.Parent.Dopamine.FloatLabel)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 
 local ThrowController = {}
 local GLOOP = Config.GreatGloop
+local FEEDBACK = Config.ThrowFeedback
 local player = Players.LocalPlayer
 local lastThrow = -math.huge
+
+-- Pure throttle check for out-of-range throw feedback (issue #288).
+function ThrowController.ShouldNotifyTooFar(
+	lastShownAt: number,
+	now: number,
+	cooldown: number
+): boolean
+	return now - lastShownAt >= cooldown
+end
+
+-- Pure visibility check for the temporary arrow pointing back to the player's own blob.
+function ThrowController.ShouldShowGuide(
+	guideUntil: number,
+	now: number,
+	nearOwnBlob: boolean,
+	hasTarget: boolean
+): boolean
+	return hasTarget and not nearOwnBlob and now < guideUntil
+end
 
 local function getArmCooldown(): number?
 	local level = player:GetAttribute("ArmLevel")
@@ -71,7 +93,11 @@ local function addCooldownBar(playerGui: PlayerGui)
 	end)
 end
 
-local function addTouchButton(playerGui: PlayerGui, throwAt: (Vector2?) -> ())
+local function addTouchButton(
+	playerGui: PlayerGui,
+	throwAt: (Vector2?) -> (),
+	onButton: (TextButton, boolean) -> ()
+)
 	local function attach(jump: Instance)
 		local frame = jump.Parent
 		local screen = frame and frame.Parent
@@ -152,6 +178,7 @@ local function addTouchButton(playerGui: PlayerGui, throwAt: (Vector2?) -> ())
 			throwAt(nil)
 		end)
 		button.Parent = frame
+		onButton(button, true)
 		local connections = {
 			RunService.RenderStepped:Connect(function()
 				local cooldown = getArmCooldown()
@@ -191,6 +218,7 @@ local function addTouchButton(playerGui: PlayerGui, throwAt: (Vector2?) -> ())
 			for _, connection in connections do
 				connection:Disconnect()
 			end
+			onButton(button, false)
 			button:Destroy()
 		end)
 		layout()
@@ -213,6 +241,52 @@ local function awakeGloopMouth(): BasePart?
 	return if mouth and mouth:IsA("BasePart") then mouth else nil
 end
 
+-- Temporary arrow beam and marker toward the player's own blob after an out-of-range throw.
+local function makeBlobGuide(playerGui: PlayerGui)
+	local from = Instance.new("Attachment")
+	from.Name = "ThrowGuideFrom"
+	from.Parent = workspace.Terrain
+
+	local to = Instance.new("Attachment")
+	to.Name = "ThrowGuideTo"
+	to.Parent = workspace.Terrain
+
+	local beam = Instance.new("Beam")
+	beam.Name = "ThrowGuideBeam"
+	beam.Attachment0 = from
+	beam.Attachment1 = to
+	beam.FaceCamera = true
+	beam.Color = ColorSequence.new(Color3.fromRGB(255, 222, 96))
+	beam.LightEmission = 0.6
+	beam.Width0 = FEEDBACK.BeamWidth
+	beam.Width1 = 0
+	beam.Enabled = false
+	beam.Parent = to
+
+	local marker = Instance.new("BillboardGui")
+	marker.Name = "ThrowBlobGuide"
+	marker.Adornee = to
+	marker.AlwaysOnTop = true
+	marker.ResetOnSpawn = false
+	marker.Size = UDim2.fromOffset(FEEDBACK.MarkerSize.X, FEEDBACK.MarkerSize.Y)
+	marker.StudsOffsetWorldSpace = Vector3.new(0, FEEDBACK.MarkerLift, 0)
+	marker.Enabled = false
+	marker.Parent = playerGui
+
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.FredokaOne
+	label.Text = FEEDBACK.MarkerText
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(255, 226, 106)
+	label.TextStrokeColor3 = Color3.fromRGB(43, 29, 74)
+	label.TextStrokeTransparency = 0
+	label.Parent = marker
+
+	return from, to, beam, marker
+end
+
 function ThrowController.Init()
 	local remote = Startup.Wait(
 		Startup.Wait(ReplicatedStorage, "Remotes", "ThrowController"),
@@ -226,6 +300,47 @@ function ThrowController.Init()
 	local playerGui = Startup.Wait(player, "PlayerGui", "ThrowController")
 	if not playerGui or not playerGui:IsA("PlayerGui") then
 		return
+	end
+
+	local guideFrom, guideTo, guideBeam, guideMarker = makeBlobGuide(playerGui)
+	local touchButton: TextButton? = nil
+	local wobbleToken = 0
+	local lastTooFar = -math.huge
+	local guideUntil = 0
+
+	local function wobbleTouchButton()
+		local button = touchButton
+		if not button or not button.Parent or PopImpact.ReducedMotion() then
+			return
+		end
+		wobbleToken += 1
+		local token = wobbleToken
+		task.spawn(function()
+			for _, angle in FEEDBACK.WobbleAngles do
+				if token ~= wobbleToken or not button.Parent then
+					return
+				end
+				button.Rotation = angle
+				task.wait(FEEDBACK.WobbleStepSeconds)
+			end
+			if token == wobbleToken and button.Parent then
+				button.Rotation = 0
+			end
+		end)
+	end
+
+	local function notifyTooFar(root: BasePart, now: number)
+		-- The tutorial already draws its own beam to the blob; don't stack a second one.
+		if player:GetAttribute("TutorialDone") ~= false then
+			guideUntil = now + FEEDBACK.GuideSeconds
+		end
+		if not ThrowController.ShouldNotifyTooFar(lastTooFar, now, FEEDBACK.CooldownSeconds) then
+			return
+		end
+		lastTooFar = now
+		FloatLabel.Show(root.Position, FEEDBACK.TooFarText, Color3.new(1, 1, 1))
+		SoundFx.PlayIfQuiet("NoCoins", FEEDBACK.CooldownSeconds)
+		wobbleTouchButton()
 	end
 
 	local pendingThrow: { point: Vector2?, expiresAt: number }? = nil
@@ -308,7 +423,7 @@ function ThrowController.Init()
 			end
 		end
 		if not mouth then
-			return
+			return -- your blob hasn't spawned yet; "too far" would be wrong
 		end
 		local aim = (nibbletBody or mouth).Position - root.Position
 		if aim.Magnitude == 0 then
@@ -320,22 +435,60 @@ function ThrowController.Init()
 		end
 		lastThrow = now
 		remote:FireServer(ownerId, aim.Unit)
-		-- The server drops throws from out of range, so stay quiet for those.
+		-- The server rejects out-of-range throws; tell the player instead of staying silent.
 		local inRange = if ownerId == GLOOP.TargetId or nibbletBody
 			then aim.Magnitude <= range
 			else nearBlob
 		if inRange then
 			SoundFx.Play("Throw")
+			guideUntil = 0
+		elseif ownerId == player.UserId and not nibbletBody then
+			notifyTooFar(root, now) -- "walk to your blob" only fits throws aimed at your own blob
 		end
 	end
 
 	RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		if guideUntil > 0 or guideBeam.Enabled or guideMarker.Enabled then
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local ownBlob, ownMouth = FoodFx.FindBlob(player.UserId)
+			local ownBody = ownBlob and ownBlob:FindFirstChild("Body")
+			local hasRoot = root ~= nil and root:IsA("BasePart")
+			local nearOwnBlob = hasRoot
+				and ownBody ~= nil
+				and ownBody:IsA("BasePart")
+				and FeedMath.NearBody((root :: BasePart).Position, ownBody, Config.FeedRange)
+			if
+				ThrowController.ShouldShowGuide(
+					guideUntil,
+					now,
+					nearOwnBlob,
+					hasRoot and ownMouth ~= nil
+				)
+			then
+				guideFrom.WorldPosition = (root :: BasePart).Position
+				guideTo.WorldPosition = (ownMouth :: BasePart).Position
+				local bob = if PopImpact.ReducedMotion()
+					then 0
+					else math.sin(now * 5) * FEEDBACK.MarkerBob
+				guideMarker.StudsOffsetWorldSpace = Vector3.new(0, FEEDBACK.MarkerLift + bob, 0)
+				guideBeam.Enabled = true
+				guideMarker.Enabled = true
+			else
+				guideBeam.Enabled = false
+				guideMarker.Enabled = false
+				if now >= guideUntil or nearOwnBlob then
+					guideUntil = 0
+				end
+			end
+		end
+
 		local pending = pendingThrow
 		if not pending then
 			return
 		end
 		local cooldown = getArmCooldown()
-		local now = os.clock()
 		if not cooldown or now >= pending.expiresAt then
 			pendingThrow = nil
 		elseif now - lastThrow >= cooldown then
@@ -411,7 +564,13 @@ function ThrowController.Init()
 	end)
 	addCooldownBar(playerGui)
 	if UserInputService.TouchEnabled then
-		addTouchButton(playerGui, throwAt)
+		addTouchButton(playerGui, throwAt, function(button, attached)
+			if attached then
+				touchButton = button
+			elseif touchButton == button then
+				touchButton = nil
+			end
+		end)
 	end
 end
 
