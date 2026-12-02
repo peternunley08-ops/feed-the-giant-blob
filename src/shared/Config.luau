@@ -775,6 +775,7 @@ local Config = {
 	NibbletTargetSide = 5,
 	NibbletStartExtraOutward = 10,
 	NibbletStartSide = 16,
+	-- Studs from the blob's surface (FeedMath), so a giant blob is as easy to feed as a small one.
 	FeedRange = 60,
 	-- Measured from the PopButton beside the blob; 64 reaches the spawn pad (60 studs away).
 	PopPromptRange = 64,

@@ -11,6 +11,7 @@ local Friends = require(script.Parent.Friends)
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Bonuses = require(ReplicatedStorage.Shared.Bonuses)
 local Config = require(ReplicatedStorage.Shared.Config)
+local FeedMath = require(ReplicatedStorage.Shared.FeedMath)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Blobs = require(script.Parent.Blobs)
@@ -180,9 +181,15 @@ local function validTarget(
 		return false, nil
 	end
 
+	local blob = mouth.Parent
+	local body = blob and blob:FindFirstChild("Body")
+	if not body or not body:IsA("BasePart") then
+		return false, nil
+	end
 	local offset = mouth.Position - root.Position
 	local distance = offset.Magnitude
-	local blobValid = distance <= Config.FeedRange
+	-- Reach counts from the blob's surface: the mouth rises and moves out as it grows (#280).
+	local blobValid = FeedMath.NearBody(root.Position, body, Config.FeedRange)
 		and distance > 0
 		and (not aim or aim.Unit:Dot(offset.Unit) >= aimThreshold)
 	if aim and not auto then
