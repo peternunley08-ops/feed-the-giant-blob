@@ -573,24 +573,32 @@ local function buildOddsPanel(): () -> ()
 	Instance.new("UICorner").Parent = toggle
 	toggle.Parent = stack
 
-	local panel = Instance.new("TextLabel")
+	local panel = Instance.new("ScrollingFrame")
 	panel.Name = "DropOddsPanel"
 	panel.AnchorPoint = Vector2.zero
 	panel.BackgroundColor3 = INK
 	panel.BackgroundTransparency = 0.1
-	panel.TextColor3 = Color3.new(1, 1, 1)
-	panel.Font = Enum.Font.GothamMedium
-	panel.TextSize = 13
-	panel.TextWrapped = true
-	panel.TextXAlignment = Enum.TextXAlignment.Left
-	panel.Text = oddsText()
+	panel.BorderSizePixel = 0
+	panel.CanvasSize = UDim2.new()
+	panel.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	panel.ScrollingDirection = Enum.ScrollingDirection.Y
+	panel.ScrollBarThickness = 4
 	panel.Visible = false
 	panel.ZIndex = 6
 	Instance.new("UICorner").Parent = panel
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, 8)
-	padding.PaddingRight = UDim.new(0, 8)
-	padding.Parent = panel
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.new(1, -20, 0, Config.Ui.DropOddsPanelHeightPx)
+	text.Position = UDim2.fromOffset(8, 0)
+	text.AutomaticSize = Enum.AutomaticSize.Y
+	text.BackgroundTransparency = 1
+	text.TextColor3 = Color3.new(1, 1, 1)
+	text.Font = Enum.Font.GothamMedium
+	text.TextSize = 13
+	text.TextWrapped = true
+	text.TextXAlignment = Enum.TextXAlignment.Left
+	text.Text = oddsText()
+	text.ZIndex = panel.ZIndex
+	text.Parent = panel
 	panel.Parent = gui
 
 	local function placePanel()
@@ -609,6 +617,7 @@ local function buildOddsPanel(): () -> ()
 	toggle.Activated:Connect(function()
 		panel.Visible = not panel.Visible
 		if panel.Visible then
+			panel.CanvasPosition = Vector2.zero
 			placePanel()
 		end
 	end)

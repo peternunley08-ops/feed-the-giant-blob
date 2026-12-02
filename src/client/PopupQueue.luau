@@ -103,23 +103,20 @@ function PopupQueue.TopBanners(): Frame
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 4
 
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.CanvasSize = UDim2.new()
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.ScrollBarThickness = 4
+	scroll.Parent = gui
+
 	local stack = Instance.new("Frame")
 	stack.AutomaticSize = Enum.AutomaticSize.Y
 	stack.BackgroundTransparency = 1
 	stack.Visible = not PopupQueue.IsTopPanelOpen()
-	stack.Parent = gui
-
-	local function fitStack()
-		local rect = UiStyle.TopBannerLayout(
-			gui.AbsoluteSize.X,
-			gui.AbsoluteSize.Y,
-			UserInputService.TouchEnabled
-		)
-		stack.Position = UDim2.fromOffset(rect.left, rect.top)
-		stack.Size = UDim2.fromOffset(rect.width, 0)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitStack)
-	fitStack()
+	scroll.Visible = stack.Visible
+	stack.Parent = scroll
 
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 4)
@@ -127,9 +124,30 @@ function PopupQueue.TopBanners(): Frame
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = stack
 
+	local function fitStack()
+		local rect = UiStyle.TopBannerLayout(
+			gui.AbsoluteSize.X,
+			gui.AbsoluteSize.Y,
+			UserInputService.TouchEnabled
+		)
+		local contentHeight = layout.AbsoluteContentSize.Y
+		stack.Size = UDim2.fromOffset(rect.width, 0)
+		scroll.Position = UDim2.fromOffset(rect.left, rect.top)
+		scroll.Size = UDim2.fromOffset(rect.width, math.min(contentHeight, rect.height))
+		scroll.CanvasSize = UDim2.fromOffset(0, contentHeight)
+		scroll.ScrollingEnabled = contentHeight > rect.height
+		scroll.Active = scroll.ScrollingEnabled
+		-- Clip only while scrolling so card outlines and pop-in overshoot are not cut off.
+		scroll.ClipsDescendants = scroll.ScrollingEnabled
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitStack)
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitStack)
+	fitStack()
+
 	bannerStack = stack
 	PopupQueue.OnTopPanelChanged(function(open)
 		stack.Visible = not open
+		scroll.Visible = not open
 	end)
 	gui.Parent = player:WaitForChild("PlayerGui")
 	return stack
