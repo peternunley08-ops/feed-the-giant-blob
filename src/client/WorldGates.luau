@@ -128,14 +128,14 @@ local function buildGate(
 	}
 end
 
-local function makeHint(): (Frame, Frame, TextLabel)
+local function makeHint(hud: ScreenGui): (Frame, Frame, TextLabel)
 	local hint = Instance.new("Frame")
-	hint.Name, hint.LayoutOrder = "NextWorldHint", 12
-	hint.Size = UDim2.fromOffset(224, 22)
+	hint.Name = "NextWorldHint"
 	hint.BackgroundColor3, hint.BackgroundTransparency = Color3.fromRGB(30, 24, 56), 0.15
 	hint.BorderSizePixel, hint.ClipsDescendants, hint.Visible = 0, true, false
 	UiStyle.Round(hint, 11)
-	hint.Parent = PopupQueue.TopBanners()
+	hint.Parent = hud
+	UiStyle.BindRightHud(hud, hint, "nextWorld")
 
 	local fill = Instance.new("Frame")
 	fill.Size, fill.BorderSizePixel = UDim2.fromScale(0, 1), 0
@@ -143,6 +143,7 @@ local function makeHint(): (Frame, Frame, TextLabel)
 
 	local text =
 		label(hint, UDim2.fromOffset(8, 1), UDim2.new(1, -16, 1, -2), Color3.new(1, 1, 1), 13)
+	text.TextWrapped = true
 	text.ZIndex = 2
 	return hint, fill, text
 end
@@ -166,7 +167,11 @@ function WorldGates.Init()
 		return
 	end
 
-	local hint, fill, hintText = makeHint()
+	local hud = Startup.Wait(playerGui, "BlobHUD", "WorldGates")
+	if not hud or not hud:IsA("ScreenGui") then
+		return
+	end
+	local hint, fill, hintText = makeHint(hud)
 	local surfaces: { Instance } = { workspace.Terrain }
 	local map = workspace:WaitForChild("Map", 10)
 	local ground = map and map:FindFirstChild("Ground")
@@ -238,7 +243,9 @@ function WorldGates.Init()
 		end
 
 		local _, nextWorld = WorldMath.NextWorld(unlocked)
-		hint.Visible = player:GetAttribute("TutorialDone") == true and nextWorld ~= nil
+		hint.Visible = player:GetAttribute("TutorialDone") == true
+			and nextWorld ~= nil
+			and not PopupQueue.IsTopPanelOpen()
 		if nextWorld then
 			local price = nextWorld.Price
 			local ready = cash >= price
@@ -251,6 +258,7 @@ function WorldGates.Init()
 		end
 	end
 
+	PopupQueue.OnTopPanelChanged(refresh)
 	cashValue.Changed:Connect(refresh)
 	player:GetAttributeChangedSignal("UnlockedWorld"):Connect(refresh)
 	player:GetAttributeChangedSignal("TutorialDone"):Connect(refresh)

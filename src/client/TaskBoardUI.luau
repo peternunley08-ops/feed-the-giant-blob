@@ -1,5 +1,5 @@
 --!strict
--- Daily Task Board panel + compact top-centre active goal tracker (issue #298).
+-- Daily Task Board panel + compact right-side active goal tracker (issue #298).
 -- Display only: the server tracks all progress and pays every reward via ClaimTask.
 
 local HttpService = game:GetService("HttpService")
@@ -307,34 +307,33 @@ function TaskBoardUI.Init()
 	UiStyle.Round(feedback, 10)
 	feedback.Parent = panel
 
-	-- Compact top-centre active goal tracker card (Pet Sim 99 style, never covers the blob).
 	local tracker = Instance.new("TextButton")
 	tracker.Name = "ActiveTaskTracker"
-	tracker.LayoutOrder = 10
-	tracker.Size = UDim2.fromOffset(274, 44) -- slim: it sits in the shared banner stack all day
 	tracker.Text = ""
 	tracker.AutoButtonColor = false
 	tracker.Visible = false
 	tracker.ZIndex = 4
 	UiStyle.Card(tracker)
 	UiStyle.Bounce(tracker)
-	tracker.Parent = PopupQueue.TopBanners()
+	local trackerGui = panel.Parent :: ScreenGui
+	tracker.Parent = trackerGui
+	UiStyle.BindRightHud(trackerGui, tracker, "tracker")
 	local trackerScale = tracker:FindFirstChild("PressScale") :: UIScale
 
 	local trackerText = Instance.new("TextLabel")
-	trackerText.Position = UDim2.fromOffset(10, 4)
-	trackerText.Size = UDim2.new(1, -20, 0, 20)
+	trackerText.Position = UDim2.fromOffset(10, 3)
+	trackerText.Size = UDim2.new(1, -20, 1, -20)
 	trackerText.BackgroundTransparency = 1
 	trackerText.Font = UiStyle.Font
-	trackerText.TextSize = 14
+	trackerText.TextSize = 12
+	trackerText.TextWrapped = true
 	trackerText.TextColor3 = UiStyle.Ink
 	trackerText.TextXAlignment = Enum.TextXAlignment.Left
-	trackerText.TextTruncate = Enum.TextTruncate.AtEnd
 	trackerText.ZIndex = 5
 	trackerText.Parent = tracker
 
 	local trackerFill, trackerGrad, trackerCount =
-		makeProgressBar(tracker, UDim2.fromOffset(10, 25), UDim2.new(1, -20, 0, 14), 5)
+		makeProgressBar(tracker, UDim2.new(0, 10, 1, -16), UDim2.new(1, -20, 0, 13), 5)
 
 	tracker.Activated:Connect(function()
 		if not panel.Visible then
@@ -430,10 +429,15 @@ function TaskBoardUI.Init()
 		end
 		refreshToggle(anyReady)
 
-		-- Update the top-centre active goal tracker (one task at a time, then the next).
-		local tutorialDone = player:GetAttribute("TutorialDone") == true
+		-- Update the side tracker (one task at a time, then the next).
+		local showTracker = player:GetAttribute("TutorialDone") == true
+			and not PopupQueue.IsTopPanelOpen()
+		if not showTracker then
+			tracker.Visible = false
+			return
+		end
 		local active = if data.activeIndex then data.tasks[data.activeIndex] else nil
-		if tutorialDone and active then
+		if active then
 			local ready = active.progress >= active.target and not active.claimed
 			local ratio = math.clamp(active.progress / math.max(active.target, 1), 0, 1)
 			trackerText.Text = if ready
@@ -455,7 +459,7 @@ function TaskBoardUI.Init()
 				popBounce(trackerScale)
 			end
 			lastActiveKey = key
-		elseif tutorialDone and data.bonusReady then
+		elseif data.bonusReady then
 			trackerText.Text = "🥚 All 3 done! Tap for Free Egg!"
 			trackerFill.Size = UDim2.fromScale(1, 1)
 			trackerFill.Visible = true
@@ -519,6 +523,7 @@ function TaskBoardUI.Init()
 			refresh()
 		end
 	end)
+	PopupQueue.OnTopPanelChanged(refresh)
 	player:GetAttributeChangedSignal("TaskBoardJson"):Connect(refresh)
 	player:GetAttributeChangedSignal("TutorialDone"):Connect(refresh)
 	refresh()

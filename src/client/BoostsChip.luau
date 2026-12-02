@@ -4,7 +4,7 @@ Compact "Boosts" pill (issue #72, decluttered in #264): shows active total multi
 small top-right pill (e.g. "⚡ Growth ×2 · Coins ×1.5"), hidden when all multipliers are 1 or a
 menu panel is open. Tapping the pill toggles the source breakdown underneath it.
 Also hosts the shared top-right stack (`RightStack`) so the friend chip and Invite toast stack
-cleanly under it without ever overlapping each other or the centered Coin + POP bar.
+below or beside the right-edge progress cards.
 Display only: the server owns every reward and publishes BoostsJson.
 ]]
 
@@ -41,7 +41,6 @@ function BoostsChip.RightStack(): (Frame, ScreenGui)
 
 	local stack = Instance.new("Frame")
 	stack.Name = "RightStack"
-	stack.AnchorPoint = Vector2.new(1, 0)
 	stack.Size = UDim2.fromOffset(Config.Ui.RightStackWidthPx, 0)
 	stack.AutomaticSize = Enum.AutomaticSize.Y
 	stack.BackgroundTransparency = 1
@@ -55,7 +54,9 @@ function BoostsChip.RightStack(): (Frame, ScreenGui)
 
 	local function placeStack()
 		local m = UiStyle.RightStackLayout(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
-		stack.Position = UDim2.new(1, -m.edge, 0, m.top)
+		stack.AnchorPoint = Vector2.new(1, if m.beside then 1 else 0)
+		stack.Position = UDim2.new(1, -m.edge, 0, m.top + (if m.beside then m.height else 0))
+		stack.Size = UDim2.fromOffset(m.width, 0)
 		layout.Padding = UDim.new(0, m.gap)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeStack)
@@ -79,7 +80,7 @@ function BoostsChip.Init()
 	local stack, gui = BoostsChip.RightStack()
 
 	local pillWidth = Config.Ui.BoostsPillWidthPx
-	local defaultHeight = Config.Ui.BoostsPillHeightPx
+	local defaultHeight = Config.Ui.CloseButtonPx
 
 	local chip = Instance.new("TextButton")
 	chip.Name = "BoostsChip"
@@ -183,7 +184,7 @@ function BoostsChip.Init()
 			row.Visible = index <= shown
 		end
 		chip.Size = UDim2.fromOffset(
-			pillWidth,
+			math.min(pillWidth, m.width),
 			if shown > 0 then pillHeight + shown * ROW_HEIGHT + 6 else pillHeight
 		)
 	end

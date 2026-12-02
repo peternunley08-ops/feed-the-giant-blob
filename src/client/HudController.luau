@@ -2,6 +2,7 @@
 
 local Startup = require(script.Parent.Startup)
 local CoinCounter = require(script.Parent.Dopamine.CoinCounter)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local Pressure = require(script.Parent.Dopamine.Pressure)
 local UiStyle = require(script.Parent.UiStyle)
 
@@ -16,6 +17,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local player = Players.LocalPlayer
 local HudController = {}
+local HUD_INK = Color3.fromRGB(30, 24, 56)
 
 function HudController.FindBlob(owner: Player): BasePart?
 	for _, plot in CollectionService:GetTagged("Plot") do
@@ -91,17 +93,6 @@ function HudController.Init()
 	gui.ResetOnSpawn = false
 	gui.Parent = playerGui
 
-	local bar = Instance.new("Frame")
-	bar.AnchorPoint = Vector2.new(0.5, 0)
-	bar.Position = UDim2.new(0.5, 0, 0, 6)
-	bar.Size = UDim2.new(0.92, 0, 0, 36)
-	bar.BackgroundColor3 = Color3.fromRGB(30, 24, 56) -- the HUD's ink; the pills below draw the bar
-	bar.BackgroundTransparency = 1
-	bar.Parent = gui
-	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(400, 36)
-	limit.Parent = bar
-
 	local banners = require(script.Parent.PopupQueue).TopBanners()
 	task.spawn(require(script.Parent.DailyRewardsUI).Init)
 	task.spawn(require(script.Parent.CodesUI).Init, gui)
@@ -116,7 +107,7 @@ function HudController.Init()
 	local snackPadding = Instance.new("UIPadding")
 	snackPadding.PaddingLeft = UDim.new(0, 4)
 	snackPadding.Parent = snackStorm
-	snackStorm.BackgroundColor3 = bar.BackgroundColor3
+	snackStorm.BackgroundColor3 = HUD_INK
 	snackStorm.BackgroundTransparency = 0.1
 	snackStorm.BorderSizePixel = 0
 	snackStorm.TextScaled = false
@@ -125,9 +116,9 @@ function HudController.Init()
 
 	local coinPill = Instance.new("Frame")
 	coinPill.Name = "CoinPill"
-	coinPill.Size = UDim2.fromScale(0.4, 1)
 	coinPill.BackgroundColor3 = Color3.new(1, 1, 1)
-	coinPill.Parent = bar
+	coinPill.Parent = gui
+	UiStyle.BindRightHud(gui, coinPill, "coins")
 	UiStyle.Round(coinPill)
 	UiStyle.Outline(coinPill)
 	UiStyle.Gradient(coinPill, "gold")
@@ -141,11 +132,10 @@ function HudController.Init()
 	coins.Size = UDim2.fromScale(0.88, 0.72)
 
 	local meter = Instance.new("Frame")
-	meter.Position = UDim2.fromScale(0.43, 0)
-	meter.Size = UDim2.fromScale(0.57, 1)
 	meter.BackgroundColor3 = UiStyle.Ink
 	meter.ClipsDescendants = true
-	meter.Parent = bar
+	meter.Parent = gui
+	UiStyle.BindRightHud(gui, meter, "pop")
 	UiStyle.Round(meter)
 	UiStyle.Outline(meter)
 	local fill = Instance.new("Frame")
@@ -182,7 +172,7 @@ function HudController.Init()
 	popButton.AutoButtonColor = false
 	popButton.ZIndex = 2
 	popButton.Visible = false
-	popButton.Parent = bar
+	popButton.Parent = meter
 	local isPopHolding = false
 	local function requestPop()
 		if isPopHolding then
@@ -227,7 +217,7 @@ function HudController.Init()
 	worldText.Position = UDim2.fromOffset(4, 0)
 	worldText.TextScaled = false
 	worldText.TextSize = 13
-	worldText.BackgroundColor3 = bar.BackgroundColor3
+	worldText.BackgroundColor3 = HUD_INK
 	worldText.BackgroundTransparency = 0.1
 	local worldPop = Instance.new("TextButton")
 	worldPop.Size = UDim2.fromScale(1, 1)
@@ -251,7 +241,7 @@ function HudController.Init()
 	padPop.Text = "Hold E / tap to POP!"
 	padPop.Font = Enum.Font.GothamBold
 	padPop.TextSize = 15
-	padPop.TextColor3 = bar.BackgroundColor3
+	padPop.TextColor3 = HUD_INK
 	padPop.TextStrokeColor3 = Color3.fromRGB(30, 24, 56)
 	padPop.TextStrokeTransparency = 0.35
 	padPop.BackgroundColor3 = Color3.fromRGB(255, 211, 65)
@@ -287,7 +277,7 @@ function HudController.Init()
 	popMarker.Name = "PopDirection"
 	popMarker.LayoutOrder = 11
 	popMarker.Size = UDim2.fromOffset(76, 24)
-	popMarker.BackgroundColor3 = bar.BackgroundColor3
+	popMarker.BackgroundColor3 = HUD_INK
 	popMarker.BackgroundTransparency = 0.1
 	popMarker.BorderSizePixel = 0
 	popMarker.TextScaled = false
@@ -400,12 +390,14 @@ function HudController.Init()
 				worldFill.BackgroundColor3 = if ready
 					then Color3.fromRGB(255, 211, 65)
 					else Color3.fromRGB(183, 130, 255)
-				if ready then
+			end
+			if ready and not PopImpact.ReducedMotion() then
+				if pulse.PlaybackState ~= Enum.PlaybackState.Playing then
 					pulse:Play()
-				else
-					pulse:Cancel()
-					pulseScale.Scale = 1
 				end
+			elseif pulse.PlaybackState == Enum.PlaybackState.Playing then
+				pulse:Cancel()
+				pulseScale.Scale = 1
 			end
 			task.wait(0.1)
 		end

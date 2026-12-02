@@ -104,31 +104,22 @@ function PopupQueue.TopBanners(): Frame
 	gui.DisplayOrder = 4
 
 	local stack = Instance.new("Frame")
-	stack.AnchorPoint = Vector2.new(0.5, 0)
 	stack.AutomaticSize = Enum.AutomaticSize.Y
 	stack.BackgroundTransparency = 1
 	stack.Visible = not PopupQueue.IsTopPanelOpen()
 	stack.Parent = gui
 
 	local function fitStack()
-		local w, h = gui.AbsoluteSize.X, gui.AbsoluteSize.Y
-		-- shift the banners right whenever the real dock (1 column or compact block) reaches under them
-		local clearLeft = UiStyle.DockLayout(w, h, UserInputService.TouchEnabled).clearLeft
-		local stackLeft = (w - math.min(420, w - 24)) * 0.5
-		if w > 0 and clearLeft > stackLeft then
-			stack.Position = UDim2.new(0.5, math.floor(clearLeft * 0.5), 0, Config.Ui.BannerTopPx)
-			stack.Size = UDim2.new(1, -(clearLeft + 12), 0, 0)
-		else
-			stack.Position = UDim2.new(0.5, 0, 0, Config.Ui.BannerTopPx)
-			stack.Size = UDim2.new(1, -24, 0, 0)
-		end
+		local rect = UiStyle.TopBannerLayout(
+			gui.AbsoluteSize.X,
+			gui.AbsoluteSize.Y,
+			UserInputService.TouchEnabled
+		)
+		stack.Position = UDim2.fromOffset(rect.left, rect.top)
+		stack.Size = UDim2.fromOffset(rect.width, 0)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitStack)
 	fitStack()
-
-	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(420, math.huge)
-	limit.Parent = stack
 
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 4)

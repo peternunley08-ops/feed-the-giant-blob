@@ -595,20 +595,9 @@ local function buildOddsPanel(): () -> ()
 
 	local function placePanel()
 		local size = gui.AbsoluteSize
-		local stackTop = stack.Position.Y.Offset
-		local stackBottom = if stack.AbsoluteSize.Y > 0
-			then (stack.AbsolutePosition.Y - gui.AbsolutePosition.Y) + stack.AbsoluteSize.Y
-			else stackTop + Config.Ui.DropOddsToggleHeightPx
-		local stackWidth = if stack.AbsoluteSize.X > 0
-			then stack.AbsoluteSize.X
-			else Config.Ui.RightStackWidthPx
-		local rect = UiStyle.DropOddsPanelLayout(
-			size.X,
-			size.Y,
-			UserInputService.TouchEnabled,
-			stackBottom,
-			stackWidth
-		)
+		local stackBottom = stack.AbsolutePosition.Y - gui.AbsolutePosition.Y + stack.AbsoluteSize.Y
+		local rect =
+			UiStyle.DropOddsPanelLayout(size.X, size.Y, UserInputService.TouchEnabled, stackBottom)
 		panel.Position = UDim2.fromOffset(rect.left, rect.top)
 		panel.Size = UDim2.fromOffset(rect.width, rect.height)
 	end
@@ -630,31 +619,12 @@ local function buildOddsPanel(): () -> ()
 		end
 		-- Never share the screen with Upgrades, Store, Blob-dex or Wardrobe: hide and close.
 		local show = mine and not PopupQueue.IsPanelOpen()
-		-- short phones: the stack only fits THROW/Jump clearance without the invite toast
-		local toast = stack:FindFirstChild("InviteToast")
-		if
-			toast
-			and toast:IsA("GuiObject")
-			and toast.Visible
-			and UiStyle.RightStackLayout(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).compact
-		then
-			show = false
-		end
 		toggle.Visible = show
 		if not show then
 			panel.Visible = false
 		end
 	end
 	PopupQueue.OnTopPanelChanged(refresh)
-	local function watchToast(child: Instance)
-		if child.Name == "InviteToast" then
-			child:GetPropertyChangedSignal("Visible"):Connect(refresh)
-		end
-	end
-	stack.ChildAdded:Connect(watchToast)
-	for _, child in stack:GetChildren() do
-		watchToast(child)
-	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
 	return refresh
 end

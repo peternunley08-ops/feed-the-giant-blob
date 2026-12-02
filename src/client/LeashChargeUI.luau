@@ -3,8 +3,8 @@
 Walk-Fed Leash Blobs HUD (issue #245). Display only: the server owns the charge and the burst and
 publishes them as the LeashCharge (0 to 1) and LeashDeliveryId (counts up) player attributes.
 
-Placement: a 224 x 26 pill in PopupQueue.TopBanners (LayoutOrder 14, centered under the Coin + POP
-bar), hidden whenever any menu panel is open or while LeashCharge == 0.
+Placement: a 224 x 26 pill in PopupQueue.TopBanners (LayoutOrder 14, centered with the other top
+banners), hidden whenever any menu panel is open or while LeashCharge == 0.
 ]]
 
 local Debris = game:GetService("Debris")
