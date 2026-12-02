@@ -82,6 +82,8 @@ export type Data = {
 	MusicVolume: number,
 	SfxVolume: number,
 	ReducedMotion: boolean,
+	-- First-join starter blob look (issue #300): "" until picked (returning saves default to ClassicPink).
+	StarterBlob: string,
 }
 type Profile = {
 	Data: Data,
@@ -167,6 +169,7 @@ local TEMPLATE: Data = {
 	MusicVolume = Config.Music.Volume,
 	SfxVolume = Config.Settings.SfxDefault,
 	ReducedMotion = false,
+	StarterBlob = "",
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}

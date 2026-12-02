@@ -41,4 +41,6 @@ return table.freeze({
 	SaveSettings = "SaveSettings",
 	-- Golden Egg (issue #279): buy request up, status reply ("ok", "full", "coins") down.
 	BuyGoldenEgg = "BuyGoldenEgg",
+	-- Starter blob picker on first join (issue #300): one of Config.StarterBlobs.Looks.
+	PickStarterBlob = "PickStarterBlob",
 })
