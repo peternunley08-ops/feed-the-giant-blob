@@ -47,4 +47,6 @@ return table.freeze({
 	BuyWorld = "BuyWorld",
 	-- Daily Task Board (issue #298): claim one task by id or "bonus" for the free egg.
 	ClaimTask = "ClaimTask",
+	-- Blob Pass (issue #302): tier + track claim request up, status reply down.
+	ClaimBlobPass = "ClaimBlobPass",
 })

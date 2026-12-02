@@ -387,15 +387,16 @@ local Config = {
 			DailyButton = table.freeze({ Order = 1, Icon = "🎁", More = true, Attention = true }),
 			BigBang = table.freeze({ Order = 2, Icon = "💥", More = true, Attention = true }),
 			Tasks = table.freeze({ Order = 3, Icon = "📋", More = true }),
-			Shapes = table.freeze({ Order = 4, Icon = "✨", More = true }),
-			["Blob-dex"] = table.freeze({ Order = 5, Icon = "📖", More = true }),
-			Shouts = table.freeze({ Order = 6, Icon = "💬", More = true }),
-			Codes = table.freeze({ Order = 7, Icon = "🎟", More = true }),
-			Biggest = table.freeze({ Order = 8, Icon = "👑", More = true }),
-			Store = table.freeze({ Order = 9, Icon = "🛒", More = true }),
-			Settings = table.freeze({ Order = 10, Icon = "⚙", More = true }),
-			AdminFeast = table.freeze({ Order = 11, Icon = "🍗", More = true }),
-			AdminGloop = table.freeze({ Order = 12, Icon = "👾", More = true }),
+			BlobPass = table.freeze({ Order = 4, Icon = "⭐", More = true }),
+			Shapes = table.freeze({ Order = 5, Icon = "✨", More = true }),
+			["Blob-dex"] = table.freeze({ Order = 6, Icon = "📖", More = true }),
+			Shouts = table.freeze({ Order = 7, Icon = "💬", More = true }),
+			Codes = table.freeze({ Order = 8, Icon = "🎟", More = true }),
+			Biggest = table.freeze({ Order = 9, Icon = "👑", More = true }),
+			Store = table.freeze({ Order = 10, Icon = "🛒", More = true }),
+			Settings = table.freeze({ Order = 11, Icon = "⚙", More = true }),
+			AdminFeast = table.freeze({ Order = 12, Icon = "🍗", More = true }),
+			AdminGloop = table.freeze({ Order = 13, Icon = "👾", More = true }),
 		}),
 		BannerTopPx = 48, -- goal / event banners: just under the coin bar
 		TouchPanelTopPx = 48,
@@ -1506,6 +1507,13 @@ local Config = {
 			{ Id = "StarryTiara", Name = "Starry Tiara", How = "Fill Starry row in Blob-dex" },
 			-- The Great Gloop prize (Config.GreatGloop.Prizes); never sold.
 			{ Id = "GloopEarmuffs", Name = "Gloop Earmuffs", How = "Feed the Great Gloop" },
+			-- Blob Pass Season 1 top prizes (Config.BlobPass.Tiers).
+			{ Id = "StarBeret", Name = "Star Beret", How = "Reach Tier 10 in Blob Pass" },
+			{
+				Id = "FrostCrown",
+				Name = "Frost Crown",
+				How = "Reach Tier 10 in Blob Pass Premium",
+			},
 		},
 		-- Robux themes name a PurchaseConfig.Themes key; id 0 there keeps them disabled.
 		Themes = {
@@ -1632,6 +1640,87 @@ local Config = {
 				CoinMultiplier = 2.25,
 				ZoneRadius = 24,
 				GateOffsetZ = -31.5, -- clear of stair foot (-28.5) and flanking pines (-29.9)
+			}),
+		}),
+	}),
+
+	-- Blob Pass (issue #302): free play track + premium game-pass track (PurchaseConfig.Passes.BlobPassPremium).
+	-- All rewards are fixed (no paid random rewards). EndsOn is a real Pacific date.
+	BlobPass = table.freeze({
+		SeasonId = "S1_Winter2026",
+		SeasonName = "Winter Blob Pass",
+		EndsOn = table.freeze({ Year = 2027, Month = 1, Day = 31, Hour = 9, Minute = 0 }),
+		XpPerThrow = 1,
+		XpPerPop = 25,
+		XpPerTier = 100,
+		ClaimRateLimit = 2,
+		MaxSize = Vector2.new(460, 480),
+		Tiers = table.freeze({
+			table.freeze({
+				Free = table.freeze({ Kind = "Coins", Amount = 150, Label = "150 Coins" }),
+				Premium = table.freeze({ Kind = "Coins", Amount = 300, Label = "300 Coins" }),
+			}),
+			table.freeze({
+				Free = table.freeze({
+					Kind = "Snack",
+					Id = "CrunchyCarrot",
+					Label = "Crunchy Carrot",
+				}),
+				Premium = table.freeze({ Kind = "Snack", Id = "FizzySoda", Label = "Fizzy Soda" }),
+			}),
+			table.freeze({
+				Free = table.freeze({ Kind = "Coins", Amount = 300, Label = "300 Coins" }),
+				Premium = table.freeze({ Kind = "Coins", Amount = 600, Label = "600 Coins" }),
+			}),
+			table.freeze({
+				Free = table.freeze({ Kind = "Snack", Id = "FizzySoda", Label = "Fizzy Soda" }),
+				Premium = table.freeze({ Kind = "Snack", Id = "JellyJumbo", Label = "Jelly Jumbo" }),
+			}),
+			table.freeze({
+				Free = table.freeze({ Kind = "Coins", Amount = 500, Label = "500 Coins" }),
+				Premium = table.freeze({ Kind = "Coins", Amount = 1200, Label = "1,200 Coins" }),
+			}),
+			table.freeze({
+				Free = table.freeze({ Kind = "Snack", Id = "JellyJumbo", Label = "Jelly Jumbo" }),
+				Premium = table.freeze({
+					Kind = "Snack",
+					Id = "CometCupcake",
+					Label = "Comet Cupcake",
+				}),
+			}),
+			table.freeze({
+				Free = table.freeze({ Kind = "Coins", Amount = 800, Label = "800 Coins" }),
+				Premium = table.freeze({ Kind = "Coins", Amount = 2000, Label = "2,000 Coins" }),
+			}),
+			table.freeze({
+				Free = table.freeze({
+					Kind = "Snack",
+					Id = "StarSprinkles",
+					Label = "Star Sprinkles",
+				}),
+				Premium = table.freeze({
+					Kind = "Snack",
+					Id = "StarSprinkles",
+					Label = "Star Sprinkles",
+				}),
+			}),
+			table.freeze({
+				Free = table.freeze({ Kind = "Coins", Amount = 1500, Label = "1,500 Coins" }),
+				Premium = table.freeze({ Kind = "Coins", Amount = 3500, Label = "3,500 Coins" }),
+			}),
+			table.freeze({
+				Free = table.freeze({
+					Kind = "Cosmetic",
+					Id = "StarBeret",
+					Label = "Star Beret Hat",
+					FallbackCoins = 2500,
+				}),
+				Premium = table.freeze({
+					Kind = "Cosmetic",
+					Id = "FrostCrown",
+					Label = "Frost Crown Hat",
+					FallbackCoins = 5000,
+				}),
 			}),
 		}),
 	}),

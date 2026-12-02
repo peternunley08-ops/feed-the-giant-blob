@@ -94,6 +94,8 @@ export type Data = {
 		BonusClaimed: boolean,
 		Visited: { [string]: boolean },
 	},
+	-- Blob Pass (issue #302): season XP and bitmasks of claimed Free / Premium tier rewards.
+	BlobPass: { SeasonId: string, Xp: number, FreeMask: number, PremiumMask: number },
 }
 type Profile = {
 	Data: Data,
@@ -188,6 +190,7 @@ local TEMPLATE: Data = {
 		BonusClaimed = false,
 		Visited = {},
 	},
+	BlobPass = { SeasonId = "", Xp = 0, FreeMask = 0, PremiumMask = 0 },
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
@@ -354,6 +357,7 @@ local function newStudioProfile(): Profile
 		BonusClaimed = false,
 		Visited = {},
 	}
+	data.BlobPass = table.clone(TEMPLATE.BlobPass)
 
 	local active = true
 	local sessionEnd = Instance.new("BindableEvent")
