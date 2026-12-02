@@ -6,29 +6,98 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local UiStyle = require(script.Parent.UiStyle)
 
-local function assertDropOddsClear(w: number, h: number, touch: boolean, label: string)
+type Rect = UiStyle.PanelRect
+
+local function overlaps(a: Rect, b: Rect): boolean
+	return a.left < b.left + b.width
+		and b.left < a.left + a.width
+		and a.top < b.top + b.height
+		and b.top < a.top + a.height
+end
+
+local function assertHudClear(
+	w: number,
+	h: number,
+	touch: boolean,
+	controlsW: number?,
+	controlsH: number?
+)
+	local label = string.format("%dx%d", w, h)
+	local dock = UiStyle.DockLayout(w, h, touch)
+	local hud = UiStyle.RightHudLayout(w, h)
+	local rs = UiStyle.RightStackLayout(w, h)
+	local stack =
+		{ left = w - rs.edge - rs.width, top = rs.top, width = rs.width, height = rs.height }
+	local rects: { { name: string, rect: Rect } } = {
+		{ name = "Coins", rect = hud.coins },
+		{ name = "POP", rect = hud.pop },
+		{ name = "Task tracker", rect = hud.tracker },
+		{ name = "Next world", rect = hud.nextWorld },
+		{ name = "Right stack (all utilities visible)", rect = stack },
+		{
+			name = "Dock",
+			rect = { left = dock.left, top = dock.top, width = dock.width, height = dock.height },
+		},
+	}
+	if controlsW and controlsH then
+		table.insert(rects, {
+			name = "THROW/Jump",
+			rect = {
+				left = w - controlsW,
+				top = h - controlsH,
+				width = controlsW,
+				height = controlsH,
+			},
+		})
+	else
+		local chatH = Config.Ui.DockPcChatClearPx
+		table.insert(rects, {
+			name = "PC chat",
+			rect = { left = 0, top = h - chatH, width = w * 0.5, height = chatH },
+		})
+	end
+	for i, a in rects do
+		assert(
+			a.rect.left >= 0
+				and a.rect.top >= 0
+				and a.rect.left + a.rect.width <= w
+				and a.rect.top + a.rect.height <= h,
+			label .. ": " .. a.name .. " stays inside the viewport"
+		)
+		for j = 1, i - 1 do
+			local b = rects[j]
+			assert(not overlaps(a.rect, b.rect), label .. ": " .. a.name .. " clears " .. b.name)
+		end
+	end
+	assert(
+		hud.pop.height >= 44 and hud.tracker.height >= 44 and rs.boostsHeight >= 44,
+		label .. ": touch targets"
+	)
+	assert(rs.gap > 0 and rs.inviteHeight >= Config.Ui.CloseButtonPx, label .. ": utility spacing")
+
+	local banners = UiStyle.TopBannerLayout(w, h, touch)
+	banners.height = Config.Tutorial.HintHeightPx
+	for _, item in rects do
+		assert(
+			not overlaps(banners, item.rect),
+			label .. ": first goal banner clears " .. item.name
+		)
+	end
+end
+
+local function assertDropOddsClear(w: number, h: number, touch: boolean)
 	local dock = UiStyle.DockLayout(w, h, touch)
 	local rs = UiStyle.RightStackLayout(w, h)
-	local rightBottom = rs.top
-		+ rs.boostsHeight
-		+ rs.gap
-		+ rs.friendHeight
-		+ rs.gap
-		+ rs.inviteHeight
-		+ rs.gap
-		+ Config.Ui.DropOddsToggleHeightPx
-	local panel = UiStyle.DropOddsPanelLayout(w, h, touch, rightBottom, rs.width)
-	local rightLeft = w - rs.edge - rs.width
-
-	assert(panel.left >= dock.clearLeft, label .. ": Drop odds panel clears left dock (Babies)")
+	local stack =
+		{ left = w - rs.edge - rs.width, top = rs.top, width = rs.width, height = rs.height }
+	local panel = UiStyle.DropOddsPanelLayout(w, h, touch, stack.top + stack.height)
+	local dockRect = { left = dock.left, top = dock.top, width = dock.width, height = dock.height }
+	assert(not overlaps(panel, dockRect), "Drop odds panel clears the dock")
+	assert(not overlaps(panel, stack), "Drop odds panel clears the utilities")
 	assert(
-		panel.top >= Config.Ui.RightStackTopNarrowPx,
-		label .. ": Drop odds panel clears top bar"
+		panel.left >= 0 and panel.top >= 0 and panel.top + panel.height <= h,
+		"Drop odds panel is on screen"
 	)
-	assert(panel.top + panel.height <= h, label .. ": Drop odds panel stays inside viewport")
-	local clearLeftOfStack = panel.left + panel.width <= rightLeft
-	local clearBelowStack = panel.top >= rightBottom
-	assert(clearLeftOfStack or clearBelowStack, label .. ": Drop odds panel clears top-right stack")
 end
 
 return function()
@@ -75,43 +144,24 @@ return function()
 			dock.top >= 0 and dock.top + dock.height <= bottom,
 			label .. ": Dock clears chat or thumbstick"
 		)
-		local barLeft = (case.w - math.min(Config.Ui.TopBarMaxWidthPx, case.w * 0.92)) * 0.5
-		assert(
-			dock.top >= Config.Ui.DockTopNarrowPx or dock.left + dock.width <= barLeft,
-			label .. ": Dock clears the centered Coin + POP bar"
-		)
 		if case.touch and case.cols == 1 then
 			assert(dock.clearLeft <= 80, label .. ": Portrait dock leaves the center clear")
 		end
 	end
 
-	-- Phone right-stack: FriendChip stacks cleanly above InviteToast with zero overlap,
-	-- and Boosts + Friend + Invite clear the landscape phone THROW button (Y >= 191).
-	for _, size in { { 844, 334 }, { 667, 315 } } do
-		local rs = UiStyle.RightStackLayout(size[1], size[2])
-		assert(rs.gap > 0, "RightStack keeps a positive gap between FriendChip and InviteToast")
-		local inviteBottom = rs.top
-			+ rs.boostsHeight
-			+ rs.gap
-			+ rs.friendHeight
-			+ rs.gap
-			+ rs.inviteHeight
-		assert(
-			inviteBottom <= 190,
-			string.format(
-				"Phone %dx%d right stack clears THROW (%d)",
-				size[1],
-				size[2],
-				inviteBottom
-			)
-		)
-	end
+	-- Conservative bounds for Roblox's small and large touch controls.
+	assertHudClear(844, 390, true, 190, 124)
+	assertHudClear(667, 375, true, 190, 124)
+	assertHudClear(667, 315, true, 190, 124)
+	assertHudClear(390, 844, true, 190, 124)
+	assertHudClear(1024, 768, true, 286, 180)
+	assertHudClear(1280, 720, false)
+	assertHudClear(900, 500, false)
 
-	-- Open Drop odds panel never overlaps Babies/left dock or the right stack across viewports.
-	assertDropOddsClear(1920, 1024, false, "PC 1080p")
-	assertDropOddsClear(1280, 664, false, "PC 720p")
-	assertDropOddsClear(844, 334, true, "iPhone 14 landscape")
-	assertDropOddsClear(667, 315, true, "iPhone SE landscape")
-	assertDropOddsClear(360, 584, true, "Portrait phone")
-	assertDropOddsClear(320, 512, true, "Narrow portrait phone")
+	assertDropOddsClear(1920, 1024, false)
+	assertDropOddsClear(1280, 664, false)
+	assertDropOddsClear(844, 334, true)
+	assertDropOddsClear(667, 315, true)
+	assertDropOddsClear(360, 584, true)
+	assertDropOddsClear(320, 512, true)
 end

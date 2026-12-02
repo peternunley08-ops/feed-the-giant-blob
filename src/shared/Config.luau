@@ -369,25 +369,30 @@ local Config = {
 		DockTouchPx = 44, -- >= 44 px phone thumb target
 		DockTilePx = 56, -- everyday tile size on PC
 		DockGapPx = 6,
-		DockTopNarrowPx = 48, -- clears the top Coin + POP bar (Y = 6..42) on portrait / narrow phones
-		DockTopLandscapePx = 8, -- compact grid top on wide landscape phones (clear of centered bar)
-		TopBarMaxWidthPx = 400, -- matches HudController's centered Coin + POP bar cap
+		DockTopPx = 8,
 		DockPcChatClearPx = 224, -- bottom-left reserve so PC dock clears bottom-left chat
 		PcChatHeightScale = 0.55, -- compact bottom-left PC TextChatService window
 		DockLandscapeWidthPx = 540,
 		DockCompactHeightPx = 500,
-		-- Shared top-right HUD stack (BoostsChip, FriendChip, InviteToast, DropOddsToggle).
+		-- Right-edge HUD. Short landscape screens put utilities just inside the progress rail.
+		HudPillWidthPx = 156,
+		HudCoinHeightPx = 22,
+		HudProgressWidthPx = 206,
+		HudTrackerHeightPx = 48,
+		HudWorldHeightPx = 28,
+		HudTopPx = 6,
+		HudGapPx = 6,
+		HudProgressScale = 0.2,
+		HudPortraitProgressScale = 0.28,
+		HudPortraitBannerSpacePx = 72,
+		HudBannerMaxWidthPx = 420,
 		RightStackWidthPx = 196,
+		RightStackCompactWidthPx = 168,
 		RightStackEdgePx = 10,
 		RightStackGapPx = 6,
 		RightStackCompactGapPx = 4,
-		RightStackWidePx = 820, -- clears the centered 400 px Coin + POP bar beside the stack
-		RightStackShortPx = 380, -- landscape phones tighten stack heights to stay above THROW/Jump
-		RightStackTopWidePx = 8,
-		RightStackTopNarrowPx = 48,
+		RightStackShortPx = 550,
 		BoostsPillWidthPx = 188,
-		BoostsPillHeightPx = 28,
-		BoostsPillCompactHeightPx = 24,
 		FriendChipWidthPx = 168,
 		FriendChipHeightPx = 24,
 		FriendChipCompactHeightPx = 20,
@@ -424,7 +429,7 @@ local Config = {
 			AdminFeast = table.freeze({ Order = 12, Icon = "🍗", More = true }),
 			AdminGloop = table.freeze({ Order = 13, Icon = "👾", More = true }),
 		}),
-		BannerTopPx = 48, -- goal / event banners: just under the coin bar
+		BannerTopPx = 8, -- goal and event banners have their own top-center lane
 		TouchPanelTopPx = 48,
 		TouchPanelBottomPx = 12,
 		TouchEventWidthPx = 280,

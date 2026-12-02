@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 
 local Settings = Config.Ui
 local INK = Color3.fromRGB(43, 29, 74)
@@ -26,6 +27,8 @@ export type DockMetrics = {
 }
 
 export type RightStackMetrics = {
+	beside: boolean,
+	height: number,
 	top: number,
 	gap: number,
 	compact: boolean,
@@ -137,6 +140,10 @@ function UiStyle.Bounce(button: GuiButton)
 	scale.Name = "PressScale"
 	scale.Parent = button
 	local function tweenTo(target: number)
+		if PopImpact.ReducedMotion() then
+			scale.Scale = 1
+			return
+		end
 		TweenService:Create(
 			scale,
 			TweenInfo.new(Settings.PressSeconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
@@ -226,7 +233,6 @@ function UiStyle.DockLayout(viewportW: number, viewportH: number, touch: boolean
 	local h = if viewportH > 0 then viewportH else (if touch then 340 else 720)
 	local left = Settings.DockEdgePx
 	local gap = Settings.DockGapPx
-	local topBarLeft = (w - math.min(Settings.TopBarMaxWidthPx, w * 0.92)) * 0.5
 	if touch then
 		local cell = Settings.DockTouchPx
 		local landscapeCompact = h < Settings.DockCompactHeightPx
@@ -235,12 +241,9 @@ function UiStyle.DockLayout(viewportW: number, viewportH: number, touch: boolean
 		local rows = math.ceil(DOCK_SLOT_COUNT / cols)
 		local width = dockSpan(cols, cell, gap)
 		local height = dockSpan(rows, cell, gap)
-		local top = if landscapeCompact and left + width + gap <= topBarLeft
-			then Settings.DockTopLandscapePx
-			else Settings.DockTopNarrowPx
 		return {
 			left = left,
-			top = top,
+			top = Settings.DockTopPx,
 			cols = cols,
 			rows = rows,
 			cell = cell,
@@ -257,12 +260,8 @@ function UiStyle.DockLayout(viewportW: number, viewportH: number, touch: boolean
 	local cols = math.ceil(DOCK_SLOT_COUNT / rows)
 	local height = dockSpan(rows, cell, gap)
 	local width = dockSpan(cols, cell, gap)
-	local minTop = if left + width + gap > topBarLeft
-			and h >= Settings.DockTopNarrowPx + height + left
-		then Settings.DockTopNarrowPx
-		else left
 	local top =
-		math.clamp(math.floor((availH - height) * 0.5), minTop, math.max(minTop, h - height - left))
+		math.clamp(math.floor((availH - height) * 0.5), left, math.max(left, h - height - left))
 	return {
 		left = left,
 		top = top,
@@ -275,62 +274,148 @@ function UiStyle.DockLayout(viewportW: number, viewportH: number, touch: boolean
 	}
 end
 
--- Pure top-right stack geometry shared by BoostsChip, FriendChip, InviteToast, and DropOddsToggle.
+local function utilityHeight(gap: number, friendHeight: number, inviteHeight: number): number
+	return Settings.CloseButtonPx
+		+ friendHeight
+		+ inviteHeight
+		+ Settings.DropOddsToggleHeightPx
+		+ 3 * gap
+end
+
+-- Rects use ScreenGui's safe-area coordinates, shared by the HUD and banner ScreenGuis.
+function UiStyle.RightHudLayout(viewportW: number, viewportH: number)
+	local w = if viewportW > 0 then viewportW else 1280
+	local h = if viewportH > 0 then viewportH else 720
+	local right = w - Settings.RightStackEdgePx
+	local gap = Settings.HudGapPx
+	local function pill(width: number, top: number, height: number): PanelRect
+		return { left = right - width, top = top, width = width, height = height }
+	end
+	local coins = pill(Settings.HudPillWidthPx, Settings.HudTopPx, Settings.HudCoinHeightPx)
+	local pop =
+		pill(Settings.HudPillWidthPx, coins.top + coins.height + gap, Settings.CloseButtonPx)
+	local progressTop = pop.top + pop.height + gap
+	if w < Settings.DockLandscapeWidthPx then
+		local stackHeight = utilityHeight(
+			Settings.RightStackGapPx,
+			Settings.FriendChipHeightPx,
+			Settings.InviteToastHeightPx
+		)
+		local tail = Settings.HudTrackerHeightPx
+			+ Settings.HudWorldHeightPx
+			+ 2 * gap
+			+ stackHeight
+			+ Settings.DropOddsPanelHeightPx
+			+ Settings.RightStackEdgePx
+			+ Settings.DropOddsGapPx
+		local midTop = math.max(
+			progressTop + Settings.HudPortraitBannerSpacePx,
+			math.floor(h * Settings.HudPortraitProgressScale)
+		)
+		progressTop = math.clamp(midTop, progressTop, math.max(progressTop, h - tail))
+	else
+		progressTop = math.max(progressTop, math.floor(h * Settings.HudProgressScale))
+	end
+	local tracker = pill(Settings.HudProgressWidthPx, progressTop, Settings.HudTrackerHeightPx)
+	local nextWorld = pill(
+		Settings.HudProgressWidthPx,
+		tracker.top + tracker.height + gap,
+		Settings.HudWorldHeightPx
+	)
+	return { coins = coins, pop = pop, tracker = tracker, nextWorld = nextWorld }
+end
+
+function UiStyle.BindRightHud(
+	gui: ScreenGui,
+	item: GuiObject,
+	slot: "coins" | "pop" | "tracker" | "nextWorld"
+)
+	local function place()
+		local rect = UiStyle.RightHudLayout(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)[slot]
+		item.Position = UDim2.fromOffset(rect.left, rect.top)
+		item.Size = UDim2.fromOffset(rect.width, rect.height)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	place()
+end
+
 function UiStyle.RightStackLayout(viewportW: number, viewportH: number): RightStackMetrics
-	local narrow = viewportW > 0 and viewportW < Settings.RightStackWidePx
 	local compact = viewportH > 0 and viewportH < Settings.RightStackShortPx
+	local beside = compact and viewportW >= Settings.DockLandscapeWidthPx
+	local gap = if compact then Settings.RightStackCompactGapPx else Settings.RightStackGapPx
+	local friendHeight = if compact
+		then Settings.FriendChipCompactHeightPx
+		else Settings.FriendChipHeightPx
+	local inviteHeight = if compact
+		then Settings.InviteToastCompactHeightPx
+		else Settings.InviteToastHeightPx
+	local height = utilityHeight(gap, friendHeight, inviteHeight)
+	local world = UiStyle.RightHudLayout(viewportW, viewportH).nextWorld
 	return {
-		top = if narrow then Settings.RightStackTopNarrowPx else Settings.RightStackTopWidePx,
-		gap = if compact then Settings.RightStackCompactGapPx else Settings.RightStackGapPx,
+		beside = beside,
+		height = height,
+		top = if beside
+			then math.max(Settings.HudTopPx, viewportH - height - Settings.RightStackEdgePx)
+			else world.top + world.height + Settings.HudGapPx,
+		gap = gap,
 		compact = compact,
-		width = Settings.RightStackWidthPx,
-		edge = Settings.RightStackEdgePx,
-		boostsHeight = if compact
-			then Settings.BoostsPillCompactHeightPx
-			else Settings.BoostsPillHeightPx,
-		friendHeight = if compact
-			then Settings.FriendChipCompactHeightPx
-			else Settings.FriendChipHeightPx,
-		inviteHeight = if compact
-			then Settings.InviteToastCompactHeightPx
-			else Settings.InviteToastHeightPx,
+		width = if beside then Settings.RightStackCompactWidthPx else Settings.RightStackWidthPx,
+		edge = Settings.RightStackEdgePx + (if beside then world.width + Settings.HudGapPx else 0),
+		boostsHeight = Settings.CloseButtonPx,
+		friendHeight = friendHeight,
+		inviteHeight = inviteHeight,
 	}
 end
 
--- Pure Drop odds panel geometry: opens left of RightStack when it clears the left dock,
--- otherwise sits below RightStack on narrow portrait screens, clamped inside the viewport.
+function UiStyle.TopBannerLayout(w: number, h: number, touch: boolean): PanelRect
+	local hud = UiStyle.RightHudLayout(w, h)
+	local narrow = w < Settings.DockLandscapeWidthPx
+	local left = UiStyle.DockLayout(w, h, touch).clearLeft
+	local right = if narrow
+		then w - Settings.RightStackEdgePx
+		else hud.tracker.left - Settings.HudGapPx
+	local width = math.max(0, math.min(Settings.HudBannerMaxWidthPx, right - left))
+	return {
+		left = math.max(left, math.min((w - width) * 0.5, right - width)),
+		top = if narrow
+			then hud.pop.top + hud.pop.height + Settings.HudGapPx
+			else Settings.BannerTopPx,
+		width = width,
+		height = 0,
+	}
+end
+
+-- The odds popover stays left of the utility stack or below it when the viewport is narrow.
 function UiStyle.DropOddsPanelLayout(
 	viewportW: number,
 	viewportH: number,
 	touch: boolean,
-	rightStackBottom: number,
-	rightStackWidth: number
+	rightStackBottom: number
 ): PanelRect
-	local w = if viewportW > 0 then viewportW else (if touch then 844 else 1280)
-	local h = if viewportH > 0 then viewportH else (if touch then 340 else 720)
+	local w = if viewportW > 0 then viewportW else 1280
+	local h = if viewportH > 0 then viewportH else 720
 	local dock = UiStyle.DockLayout(w, h, touch)
+	local stack = UiStyle.RightStackLayout(w, h)
 	local edge = Settings.RightStackEdgePx
 	local gap = Settings.DropOddsGapPx
 	local panelW = Settings.DropOddsPanelWidthPx
 	local panelH = Settings.DropOddsPanelHeightPx
-	local minTop = Settings.RightStackTopNarrowPx
-	local rightLeft = w - edge - rightStackWidth
-
-	if rightLeft - gap - panelW >= dock.clearLeft then
-		local left = rightLeft - gap - panelW
-		local maxTop = math.max(minTop, h - panelH - edge)
-		local targetTop = if touch and h < Settings.RightStackShortPx
-			then minTop
-			else rightStackBottom - panelH
+	local maxTop = math.max(edge, h - panelH - edge)
+	local leftOfStack = w - stack.edge - stack.width - gap
+	if stack.beside or leftOfStack >= panelW + edge then
+		local width = math.min(panelW, leftOfStack - edge)
+		local left = leftOfStack - width
+		local minTop = if left < dock.clearLeft
+			then math.min(maxTop, dock.top + dock.height + gap)
+			else edge
+		local targetTop = if stack.beside then minTop else rightStackBottom - panelH
 		local top = math.clamp(targetTop, minTop, maxTop)
-		return { left = left, top = top, width = panelW, height = panelH }
+		return { left = left, top = top, width = width, height = panelH }
 	end
 
-	local width = math.min(panelW, math.max(160, w - dock.clearLeft - edge))
-	local left = math.max(dock.clearLeft, w - edge - width)
-	local maxTop = math.max(minTop, h - panelH - edge)
-	local top = math.clamp(rightStackBottom + gap, minTop, maxTop)
-	return { left = left, top = top, width = width, height = panelH }
+	local width = math.min(panelW, w - dock.clearLeft - edge)
+	local top = math.min(rightStackBottom + gap, maxTop)
+	return { left = w - edge - width, top = top, width = width, height = panelH }
 end
 
 -- Cream menu card with the dark outline.
