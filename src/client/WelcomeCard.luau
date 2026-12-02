@@ -23,11 +23,54 @@ local PAD = Config.Ui.CardPadPx
 local MONTHS =
 	{ "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
 
+export type WelcomeLayout = {
+	cardWidth: number,
+	cardHeight: number,
+	compact: boolean,
+	titlePx: number,
+	buttonPx: number,
+	whatsNewWidthPx: number,
+	helloPx: number,
+	middleTop: number,
+	middleHeight: number,
+	viewportWidth: number,
+	viewportHeight: number,
+}
+
 local settings = Config.Welcome
 local player = Players.LocalPlayer
 local WelcomeCard = {}
 
 local gui: ScreenGui? = nil
+
+-- Pure card geometry: caps to SafeScale of the safe area on phones and MaxSize on big screens,
+-- tightening chrome on short landscape phones so the hero blob keeps ~1.6x its original size.
+function WelcomeCard.Layout(safeW: number, safeH: number): WelcomeLayout
+	local w = if safeW > 0 then safeW else 1280
+	local h = if safeH > 0 then safeH else 720
+	local cardW = math.min(settings.MaxSize.X, math.floor(w * settings.SafeScale))
+	local cardH = math.min(settings.MaxSize.Y, math.floor(h * settings.SafeScale))
+	local compact = cardH < settings.CompactHeightPx
+	local titlePx = if compact then settings.CompactTitlePx else settings.TitlePx
+	local buttonPx = if compact then settings.CompactButtonPx else settings.ButtonPx
+	local helloPx = if compact then settings.CompactHelloPx else settings.HelloPx
+	local innerGap = settings.InnerGapPx
+	local middleTop = PAD + titlePx + innerGap
+	local middleHeight = math.max(0, cardH - middleTop - innerGap - buttonPx - PAD)
+	return {
+		cardWidth = cardW,
+		cardHeight = cardH,
+		compact = compact,
+		titlePx = titlePx,
+		buttonPx = buttonPx,
+		whatsNewWidthPx = settings.WhatsNewWidthPx,
+		helloPx = helloPx,
+		middleTop = middleTop,
+		middleHeight = middleHeight,
+		viewportWidth = math.max(0, cardW - 2 * PAD),
+		viewportHeight = math.max(0, middleHeight - helloPx),
+	}
+end
 
 local function text(parent: Instance, value: string, maxPx: number): TextLabel
 	local label = Instance.new("TextLabel")
@@ -79,12 +122,17 @@ local function liveBlob(viewport: ViewportFrame): RBXScriptConnection?
 	local box, size = blob:GetBoundingBox()
 	blob.Parent = viewport
 	local camera = Instance.new("Camera")
-	camera.FieldOfView = 40
-	-- 1.9 heights away, a 40 degree view shows the blob about 70% tall.
-	camera.CFrame = CFrame.lookAt(box.Position + Vector3.new(0, 0, size.Y * 1.9), box.Position)
+	camera.FieldOfView = settings.CameraFov
+	local reducedMotion = PopImpact.ReducedMotion()
+	local bobHalf = if reducedMotion then 0 else settings.BobStuds * 0.5
+	local center = box.Position + Vector3.new(0, bobHalf, 0)
+	camera.CFrame = CFrame.lookAt(
+		center + Vector3.new(0, 0, size.Y * settings.CameraDistanceMultiplier),
+		center
+	)
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
-	if PopImpact.ReducedMotion() then
+	if reducedMotion then
 		return nil
 	end
 	local started = os.clock()
@@ -123,11 +171,7 @@ local function build(): ScreenGui
 	local holder = Instance.new("Frame")
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
 	holder.Position = UDim2.fromScale(0.5, 0.5)
-	holder.Size = UDim2.fromScale(0.92, 0.92)
 	holder.BackgroundTransparency = 1
-	local cap = Instance.new("UISizeConstraint")
-	cap.MaxSize = settings.MaxSize
-	cap.Parent = holder
 	local pop = Instance.new("UIScale")
 	pop.Parent = holder
 	holder.Parent = screen
@@ -135,7 +179,6 @@ local function build(): ScreenGui
 	-- Paper stack: a tilted sheet peeks out behind the card.
 	local under = Instance.new("Frame")
 	under.Size = UDim2.fromScale(1, 1)
-	under.Rotation = -3
 	UiStyle.Card(under)
 	under.BackgroundColor3 = Color3.new(1, 1, 1)
 	under.Parent = holder
@@ -147,7 +190,6 @@ local function build(): ScreenGui
 
 	local titleStrip = Instance.new("Frame")
 	titleStrip.Position = UDim2.fromOffset(PAD, PAD)
-	titleStrip.Size = UDim2.new(1, -2 * PAD, 0, settings.TitlePx)
 	titleStrip.BackgroundColor3 = Color3.new(1, 1, 1)
 	UiStyle.Round(titleStrip, UiStyle.InnerRadius())
 	UiStyle.Outline(titleStrip)
@@ -159,27 +201,19 @@ local function build(): ScreenGui
 	title.Size = UDim2.new(1, -16, 1, -8)
 
 	-- Middle area between the title and the button row; holds one page at a time.
-	local middleTop = PAD * 2 + settings.TitlePx
-	local middleSize = UDim2.new(1, -2 * PAD, 1, -(middleTop + settings.ButtonPx + PAD * 2))
-
 	local welcome = Instance.new("Frame")
-	welcome.Position = UDim2.fromOffset(PAD, middleTop)
-	welcome.Size = middleSize
 	welcome.BackgroundTransparency = 1
 	welcome.Parent = card
 	local viewport = Instance.new("ViewportFrame")
-	viewport.Size = UDim2.new(1, 0, 1, -settings.HelloPx)
+	viewport.AnchorPoint = Vector2.new(0.5, 0)
+	viewport.Position = UDim2.fromScale(0.5, 0)
 	viewport.BackgroundTransparency = 1
 	viewport.Ambient = Color3.fromRGB(200, 200, 210)
 	viewport.LightDirection = Vector3.new(-1, -1, -1)
 	viewport.Parent = welcome
-	local hello = text(welcome, "Welcome to Feed the Giant Blob!", 30)
-	hello.Position = UDim2.new(0, 0, 1, -settings.HelloPx)
-	hello.Size = UDim2.new(1, 0, 0, settings.HelloPx)
+	local hello = text(welcome, "Welcome to Feed the Giant Blob!", 26)
 
 	local notes = Instance.new("ScrollingFrame")
-	notes.Position = welcome.Position
-	notes.Size = middleSize
 	notes.BackgroundTransparency = 1
 	notes.BorderSizePixel = 0
 	notes.CanvasSize = UDim2.new()
@@ -207,16 +241,14 @@ local function build(): ScreenGui
 		noteLine(notes, "• " .. line, index + 1)
 	end
 
-	-- Button row: a wide green Play! and a small square What's new beside it.
+	-- Button row: a wide green Play! and a compact What's new button beside it.
 	local row = Instance.new("Frame")
 	row.AnchorPoint = Vector2.new(0, 1)
 	row.Position = UDim2.new(0, PAD, 1, -PAD)
-	row.Size = UDim2.new(1, -2 * PAD, 0, settings.ButtonPx)
 	row.BackgroundTransparency = 1
 	row.Parent = card
 	local play = candy(row, "Play!", "green")
 	play.Name = "Play"
-	play.Size = UDim2.new(1, -(settings.ButtonPx + PAD), 1, 0)
 	local face = play:FindFirstChild("Face")
 	local limit = face and face:FindFirstChildOfClass("UITextSizeConstraint")
 	if limit then
@@ -226,11 +258,32 @@ local function build(): ScreenGui
 	flip.Name = "WhatsNew"
 	flip.AnchorPoint = Vector2.new(1, 0)
 	flip.Position = UDim2.fromScale(1, 0)
-	flip.Size = UDim2.fromOffset(settings.ButtonPx, settings.ButtonPx)
 	local flipFace = flip:FindFirstChild("Face")
 	if flipFace and flipFace:IsA("TextLabel") then
-		flipFace.TextWrapped = true -- two short lines in the square
+		flipFace.TextWrapped = true -- two short lines in the button
 	end
+
+	local function applyLayout()
+		local safeSize = screen.AbsoluteSize
+		local m = WelcomeCard.Layout(safeSize.X, safeSize.Y)
+		holder.Size = UDim2.fromOffset(m.cardWidth, m.cardHeight)
+		under.Rotation = if m.compact then settings.CompactSheetTilt else settings.SheetTilt
+		titleStrip.Size = UDim2.new(1, -2 * PAD, 0, m.titlePx)
+		local middleSize = UDim2.fromOffset(m.viewportWidth, m.middleHeight)
+		welcome.Position = UDim2.fromOffset(PAD, m.middleTop)
+		welcome.Size = middleSize
+		notes.Position = welcome.Position
+		notes.Size = middleSize
+		local heroSize = math.min(m.viewportWidth, m.viewportHeight)
+		viewport.Size = UDim2.fromOffset(heroSize, heroSize)
+		hello.Position = UDim2.new(0, 0, 1, -m.helloPx)
+		hello.Size = UDim2.new(1, 0, 0, m.helloPx)
+		row.Size = UDim2.new(1, -2 * PAD, 0, m.buttonPx)
+		play.Size = UDim2.new(1, -(m.whatsNewWidthPx + PAD), 1, 0)
+		flip.Size = UDim2.fromOffset(m.whatsNewWidthPx, m.buttonPx)
+	end
+	applyLayout()
+	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyLayout)
 
 	flip.Activated:Connect(function()
 		SoundFx.Play("Click")
@@ -284,6 +337,7 @@ local function build(): ScreenGui
 	end)
 
 	screen.Parent = player:WaitForChild("PlayerGui")
+	applyLayout()
 	SoundFx.Play("Click")
 	if not PopImpact.ReducedMotion() then
 		pop.Scale = Config.Ui.PanelStartScale

@@ -21,6 +21,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Tutorial = require(script.Parent.Tutorial)
+local UiStyle = require(script.Parent.UiStyle)
 
 local player = Players.LocalPlayer
 local settings = Config.PopupQueue
@@ -110,11 +111,11 @@ function PopupQueue.TopBanners(): Frame
 	stack.Parent = gui
 
 	local function fitStack()
-		local narrowTouch = UserInputService.TouchEnabled
-			and gui.AbsoluteSize.X > 0
-			and gui.AbsoluteSize.X < Config.Ui.DockLandscapeWidthPx
-		if narrowTouch then
-			local clearLeft = Config.Ui.DockEdgePx + Config.Ui.DockTouchPx + Config.Ui.DockGapPx
+		local w, h = gui.AbsoluteSize.X, gui.AbsoluteSize.Y
+		-- shift the banners right whenever the real dock (1 column or compact block) reaches under them
+		local clearLeft = UiStyle.DockLayout(w, h, UserInputService.TouchEnabled).clearLeft
+		local stackLeft = (w - math.min(420, w - 24)) * 0.5
+		if w > 0 and clearLeft > stackLeft then
 			stack.Position = UDim2.new(0.5, math.floor(clearLeft * 0.5), 0, Config.Ui.BannerTopPx)
 			stack.Size = UDim2.new(1, -(clearLeft + 12), 0, 0)
 		else
