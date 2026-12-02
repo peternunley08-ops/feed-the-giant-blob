@@ -261,18 +261,21 @@ function Tutorial.Init()
 			and cash:IsA("IntValue")
 			and (player:GetAttribute("FoodLevel") :: number? or 1) <= foodLevel
 		then
+			-- Pointer at the top-right corner of UpgradesToggle (stays off Babies in the 2x2 grid).
+			local toggle = gui and gui:FindFirstChild("UpgradesToggle", true)
 			local upgradesArrow = Instance.new("TextLabel")
-			upgradesArrow.AnchorPoint = Vector2.new(0.5, 0)
-			upgradesArrow.Position = UDim2.new(0.5, 0, 0, -6)
-			upgradesArrow.Size = UDim2.fromOffset(12, 6)
-			upgradesArrow.BackgroundColor3 = hint.BackgroundColor3
-			upgradesArrow.BorderSizePixel = 0
-			upgradesArrow.Text = utf8.char(0x25B2)
-			upgradesArrow.TextColor3 = Color3.new(1, 1, 1)
-			upgradesArrow.Font = Enum.Font.GothamBold
-			upgradesArrow.TextSize = 8
-			upgradesArrow.Visible = true
-			upgradesArrow.Parent = hint
+			upgradesArrow.Name = "TutorialArrow"
+			upgradesArrow.AnchorPoint = Vector2.new(0.5, 0.5)
+			upgradesArrow.Position = UDim2.new(1, -4, 0, 6)
+			upgradesArrow.Size = UDim2.fromOffset(28, 28)
+			upgradesArrow.BackgroundTransparency = 1
+			upgradesArrow.Text = "👈"
+			upgradesArrow.TextScaled = true
+			upgradesArrow.ZIndex = if toggle and toggle:IsA("GuiObject")
+				then toggle.ZIndex + 2
+				else 1
+			upgradesArrow.Visible = false
+			upgradesArrow.Parent = toggle
 			local buyDeadline = os.clock() + 45
 			while
 				os.clock() < buyDeadline
@@ -280,7 +283,7 @@ function Tutorial.Init()
 			do
 				local panel = gui:FindFirstChild("UpgradesPanel")
 				local panelOpen = panel ~= nil and panel:IsA("GuiObject") and panel.Visible
-				upgradesArrow.Visible = not panelOpen
+				upgradesArrow.Visible = not panelOpen and cash.Value >= nextFood.Cost
 				if cash.Value >= nextFood.Cost then
 					hint.Text = "Buy " .. nextFood.Id .. " in Upgrades!"
 				else

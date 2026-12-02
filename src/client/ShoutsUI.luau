@@ -11,6 +11,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local Startup = require(script.Parent.Startup)
+local UiStyle = require(script.Parent.UiStyle)
 
 local ShoutsUI = {}
 
@@ -137,25 +139,30 @@ local function build()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Mid-left: below the top HUD (Y = 6..120) and the desktop chat box, above the phone
-	-- thumbstick. The grid opens to the right of the button, centred on the same line.
+	-- The toggle lives inside More on the left dock; the grid opens just right of the dock.
 	local toggle = Instance.new("TextButton")
 	toggle.Name = "ShoutsToggle"
 	toggle.Text = "Shouts"
-	toggle.AnchorPoint = Vector2.new(0, 0.5)
-	toggle.Position = UDim2.new(0, 8, 0.5, 0)
-	toggle.Size = UDim2.fromOffset(84, 44)
-	styleButton(toggle, Color3.fromRGB(255, 140, 60))
-	toggle.Parent = gui
+	local hud = Startup.Wait(gui.Parent, "BlobHUD", "ShoutsUI")
 
 	grid = Instance.new("Frame")
 	grid.Name = "ShoutsGrid"
 	grid.BackgroundTransparency = 1
 	grid.AnchorPoint = Vector2.new(0, 0.5)
-	grid.Position = UDim2.new(0, 98, 0.5, 0)
 	grid.Size = UDim2.fromOffset(BUTTON_W * 2 + GAP, BUTTON_H * 3 + GAP * 2)
 	grid.Visible = false
 	grid.Parent = gui
+	if hud and hud:IsA("ScreenGui") then
+		UiStyle.DockMenu(hud, toggle, "Shouts", "orange")
+		UiStyle.RegisterPanel(hud, grid)
+		local function placeGrid()
+			grid.Position = UDim2.new(0, UiStyle.DockClearLeft(hud), 0.5, 0)
+		end
+		hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeGrid)
+		placeGrid()
+	else
+		grid.Position = UDim2.new(0, 84, 0.5, 0)
+	end
 	local layout = Instance.new("UIGridLayout")
 	layout.CellSize = UDim2.fromOffset(BUTTON_W, BUTTON_H)
 	layout.CellPadding = UDim2.fromOffset(GAP, GAP)

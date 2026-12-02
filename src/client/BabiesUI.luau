@@ -142,17 +142,9 @@ function BabiesUI.Init()
 	gui.DisplayOrder = 20
 	gui.Parent = playerGui
 	local toggle = row(gui, "Babies", 34, true) :: TextButton
-	UiStyle.Candy(toggle, "pink")
-	-- Right column between Start Feast (4-40) and Music (86): lower down it sat on the phone Jump
-	-- button, and further left it ran into the centred banners on small screens.
-	-- y 48 clears the POP meter's 3px outline (ends y 45) on portrait phones.
-	toggle.Position = UDim2.new(1, -90, 0, 48)
-	toggle.Size = UDim2.fromOffset(82, 34)
-	if UserInputService.TouchEnabled then
-		local hud = Startup.Wait(playerGui, "BlobHUD", "BabiesUI")
-		if hud and hud:IsA("ScreenGui") then
-			UiStyle.DockTouchAction(hud, toggle, 200, 82)
-		end
+	local hud = Startup.Wait(playerGui, "BlobHUD", "BabiesUI")
+	if hud and hud:IsA("ScreenGui") then
+		UiStyle.DockMenu(hud, toggle, "Babies", "pink")
 	end
 
 	local panel = Instance.new("ScrollingFrame")
@@ -170,6 +162,9 @@ function BabiesUI.Init()
 	panel.Visible = false
 	UiStyle.Card(panel)
 	panel.Parent = gui
+	if hud and hud:IsA("ScreenGui") then
+		UiStyle.RegisterPanel(hud, panel)
+	end
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(420, 420)
 	limit.Parent = panel

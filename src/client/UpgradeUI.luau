@@ -31,14 +31,9 @@ function UpgradeUI.Init()
 		return
 	end
 	local toggle = Instance.new("TextButton")
-	toggle.AnchorPoint = Vector2.new(0.5, 0)
-	-- Leave room for Codes and keep the affordability pulse clear of its neighbors.
-	toggle.Position = UDim2.new(0.5, -25, 0, 42)
-	toggle.Size = UDim2.fromOffset(110, 44)
+	toggle.Name = "UpgradesToggle"
 	toggle.Text = "Upgrades"
-	UiStyle.Candy(toggle, "green")
-	toggle.Parent = gui
-	UiStyle.DockTouchAction(gui, toggle, -25, 110)
+	UiStyle.DockMenu(gui, toggle, "Upgrades", "green")
 	-- The candy press bounce owns this UIScale; the "can afford" pulse borrows it.
 	local toggleScale = toggle:FindFirstChild("PressScale") :: UIScale
 	local pulse = TweenService:Create(
@@ -59,6 +54,7 @@ function UpgradeUI.Init()
 	panel.Visible = false
 	UiStyle.Card(panel)
 	panel.Parent = gui
+	UiStyle.RegisterPanel(gui, panel)
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(264, PANEL_HEIGHT)
 	limit.Parent = panel

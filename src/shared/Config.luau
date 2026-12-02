@@ -363,9 +363,41 @@ local Config = {
 		CloseButtonPx = 44, -- smallest comfortable thumb target
 		CardRadius = 18,
 		CardPadPx = 8,
-		TouchToolbarTopPx = 48,
-		TouchToolbarGapPx = 10,
-		TouchPanelTopPx = 104,
+		-- Left-edge menu dock (UiStyle.DockMenu): 3 primary tiles + a "More" popover for secondary
+		-- menus. Landscape phones wrap the 4 dock buttons into a 2x2 grid above the thumbstick.
+		DockEdgePx = 10,
+		DockTouchPx = 46, -- >= 44 px phone thumb target
+		DockTilePx = 56, -- everyday tile size on PC
+		DockGapPx = 6,
+		DockTopNarrowPx = 52, -- clears the top Coin + POP bar (Y = 6..42) on portrait / tablets
+		DockTopLandscapePx = 8, -- 2x2 grid top on wide landscape phones (clear of centered bar)
+		DockPcChatClearPx = 224, -- PC 1x4 column stays below native top-left chat
+		DockLandscapeWidthPx = 540,
+		DockCompactHeightPx = 500,
+		MoreCols = 3,
+		MoreCellWidthPx = 72,
+		MoreCellHeightPx = 56,
+		MoreMaxHeightPx = 256,
+		TutorialArrowPx = 44, -- tutorial pointer beside the Upgrades tile
+		-- More = true folds the toggle into the "More" popover; Attention = true badges "More" when visible.
+		Dock = table.freeze({
+			Upgrades = table.freeze({ Order = 1, Icon = "⬆" }),
+			Babies = table.freeze({ Order = 2, Icon = "🥚" }),
+			Wardrobe = table.freeze({ Order = 3, Icon = "🎩" }),
+			DailyButton = table.freeze({ Order = 1, Icon = "🎁", More = true, Attention = true }),
+			BigBang = table.freeze({ Order = 2, Icon = "💥", More = true, Attention = true }),
+			Shapes = table.freeze({ Order = 3, Icon = "✨", More = true }),
+			["Blob-dex"] = table.freeze({ Order = 4, Icon = "📖", More = true }),
+			Shouts = table.freeze({ Order = 5, Icon = "💬", More = true }),
+			Codes = table.freeze({ Order = 6, Icon = "🎟", More = true }),
+			Biggest = table.freeze({ Order = 7, Icon = "👑", More = true }),
+			Store = table.freeze({ Order = 8, Icon = "🛒", More = true }),
+			Settings = table.freeze({ Order = 9, Icon = "⚙", More = true }),
+			AdminFeast = table.freeze({ Order = 10, Icon = "🍗", More = true }),
+			AdminGloop = table.freeze({ Order = 11, Icon = "👾", More = true }),
+		}),
+		BannerTopPx = 48, -- goal / event banners: just under the coin bar
+		TouchPanelTopPx = 48,
 		TouchPanelBottomPx = 12,
 		TouchEventWidthPx = 280,
 		TouchEventChipPx = 26,

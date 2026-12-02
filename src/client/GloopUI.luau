@@ -18,6 +18,7 @@ local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local PopupQueue = require(script.Parent.PopupQueue)
 local SoundFx = require(script.Parent.SoundFx)
 local Startup = require(script.Parent.Startup)
+local UiStyle = require(script.Parent.UiStyle)
 
 local GloopUI = {}
 
@@ -395,28 +396,28 @@ local function showReward(w: Widgets, coins: any, tokens: any, prizeName: any)
 	end)
 end
 
-local function addAdminButton(gui: ScreenGui)
-	if player:GetAttribute("LiveOpsAdmin") ~= true or gui:FindFirstChild("AdminGloop") then
+local adminAdded = false
+local function addAdminButton(playerGui: Instance)
+	if adminAdded or player:GetAttribute("LiveOpsAdmin") ~= true then
 		return
 	end
+	local hud = Startup.Wait(playerGui, "BlobHUD", "GloopUI")
 	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "GloopUI")
 	local remote = remotes and Startup.Wait(remotes, RemoteNames.AdminGloop, "GloopUI")
-	if not remote or not remote:IsA("RemoteEvent") or gui:FindFirstChild("AdminGloop") then
+	if
+		adminAdded
+		or not hud
+		or not hud:IsA("ScreenGui")
+		or not remote
+		or not remote:IsA("RemoteEvent")
+	then
 		return
 	end
-	-- Right column under "Music: On" (Feast 4, Babies 42, Music 86): never on Start Feast or Babies, and ends at 164 where the Babies panel starts. Hiding it is a convenience; the server checks.
+	adminAdded = true
 	local button = Instance.new("TextButton")
 	button.Name = "AdminGloop"
-	button.AnchorPoint = Vector2.new(1, 0)
-	button.Position = UDim2.new(1, -8, 0, 134)
-	button.Size = UDim2.fromOffset(82, 30)
-	button.BackgroundColor3 = DARK
-	button.Font = Enum.Font.FredokaOne
-	button.TextScaled = true
-	button.TextColor3 = PURPLE
-	button.Text = "Wake Gloop"
-	button.Parent = gui
-	round(button, 10)
+	button.Text = "Gloop"
+	UiStyle.DockMenu(hud, button, "AdminGloop", "purple")
 	local busy = false
 	button.Activated:Connect(function()
 		if busy then
@@ -426,7 +427,7 @@ local function addAdminButton(gui: ScreenGui)
 		remote:FireServer()
 		button.Text = "Sent!"
 		task.wait(settings.ButtonFeedbackSeconds)
-		button.Text = "Wake Gloop"
+		button.Text = "Gloop"
 		busy = false
 	end)
 end
@@ -466,9 +467,9 @@ function GloopUI.Init()
 		end)
 	end
 	player:GetAttributeChangedSignal("LiveOpsAdmin"):Connect(function()
-		task.spawn(addAdminButton, w.gui)
+		task.spawn(addAdminButton, playerGui)
 	end)
-	task.spawn(addAdminButton, w.gui)
+	task.spawn(addAdminButton, playerGui)
 	local lastSecond = -1
 	local dirty = false -- text that is not a timer (percent, my throws) redraws as soon as it changes
 	local function markDirty()

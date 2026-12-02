@@ -1,6 +1,9 @@
 --!strict
--- Candy toy-box look shared by the HUD: chunky ink outline, glossy gradient, dark bottom lip, press bounce.
+-- Candy toy-box look shared by the HUD: chunky ink outline, glossy gradient, dark bottom lip,
+-- press bounce, and the left-edge menu dock + "More" popover.
 
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -9,6 +12,20 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local Settings = Config.Ui
 local INK = Color3.fromRGB(43, 29, 74)
+local MORE_CLOSE_ACTION = "BlobHUD_Close_MorePanel"
+
+export type DockMetrics = {
+	left: number,
+	top: number,
+	cols: number,
+	cell: number,
+	width: number,
+	height: number,
+	clearLeft: number,
+}
+
+type DockSlot = { Order: number, Icon: string, More: boolean?, Attention: boolean? }
+local DOCK = (Settings.Dock :: any) :: { [string]: DockSlot }
 
 local UiStyle = {}
 
@@ -121,6 +138,10 @@ function UiStyle.SetKind(button: GuiButton, kind: string)
 		UiStyle.SetGradient(gradient, kind, true)
 		paintFace(face, kind)
 	end
+	local icon = button:FindFirstChild("Icon")
+	if icon and icon:IsA("TextLabel") then
+		paintFace(icon, kind)
+	end
 end
 
 -- Restyle a TextButton as a candy button. A UIGradient also tints its parent's text, so the
@@ -148,7 +169,7 @@ function UiStyle.Candy(button: TextButton, kind: string)
 	paintFace(face, kind)
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 18
-	limit.MinTextSize = 10
+	limit.MinTextSize = 9
 	limit.Parent = face
 	face.Text = button.Text
 	face.Parent = button
@@ -164,46 +185,52 @@ function UiStyle.Candy(button: TextButton, kind: string)
 	end)
 end
 
--- Give the touch menu buttons one rail while their panels stay in their own ScreenGuis.
-function UiStyle.DockTouchAction(hud: ScreenGui, button: TextButton, order: number, width: number)
-	if not UserInputService.TouchEnabled then
-		return
+-- Pure left-dock geometry: landscape phones wrap into a 2x2 grid above the thumbstick; portrait
+-- phones, tablets, and PC use a single 1x4 column on the left edge.
+function UiStyle.DockLayout(viewportW: number, viewportH: number, touch: boolean): DockMetrics
+	local w = if viewportW > 0 then viewportW else (if touch then 844 else 1280)
+	local h = if viewportH > 0 then viewportH else (if touch then 340 else 720)
+	local left = Settings.DockEdgePx
+	local gap = Settings.DockGapPx
+	if touch then
+		local cell = Settings.DockTouchPx
+		local landscapeCompact = h < Settings.DockCompactHeightPx
+			and w >= Settings.DockLandscapeWidthPx
+		local cols = if landscapeCompact then 2 else 1
+		local rows = if cols == 2 then 2 else 4
+		local top = if landscapeCompact
+			then Settings.DockTopLandscapePx
+			else Settings.DockTopNarrowPx
+		local width = cols * cell + (cols - 1) * gap
+		local height = rows * cell + (rows - 1) * gap
+		return {
+			left = left,
+			top = top,
+			cols = cols,
+			cell = cell,
+			width = width,
+			height = height,
+			clearLeft = left + width + gap,
+		}
 	end
-	local toolbar = hud:FindFirstChild("TouchToolbar")
-	if not toolbar then
-		local frame = Instance.new("Frame")
-		frame.Name = "TouchToolbar"
-		frame.AnchorPoint = Vector2.new(0.5, 0)
-		frame.Position = UDim2.new(0.5, 0, 0, Settings.TouchToolbarTopPx)
-		frame.Size = UDim2.fromOffset(0, Settings.CloseButtonPx)
-		frame.AutomaticSize = Enum.AutomaticSize.X
-		frame.BackgroundTransparency = 1
-		local layout = Instance.new("UIListLayout")
-		layout.FillDirection = Enum.FillDirection.Horizontal
-		layout.SortOrder = Enum.SortOrder.LayoutOrder
-		layout.Padding = UDim.new(0, Settings.TouchToolbarGapPx)
-		layout.Parent = frame
-		frame.Parent = hud
-		toolbar = frame
-	end
-	button.LayoutOrder = order
-	button.AnchorPoint = Vector2.zero
-	button.Parent = toolbar
-	local function fit()
-		-- Reserve room for all six actions, including Store when its products are configured.
-		local available = hud.AbsoluteSize.X - 2 * Settings.TouchPanelBottomPx
-		local perButton = math.floor((available - 5 * Settings.TouchToolbarGapPx) / 6)
-		local fitted = math.clamp(perButton, Settings.CloseButtonPx, width)
-		button.Size = UDim2.fromOffset(fitted, Settings.CloseButtonPx)
-	end
-	hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	fit()
-end
-
-function UiStyle.FitTouchPanel(panel: GuiObject)
-	panel.AnchorPoint = Vector2.new(0.5, 0)
-	panel.Position = UDim2.new(0.5, 0, 0, Settings.TouchPanelTopPx)
-	panel.Size = UDim2.new(0.9, 0, 1, -Settings.TouchPanelTopPx - Settings.TouchPanelBottomPx)
+	local cell = Settings.DockTilePx
+	local columnHeight = 4 * cell + 3 * gap
+	-- Short PC windows: a 1x4 column under the chat would run off the bottom, so use a 2x2 grid.
+	local cols = if h >= Settings.DockPcChatClearPx + columnHeight + left then 1 else 2
+	local height = if cols == 1 then columnHeight else 2 * cell + gap
+	local width = cols * cell + (cols - 1) * gap
+	local top = if cols == 1
+		then math.max(Settings.DockPcChatClearPx, math.floor((h - height) * 0.5))
+		else math.max(left, math.min(Settings.DockPcChatClearPx, h - height - left))
+	return {
+		left = left,
+		top = top,
+		cols = cols,
+		cell = cell,
+		width = width,
+		height = height,
+		clearLeft = left + width + gap,
+	}
 end
 
 -- Cream menu card with the dark outline.
@@ -212,6 +239,338 @@ function UiStyle.Card(frame: GuiObject)
 	frame.BackgroundTransparency = 0
 	UiStyle.Round(frame, Settings.CardRadius)
 	UiStyle.Outline(frame)
+end
+
+-- Dock tile: candy button with big icon above a compact caption.
+local function dockTile(button: TextButton, kind: string, icon: string)
+	button.AnchorPoint = Vector2.zero
+	button.Position = UDim2.new()
+	UiStyle.Candy(button, kind)
+	local face = button:FindFirstChild("Face")
+	if button:FindFirstChild("Icon") or not (face and face:IsA("TextLabel")) then
+		return
+	end
+	local body = 1 - Settings.LipShare
+	face.Position = UDim2.fromScale(0.04, body * 0.6)
+	face.Size = UDim2.fromScale(0.92, body * 0.4)
+	local limit = face:FindFirstChildOfClass("UITextSizeConstraint")
+	if limit then
+		limit.MaxTextSize = 12
+		limit.MinTextSize = 8
+	end
+	local glyph = Instance.new("TextLabel")
+	glyph.Name = "Icon"
+	glyph.BackgroundTransparency = 1
+	glyph.Position = UDim2.fromScale(0, 0.04)
+	glyph.Size = UDim2.fromScale(1, body * 0.56)
+	glyph.Font = UiStyle.Font
+	glyph.Text = icon
+	glyph.TextScaled = true
+	glyph.TextStrokeColor3 = INK
+	paintFace(glyph, kind)
+	glyph.ZIndex = button.ZIndex
+	button:GetPropertyChangedSignal("ZIndex"):Connect(function()
+		glyph.ZIndex = button.ZIndex
+	end)
+	glyph.Parent = button
+end
+
+type DockState = {
+	dock: Frame,
+	grid: UIGridLayout,
+	moreToggle: TextButton,
+	morePanel: Frame,
+	moreScroll: ScrollingFrame,
+	badge: TextLabel,
+	moreItems: { { button: TextButton, attention: boolean } },
+	panels: { [GuiObject]: boolean },
+	refresh: () -> (),
+}
+
+local dockStates: { [ScreenGui]: DockState } = {}
+
+local function getState(hud: ScreenGui): DockState
+	local existing = dockStates[hud]
+	if existing then
+		return existing
+	end
+
+	local dock = Instance.new("Frame")
+	dock.Name = "MenuDock"
+	dock.BackgroundTransparency = 1
+	dock.ZIndex = 4
+	local grid = Instance.new("UIGridLayout")
+	grid.FillDirection = Enum.FillDirection.Horizontal
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.CellPadding = UDim2.fromOffset(Settings.DockGapPx, Settings.DockGapPx)
+	grid.Parent = dock
+	dock.Parent = hud
+
+	local moreToggle = Instance.new("TextButton")
+	moreToggle.Name = "MoreToggle"
+	moreToggle.Text = "More"
+	moreToggle.LayoutOrder = 4
+	moreToggle.ZIndex = 4
+	dockTile(moreToggle, "blue", "⋯")
+	moreToggle.Parent = dock
+
+	local badge = Instance.new("TextLabel")
+	badge.Name = "AttentionBadge"
+	badge.AnchorPoint = Vector2.new(1, 0)
+	badge.Position = UDim2.new(1, 4, 0, -4)
+	badge.Size = UDim2.fromOffset(18, 18)
+	badge.BackgroundColor3 = Color3.fromHex("FF4769")
+	badge.Font = UiStyle.Font
+	badge.Text = "!"
+	badge.TextScaled = true
+	badge.TextColor3 = Color3.new(1, 1, 1)
+	badge.ZIndex = 6
+	badge.Visible = false
+	UiStyle.Round(badge)
+	UiStyle.Outline(badge)
+	badge.Parent = moreToggle
+
+	local pad = Settings.CardPadPx
+	local morePanel = Instance.new("Frame")
+	morePanel.Name = "MorePanel"
+	morePanel.Visible = false
+	morePanel.Active = true
+	morePanel.ZIndex = 8
+	UiStyle.Card(morePanel)
+	morePanel.Parent = hud
+
+	local strokeInset = Settings.StrokePx
+	local moreScroll = Instance.new("ScrollingFrame")
+	moreScroll.Name = "MoreScroll"
+	moreScroll.BackgroundTransparency = 1
+	moreScroll.BorderSizePixel = 0
+	moreScroll.Position = UDim2.fromOffset(pad, pad)
+	moreScroll.Size = UDim2.new(1, -2 * pad, 1, -2 * pad)
+	moreScroll.CanvasSize = UDim2.new()
+	moreScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	moreScroll.ScrollBarThickness = 4
+	moreScroll.ZIndex = 9
+	moreScroll.Parent = morePanel
+
+	local scrollPad = Instance.new("UIPadding")
+	scrollPad.PaddingTop = UDim.new(0, strokeInset)
+	scrollPad.PaddingBottom = UDim.new(0, strokeInset)
+	scrollPad.PaddingLeft = UDim.new(0, strokeInset)
+	scrollPad.PaddingRight = UDim.new(0, strokeInset)
+	scrollPad.Parent = moreScroll
+
+	local moreGrid = Instance.new("UIGridLayout")
+	moreGrid.CellSize = UDim2.fromOffset(Settings.MoreCellWidthPx, Settings.MoreCellHeightPx)
+	moreGrid.CellPadding = UDim2.fromOffset(Settings.DockGapPx, Settings.DockGapPx)
+	moreGrid.SortOrder = Enum.SortOrder.LayoutOrder
+	moreGrid.Parent = moreScroll
+
+	local state: DockState = {
+		dock = dock,
+		grid = grid,
+		moreToggle = moreToggle,
+		morePanel = morePanel,
+		moreScroll = moreScroll,
+		badge = badge,
+		moreItems = {},
+		panels = {},
+		refresh = function() end,
+	}
+
+	local function refresh()
+		local size = hud.AbsoluteSize
+		local m = UiStyle.DockLayout(size.X, size.Y, UserInputService.TouchEnabled)
+		dock.Position = UDim2.fromOffset(m.left, m.top)
+		dock.Size = UDim2.fromOffset(m.width, m.height)
+		grid.CellSize = UDim2.fromOffset(m.cell, m.cell)
+
+		local visibleCount = 0
+		local attention = false
+		for _, entry in state.moreItems do
+			if entry.button.Parent == moreScroll and entry.button.Visible then
+				visibleCount += 1
+				if entry.attention then
+					attention = true
+				end
+			end
+		end
+		moreToggle.Visible = visibleCount > 0
+		badge.Visible = attention and not morePanel.Visible
+		UiStyle.SetKind(moreToggle, if morePanel.Visible or attention then "gold" else "blue")
+
+		local cols = math.min(Settings.MoreCols, math.max(1, visibleCount))
+		local rows = math.max(1, math.ceil(visibleCount / Settings.MoreCols))
+		local contentW = cols * Settings.MoreCellWidthPx
+			+ (cols - 1) * Settings.DockGapPx
+			+ 2 * strokeInset
+		local contentH = rows * Settings.MoreCellHeightPx
+			+ (rows - 1) * Settings.DockGapPx
+			+ 2 * strokeInset
+		local cardH = math.min(Settings.MoreMaxHeightPx, contentH + 2 * pad)
+		local needsScroll = contentH + 2 * pad > Settings.MoreMaxHeightPx
+		local cardW = contentW + 2 * pad + (if needsScroll then 6 else 0)
+		moreScroll.CanvasSize = UDim2.fromOffset(0, contentH)
+		morePanel.Size = UDim2.fromOffset(cardW, cardH)
+		local hudH = if size.Y > 0 then size.Y else 340
+		local clampedTop = math.clamp(m.top, 8, math.max(8, hudH - cardH - 8))
+		morePanel.Position = UDim2.fromOffset(m.clearLeft, clampedTop)
+	end
+	state.refresh = refresh
+
+	local function closeMore()
+		if not morePanel.Visible then
+			return
+		end
+		local selected = GuiService.SelectedObject
+		morePanel.Visible = false
+		if selected and selected:IsDescendantOf(morePanel) and moreToggle.Visible then
+			GuiService.SelectedObject = moreToggle
+		end
+	end
+
+	morePanel:GetPropertyChangedSignal("Visible"):Connect(function()
+		refresh()
+		if morePanel.Visible then
+			for panel in state.panels do
+				panel.Visible = false
+			end
+			ContextActionService:BindActionAtPriority(MORE_CLOSE_ACTION, function(_, inputState)
+				if inputState ~= Enum.UserInputState.Begin or GuiService.MenuIsOpen then
+					return Enum.ContextActionResult.Pass
+				end
+				closeMore()
+				return Enum.ContextActionResult.Sink
+			end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
+		else
+			ContextActionService:UnbindAction(MORE_CLOSE_ACTION)
+		end
+	end)
+
+	moreToggle.Activated:Connect(function()
+		morePanel.Visible = not morePanel.Visible
+	end)
+
+	-- Tap outside MorePanel dismisses it without blocking world taps (food throws still land).
+	UserInputService.InputBegan:Connect(function(input)
+		if
+			not morePanel.Visible
+			or (
+				input.UserInputType ~= Enum.UserInputType.MouseButton1
+				and input.UserInputType ~= Enum.UserInputType.Touch
+			)
+		then
+			return
+		end
+		local playerGui = hud.Parent
+		if not playerGui or not playerGui:IsA("BasePlayerGui") then
+			return
+		end
+		local hits = playerGui:GetGuiObjectsAtPosition(input.Position.X, input.Position.Y)
+		if not table.find(hits, morePanel) and not table.find(hits, moreToggle) then
+			task.defer(closeMore)
+		end
+	end)
+
+	hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
+	hud.Destroying:Connect(function()
+		ContextActionService:UnbindAction(MORE_CLOSE_ACTION)
+		dockStates[hud] = nil
+	end)
+	dockStates[hud] = state
+	refresh()
+	return state
+end
+
+-- Register a menu panel so opening one closes the More popover and any other open menu panel.
+function UiStyle.RegisterPanel(hud: ScreenGui, panel: GuiObject)
+	local state = getState(hud)
+	if state.panels[panel] then
+		return
+	end
+	state.panels[panel] = true
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not panel.Visible then
+			return
+		end
+		state.morePanel.Visible = false
+		for other in state.panels do
+			if other ~= panel and other.Visible then
+				other.Visible = false
+			end
+		end
+	end)
+	panel.Destroying:Connect(function()
+		state.panels[panel] = nil
+	end)
+end
+
+-- Put a menu toggle on the left dock (or inside its "More" popover) by its Config.Ui.Dock id.
+function UiStyle.DockMenu(hud: ScreenGui, button: TextButton, id: string, kind: string)
+	local slot = DOCK[id]
+	assert(slot, `Config.Ui.Dock has no {id}`)
+	local state = getState(hud)
+	button.LayoutOrder = slot.Order
+	if slot.More then
+		button.ZIndex = 10
+		dockTile(button, kind, slot.Icon)
+		button.Parent = state.moreScroll
+		table.insert(state.moreItems, { button = button, attention = slot.Attention == true })
+		button:GetPropertyChangedSignal("Visible"):Connect(state.refresh)
+		button.Activated:Connect(function()
+			state.morePanel.Visible = false
+		end)
+		state.refresh()
+	else
+		button.ZIndex = 4
+		dockTile(button, kind, slot.Icon)
+		button.Parent = state.dock
+		button.Activated:Connect(function()
+			state.morePanel.Visible = false
+		end)
+	end
+end
+
+-- Returns MoreToggle when a secondary button's popover is closed, so Gamepad B never focuses a hidden tile.
+function UiStyle.FocusDockToggle(hud: ScreenGui, toggle: GuiButton): GuiButton
+	local state = dockStates[hud]
+	if
+		state
+		and toggle:IsDescendantOf(state.morePanel)
+		and not state.morePanel.Visible
+		and state.moreToggle.Visible
+	then
+		return state.moreToggle
+	end
+	return toggle
+end
+
+-- Horizontal pixel offset right of the left dock, so adjacent popovers (Shouts) never overlap it.
+function UiStyle.DockClearLeft(hud: ScreenGui): number
+	local size = hud.AbsoluteSize
+	return UiStyle.DockLayout(size.X, size.Y, UserInputService.TouchEnabled).clearLeft
+end
+
+-- Touch panels center in the open space right of the left dock, updating if the screen rotates.
+function UiStyle.FitTouchPanel(panel: GuiObject)
+	local function apply()
+		local screen = panel:FindFirstAncestorOfClass("ScreenGui")
+		local size = if screen then screen.AbsoluteSize else Vector2.new(844, 340)
+		local m = UiStyle.DockLayout(size.X, size.Y, true)
+		local side = Settings.TouchPanelBottomPx
+		local top = Settings.TouchPanelTopPx
+		panel.AnchorPoint = Vector2.new(0.5, 0.5)
+		panel.Position =
+			UDim2.new(0.5, math.floor(m.clearLeft * 0.5), 0.5, math.floor((top - side) * 0.5))
+		panel.Size = UDim2.new(1, -(m.clearLeft + side * 2), 1, -(top + side))
+	end
+	task.defer(function()
+		apply()
+		local screen = panel:FindFirstAncestorOfClass("ScreenGui")
+		if screen then
+			screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(apply)
+		end
+	end)
+	apply()
 end
 
 -- Glossy coloured title strip with a big round red X. Caller places it and keeps a reference
