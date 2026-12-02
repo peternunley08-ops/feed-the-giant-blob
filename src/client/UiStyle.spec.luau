@@ -34,4 +34,9 @@ return function()
 	local pc720 = UiStyle.DockLayout(1280, 664, false)
 	assert(pc1080.cols == 1 and pc720.cols == 1, "PC uses a single left column")
 	assert(pc720.top >= 220 and pc1080.top >= 220, "PC dock stays clear of top-left chat")
+
+	-- Short PC window (small Studio / windowed): the whole dock stays on screen.
+	local pcShort = UiStyle.DockLayout(740, 204, false)
+	assert(pcShort.cols == 2, "short PC window uses a 2x2 dock")
+	assert(pcShort.top >= 0 and pcShort.top + pcShort.height <= 204, "short PC dock fits on screen")
 end

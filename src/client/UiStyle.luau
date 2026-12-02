@@ -214,16 +214,22 @@ function UiStyle.DockLayout(viewportW: number, viewportH: number, touch: boolean
 		}
 	end
 	local cell = Settings.DockTilePx
-	local height = 4 * cell + 3 * gap
-	local top = math.max(Settings.DockPcChatClearPx, math.floor((h - height) * 0.5))
+	local columnHeight = 4 * cell + 3 * gap
+	-- Short PC windows: a 1x4 column under the chat would run off the bottom, so use a 2x2 grid.
+	local cols = if h >= Settings.DockPcChatClearPx + columnHeight + left then 1 else 2
+	local height = if cols == 1 then columnHeight else 2 * cell + gap
+	local width = cols * cell + (cols - 1) * gap
+	local top = if cols == 1
+		then math.max(Settings.DockPcChatClearPx, math.floor((h - height) * 0.5))
+		else math.max(left, math.min(Settings.DockPcChatClearPx, h - height - left))
 	return {
 		left = left,
 		top = top,
-		cols = 1,
+		cols = cols,
 		cell = cell,
-		width = cell,
+		width = width,
 		height = height,
-		clearLeft = left + cell + gap,
+		clearLeft = left + width + gap,
 	}
 end
 
