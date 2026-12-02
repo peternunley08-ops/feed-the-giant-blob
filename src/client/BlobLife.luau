@@ -86,16 +86,12 @@ local kinds: { [string]: Kind } = {
 	EyeRight = "Eye",
 	PupilLeft = "Pupil",
 	PupilRight = "Pupil",
-	-- Eye shines ride on their pupils; the mouth outline and smile corners ride on the mouth.
+	-- Eye shines ride on their pupils; the mouth outline and tongue ride on the mouth.
 	ShineLeft = "Pupil",
 	ShineRight = "Pupil",
 	Mouth = "Mouth",
 	MouthRim = "Mouth",
-	SmileLeft = "Mouth",
-	SmileRight = "Mouth",
 	Tongue = "Mouth",
-	ToothLeft = "Mouth",
-	ToothRight = "Mouth",
 }
 local pupilEyes: { [string]: string } = {
 	PupilLeft = "EyeLeft",
@@ -247,7 +243,8 @@ local function build(model: Model, template: Model, owner: Player, now: number):
 
 	local glow = Instance.new("Highlight")
 	glow.DepthMode = Enum.HighlightDepthMode.Occluded
-	glow.Adornee = visualBody.visual
+	-- The whole shape, so the ready-to-POP glow traces the outer edge, not the belly seam.
+	glow.Adornee = shape
 	glow.Enabled = false
 	glow.Parent = visual
 	local parts: { BasePart } = {}

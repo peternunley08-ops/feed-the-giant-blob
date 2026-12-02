@@ -1661,18 +1661,19 @@ local Config = {
 					Name = "Cozy Golden Dusk",
 					ClockTime = 17.6,
 					Brightness = 1.8,
-					Ambient = Color3.fromRGB(140, 100, 80),
-					OutdoorAmbient = Color3.fromRGB(170, 125, 95),
+					-- Lilac-pink fill, not brown, so the snow stays white-gold in the dusk light.
+					Ambient = Color3.fromRGB(150, 128, 140),
+					OutdoorAmbient = Color3.fromRGB(185, 155, 165),
 					Atmosphere = table.freeze({
 						Density = 0.32,
 						Haze = 1.6,
 						Color = Color3.fromRGB(255, 185, 85),
-						Decay = Color3.fromRGB(200, 110, 70),
+						Decay = Color3.fromRGB(215, 130, 140),
 					}),
 					BloomIntensity = 0.75,
 					BloomThreshold = 0.95,
 					ColorCorrection = table.freeze({
-						TintColor = Color3.fromRGB(255, 218, 175),
+						TintColor = Color3.fromRGB(255, 232, 220),
 						Saturation = 0.32,
 						Contrast = 0.1,
 					}),
@@ -1684,9 +1685,10 @@ local Config = {
 				table.freeze({
 					Name = "Aurora Borealis Night",
 					ClockTime = 21,
-					Brightness = 1.1,
-					Ambient = Color3.fromRGB(28, 42, 82),
-					OutdoorAmbient = Color3.fromRGB(70, 90, 150),
+					Brightness = 1.6,
+					-- Bright enough that the blob keeps its candy colour at night.
+					Ambient = Color3.fromRGB(75, 85, 130),
+					OutdoorAmbient = Color3.fromRGB(120, 130, 185),
 					Atmosphere = table.freeze({
 						Density = 0.3,
 						Haze = 1.2,
@@ -1696,7 +1698,7 @@ local Config = {
 					BloomIntensity = 0.85,
 					BloomThreshold = 0.95,
 					ColorCorrection = table.freeze({
-						TintColor = Color3.fromRGB(200, 220, 255),
+						TintColor = Color3.fromRGB(225, 230, 255),
 						Saturation = 0.22,
 						Contrast = 0.15,
 					}),
@@ -1732,9 +1734,9 @@ local Config = {
 				table.freeze({
 					Name = "Starlit Silent Night",
 					ClockTime = 3,
-					Brightness = 0.9,
-					Ambient = Color3.fromRGB(28, 42, 82),
-					OutdoorAmbient = Color3.fromRGB(60, 80, 140),
+					Brightness = 1.5,
+					Ambient = Color3.fromRGB(70, 80, 125),
+					OutdoorAmbient = Color3.fromRGB(115, 125, 180),
 					Atmosphere = table.freeze({
 						Density = 0.12,
 						Haze = 0.3,
@@ -1744,7 +1746,7 @@ local Config = {
 					BloomIntensity = 0.75,
 					BloomThreshold = 0.95,
 					ColorCorrection = table.freeze({
-						TintColor = Color3.fromRGB(190, 210, 255),
+						TintColor = Color3.fromRGB(220, 228, 255),
 						Saturation = 0.18,
 						Contrast = 0.2,
 					}),
