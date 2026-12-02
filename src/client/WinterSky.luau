@@ -11,9 +11,12 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local BlobmasParts = require(script.Parent.BlobmasParts)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local SkyMoods = require(ReplicatedStorage.Shared.SkyMoods)
 
 local SKY = Config.Season.Sky
+local EDGE = SKY.Edge
+local AURORA_CFG = SKY.Aurora
 
 local GROUND_HALF = 280 -- Map.Ground is 560 wide.
 local ROCK = Color3.fromRGB(96, 104, 122)
@@ -32,9 +35,14 @@ end
 
 local function buildMountains(B: BlobmasParts.Builder)
 	local rng = Random.new(SKY.Seed)
+	local tiers = SKY.MountainTiers
 	local rings = {
 		{ radius = SKY.MountainRadius, count = SKY.MountainCount, height = 1 },
-		{ radius = SKY.MountainRadius * 1.6, count = SKY.MountainCount, height = 1.3 },
+		{
+			radius = SKY.MountainRadius * 1.6,
+			count = SKY.MountainCount,
+			height = SKY.MountainOuterScale,
+		},
 	}
 	for _, ring in rings do
 		for i = 0, ring.count - 1 do
@@ -42,13 +50,13 @@ local function buildMountains(B: BlobmasParts.Builder)
 			local r = ring.radius + rng:NextNumber(-30, 50)
 			local at = Vector3.new(math.cos(angle) * r, 0, math.sin(angle) * r)
 			local width = rng:NextNumber(80, 130) * ring.height
-			local height = rng:NextNumber(55, 110) * ring.height
-			local tiers = 6
+			local height = rng:NextNumber(SKY.MountainHeightMin, SKY.MountainHeightMax)
+				* ring.height
 			local tierH = height / tiers
 			local yaw = rng:NextNumber(0, math.pi)
 			for k = 1, tiers do
 				local w = width * (1 - (k - 1) / (tiers + 0.6))
-				local snowy = k > tiers - 3
+				local snowy = k > tiers - 2
 				B.part(
 					BlobmasParts.Block,
 					Vector3.new(w, tierH, w * rng:NextNumber(0.75, 1)),
@@ -71,16 +79,11 @@ local function buildEdge(B: BlobmasParts.Builder)
 		BlobmasParts.SNOW,
 		Enum.Material.Snow
 	)
-	-- A soft snowbank and an invisible wall on each edge, so nobody walks off the map.
+	local rng = Random.new(SKY.Seed + 263)
+	-- Rolling snowdrifts, a perimeter pine ring and an invisible wall on each edge so the world
+	-- ends in a snowy forest border instead of a flat curb.
 	for side = 0, 3 do
 		local rot = CFrame.Angles(0, side * math.pi / 2, 0)
-		B.part(
-			BlobmasParts.Cylinder,
-			Vector3.new(GROUND_HALF * 2 + 8, 7, 7),
-			rot * CFrame.new(0, 0.5, GROUND_HALF + 1),
-			BlobmasParts.SNOW,
-			Enum.Material.Snow
-		)
 		local wall = B.part(
 			BlobmasParts.Block,
 			Vector3.new(GROUND_HALF * 2 + 8, 66, 2),
@@ -89,6 +92,47 @@ local function buildEdge(B: BlobmasParts.Builder)
 		)
 		wall.Transparency = 1
 		wall.CanCollide = true
+
+		local driftCount = EDGE.DriftCount
+		for i = 0, driftCount - 1 do
+			local frac = if driftCount > 1 then (i / (driftCount - 1)) * 2 - 1 else 0
+			local jitter = if i == 0 or i == driftCount - 1 then 0 else rng:NextNumber(-14, 14)
+			local x = frac * EDGE.DriftSpan + jitter
+			local length = rng:NextNumber(EDGE.DriftLengthMin, EDGE.DriftLengthMax)
+			local height = rng:NextNumber(EDGE.DriftHeightMin, EDGE.DriftHeightMax)
+			local depth = rng:NextNumber(EDGE.DriftDepthMin, EDGE.DriftDepthMax)
+			local z = GROUND_HALF + EDGE.DriftOffset + rng:NextNumber(-2, 3)
+			B.part(
+				BlobmasParts.Ball,
+				Vector3.new(length, height, depth),
+				rot * CFrame.new(x, -1, z),
+				BlobmasParts.SNOW,
+				Enum.Material.Snow
+			)
+		end
+
+		local pineCount = EDGE.PineCount
+		for i = 0, pineCount - 1 do
+			local frac = if pineCount > 1 then (i / (pineCount - 1)) * 2 - 1 else 0
+			local jitter = if i == 0 or i == pineCount - 1 then 0 else rng:NextNumber(-14, 14)
+			local x = frac * EDGE.PineSpan + jitter
+			local z = GROUND_HALF + rng:NextNumber(EDGE.PineOffsetMin, EDGE.PineOffsetMax)
+			local scale = rng:NextNumber(EDGE.PineScaleMin, EDGE.PineScaleMax)
+			-- Planted into the snow plain (-0.5) so pines never float behind a drift.
+			local base = rot * CFrame.new(x, -0.5, z)
+			local lowerColor = if i % 2 == 0 then BlobmasParts.PINE else BlobmasParts.PINE_DARK
+			local upperColor = if i % 2 == 0 then BlobmasParts.PINE_DARK else BlobmasParts.PINE
+			B.disc(base, 0, 4.5 * scale, 11.5 * scale, lowerColor)
+			B.disc(base, 3.8 * scale, 3.6 * scale, 7.6 * scale, upperColor)
+			B.disc(
+				base,
+				7.0 * scale,
+				0.8 * scale,
+				4.6 * scale,
+				BlobmasParts.SNOW,
+				Enum.Material.Snow
+			)
+		end
 	end
 end
 
@@ -118,17 +162,18 @@ local function buildAurora(folder: Folder): { Beam }
 		beam.Color = AURORA
 		beam.Texture = "rbxasset://textures/particles/smoke_main.dds"
 		beam.TextureMode = Enum.TextureMode.Stretch
-		beam.TextureSpeed = 0.03 + i * 0.01
+		beam.TextureSpeed = AURORA_CFG.TextureSpeedBase + i * AURORA_CFG.TextureSpeedStep
 		beam.FaceCamera = true
 		beam.LightEmission = 1
 		beam.LightInfluence = 0
 		beam.Segments = 40
-		beam.Width0, beam.Width1 = 55 + i * 12, 80 - i * 8
+		beam.Width0 = AURORA_CFG.Width0Base + i * AURORA_CFG.Width0Step
+		beam.Width1 = AURORA_CFG.Width1Base + i * AURORA_CFG.Width1Step
 		beam.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.25, 0.78),
-			NumberSequenceKeypoint.new(0.5, 0.68),
-			NumberSequenceKeypoint.new(0.75, 0.78),
+			NumberSequenceKeypoint.new(0.2, AURORA_CFG.EdgeTransparency),
+			NumberSequenceKeypoint.new(0.5, AURORA_CFG.CenterTransparency),
+			NumberSequenceKeypoint.new(0.8, AURORA_CFG.EdgeTransparency),
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		beam.Enabled = false
@@ -180,10 +225,21 @@ local function makeLighting(): Effects
 	atmosphere.Offset = 0.15
 	Lighting.ShadowSoftness = 0.35
 	atmosphere.Parent = Lighting
-	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
+	-- Replace any pre-existing Sky from the place file so a purple skybox cannot bleed through.
+	for _, child in Lighting:GetChildren() do
+		if child:IsA("Sky") then
+			child:Destroy()
+		end
+	end
+	local sky = Instance.new("Sky")
+	sky.Name = "WinterSkyBox"
 	sky.StarCount = 3000
 	sky.CelestialBodiesShown = true
 	sky.Parent = Lighting
+	local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds")
+	if clouds then
+		clouds.Color = SKY.CloudColor
+	end
 	local bloom = Instance.new("BloomEffect")
 	bloom.Name = "WinterBloom"
 	bloom.Size = 24
@@ -255,11 +311,21 @@ function WinterSky.start(decorFolder: Folder)
 		end
 		wasIndoors = indoors
 		local glow = lerp(from.AuroraGlow, to.AuroraGlow, t)
+		local reducedMotion = PopImpact.ReducedMotion()
+		local amp = AURORA_CFG.CurveAmplitude
 		for i, beam in beams do
 			beam.Enabled = glow > 0
-			beam.Brightness = 1.3 * glow
-			beam.CurveSize0 = 120 * math.sin(now * 0.07 + i)
-			beam.CurveSize1 = -120 * math.cos(now * 0.05 + i * 1.7)
+			beam.Brightness = AURORA_CFG.BrightnessScale * glow
+			beam.TextureSpeed = if reducedMotion
+				then 0
+				else AURORA_CFG.TextureSpeedBase + (i - 1) * AURORA_CFG.TextureSpeedStep
+			if reducedMotion then
+				beam.CurveSize0 = amp * math.sin(i)
+				beam.CurveSize1 = -amp * math.cos(i * 1.7)
+			else
+				beam.CurveSize0 = amp * math.sin(now * 0.07 + i)
+				beam.CurveSize1 = -amp * math.cos(now * 0.05 + i * 1.7)
+			end
 		end
 	end)
 end
