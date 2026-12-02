@@ -817,6 +817,19 @@ local Config = {
 	NibbletStartSide = 16,
 	-- Studs from the blob's surface (FeedMath), so a giant blob is as easy to feed as a small one.
 	FeedRange = 60,
+	-- Out-of-range throw feedback (issue #288): floating hint, soft bonk, and a brief arrow to your blob.
+	ThrowFeedback = table.freeze({
+		TooFarText = "Too far! Walk to your blob",
+		MarkerText = "▼ YOUR BLOB",
+		CooldownSeconds = 1,
+		GuideSeconds = 2.5,
+		BeamWidth = 0.8,
+		MarkerLift = 4,
+		MarkerBob = 0.6,
+		MarkerSize = Vector2.new(150, 38),
+		WobbleAngles = table.freeze({ -8, 8, -5, 5, 0 }),
+		WobbleStepSeconds = 0.04,
+	}),
 	-- Measured from the PopButton beside the blob; 64 reaches the spawn pad (60 studs away).
 	PopPromptRange = 64,
 	PopPromptHoldSeconds = 0.35,
