@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local HudController = require(script.Parent.HudController)
+local PopupQueue = require(script.Parent.PopupQueue)
 local SoundFx = require(script.Parent.SoundFx)
 
 local player = Players.LocalPlayer
@@ -74,23 +75,17 @@ local function celebrate()
 end
 
 function LeashChargeUI.Init()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "LeashChargeHUD"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 0
-	gui.Parent = player:WaitForChild("PlayerGui")
-
 	local meter = Instance.new("Frame")
 	meter.Name = "LeashMeter"
-	meter.Position = UDim2.fromOffset(8, 66)
-	meter.Size = UDim2.fromOffset(120, 14)
+	meter.LayoutOrder = 14
+	meter.Size = UDim2.fromOffset(188, 22)
 	meter.BackgroundColor3 = BACKGROUND
 	meter.BackgroundTransparency = 0.1
 	meter.BorderSizePixel = 0
 	meter.Visible = false
-	meter.Parent = gui
+	meter.Parent = PopupQueue.TopBanners()
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 7)
+	corner.CornerRadius = UDim.new(0, 11)
 	corner.Parent = meter
 	local glow = Instance.new("UIStroke")
 	glow.Color = FULL
@@ -106,15 +101,16 @@ function LeashChargeUI.Init()
 	fillCorner.Parent = fill
 
 	local caption = Instance.new("TextLabel")
-	caption.Size = UDim2.fromScale(1, 1)
+	caption.Position = UDim2.fromOffset(6, 0)
+	caption.Size = UDim2.new(1, -12, 1, 0)
 	caption.BackgroundTransparency = 1
 	caption.Font = Enum.Font.GothamBold
 	caption.TextColor3 = Color3.new(1, 1, 1)
 	caption.TextScaled = true
 	caption.Text = "Walk-feed charging..."
 	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 10
-	limit.MinTextSize = 8
+	limit.MaxTextSize = 13
+	limit.MinTextSize = 11
 	limit.Parent = caption
 	caption.Parent = meter
 
