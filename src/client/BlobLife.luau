@@ -152,7 +152,12 @@ local function copyOf(original: Part): Part
 		copy:RemoveTag(tag)
 	end
 	cosmetic(copy)
-	if original.Shape == Enum.PartType.Ball then
+	-- A part already rounded by a sphere mesh (the tongue) keeps that round look.
+	local sphereMesh = original:FindFirstChildOfClass("SpecialMesh")
+	if
+		original.Shape == Enum.PartType.Ball
+		or (sphereMesh and sphereMesh.MeshType == Enum.MeshType.Sphere)
+	then
 		copy.Shape = Enum.PartType.Block
 		local mesh = Instance.new("SpecialMesh")
 		mesh.MeshType = Enum.MeshType.Sphere
