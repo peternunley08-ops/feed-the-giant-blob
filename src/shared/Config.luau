@@ -1419,6 +1419,26 @@ local Config = {
 		RefreshSeconds = 30,
 	},
 
+	-- Sky Lap course (server SkyLap.luau builds it, SkyLap.client.luau shows it).
+	-- Candy arches, no neon: shown only near the start gate (or while flying a lap).
+	SkyLap = table.freeze({
+		ShowDistance = 40, -- studs from Gate 1; stays hidden from PlazaSpawn (~47) and every plot pad (>=42)
+		ArchTube = 1.8, -- arch tube thickness in studs
+		ArchSegments = 7, -- straight pieces in the half circle; joints get a ball so it reads round
+		ArchStripe = Color3.fromHex("FFF8EA"), -- cream stripe between the candy pieces
+		-- Candy palette (issue #281), one per gate in order.
+		ArchColors = table.freeze({
+			Color3.fromHex("FF85C0"),
+			Color3.fromHex("5DC7FF"),
+			Color3.fromHex("52E58B"),
+			Color3.fromHex("B07CFF"),
+			Color3.fromHex("FFB724"),
+			Color3.fromHex("FF708C"),
+			Color3.fromHex("278BE6"),
+			Color3.fromHex("20B45D"),
+		}),
+	}),
+
 	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).
 	-- Set Christmas = false after the holidays to bring back the green map.
 	Season = {
@@ -1461,7 +1481,9 @@ local Config = {
 			ToastSeconds = 4,
 		}),
 		-- One prop per free grid cell fills the empty grass. Raise to cut the part count (~3.9k at 24).
-		DecorCellSize = 28,
+		-- 34 (was 28): about a third fewer props, so the blob stays the hero (simple-bold look).
+		DecorCellSize = 34,
+		PlotLightSpacing = 7, -- studs between string-light bulbs on plot borders (was 3.5)
 		DecorSeed = 1225,
 		Village = {
 			Center = Vector3.new(208, 0, 86),
@@ -1882,7 +1904,7 @@ local Config = {
 			-- Paper sky lanterns that rise over the lake and the village, then fade and recycle.
 			Lanterns = table.freeze({
 				Max = 24, -- pool size; the count shown follows the sky's darkness
-				MinShare = 0.25, -- share of the pool still lit in full daylight
+				MinShare = 0, -- share of the pool still lit in full daylight (0: clean day sky)
 				SpawnRadius = 60, -- studs around the lake and the village center
 				StartHeight = 10,
 				EndHeight = 120,
@@ -1903,7 +1925,7 @@ local Config = {
 			-- keep the player company outdoors.
 			Wisps = table.freeze({
 				Cap = 24, -- lamp wisps plus companions
-				Companions = 3,
+				Companions = 0, -- 0: no glowing motes crowding the player and the blob
 				Range = 80, -- studs from the camera; lamps this near get a wisp
 				RefreshSeconds = 0.5,
 				Size = 0.7,
@@ -1919,14 +1941,10 @@ local Config = {
 				CompanionSpeed = 0.5,
 			}),
 			-- Flat six-armed ice crystals turning slowly high above the plaza and the lake.
+			-- Spots is empty (issue #281): the giant sky snowflakes were big, noisy and read as UI.
+			-- Add a spot back to bring one back.
 			Snowflakes = table.freeze({
-				Spots = table.freeze({
-					Vector3.new(0, 105, 0),
-					Vector3.new(-48, 118, 36),
-					Vector3.new(50, 98, -42),
-					Vector3.new(-214, 108, -88),
-					Vector3.new(-186, 120, -56),
-				}),
+				Spots = table.freeze({} :: { Vector3 }),
 				ArmLength = 34, -- studs from the center to an arm tip
 				ArmWidth = 3,
 				Thickness = 0.5,
