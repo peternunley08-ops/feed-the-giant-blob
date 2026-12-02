@@ -10,6 +10,8 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local SoundFx = require(script.Parent.SoundFx)
 local UiStyle = require(script.Parent.UiStyle)
@@ -166,6 +168,8 @@ function UpgradeUI.Init()
 			button.Parent = panel
 			local affordable = false
 			local isMaxed = false
+			local needUntil = 0
+			local shaking = false
 			local function refresh()
 				local nextLevel = (player:GetAttribute(attribute) :: number? or 1) + 1
 				local food = Config.Foods[nextLevel]
@@ -175,11 +179,10 @@ function UpgradeUI.Init()
 				local name = if track == "Food" and food then food.Id else "Arm " .. nextLevel
 				affordable = cost ~= nil and cash.Value >= cost
 				isMaxed = cost == nil
-				if cost then
-					local digits = string.format("%.0f", cost)
-					local formattedCost =
-						digits:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^(-?),", "%1")
-					button.Text = name .. "\n" .. formattedCost .. " coins"
+				if cost and not affordable and os.clock() < needUntil then
+					button.Text = "Need " .. MegaPopMath.Commas(cost - cash.Value) .. " more"
+				elseif cost then
+					button.Text = name .. "\n" .. MegaPopMath.Commas(cost) .. " coins"
 				else
 					button.Text = track .. " maxed"
 				end
@@ -195,6 +198,19 @@ function UpgradeUI.Init()
 				elseif not affordable and not isMaxed then
 					-- Only a sound: the server still decides every purchase.
 					SoundFx.Play("NoCoins")
+					needUntil = os.clock() + Config.Ui.NeedMoreSeconds
+					refresh()
+					task.delay(Config.Ui.NeedMoreSeconds, refresh)
+					if not shaking and not PopImpact.ReducedMotion() then
+						shaking = true
+						local home = button.Position
+						for _, offset in Config.Ui.ShakeOffsetsPx do
+							button.Position = home + UDim2.fromOffset(offset, 0)
+							task.wait(Config.Ui.ShakeStepSeconds)
+						end
+						button.Position = home
+						shaking = false
+					end
 				end
 			end)
 			cash.Changed:Connect(refresh)

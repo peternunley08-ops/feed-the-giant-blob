@@ -1,5 +1,7 @@
 --!strict
 
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
+local SoundFx = require(script.Parent.SoundFx)
 local Startup = require(script.Parent.Startup)
 local UiStyle = require(script.Parent.UiStyle)
 
@@ -8,6 +10,7 @@ local GuiService = game:GetService("GuiService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -69,10 +72,63 @@ function StoreUI.CreatePanel(
 	list.Padding = UDim.new(0, 4)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = panel
+	-- Pop in / shrink out. Opening another panel still hides this one instantly and silently.
+	local popScale = Instance.new("UIScale")
+	popScale.Parent = panel
+	local closing: Tween? = nil
+	local function setOpen(open: boolean)
+		if closing then
+			closing:Cancel()
+			closing = nil
+		end
+		SoundFx.Play("Click", nil, nil, if open then 1 else Config.Ui.PanelCloseSpeed, true)
+		if PopImpact.ReducedMotion() then
+			popScale.Scale = 1
+			panel.Visible = open
+		elseif open then
+			popScale.Scale = Config.Ui.PanelStartScale
+			panel.Visible = true
+			TweenService:Create(
+				popScale,
+				TweenInfo.new(
+					Config.Ui.PanelPopSeconds,
+					Enum.EasingStyle.Back,
+					Enum.EasingDirection.Out
+				),
+				{ Scale = 1 }
+			):Play()
+		else
+			local tween = TweenService:Create(
+				popScale,
+				TweenInfo.new(
+					Config.Ui.PanelCloseSeconds,
+					Enum.EasingStyle.Quad,
+					Enum.EasingDirection.In
+				),
+				{ Scale = Config.Ui.PanelStartScale }
+			)
+			closing = tween
+			tween.Completed:Connect(function(state)
+				if state == Enum.PlaybackState.Completed then
+					closing = nil
+					panel.Visible = false
+					popScale.Scale = 1
+				end
+			end)
+			tween:Play()
+		end
+	end
+
 	local header = UiStyle.Header(panel, name, kind, function()
-		panel.Visible = false
+		setOpen(false)
 	end)
 	header.LayoutOrder = -1
+	-- These buttons play their own open/close click, so SoundFx's generic click skips them.
+	toggle:SetAttribute("PanelSound", true)
+	local headerClose = header:FindFirstChild("Close")
+	if headerClose then
+		headerClose:SetAttribute("PanelSound", true)
+	end
 
 	local closeActionName = "BlobHUD_Close_" .. panel.Name
 	local function closeOnButtonB(
@@ -91,7 +147,7 @@ function StoreUI.CreatePanel(
 		end
 
 		local selected = GuiService.SelectedObject
-		panel.Visible = false
+		setOpen(false)
 		if
 			selected
 			and (selected == toggle or selected == panel or selected:IsDescendantOf(panel))
@@ -124,18 +180,21 @@ function StoreUI.CreatePanel(
 		end
 	end)
 	toggle.Activated:Connect(function()
-		local opening = not panel.Visible
+		local opening = not panel.Visible or closing ~= nil
 		if opening then
 			for _, sibling in gui:GetChildren() do
 				if
-					sibling:IsA("ScrollingFrame")
-					or (sibling:IsA("GuiObject") and sibling.Name == "UpgradesPanel")
+					sibling ~= panel
+					and (
+						sibling:IsA("ScrollingFrame")
+						or (sibling:IsA("GuiObject") and sibling.Name == "UpgradesPanel")
+					)
 				then
 					sibling.Visible = false
 				end
 			end
 		end
-		panel.Visible = opening
+		setOpen(opening)
 	end)
 	return panel, toggle
 end
