@@ -4,7 +4,7 @@
     {
       "Name": "BlobTemplate",
       "ClassName": "Model",
-      "Properties": {"WorldPivot": [0, 1.2, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]},
+      "Properties": {"WorldPivotData": {"OptionalCFrame": {"position": [0, 1.2, 0], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}}},
       "Children": [
         {
           "Name": "Body",
