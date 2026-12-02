@@ -12,7 +12,7 @@ local PlotSigns = {}
 
 local SIGN_SIZE = Vector3.new(12, 6, 0.4)
 local SIGN_OUT = 16 -- studs from the blob anchor toward the plot spawn
-local SIGN_SIDE = 12 -- studs to the side, so the sign never hides the blob
+local SIGN_SIDE = 20 -- studs to the side, so the sign stays clear of a grown blob
 local SIGN_HEIGHT = 8
 
 type Sign = {
