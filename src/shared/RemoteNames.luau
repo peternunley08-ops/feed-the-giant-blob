@@ -43,4 +43,6 @@ return table.freeze({
 	BuyGoldenEgg = "BuyGoldenEgg",
 	-- Starter blob picker on first join (issue #300): one of Config.StarterBlobs.Looks.
 	PickStarterBlob = "PickStarterBlob",
+	-- Worlds (issue #301): sequential coin-gate unlock request by world id.
+	BuyWorld = "BuyWorld",
 })

@@ -82,8 +82,10 @@ export type Data = {
 	MusicVolume: number,
 	SfxVolume: number,
 	ReducedMotion: boolean,
-	-- First-join starter blob look (issue #300): "" until picked (returning saves default to ClassicPink).
+	-- First-join starter blob look (issue #300): "" until picked (returning saves get Lime, their old green).
 	StarterBlob: string,
+	-- Worlds (issue #301): highest unlocked world index (1 = Spawn, 2 = Sky Islands, 3 = Hillside Lodge).
+	UnlockedWorld: number,
 }
 type Profile = {
 	Data: Data,
@@ -170,6 +172,7 @@ local TEMPLATE: Data = {
 	SfxVolume = Config.Settings.SfxDefault,
 	ReducedMotion = false,
 	StarterBlob = "",
+	UnlockedWorld = 1,
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}

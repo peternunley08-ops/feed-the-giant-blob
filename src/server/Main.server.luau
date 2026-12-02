@@ -104,6 +104,8 @@ require(script.Parent.LodgeGuestbook).Init()
 require(script.Parent.Treats).Init()
 -- Settings panel (issue #275): saved music and sound volumes and Reduced Motion.
 require(script.Parent.Settings).Init()
+-- Worlds (issue #301): sequential coin gates for Sky Islands and Hillside Lodge.
+require(script.Parent.Worlds).Init()
 
 if RunService:IsStudio() then
 	require(script.Parent.StudioTestHooks).Init()

@@ -30,6 +30,7 @@ local SnackStand = require(script.Parent.SnackStand)
 local StandingFeeding = require(ReplicatedStorage.Shared.StandingFeeding)
 local VillageTree = require(script.Parent.VillageTree)
 local Weather = require(script.Parent.Weather)
+local WorldMath = require(ReplicatedStorage.Shared.WorldMath)
 
 local PUBLISH_SECONDS = 0.5
 local DOUBLE_COINS = "Double Coins"
@@ -113,6 +114,20 @@ local function addBigBang(list: { Bonuses.Entry }, data: PlayerData.Data, kinds:
 	for _, kind in kinds do
 		Bonuses.Add(list, kind, "Big Bang", mult, "multiply")
 	end
+end
+
+local function addWorldCoins(list: { Bonuses.Entry }, data: PlayerData.Data)
+	if not Config.Season.Christmas then
+		return -- worlds are off with the holiday maps (see Worlds.Init)
+	end
+	local unlocked = WorldMath.SanitizeUnlocked(data.UnlockedWorld)
+	Bonuses.Add(
+		list,
+		"coins",
+		WorldMath.WorldName(unlocked),
+		WorldMath.CoinMultiplier(unlocked),
+		"multiply"
+	)
 end
 
 local function addDoubleCoins(list: { Bonuses.Entry }, owns: boolean, kinds: { Bonuses.Kind })
@@ -202,6 +217,7 @@ function BonusSources.Throw(data: PlayerData.Data, context: ThrowContext): { Bon
 		Bonuses.Add(list, "coins", PLOT_PARTY, 1 + bonus, "add")
 	end
 	Bonuses.Add(list, "coins", SnackStand.SodaName(), context.snackCoins, "add")
+	addWorldCoins(list, data)
 	addBigBang(list, data, { "coins" })
 	addDoubleCoins(list, context.doubleCoins, { "coins" })
 	return list
@@ -240,6 +256,7 @@ function BonusSources.Standing(
 	Bonuses.Add(list, "coins", SnackStand.SodaName(), snackCoins, "add")
 	local mutation = if MutationMath.IsValid(data.Mutation) then data.Mutation else "None"
 	addPopProgression(list, player, mutation)
+	addWorldCoins(list, data)
 	addBigBang(list, data, { "coins", "pop" })
 	addDoubleCoins(list, doubleCoins, { "coins", "pop" })
 	Bonuses.Add(
