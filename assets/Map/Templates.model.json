@@ -44,7 +44,8 @@
         {
           "Name": "Tongue",
           "ClassName": "Part",
-          "Properties": {"Anchored": true, "CanCollide": true, "Size": [1.35, 0.28, 1.15], "Color": [1, 0.42, 0.55], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [0, 3.0, 3.05, 1, 0, 0, 0, 1, 0, 0, 0, 1]}
+          "Properties": {"Anchored": true, "CanCollide": true, "Size": [1.35, 0.42, 1.15], "Color": [1, 0.42, 0.55], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [0, 3.0, 3.05, 1, 0, 0, 0, 1, 0, 0, 0, 1]},
+          "Children": [{"Name": "Round", "ClassName": "SpecialMesh", "Properties": {"MeshType": "Sphere"}}]
         },
         {
           "Name": "ToothLeft",
