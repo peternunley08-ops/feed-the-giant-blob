@@ -330,7 +330,10 @@ function ThrowController.Init()
 	end
 
 	local function notifyTooFar(root: BasePart, now: number)
-		guideUntil = now + FEEDBACK.GuideSeconds
+		-- The tutorial already draws its own beam to the blob; don't stack a second one.
+		if player:GetAttribute("TutorialDone") ~= false then
+			guideUntil = now + FEEDBACK.GuideSeconds
+		end
 		if not ThrowController.ShouldNotifyTooFar(lastTooFar, now, FEEDBACK.CooldownSeconds) then
 			return
 		end
@@ -420,8 +423,7 @@ function ThrowController.Init()
 			end
 		end
 		if not mouth then
-			notifyTooFar(root, now)
-			return
+			return -- your blob hasn't spawned yet; "too far" would be wrong
 		end
 		local aim = (nibbletBody or mouth).Position - root.Position
 		if aim.Magnitude == 0 then
@@ -440,8 +442,8 @@ function ThrowController.Init()
 		if inRange then
 			SoundFx.Play("Throw")
 			guideUntil = 0
-		else
-			notifyTooFar(root, now)
+		elseif ownerId == player.UserId and not nibbletBody then
+			notifyTooFar(root, now) -- "walk to your blob" only fits throws aimed at your own blob
 		end
 	end
 
