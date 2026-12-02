@@ -267,6 +267,54 @@ local Config = {
 			MinInterval = 0.25,
 			Group = "UI",
 		},
+		-- Blob-dex NEW toast (SX-017): the tier sparkle, a little higher and quicker.
+		DexNew = {
+			Id = 9116395089,
+			Volume = 0.5,
+			PlaybackSpeed = 1.25,
+			MaxConcurrent = 1,
+			MinInterval = 1,
+			Group = "UI",
+		},
+		-- Baby eggs (SX-080..083): existing sounds pitched up so they read as small and cute.
+		EggTick = {
+			Id = 9113854411, -- Boing, high and quiet: a ready egg wiggling
+			Volume = 0.2,
+			PlaybackSpeed = 1.7,
+			Jitter = 0.08,
+			MaxConcurrent = 1,
+			MinInterval = 2.5,
+			Group = "SFX",
+			World = true,
+		},
+		EggCrack = {
+			Id = 9113263647, -- Balloon Pop, high: the shell cracking
+			Volume = 0.5,
+			PlaybackSpeed = 1.6,
+			Jitter = 0.05,
+			MaxConcurrent = 1,
+			MinInterval = 0.5,
+			Group = "SFX",
+		},
+		BabySqueak = {
+			Id = 9113854411, -- Boing, very high: the baby's first squeak
+			Volume = 0.45,
+			PlaybackSpeed = 2.1,
+			Jitter = 0.06,
+			MaxConcurrent = 1,
+			MinInterval = 0.5,
+			Group = "SFX",
+		},
+		BabyHop = {
+			Id = 9113854411, -- Boing, high: a baby hopping out next to the blob
+			Volume = 0.35,
+			PlaybackSpeed = 1.5,
+			Jitter = 0.1,
+			MaxConcurrent = 2,
+			MinInterval = 0.3,
+			Group = "SFX",
+			World = true,
+		},
 	},
 	SoundMix = table.freeze({
 		RollOffMin = 25, -- studs at full volume (about one plot)
