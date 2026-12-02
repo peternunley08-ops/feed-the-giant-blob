@@ -408,6 +408,7 @@ local Config = {
 		PanelCloseSpeed = 0.9, -- close click plays a little lower than the open click
 		-- "Need N more" on an Upgrades button you can't afford yet.
 		NeedMoreSeconds = 1.5,
+		UnlockHintSeconds = 3.5, -- Wardrobe "how to unlock" hints are longer than "Need N more"
 		ShakeOffsetsPx = table.freeze({ -6, 6, -4, 4, -2, 0 }),
 		ShakeStepSeconds = 0.035,
 	}),
@@ -1395,13 +1396,21 @@ local Config = {
 		Hats = {
 			{ Id = "Sprout", Name = "Sprout", Free = true },
 			{ Id = "StreakStar", Name = "Streak Star", How = "7-day daily streak" },
-			{ Id = "BuddyCap", Name = "Buddy Cap", How = "Invite a friend" },
+			{ Id = "BuddyCap", Name = "Buddy Cap", How = "Join through a friend's invite" },
 			{ Id = "GlitterBow", Name = "Glitter Bow", How = "Fill Sparkly row in Blob-dex" },
-			{ Id = "Crown", Name = "Crown", How = "Weekly Limited (10 POPs)" },
-			{ Id = "ChefHat", Name = "Chef Hat", How = "Weekly Limited (10 POPs)" },
-			{ Id = "PropellerCap", Name = "Propeller Cap", How = "Weekly Limited (10 POPs)" },
-			{ Id = "Flower", Name = "Flower", How = "Weekly Limited (10 POPs)" },
-			{ Id = "PartyHat", Name = "Party Hat", How = "Weekly Limited (10 POPs)" },
+			{ Id = "Crown", Name = "Crown", How = "POP 10 blobs in its Weekly Limited week" },
+			{ Id = "ChefHat", Name = "Chef Hat", How = "POP 10 blobs in its Weekly Limited week" },
+			{
+				Id = "PropellerCap",
+				Name = "Propeller Cap",
+				How = "POP 10 blobs in its Weekly Limited week",
+			},
+			{ Id = "Flower", Name = "Flower", How = "POP 10 blobs in its Weekly Limited week" },
+			{
+				Id = "PartyHat",
+				Name = "Party Hat",
+				How = "POP 10 blobs in its Weekly Limited week",
+			},
 			-- Blob-dex 2.0 row rewards (Config.DexRowRewards); GlitterBow is above.
 			{ Id = "ClassicCap", Name = "Classic Cap", How = "Fill None row in Blob-dex" },
 			{ Id = "JellyCrown", Name = "Jelly Crown", How = "Fill Jelly row in Blob-dex" },

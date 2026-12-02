@@ -266,7 +266,7 @@ local function build()
 		hint.Visible = true
 		hintToken += 1
 		local token = hintToken
-		task.delay(Config.Ui.NeedMoreSeconds, function()
+		task.delay(Config.Ui.UnlockHintSeconds, function()
 			if hintToken == token then
 				hint.Visible = false
 			end
