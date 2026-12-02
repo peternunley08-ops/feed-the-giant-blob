@@ -23,6 +23,7 @@ local SnackStand = require(script.Parent.SnackStand)
 
 local Nibblet = require(script.Parent.Nibblet)
 local GreatGloop = require(script.Parent.GreatGloop)
+local TaskBoard = require(script.Parent.TaskBoard)
 local VillageTree = require(script.Parent.VillageTree)
 
 local Feeding = {}
@@ -329,6 +330,7 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	})
 	if not auto then
 		VillageTree.OnThrow(player)
+		TaskBoard.OnFeed(player)
 	end
 	return true
 end

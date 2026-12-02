@@ -45,4 +45,6 @@ return table.freeze({
 	PickStarterBlob = "PickStarterBlob",
 	-- Worlds (issue #301): sequential coin-gate unlock request by world id.
 	BuyWorld = "BuyWorld",
+	-- Daily Task Board (issue #298): claim one task by id or "bonus" for the free egg.
+	ClaimTask = "ClaimTask",
 })

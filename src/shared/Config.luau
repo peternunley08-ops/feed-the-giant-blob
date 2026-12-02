@@ -386,15 +386,16 @@ local Config = {
 			Wardrobe = table.freeze({ Order = 3, Icon = "🎩" }),
 			DailyButton = table.freeze({ Order = 1, Icon = "🎁", More = true, Attention = true }),
 			BigBang = table.freeze({ Order = 2, Icon = "💥", More = true, Attention = true }),
-			Shapes = table.freeze({ Order = 3, Icon = "✨", More = true }),
-			["Blob-dex"] = table.freeze({ Order = 4, Icon = "📖", More = true }),
-			Shouts = table.freeze({ Order = 5, Icon = "💬", More = true }),
-			Codes = table.freeze({ Order = 6, Icon = "🎟", More = true }),
-			Biggest = table.freeze({ Order = 7, Icon = "👑", More = true }),
-			Store = table.freeze({ Order = 8, Icon = "🛒", More = true }),
-			Settings = table.freeze({ Order = 9, Icon = "⚙", More = true }),
-			AdminFeast = table.freeze({ Order = 10, Icon = "🍗", More = true }),
-			AdminGloop = table.freeze({ Order = 11, Icon = "👾", More = true }),
+			Tasks = table.freeze({ Order = 3, Icon = "📋", More = true }),
+			Shapes = table.freeze({ Order = 4, Icon = "✨", More = true }),
+			["Blob-dex"] = table.freeze({ Order = 5, Icon = "📖", More = true }),
+			Shouts = table.freeze({ Order = 6, Icon = "💬", More = true }),
+			Codes = table.freeze({ Order = 7, Icon = "🎟", More = true }),
+			Biggest = table.freeze({ Order = 8, Icon = "👑", More = true }),
+			Store = table.freeze({ Order = 9, Icon = "🛒", More = true }),
+			Settings = table.freeze({ Order = 10, Icon = "⚙", More = true }),
+			AdminFeast = table.freeze({ Order = 11, Icon = "🍗", More = true }),
+			AdminGloop = table.freeze({ Order = 12, Icon = "👾", More = true }),
 		}),
 		BannerTopPx = 48, -- goal / event banners: just under the coin bar
 		TouchPanelTopPx = 48,
@@ -878,6 +879,65 @@ local Config = {
 	}),
 
 	DailyRewards = { 100, 250, 500, 1000, 2000, 4000, 8000 },
+
+	-- Daily Task Board (issue #298): 3 daily tasks from Pool; finish all 3 for a free egg.
+	TaskBoard = table.freeze({
+		Count = 3,
+		RateLimit = 2,
+		VisitRadius = 28, -- studs from another plot's spawn/pad to count as a visit
+		PollSeconds = 1,
+		ToastSeconds = 3,
+		Pool = table.freeze({
+			table.freeze({
+				Id = "feed_50",
+				Kind = "feed",
+				Title = "Snack Time!",
+				Goal = "Feed your blob 50 times",
+				Target = 50,
+				Coins = 200,
+			}),
+			table.freeze({
+				Id = "coins_180",
+				Kind = "coins",
+				Title = "Collect Coins!",
+				Goal = "Earn 180 coins",
+				Target = 180,
+				Coins = 200,
+			}),
+			table.freeze({
+				Id = "visit_3",
+				Kind = "visit",
+				Title = "Plot Explorer!",
+				Goal = "Visit 3 other plots",
+				Target = 3,
+				Coins = 250,
+			}),
+			table.freeze({
+				Id = "pop_2",
+				Kind = "pop",
+				Title = "POP Party!",
+				Goal = "POP your blob 2 times",
+				Target = 2,
+				Coins = 300,
+			}),
+			table.freeze({
+				Id = "hatch_1",
+				Kind = "hatch",
+				Title = "Egg Hatcher!",
+				Goal = "Hatch an egg",
+				Target = 1,
+				Coins = 300,
+			}),
+			table.freeze({
+				Id = "upgrade_1",
+				Kind = "upgrade",
+				Title = "Power Up!",
+				Goal = "Buy a food or arm upgrade",
+				Target = 1,
+				Coins = 250,
+			}),
+		}),
+	}),
 
 	-- Snack-While-Away (F3): an offline blob fills from empty to full (PopMass) in
 	-- OfflineFillHours. Offline time past that adds nothing, and no coins are earned offline.
