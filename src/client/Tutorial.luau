@@ -2,10 +2,13 @@
 
 local Startup = require(script.Parent.Startup)
 local PlotSigns = require(script.Parent.PlotSigns)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
+local SoundFx = require(script.Parent.SoundFx)
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
@@ -15,6 +18,7 @@ local Tutorial = {}
 local started = false
 local firstPopStepsOver = false
 local guide = Config.Tutorial
+local STEP_ORDER = table.freeze({ Grab = 1, Feed = 2, Pop = 3 })
 
 -- PopupQueue asks this: no join card may open while the first-POP hints are running.
 function Tutorial.BlocksPopups(): boolean
@@ -130,9 +134,38 @@ function Tutorial.Init()
 		apples.Text = utf8.char(0x1F34E, 0x1F34E, 0x1F34E)
 		apples.TextScaled = true
 		apples.Parent = pile
+		if not PopImpact.ReducedMotion() then
+			TweenService:Create(
+				pile,
+				TweenInfo.new(
+					guide.BobSeconds,
+					Enum.EasingStyle.Sine,
+					Enum.EasingDirection.InOut,
+					-1,
+					true
+				),
+				{ StudsOffsetWorldSpace = Vector3.new(0, guide.BobHeight, 0) }
+			):Play()
+		end
+
+		-- Skip only hides the hints on this client. It grants nothing and sends nothing to the server.
+		local skipped = false
+		local skip = Instance.new("TextButton")
+		skip.LayoutOrder = 10
+		skip.Size = UDim2.fromOffset(72, 44)
+		skip.BackgroundColor3 = hint.BackgroundColor3
+		skip.BorderSizePixel = 0
+		skip.Font = Enum.Font.GothamBold
+		skip.Text = "Skip"
+		skip.TextColor3 = Color3.new(1, 1, 1)
+		skip.TextSize = 16
+		skip.Activated:Connect(function()
+			skipped = true
+		end)
 
 		local pickedUp = false
-		while player:GetAttribute("TutorialDone") ~= true do
+		local lastStep = 0
+		while player:GetAttribute("TutorialDone") ~= true and not skipped do
 			local blob, spawn = PlotSigns.FindOwnPlot(player.UserId)
 			local mouth = blob and blob:FindFirstChild("Mouth")
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -156,6 +189,11 @@ function Tutorial.Init()
 				pickedUp = pickedUp or (root.Position - pilePosition).Magnitude <= guide.PickupRange
 
 				local step = Tutorial.Step(mass, goal, pickedUp)
+				local stepIndex = STEP_ORDER[step]
+				if lastStep > 0 and stepIndex > lastStep then
+					SoundFx.CoinDing(stepIndex)
+				end
+				lastStep = math.max(lastStep, stepIndex)
 				local popPad = if step == "Pop" then findPlotPopPad(blob) else nil
 				local input = UserInputService.PreferredInput
 				if step == "Grab" then
@@ -186,8 +224,10 @@ function Tutorial.Init()
 				pile.Enabled = step == "Grab"
 				beam.Enabled = step ~= "Pop" or (popPad ~= nil and not popPromptInRange(blob, root))
 				hint.Parent = banners
+				skip.Parent = if lastStep > STEP_ORDER.Grab then banners else nil
 			else
 				hint.Parent = nil
+				skip.Parent = nil
 				beam.Enabled = false
 				pile.Enabled = false
 			end
@@ -198,6 +238,13 @@ function Tutorial.Init()
 		from:Destroy()
 		target:Destroy()
 		pile:Destroy()
+		skip:Destroy()
+		if skipped then
+			-- shortcut: local-only, so the next visit shows the tutorial again until the first POP; add a rate-limited server remote if players ask.
+			player:SetAttribute("TutorialDone", true)
+			hint:Destroy()
+			return
+		end
 
 		local foodLevel = player:GetAttribute("FoodLevel") :: number? or 1
 		local nextFood = Config.Foods[foodLevel + 1]
