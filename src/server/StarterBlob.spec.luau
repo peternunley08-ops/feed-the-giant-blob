@@ -21,8 +21,8 @@ return function(): number
 	local returning: StarterBlob.StarterState =
 		{ StarterBlob = "", LastOnline = 1700000000, Pops = 0, Tier = 1, Mass = 0, BigBangs = 0 }
 	assert(
-		StarterBlob.ResolveOnLoad(returning) == "ClassicPink",
-		"returning profile should default to ClassicPink without showing the picker"
+		StarterBlob.ResolveOnLoad(returning) == "Lime",
+		"returning profile should keep its old green look (Lime) without showing the picker"
 	)
 	assert(
 		StarterBlob.TryPick(returning, "SunnyYellow") == nil,

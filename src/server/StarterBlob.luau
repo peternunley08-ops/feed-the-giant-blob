@@ -35,8 +35,8 @@ function StarterBlob.IsValidId(id: any): boolean
 	return StarterBlob.ColorOf(id) ~= nil
 end
 
--- Normalizes StarterBlob on profile load: returning players who never picked default to
--- ClassicPink and never see the picker; brand-new profiles stay "" until picked.
+-- Normalizes StarterBlob on profile load: returning players who never picked get
+-- ReturningId (their old green look) and never see the picker; brand-new profiles stay "" until picked.
 function StarterBlob.ResolveOnLoad(data: StarterState): string
 	if StarterBlob.IsValidId(data.StarterBlob) then
 		return data.StarterBlob
@@ -46,7 +46,7 @@ function StarterBlob.ResolveOnLoad(data: StarterState): string
 		or (data.Tier or 1) > 1
 		or (data.Mass or 0) > 0
 		or (data.BigBangs or 0) > 0
-	data.StarterBlob = if returning then Config.StarterBlobs.DefaultId else ""
+	data.StarterBlob = if returning then Config.StarterBlobs.ReturningId else ""
 	return data.StarterBlob
 end
 

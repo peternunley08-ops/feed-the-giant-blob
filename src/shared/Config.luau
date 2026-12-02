@@ -980,6 +980,8 @@ local Config = {
 	-- First-join starter blob picker (issue #300): 4 free cosmetic looks, chosen once.
 	StarterBlobs = table.freeze({
 		DefaultId = "ClassicPink",
+		-- Saves from before the picker get Lime: it matches the old green Tier 1 blob, so nothing changes for them.
+		ReturningId = "Lime",
 		RateLimit = 2,
 		MaxSize = Vector2.new(460, 420),
 		TitlePx = 56,
