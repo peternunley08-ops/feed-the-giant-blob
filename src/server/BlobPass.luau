@@ -104,7 +104,8 @@ local function grantReward(
 			end
 			return true, "ok"
 		end
-		return Wardrobe.Grant(player, reward.Id), "ok"
+		local granted = Wardrobe.Grant(player, reward.Id)
+		return granted, if granted then "ok" else "error"
 	end
 	return false, "error"
 end
