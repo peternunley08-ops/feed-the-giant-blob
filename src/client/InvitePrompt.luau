@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local BoostsChip = require(script.Parent.BoostsChip)
 local SuperBite = require(script.Parent.Dopamine.SuperBite)
 local PopupQueue = require(script.Parent.PopupQueue)
 
@@ -115,15 +116,14 @@ local function build()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	panel = Instance.new("Frame")
-	panel.Name = "Panel"
-	panel.AnchorPoint = Vector2.new(1, 0)
-	-- Tucked cleanly against the right edge above phone THROW / Jump buttons, clear of center.
-	panel.Position = UDim2.new(1, -10, 0, 70)
+	panel.Name = "InviteToast"
+	panel.LayoutOrder = 3
+	-- Shared right-edge stack under BoostsChip and FriendChip, clear of center and THROW / Jump.
 	panel.Size = UDim2.fromOffset(196, 86)
 	panel.BackgroundColor3 = Color3.fromRGB(70, 40, 110)
 	panel.BackgroundTransparency = 0.1
 	panel.Visible = false
-	panel.Parent = gui
+	panel.Parent = BoostsChip.RightStack()
 	corner(panel, 14)
 
 	reasonLabel = Instance.new("TextLabel")
@@ -138,7 +138,7 @@ local function build()
 	invite.Name = "InviteButton"
 	invite.Text = "Invite a friend!"
 	invite.Position = UDim2.fromOffset(10, 34)
-	invite.Size = UDim2.new(1, -62, 0, 44)
+	invite.Size = UDim2.new(1, -68, 0, 44)
 	invite.BackgroundColor3 = Color3.fromRGB(90, 200, 90)
 	styleText(invite, Color3.new(1, 1, 1))
 	invite.Parent = panel

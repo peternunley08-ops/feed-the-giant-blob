@@ -3,6 +3,8 @@
 Compact "Boosts" pill (issue #72, decluttered in #264): shows active total multipliers as one
 small top-right pill (e.g. "⚡ Growth ×2 · Coins ×1.5"), hidden when all multipliers are 1 or a
 menu panel is open. Tapping the pill toggles the source breakdown underneath it.
+Also hosts the shared top-right stack (`RightStack`) so the friend chip and Invite toast stack
+cleanly under it without ever overlapping each other or the centered Coin + POP bar.
 Display only: the server owns every reward and publishes BoostsJson.
 ]]
 
@@ -16,12 +18,58 @@ local PopupQueue = require(script.Parent.PopupQueue)
 local player = Players.LocalPlayer
 local BoostsChip = {}
 
+local STACK_WIDTH = 196
 local PILL_WIDTH = 188
 local PILL_HEIGHT = 28
 local ROW_HEIGHT = 16
 local MAX_ROWS = 4
+-- Centered 400 px Coin + POP bar ends at W/2 + 200; a 196 px stack at (1, -10) clears it at W >= 820.
+local WIDE_BREAKPOINT_PX = 820
+local SHORT_VIEWPORT_PX = 380
 local BACKGROUND = Color3.fromRGB(30, 24, 56)
 local GOLD = Color3.fromRGB(255, 214, 92)
+
+local sharedGui: ScreenGui? = nil
+local sharedStack: Frame? = nil
+
+function BoostsChip.RightStack(): (Frame, ScreenGui)
+	if sharedStack and sharedGui then
+		return sharedStack, sharedGui
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "BoostsHUD"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 5
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	local stack = Instance.new("Frame")
+	stack.Name = "RightStack"
+	stack.AnchorPoint = Vector2.new(1, 0)
+	stack.Size = UDim2.fromOffset(STACK_WIDTH, 0)
+	stack.AutomaticSize = Enum.AutomaticSize.Y
+	stack.BackgroundTransparency = 1
+	stack.Parent = gui
+
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 6)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = stack
+
+	local function placeStack()
+		local top = if gui.AbsoluteSize.X > 0 and gui.AbsoluteSize.X < WIDE_BREAKPOINT_PX
+			then 50
+			else 8
+		stack.Position = UDim2.new(1, -10, 0, top)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeStack)
+	placeStack()
+
+	sharedGui = gui
+	sharedStack = stack
+	return stack, gui
+end
 
 local function readSummary(): Bonuses.Summary?
 	local json = player:GetAttribute("BoostsJson")
@@ -33,15 +81,11 @@ local function readSummary(): Bonuses.Summary?
 end
 
 function BoostsChip.Init()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "BoostsHUD"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 0
-	gui.Parent = player:WaitForChild("PlayerGui")
+	local stack, gui = BoostsChip.RightStack()
 
 	local chip = Instance.new("TextButton")
 	chip.Name = "BoostsChip"
-	chip.AnchorPoint = Vector2.new(1, 0)
+	chip.LayoutOrder = 1
 	chip.Size = UDim2.fromOffset(PILL_WIDTH, PILL_HEIGHT)
 	chip.BackgroundColor3 = BACKGROUND
 	chip.BackgroundTransparency = 0.1
@@ -49,7 +93,7 @@ function BoostsChip.Init()
 	chip.AutoButtonColor = false
 	chip.Text = ""
 	chip.Visible = false
-	chip.Parent = gui
+	chip.Parent = stack
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 14)
 	corner.Parent = chip
@@ -61,6 +105,7 @@ function BoostsChip.Init()
 	summaryLabel.Font = Enum.Font.GothamBold
 	summaryLabel.TextColor3 = GOLD
 	summaryLabel.TextScaled = true
+	summaryLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	summaryLabel.Parent = chip
 	local summaryLimit = Instance.new("UITextSizeConstraint")
 	summaryLimit.MaxTextSize = 13
@@ -88,14 +133,6 @@ function BoostsChip.Init()
 	end
 
 	local expanded = false
-	local function placeChip()
-		-- Clear the centered Coin + POP bar on narrow portrait screens (< 620 px).
-		local top = if gui.AbsoluteSize.X > 0 and gui.AbsoluteSize.X < 620 then 50 else 8
-		chip.Position = UDim2.new(1, -10, 0, top)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeChip)
-	placeChip()
-
 	local function refresh()
 		local summary = readSummary()
 		if not summary then
@@ -120,6 +157,18 @@ function BoostsChip.Init()
 			return
 		end
 
+		local invitePanel = stack:FindFirstChild("InviteToast")
+		if
+			expanded
+			and gui.AbsoluteSize.Y > 0
+			and gui.AbsoluteSize.Y < SHORT_VIEWPORT_PX
+			and invitePanel
+			and invitePanel:IsA("GuiObject")
+			and invitePanel.Visible
+		then
+			expanded = false
+		end
+
 		summaryLabel.Text = "⚡ " .. table.concat(parts, " · ")
 		local items = summary.items
 		local shown = if expanded then math.min(#items, MAX_ROWS) else 0
@@ -141,6 +190,11 @@ function BoostsChip.Init()
 	chip.Activated:Connect(function()
 		expanded = not expanded
 		refresh()
+	end)
+	stack.ChildAdded:Connect(function(child)
+		if child.Name == "InviteToast" and child:IsA("GuiObject") then
+			child:GetPropertyChangedSignal("Visible"):Connect(refresh)
+		end
 	end)
 	PopupQueue.OnTopPanelChanged(function(open)
 		if open then

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local BoostsChip = require(script.Parent.BoostsChip)
 local PopupQueue = require(script.Parent.PopupQueue)
 local player = Players.LocalPlayer
 local FrenzyFx = {}
@@ -178,23 +179,14 @@ end
 FrenzyFx.Confetti = confetti -- also used by NewYearFx
 
 function FrenzyFx.Init()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "FrenzyHUD"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 5
-	gui.Parent = player:WaitForChild("PlayerGui")
+	local stack = BoostsChip.RightStack()
 
 	local chip = Instance.new("TextLabel")
-	chip.AnchorPoint = Vector2.new(1, 0)
+	chip.Name = "FriendChip"
+	chip.LayoutOrder = 2
 	chip.Size = UDim2.fromOffset(168, 24)
 	style(chip)
-	chip.Parent = gui
-	local function placeChip()
-		local top = if gui.AbsoluteSize.X > 0 and gui.AbsoluteSize.X < 620 then 82 else 40
-		chip.Position = UDim2.new(1, -10, 0, top)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeChip)
-	placeChip()
+	chip.Parent = stack
 
 	local function refreshChip()
 		local count = tonumber(player:GetAttribute("FriendsInServer")) or 0
