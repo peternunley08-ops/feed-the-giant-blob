@@ -915,16 +915,33 @@ local Config = {
 		-- Startup cards arrive over a few frames; the first waits this long so priority wins.
 		StartupGatherSeconds = 1,
 		Priority = {
+			Welcome = 0, -- the Welcome card (with the update notes) always goes first
 			WelcomeBack = 1,
 			DailyGift = 2,
-			WhatsNew = 3,
 			Invite = 4,
+		},
+		-- These cards open even while the first-POP tutorial holds the others back.
+		SkipsTutorialWait = {
+			Welcome = true,
 		},
 		-- A card still waiting after this long is dropped (the moment has passed).
 		StaleSeconds = {
 			Invite = 30,
 		},
 	},
+
+	-- Welcome card on join (issue #295). Its notes are LiveOps.WhatsNew.
+	Welcome = table.freeze({
+		MaxSize = Vector2.new(440, 400), -- card cap on big screens; phones use 92% of the safe area
+		TitlePx = 56, -- title strip height
+		ButtonPx = 60, -- Play! row height (thumb target is at least 48 px)
+		HelloPx = 34, -- the welcome line; the live blob gets the rest of the middle
+		NotesTextPx = 20,
+		LoadingWaitSeconds = 15, -- waits for the loading screen to fade, at most this long
+		SwayRadians = 0.35, -- the live blob turns gently left and right
+		SwaySeconds = 3,
+		BobStuds = 0.3,
+	}),
 
 	-- LiveOps (M10). Every weekly publish: bump Version, set LiveOps.ReleasedOn to the
 	-- Pacific date of the publish, and rewrite LiveOps.WhatsNew.
@@ -1007,6 +1024,7 @@ local Config = {
 		MessagingRetrySeconds = 5,
 		-- New players finish the tutorial first; set true to test the card in Studio.
 		ShowWhatsNewToNewPlayers = false,
+		-- Shown by the Welcome card's What's new button (under "What's new in v<Version>").
 		WhatsNew = {
 			"A countdown sign in the plaza shows when the next update lands.",
 			"Every Saturday at 8:30 AM Pacific: the Giant Feast! Blobs grow 2x.",
@@ -2499,6 +2517,7 @@ table.freeze(Config.SurpriseDrops.Kinds)
 table.freeze(Config.SurpriseDrops)
 table.freeze(Config.PopupQueue.Priority)
 table.freeze(Config.PopupQueue.StaleSeconds)
+table.freeze(Config.PopupQueue.SkipsTutorialWait)
 table.freeze(Config.PopupQueue)
 table.freeze(Config.Season.Village.Tree)
 table.freeze(Config.Season.Village)

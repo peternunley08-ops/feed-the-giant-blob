@@ -1,6 +1,6 @@
 --!strict
--- One center-screen card at a time. Cards that open on their own (Welcome Back, the daily
--- gift, What's New, Invite) ask the queue instead of showing straight away:
+-- One center-screen card at a time. Cards that open on their own (the Welcome card, Welcome
+-- Back, the daily gift, Invite) ask the queue instead of showing straight away:
 --
 --   PopupQueue.Request("WelcomeBack", open, isShowing, suspend)  -- open() draws the card
 --   PopupQueue.Closed("WelcomeBack")                              -- call when the card goes away
@@ -12,7 +12,7 @@
 --
 -- The queue opens the waiting card with the best priority (Config.PopupQueue.Priority, lower
 -- first) about Config.PopupQueue.GapSeconds after the previous one closed. It waits while the
--- tutorial is on its first-POP steps and while an Upgrades, Store, Blob-dex or Wardrobe panel
+-- tutorial is on its first-POP steps (except Config.PopupQueue.SkipsTutorialWait cards) and while an Upgrades, Store, Blob-dex or Wardrobe panel
 -- is open. Client display only: nothing here decides rewards.
 
 local Players = game:GetService("Players")
@@ -26,6 +26,7 @@ local player = Players.LocalPlayer
 local settings = Config.PopupQueue
 local PRIORITY = settings.Priority :: { [string]: number }
 local STALE_SECONDS = settings.StaleSeconds :: { [string]: number }
+local SKIPS_TUTORIAL_WAIT = settings.SkipsTutorialWait :: { [string]: boolean }
 
 -- Panels that block cards: ScreenGui name -> panel names inside it.
 local BLOCKING_PANELS: { [string]: { [string]: boolean } } = {
@@ -128,8 +129,15 @@ function PopupQueue.TopBanners(): Frame
 	return stack
 end
 
-local function isBlocked(): boolean
-	return Tutorial.BlocksPopups() or PopupQueue.IsPanelOpen()
+-- May this card open now? A SkipsTutorialWait card (the Welcome card) opens before the first-POP hints.
+function PopupQueue.MayOpen(id: string, tutorialBlocks: boolean, panelOpen: boolean): boolean
+	return not panelOpen and not (tutorialBlocks and SKIPS_TUTORIAL_WAIT[id] ~= true)
+end
+
+-- True while the card is showing or waiting its turn.
+function PopupQueue.IsQueued(id: string): boolean
+	local showing = current
+	return waiting[id] ~= nil or (showing ~= nil and showing.id == id)
 end
 
 local function best(now: number): Entry?
@@ -202,11 +210,14 @@ local function step()
 		end
 		return
 	end
-	if now - lastClosedAt < settings.GapSeconds or isBlocked() then
+	if now - lastClosedAt < settings.GapSeconds then
 		return
 	end
 	local entry = best(now)
-	if not entry then
+	if
+		not entry
+		or not PopupQueue.MayOpen(entry.id, Tutorial.BlocksPopups(), PopupQueue.IsPanelOpen())
+	then
 		return
 	end
 	waiting[entry.id] = nil
