@@ -161,6 +161,48 @@ local HATS: { [string]: (add: Add) -> () } = {
 			)
 		end
 	end,
+	-- Blob Pass Season 1 free & premium top-prize hats (issue #302).
+	StarBeret = function(add)
+		local indigo = Color3.fromRGB(78, 108, 220)
+		ellipsoid(
+			add(
+				Enum.PartType.Block,
+				Vector3.new(0.56, 0.16, 0.56),
+				CFrame.new(0.03, 0.08, 0) * CFrame.Angles(0, 0, -0.14),
+				indigo
+			)
+		)
+		for index = 0, 2 do
+			local arm = add(
+				Enum.PartType.Block,
+				Vector3.new(0.22, 0.06, 0.05),
+				CFrame.new(0.03, 0.18, 0) * CFrame.Angles(0, index * math.pi / 3, 0),
+				GOLD
+			)
+			arm.Material = Enum.Material.Neon
+		end
+	end,
+	FrostCrown = function(add)
+		local ice = Color3.fromRGB(130, 224, 255)
+		local band = add(
+			Enum.PartType.Cylinder,
+			Vector3.new(0.12, 0.44, 0.44),
+			CFrame.new(0, 0.03, 0) * UPRIGHT,
+			ice
+		)
+		band.Material = Enum.Material.Ice
+		for index = 1, 5 do
+			local angle = index / 5 * math.pi * 2
+			local spot = Vector3.new(math.cos(angle) * 0.19, 0.14, math.sin(angle) * 0.19)
+			local tip = add(
+				Enum.PartType.Block,
+				Vector3.new(0.06, 0.15, 0.06),
+				CFrame.new(spot) * CFrame.Angles(0, -angle, math.rad(45)),
+				Color3.fromRGB(205, 244, 255)
+			)
+			tip.Material = Enum.Material.Neon
+		end
+	end,
 	ChefHat = function(add)
 		local white = Color3.fromRGB(250, 250, 250)
 		add(
