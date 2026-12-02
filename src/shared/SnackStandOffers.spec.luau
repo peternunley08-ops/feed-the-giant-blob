@@ -34,10 +34,25 @@ local function run()
 
 	local single = Offers.Build({ "FizzySoda" }, 0)[1]
 	eq(Offers.BuyCaption(single, false), "Buy", "unique snack still says Buy")
+	eq(
+		Offers.BuyCaption(single, false, 1250),
+		"Need 1,250 more",
+		"unaffordable snack shows Need N more"
+	)
+	eq(
+		Offers.BuyCaption(single, true, 50),
+		"Bag Full",
+		"full bag takes precedence over Need N more"
+	)
+	eq(
+		Offers.BuyCaption(allSold[1], false, 50),
+		"Bought",
+		"sold out takes precedence over Need N more"
+	)
 	eq(Offers.BuyCaption(nil, false), "Buy", "placeholder row caption")
 	eq(Offers.LeftNote(single), "", "unique snack has no note")
 
-	print("SnackStandOffers.spec: 14 passed")
+	print("SnackStandOffers.spec: 17 passed")
 end
 
 return run
