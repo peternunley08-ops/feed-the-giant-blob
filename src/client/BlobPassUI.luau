@@ -334,6 +334,7 @@ function BlobPassUI.Init()
 			showNotice("Snack bag full! Use a snack first.")
 		else
 			SoundFx.Play("NoCoins")
+			showNotice("Could not claim right now. Try again soon!")
 		end
 	end)
 
