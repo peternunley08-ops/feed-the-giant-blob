@@ -123,7 +123,11 @@ function BlobGuideMath.TargetPosition(
 ): (Vector3?, string?)
 	local safe = WorldMath.SanitizeUnlocked(unlocked)
 	if id == "MyBlob" or id == "Spawn" then
-		return ownPlotPos or Vector3.zero, if id == "MyBlob" then "My Blob" else "Spawn"
+		-- no own plot yet: nothing to point at (never the plaza)
+		if not ownPlotPos then
+			return nil, nil
+		end
+		return ownPlotPos, if id == "MyBlob" then "My Blob" else "Spawn"
 	elseif id == "Plaza" then
 		return Vector3.zero, "Great Gloop Plaza"
 	elseif id == "Village" then

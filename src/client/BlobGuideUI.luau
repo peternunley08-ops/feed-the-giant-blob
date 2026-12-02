@@ -113,7 +113,7 @@ function BlobGuideUI.Init()
 	)
 
 	local chip = Instance.new("Frame")
-	chip.Name, chip.LayoutOrder, chip.Visible = "BlobGuideChip", 14, false
+	chip.Name, chip.LayoutOrder, chip.Visible = "BlobGuideChip", 15, false
 	chip.Size = UDim2.fromOffset(244, 48)
 	UiStyle.Card(chip)
 	chip.Parent = PopupQueue.TopBanners()
@@ -168,6 +168,11 @@ function BlobGuideUI.Init()
 		if activeId == id then
 			SoundFx.Play("Click")
 			clearGuide(false)
+			return
+		end
+		-- the first-minute tutorial owns the pointers until it is done
+		if player:GetAttribute("TutorialDone") ~= true then
+			SoundFx.Play("NoCoins")
 			return
 		end
 		local unlocked = WorldMath.SanitizeUnlocked(player:GetAttribute("UnlockedWorld"))
@@ -287,6 +292,9 @@ function BlobGuideUI.Init()
 	end
 
 	refresh = function()
+		if not panel.Visible and not activeId then
+			return
+		end
 		local unlocked = WorldMath.SanitizeUnlocked(player:GetAttribute("UnlockedWorld"))
 		for i, card in BlobGuideMath.WorldCards(unlocked, cashValue.Value, CHRISTMAS) do
 			local row = worldRows[i]
@@ -330,6 +338,7 @@ function BlobGuideUI.Init()
 	end)
 
 	cashValue.Changed:Connect(refresh)
+	panel:GetPropertyChangedSignal("Visible"):Connect(refresh)
 	player:GetAttributeChangedSignal("UnlockedWorld"):Connect(refresh)
 	player:GetAttributeChangedSignal("ReducedMotion"):Connect(syncBob)
 	refresh()

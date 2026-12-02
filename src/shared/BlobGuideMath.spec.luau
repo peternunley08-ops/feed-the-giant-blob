@@ -47,6 +47,7 @@ return function()
 	local plotPos = Vector3.new(40, 0, -25)
 	local blobPos = BlobGuideMath.TargetPosition("MyBlob", 1, plotPos)
 	assert(blobPos == plotPos, "MyBlob uses own plot position")
+	assert(BlobGuideMath.TargetPosition("MyBlob", 1, nil) == nil, "no plot yet returns nil")
 	assert(BlobGuideMath.TargetPosition("UnknownPlace", 1, nil) == nil, "unknown returns nil")
 
 	-- Arrival checks use horizontal distance and guard negative/NaN radius.

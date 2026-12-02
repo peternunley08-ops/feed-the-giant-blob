@@ -1738,7 +1738,7 @@ local Config = {
 		BeamHeight = 2.5,
 		BeaconBobStuds = 0.7,
 		BeaconBobSeconds = 0.9,
-		BeamColor = Color3.fromHex("FFE26A"),
+		BeamColor = Color3.fromHex("5CE1FF"), -- cyan, distinct from the gold tutorial pointers,
 	}),
 
 	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).
