@@ -28,12 +28,10 @@ function StoreUI.AddButton(parent: Instance, label: string, kind: string?): Text
 	return button
 end
 
--- kind: candy colour of the top toggle and the card's title strip. label: toggle text while
--- closed (defaults to name).
+-- name: panel name and its Config.Ui.Rail id. kind: candy colour of the rail toggle and the
+-- card's title strip. label: toggle text while closed (defaults to name).
 function StoreUI.CreatePanel(
 	name: string,
-	offset: number,
-	width: number,
 	kind: string,
 	label: string?
 ): (ScrollingFrame?, TextButton?)
@@ -42,10 +40,7 @@ function StoreUI.CreatePanel(
 		return nil, nil
 	end
 	local toggle = StoreUI.AddButton(gui, label or name, kind)
-	toggle.AnchorPoint = Vector2.new(0.5, 0)
-	toggle.Position = UDim2.new(0.5, offset, 0, 42)
-	toggle.Size = UDim2.fromOffset(width, 44)
-	UiStyle.DockTouchAction(gui, toggle, offset, width)
+	UiStyle.DockMenu(gui, toggle, name, kind)
 
 	local panel = Instance.new("ScrollingFrame")
 	panel.Name = name
@@ -60,6 +55,7 @@ function StoreUI.CreatePanel(
 	panel.Visible = false
 	panel.ZIndex = 3
 	panel.Parent = gui
+	UiStyle.RegisterPanel(gui, panel)
 
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(300, 300)
@@ -154,15 +150,16 @@ function StoreUI.CreatePanel(
 
 		local selected = GuiService.SelectedObject
 		setOpen(false)
+		local focusTarget = UiStyle.FocusDockToggle(gui, toggle)
 		if
 			selected
 			and (selected == toggle or selected == panel or selected:IsDescendantOf(panel))
-			and toggle.Visible
-			and toggle.Selectable
-			and toggle.Parent ~= nil
+			and focusTarget.Visible
+			and focusTarget.Selectable
+			and focusTarget.Parent ~= nil
 			and gui.Enabled
 		then
-			GuiService.SelectedObject = toggle
+			GuiService.SelectedObject = focusTarget
 		end
 		return Enum.ContextActionResult.Sink
 	end
@@ -216,7 +213,7 @@ function StoreUI.Init()
 	then
 		return
 	end
-	local panel = StoreUI.CreatePanel("Store", -132, 80, "gold")
+	local panel = StoreUI.CreatePanel("Store", "gold")
 	if not panel then
 		return
 	end

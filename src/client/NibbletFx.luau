@@ -35,7 +35,7 @@ function NibbletFx.Init(lifetime: Instance)
 			return
 		end
 		wardrobeGui = child
-		local toggle = child:FindFirstChild("WardrobeToggle")
+		local toggle = playerGui:FindFirstChild("WardrobeToggle", true)
 		wardrobeToggle = if toggle and toggle:IsA("GuiButton") then toggle else nil
 	end
 	for _, child in playerGui:GetChildren() do
@@ -207,8 +207,9 @@ function NibbletFx.Init(lifetime: Instance)
 				local camera = workspace.CurrentCamera
 				local body = billboard.Adornee
 				if not wardrobeToggle and wardrobeGui then
-					-- The toggle is built after the Wardrobe gui is parented, so find it lazily.
-					local found = wardrobeGui:FindFirstChild("WardrobeToggle")
+					-- The toggle is built after the Wardrobe gui is parented and then docks on the HUD
+					-- rail, so find it lazily anywhere in PlayerGui.
+					local found = playerGui:FindFirstChild("WardrobeToggle", true)
 					wardrobeToggle = if found and found:IsA("GuiButton") then found else nil
 				end
 				local toggle = wardrobeToggle

@@ -83,24 +83,7 @@ function HudController.Label(parent: Instance, text: string): TextLabel
 	return label
 end
 
--- Toggles that live in their own ScreenGuis (Babies sits top-right); restyle them as one candy rail.
-local RAIL_BUTTONS: { [string]: string } =
-	{ Wardrobe = "purple", Shouts = "blue", BabiesUI = "pink" }
-
-local function styleRail(playerGui: PlayerGui)
-	local function restyle(item: Instance)
-		local kind = item.Parent and RAIL_BUTTONS[item.Parent.Name]
-		if kind and item:IsA("TextButton") and item.Parent:IsA("ScreenGui") then
-			UiStyle.Candy(item, kind)
-		end
-	end
-	playerGui.DescendantAdded:Connect(restyle)
-	for _, item in playerGui:GetDescendants() do
-		restyle(item)
-	end
-end
-
-local function showDailyButton(stack: Frame)
+local function showDailyButton(hud: ScreenGui)
 	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "HudController")
 	local claim = Startup.Wait(remotes, RemoteNames.ClaimDaily, "HudController")
 	if not claim or not claim:IsA("RemoteEvent") then
@@ -109,9 +92,6 @@ local function showDailyButton(stack: Frame)
 
 	local button = Instance.new("TextButton")
 	button.Name = "DailyButton"
-	button.LayoutOrder = 12
-	button.Size = UDim2.fromOffset(96, 44)
-	UiStyle.Candy(button, "gold")
 
 	local function updateButton()
 		local nextReward = player:GetAttribute("DailyNextReward")
@@ -157,101 +137,7 @@ local function showDailyButton(stack: Frame)
 		lastClaimAt = os.clock()
 		claim:FireServer()
 	end)
-	button.Parent = stack
-end
-
-local function showPopsLeaderboard(gui: ScreenGui, background: Color3)
-	local panel = Instance.new("Frame")
-	panel.Name = "PopsLeaderboard"
-	panel.AnchorPoint = Vector2.new(0, 0)
-	panel.Position = UDim2.fromOffset(8, 86)
-	panel.Size = UDim2.new(0.28, 0, 0, 18 * (Config.LeaderboardHudRows + 1))
-	panel.BackgroundColor3 = background
-	panel.BorderSizePixel = 0
-	panel.Parent = gui
-	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(160, math.huge)
-	limit.Parent = panel
-	local function fitSidebar()
-		panel.Visible = gui.AbsoluteSize.X >= 760
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitSidebar)
-	fitSidebar()
-
-	local heading = HudController.Label(panel, "Pops  Coins  Bangs")
-	heading.Size = UDim2.new(1, -8, 0, 18)
-	heading.Position = UDim2.fromOffset(4, 0)
-	heading.TextXAlignment = Enum.TextXAlignment.Left
-	heading.TextScaled = false
-	heading.TextSize = 12
-
-	local rows: { TextLabel } = {}
-	for index = 1, Config.LeaderboardHudRows do
-		local row = HudController.Label(panel, "")
-		row.Position = UDim2.fromOffset(4, 18 * index)
-		row.Size = UDim2.new(1, -8, 0, 18)
-		row.TextScaled = true
-		row.TextSize = 12
-		row.TextTruncate = Enum.TextTruncate.AtEnd
-		row.TextXAlignment = Enum.TextXAlignment.Left
-		local textSizeConstraint = Instance.new("UITextSizeConstraint")
-		textSizeConstraint.MaxTextSize = 12
-		textSizeConstraint.MinTextSize = 12
-		textSizeConstraint.Parent = row
-		rows[index] = row
-	end
-
-	task.spawn(function()
-		while gui.Parent do
-			local standings: { { name: string, displayName: string, pops: number, coins: number, bigBangs: number } } =
-				{}
-			for _, member in Players:GetPlayers() do
-				local pops = member:GetAttribute("Pops")
-				local bigBangs = member:GetAttribute("BigBangs")
-				local stats = member:FindFirstChild("leaderstats")
-				local cash = stats and stats:FindFirstChild("Cash")
-				if typeof(pops) == "number" then
-					table.insert(standings, {
-						name = member.Name,
-						displayName = if member.DisplayName == ""
-							then member.Name
-							else member.DisplayName,
-						pops = pops,
-						coins = if cash and cash:IsA("IntValue") then cash.Value else 0,
-						bigBangs = if typeof(bigBangs) == "number" then bigBangs else 0,
-					})
-				end
-			end
-			table.sort(standings, function(a, b)
-				return a.pops > b.pops or (a.pops == b.pops and a.name < b.name)
-			end)
-			local playerRank = 0
-			for rank, entry in standings do
-				if entry.name == player.Name then
-					playerRank = rank
-					break
-				end
-			end
-			for index, row in rows do
-				local rank = if index == #rows and playerRank > #rows then playerRank else index
-				local entry = standings[rank]
-				row.Text = if entry
-					then string.format(
-						"%d  %d  %d  #%d %s",
-						entry.pops,
-						entry.coins,
-						entry.bigBangs,
-						rank,
-						entry.displayName
-					)
-					else ""
-				row.TextColor3 = if entry and entry.name == player.Name
-					then Color3.fromRGB(255, 211, 65)
-					else Color3.new(1, 1, 1)
-			end
-			task.wait(Config.LeaderboardPollSeconds)
-		end
-	end)
+	UiStyle.DockMenu(hud, button, "DailyButton", "gold")
 end
 
 function HudController.Init()
@@ -277,9 +163,7 @@ function HudController.Init()
 	limit.Parent = bar
 
 	local banners = require(script.Parent.PopupQueue).TopBanners()
-	showPopsLeaderboard(gui, bar.BackgroundColor3)
-	styleRail(playerGui)
-	task.spawn(showDailyButton, banners)
+	task.spawn(showDailyButton, gui)
 	task.spawn(require(script.Parent.CodesUI).Init, gui)
 
 	local snackStorm = HudController.Label(banners, "")
@@ -301,36 +185,23 @@ function HudController.Init()
 
 	local coinPill = Instance.new("Frame")
 	coinPill.Name = "CoinPill"
-	coinPill.Size = UDim2.fromScale(0.37, 1)
+	coinPill.Size = UDim2.fromScale(0.4, 1)
 	coinPill.BackgroundColor3 = Color3.new(1, 1, 1)
 	coinPill.Parent = bar
 	UiStyle.Round(coinPill)
 	UiStyle.Outline(coinPill)
 	UiStyle.Gradient(coinPill, "gold")
 
-	local function pillText(text: string, size: UDim2, position: UDim2): TextLabel
-		local label = HudController.Label(coinPill, text)
-		label.Font = UiStyle.Font
-		label.TextColor3 = UiStyle.Ink
-		label.TextStrokeTransparency = 1
-		label.Size = size
-		label.Position = position
-		return label
-	end
-	local coins = pillText("Coins  ...", UDim2.fromScale(0.9, 0.46), UDim2.fromScale(0.05, 0.04))
-	local foodName = pillText("", UDim2.fromScale(0.9, 0.38), UDim2.fromScale(0.05, 0.54))
-	foodName.Name = "FoodName"
-
-	local function updateFoodName()
-		local level = player:GetAttribute("FoodLevel")
-		local food = if typeof(level) == "number" then Config.Foods[level] else nil
-		foodName.Text = (food or Config.Foods[1]).Id
-	end
-	player:GetAttributeChangedSignal("FoodLevel"):Connect(updateFoodName)
-	updateFoodName()
+	local coins = HudController.Label(coinPill, "Coins  ...")
+	coins.Font = UiStyle.Font
+	coins.TextColor3 = UiStyle.Ink
+	coins.TextStrokeTransparency = 1
+	coins.AnchorPoint = Vector2.new(0.5, 0.5)
+	coins.Position = UDim2.fromScale(0.5, 0.5)
+	coins.Size = UDim2.fromScale(0.88, 0.72)
 
 	local meter = Instance.new("Frame")
-	meter.Position = UDim2.fromScale(0.41, 0)
+	meter.Position = UDim2.fromScale(0.43, 0)
 	meter.Size = UDim2.fromScale(0.57, 1)
 	meter.BackgroundColor3 = UiStyle.Ink
 	meter.ClipsDescendants = true
@@ -522,7 +393,8 @@ function HudController.Init()
 			if prompt and pad and pad:IsA("BasePart") then
 				padBillboard.Adornee = pad
 				padBillboard.StudsOffsetWorldSpace = Vector3.yAxis * (pad.Size.Y / 2 + 3)
-				padPop.Text = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+				padPop.Text = if UserInputService.PreferredInput
+						== Enum.PreferredInput.Gamepad
 					then "Hold X to POP!"
 					else prompt.ActionText
 			end

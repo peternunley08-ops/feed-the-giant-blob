@@ -16,6 +16,7 @@ local Schedule = require(ReplicatedStorage.Shared.Schedule)
 local PopupQueue = require(script.Parent.PopupQueue)
 local Startup = require(script.Parent.Startup)
 local FrenzyFx = require(script.Parent.FrenzyFx)
+local UiStyle = require(script.Parent.UiStyle)
 
 local WHATS_NEW_CLOSE_ACTION = "LiveOpsWhatsNewClose"
 local CARD_WIDTH = 380
@@ -254,19 +255,14 @@ local function showAdminButton()
 		return
 	end
 
+	local hud = Startup.Wait(playerGui, "BlobHUD", "LiveOps")
+	if adminButton or not hud or not hud:IsA("ScreenGui") then
+		return
+	end
 	local button = Instance.new("TextButton")
 	button.Name = "AdminFeast"
-	button.AnchorPoint = Vector2.new(1, 0)
-	-- Top-right corner, stacked over Wake Gloop: clear of the phone thumbstick, hotbar and Wardrobe column.
-	button.Position = UDim2.new(1, -8, 0, 4)
-	button.Size = UDim2.fromOffset(100, 36)
-	button.BackgroundColor3 = DARK
-	button.Font = Enum.Font.FredokaOne
-	button.TextScaled = true
-	button.TextColor3 = ORANGE
-	button.Text = "Start Feast"
-	button.Parent = gui
-	round(button, 10)
+	button.Text = "Feast"
+	UiStyle.DockMenu(hud, button, "AdminFeast", "orange")
 	adminButton = button
 
 	local busy = false
@@ -278,7 +274,7 @@ local function showAdminButton()
 		remote:FireServer()
 		button.Text = "Sent!"
 		task.wait(BUTTON_FEEDBACK_SECONDS)
-		button.Text = "Start Feast"
+		button.Text = "Feast"
 		busy = false
 	end)
 end

@@ -7,6 +7,8 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 
 local Hud = require(script.Parent.HudController)
+local Startup = require(script.Parent.Startup)
+local UiStyle = require(script.Parent.UiStyle)
 
 local PlotVisit = {}
 
@@ -163,28 +165,15 @@ local function build()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Left edge, just below the screen's middle: clear of the top HUD (Y = 6..120), the
-	-- bottom-right THROW/Jump buttons, and the phone thumbstick's corner.
 	button = Instance.new("TextButton")
 	button.Name = "VisitBiggest"
 	button.Text = "Biggest"
-	button.AnchorPoint = Vector2.new(0, 0)
-	button.Position = UDim2.new(0, 8, 0.5, 30)
-	button.Size = UDim2.fromOffset(84, 44)
-	button.BackgroundColor3 = Color3.fromRGB(60, 150, 230)
-	button.Font = Enum.Font.FredokaOne
-	button.TextScaled = true
-	button.TextColor3 = Color3.new(1, 1, 1)
-	button.TextStrokeTransparency = 0.6
 	button.Visible = false
 	button.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = button
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 16
-	limit.MinTextSize = 12
-	limit.Parent = button
+	local hud = Startup.Wait(gui.Parent, "BlobHUD", "PlotVisit")
+	if hud and hud:IsA("ScreenGui") then
+		UiStyle.DockMenu(hud, button, "Biggest", "blue")
+	end
 
 	button.Activated:Connect(function()
 		if guide then

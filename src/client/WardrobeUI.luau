@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local WeeklyLimitedMath = require(ReplicatedStorage.Shared.WeeklyLimitedMath)
+local Startup = require(script.Parent.Startup)
 local UiStyle = require(script.Parent.UiStyle)
 
 local WardrobeUI = {}
@@ -129,10 +130,12 @@ local function build()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Left edge above the middle; Shouts and Visit Biggest stack below it.
 	local toggle = button(gui, "Wardrobe", UDim2.fromOffset(84, 44), PURPLE)
 	toggle.Name = "WardrobeToggle"
-	toggle.Position = UDim2.new(0, 8, 0.5, -68)
+	local hud = Startup.Wait(gui.Parent, "BlobHUD", "WardrobeUI")
+	if hud and hud:IsA("ScreenGui") then
+		UiStyle.DockMenu(hud, toggle, "Wardrobe", PURPLE)
+	end
 
 	panel = Instance.new("Frame")
 	panel.Name = "Panel"
@@ -146,6 +149,12 @@ local function build()
 	fit.MaxSize = Vector2.new(330, 470)
 	fit.Parent = panel
 	panel.Size = UDim2.fromScale(0.92, 0.84)
+	if UserInputService.TouchEnabled then
+		UiStyle.FitTouchPanel(panel)
+	end
+	if hud and hud:IsA("ScreenGui") then
+		UiStyle.RegisterPanel(hud, panel)
+	end
 	local header = UiStyle.Header(panel, "Wardrobe", "purple", function()
 		panel.Visible = false
 	end)

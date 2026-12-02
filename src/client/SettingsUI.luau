@@ -130,19 +130,11 @@ function SettingsUI.Init()
 	if not remote or not remote:IsA("RemoteEvent") then
 		return
 	end
-	local panel, toggle = StoreUI.CreatePanel("Settings", 0, TOUCH_PX, "purple", "⚙")
+	local panel, toggle = StoreUI.CreatePanel("Settings", "purple")
 	if not panel or not toggle then
 		return
 	end
 	panel.Selectable = false
-	if UserInputService.TouchEnabled then
-		toggle.LayoutOrder = 250
-	else
-		-- The former Music button slot below the right column.
-		toggle.AnchorPoint = Vector2.new(1, 0)
-		toggle.Position = UDim2.new(1, -8, 0, 86)
-		toggle.Size = UDim2.fromOffset(TOUCH_PX, TOUCH_PX)
-	end
 
 	-- Waits for a pause in changes, then saves all three at once (stays under the rate limit).
 	local sendToken = 0

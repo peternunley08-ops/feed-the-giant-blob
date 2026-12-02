@@ -38,6 +38,8 @@ local BLOCKING_PANELS: { [string]: { [string]: boolean } } = {
 	},
 	Wardrobe = { Panel = true },
 	BabiesUI = { Panel = true },
+	Shouts = { ShoutsGrid = true },
+	BigBangHUD = { Shade = true },
 }
 type Entry = {
 	id: string,
@@ -98,12 +100,7 @@ function PopupQueue.TopBanners(): Frame
 
 	local stack = Instance.new("Frame")
 	stack.AnchorPoint = Vector2.new(0.5, 0)
-	stack.Position = UDim2.new(
-		0.5,
-		0,
-		0,
-		if UserInputService.TouchEnabled then Config.Ui.TouchPanelTopPx else 86
-	)
+	stack.Position = UDim2.new(0.5, 0, 0, Config.Ui.BannerTopPx)
 	stack.Size = UDim2.new(1, -24, 0, 0)
 	stack.AutomaticSize = Enum.AutomaticSize.Y
 	stack.BackgroundTransparency = 1

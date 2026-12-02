@@ -10,6 +10,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local PopImpact = require(script.Parent.Dopamine.PopImpact)
+local Startup = require(script.Parent.Startup)
+local UiStyle = require(script.Parent.UiStyle)
 local player = Players.LocalPlayer
 local BigBangUI = {}
 
@@ -75,12 +77,17 @@ local function createHud()
 	gui.DisplayOrder = 12
 	gui.ResetOnSpawn = false
 
-	local bang = button(gui, "BIG BANG", 8, 222, 104, 38)
-	bang.BackgroundColor3 = gold
-	bang.TextColor3 = ink
-	local shapes = button(gui, "Shapes", 120, 222, 80, 38)
+	local bang = Instance.new("TextButton")
+	bang.Name = "BigBangToggle"
+	bang.Text = "Big Bang"
+	bang.Visible = false
+	local shapes = Instance.new("TextButton")
+	shapes.Name = "ShapesToggle"
+	shapes.Text = "Shapes"
+	shapes.Visible = false
 
 	local shade = Instance.new("TextButton")
+	shade.Name = "Shade"
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.BackgroundColor3 = ink
 	shade.BackgroundTransparency = 0.3
@@ -89,6 +96,17 @@ local function createHud()
 	shade.Selectable = false
 	shade.Visible = false
 	shade.Parent = gui
+
+	local playerGui = player:WaitForChild("PlayerGui")
+	local hud = Startup.Wait(playerGui, "BlobHUD", "BigBangUI")
+	if hud and hud:IsA("ScreenGui") then
+		UiStyle.DockMenu(hud, bang, "BigBang", "gold")
+		UiStyle.DockMenu(hud, shapes, "Shapes", "purple")
+		UiStyle.RegisterPanel(hud, shade)
+	else
+		bang.Parent = gui
+		shapes.Parent = gui
+	end
 
 	local panel = Instance.new("Frame")
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
