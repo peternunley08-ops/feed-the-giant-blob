@@ -49,6 +49,8 @@ export type Data = {
 	FizzySodaEndsAt: number,
 	NextPopDouble: boolean,
 	DailyStreak: number,
+	DailyLoginCount: number,
+	DailyGoalClaimed: boolean,
 	AdventDoors: { Year: number, Mask: number, GiftClaimed: boolean },
 	LastDailyClaim: number,
 	-- Daily Streak 2.0 (M5): weekly streak savers, Day 7 mutation flag, and unlocked cosmetics.
@@ -149,6 +151,8 @@ local TEMPLATE: Data = {
 	FizzySodaEndsAt = 0,
 	NextPopDouble = false,
 	DailyStreak = 0,
+	DailyLoginCount = 0,
+	DailyGoalClaimed = false,
 	AdventDoors = { Year = 0, Mask = 0, GiftClaimed = false },
 	LastDailyClaim = 0,
 	-- Daily Streak 2.0 (M5): players start with a weekly saver; Cosmetics stores unlocked ids.

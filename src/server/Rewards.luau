@@ -9,6 +9,7 @@ local DailyMath = require(ReplicatedStorage.Shared.DailyMath)
 local NewYearMath = require(ReplicatedStorage.Shared.NewYearMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local SafeTick = require(script.Parent.SafeTick)
+local Babies = require(script.Parent.Babies)
 local PlayerData = require(script.Parent.PlayerData)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 local Wardrobe = require(script.Parent.Wardrobe)
@@ -107,10 +108,22 @@ end
 local function syncAttributes(player: Player, data: PlayerData.Data, now: number): StreakState
 	local state = evaluateStreak(data, now)
 	local nextReward = rewardFor(state, data, now)
+	local loginCount = DailyMath.SanitizeLoginCount(data.DailyLoginCount, data.DailyStreak)
+	if data.DailyLoginCount ~= loginCount then
+		data.DailyLoginCount = loginCount
+	end
+	local goalClaimed = data.DailyGoalClaimed == true
+	data.DailyGoalClaimed = goalClaimed
+	local nextAt = if state.ready or data.LastDailyClaim <= 0
+		then 0
+		else data.LastDailyClaim + SECONDS_PER_DAY
 	player:SetAttribute("DailyStreak", state.displayStreak)
 	player:SetAttribute("DailyReady", state.ready)
 	player:SetAttribute("StreakSavers", data.StreakSavers)
 	player:SetAttribute("DailyNextReward", nextReward)
+	player:SetAttribute("DailyNextAt", nextAt)
+	player:SetAttribute("DailyLoginCount", loginCount)
+	player:SetAttribute("DailyGoalClaimed", goalClaimed)
 	player:SetAttribute("GuaranteedMutation", data.GuaranteedMutation)
 	return state
 end
@@ -144,6 +157,7 @@ local function claimDaily(player: Player)
 	if state.usesSaver then
 		data.StreakSavers = math.max(0, data.StreakSavers - 1)
 	end
+	data.DailyLoginCount = DailyMath.SanitizeLoginCount(data.DailyLoginCount, data.DailyStreak) + 1
 	data.DailyStreak = state.nextDay
 	data.LastDailyClaim = now
 
@@ -156,14 +170,40 @@ local function claimDaily(player: Player)
 		Wardrobe.Grant(player, Config.DailyDay7HatId) -- unlocks it in the open Wardrobe now
 	end
 
+	local unlockedGoal = false
+	if DailyMath.ShouldGrantGoal(data.DailyLoginCount, data.DailyGoalClaimed == true) then
+		if Babies.GrantExclusiveBaby(player, Config.DailyGoal.BabyId, Config.DailyGoal.Rarity) then
+			data.DailyGoalClaimed = true
+			unlockedGoal = true
+			PlayerData.Save(player)
+		end
+	end
+
 	syncAttributes(player, data, now)
 	Badges.CheckMilestones(player, data)
 	player:SetAttribute("DailyLastClaimedDay", state.nextDay)
 	player:SetAttribute("DailyLastClaimedCoins", reward)
 	player:SetAttribute("DailyUsedSaver", state.usesSaver)
+	player:SetAttribute("DailyLastUnlockedGoal", unlockedGoal)
 	local claimedId = player:GetAttribute("DailyClaimedId")
 	local nextClaimedId = if typeof(claimedId) == "number" then claimedId + 1 else 1
 	player:SetAttribute("DailyClaimedId", nextClaimedId)
+end
+
+-- Studio-only helper for testing the 28-day goal progress and one-time unlock.
+function Rewards.StudioSetLoginCount(player: Player, count: number, claimed: boolean?)
+	if not RunService:IsStudio() then
+		return
+	end
+	local data = PlayerData.Get(player)
+	if not data or typeof(count) ~= "number" or count ~= count then
+		return
+	end
+	data.DailyLoginCount = math.max(0, math.floor(count))
+	if claimed ~= nil then
+		data.DailyGoalClaimed = claimed == true
+	end
+	syncAttributes(player, data, os.time())
 end
 
 -- Studio-only helper for testing streak timing and weekly savers from the server command bar.

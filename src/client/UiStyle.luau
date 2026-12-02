@@ -389,7 +389,7 @@ local function getState(hud: ScreenGui): DockState
 		for _, entry in state.moreItems do
 			if entry.button.Parent == moreScroll and entry.button.Visible then
 				visibleCount += 1
-				if entry.attention then
+				if entry.attention and entry.button:GetAttribute("NeedsAttention") ~= false then
 					attention = true
 				end
 			end
@@ -516,6 +516,7 @@ function UiStyle.DockMenu(hud: ScreenGui, button: TextButton, id: string, kind: 
 		button.Parent = state.moreScroll
 		table.insert(state.moreItems, { button = button, attention = slot.Attention == true })
 		button:GetPropertyChangedSignal("Visible"):Connect(state.refresh)
+		button:GetAttributeChangedSignal("NeedsAttention"):Connect(state.refresh)
 		button.Activated:Connect(function()
 			state.morePanel.Visible = false
 		end)

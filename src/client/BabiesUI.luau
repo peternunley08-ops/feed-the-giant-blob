@@ -355,16 +355,22 @@ function BabiesUI.Init()
 			local group = section(collection, order)
 			list(group)
 			row(group, rarity.Id, 26).TextColor3 = colors[rarity.Id]
+			-- The daily-goal exclusive is never rollable, so it only gets a tile once owned.
+			local names = rarity.Babies
+			if rarity.Id == Config.DailyGoal.Rarity and counts[Config.DailyGoal.BabyId] then
+				names = table.clone(names)
+				table.insert(names, Config.DailyGoal.BabyId)
+			end
 			local grid = section(group, 1)
 			grid.AutomaticSize = Enum.AutomaticSize.None
-			grid.Size = UDim2.new(1, 0, 0, math.ceil(#rarity.Babies / 2) * 74 - 6)
+			grid.Size = UDim2.new(1, 0, 0, math.ceil(#names / 2) * 74 - 6)
 			local layout = Instance.new("UIGridLayout")
 			layout.CellSize = UDim2.new(0.5, -3, 0, 68)
 			layout.CellPadding = UDim2.fromOffset(6, 6)
 			layout.FillDirectionMaxCells = 2
 			layout.SortOrder = Enum.SortOrder.LayoutOrder
 			layout.Parent = grid
-			for index, name in rarity.Babies do
+			for index, name in names do
 				local count = counts[name]
 				local card = row(
 					grid,
@@ -512,7 +518,9 @@ function BabiesUI.Init()
 				return
 			end
 			for _, rarity in Config.BabyRarities do
-				if rarity.Id ~= rarityId or not table.find(rarity.Babies, baby) then
+				local exclusive = baby == Config.DailyGoal.BabyId
+					and rarity.Id == Config.DailyGoal.Rarity
+				if rarity.Id ~= rarityId or not (exclusive or table.find(rarity.Babies, baby)) then
 					continue
 				end
 				if reveal then

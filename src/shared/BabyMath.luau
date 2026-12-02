@@ -14,6 +14,9 @@ function BabyMath.GetRarity(rarityId: string)
 end
 
 function BabyMath.FindBaby(babyId: string)
+	if babyId == Config.DailyGoal.BabyId then
+		return BabyMath.GetRarity(Config.DailyGoal.Rarity)
+	end
 	for _, rarity in Config.BabyRarities do
 		if table.find(rarity.Babies, babyId) then
 			return rarity

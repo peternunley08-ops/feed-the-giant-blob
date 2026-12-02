@@ -33,4 +33,69 @@ function DailyMath.UtcWeekIndex(now: number): number
 	return (now - MONDAY_EPOCH_OFFSET) // SECONDS_PER_WEEK
 end
 
+-- Normalizes DailyLoginCount on load; old saves with an existing streak keep those days.
+function DailyMath.SanitizeLoginCount(rawCount: any, dailyStreak: any): number
+	if
+		typeof(rawCount) == "number"
+		and rawCount == rawCount
+		and rawCount > 0
+		and rawCount < math.huge
+	then
+		return math.floor(rawCount)
+	end
+	if
+		typeof(dailyStreak) == "number"
+		and dailyStreak == dailyStreak
+		and dailyStreak > 0
+		and dailyStreak < math.huge
+	then
+		return math.floor(dailyStreak)
+	end
+	return 0
+end
+
+-- Returns clamped progress (0..goal), goal days, and remaining logins needed.
+function DailyMath.GoalProgress(loginCount: number, goalDays: number?): (number, number, number)
+	local goal = math.max(1, math.floor(goalDays or Config.DailyGoal.Days))
+	local safe = if typeof(loginCount) == "number"
+			and loginCount == loginCount
+			and loginCount > 0
+			and loginCount < math.huge
+		then math.floor(loginCount)
+		else 0
+	local clamped = math.min(safe, goal)
+	return clamped, goal, math.max(0, goal - clamped)
+end
+
+-- True only when the player has reached the goal and has not received the one-time reward yet.
+function DailyMath.ShouldGrantGoal(
+	loginCount: number,
+	alreadyClaimed: boolean,
+	goalDays: number?
+): boolean
+	if alreadyClaimed then
+		return false
+	end
+	local clamped, goal = DailyMath.GoalProgress(loginCount, goalDays)
+	return clamped >= goal
+end
+
+function DailyMath.GoalPromptText(
+	loginCount: number,
+	claimed: boolean,
+	itemName: string,
+	goalDays: number?
+): string
+	if claimed then
+		return "Unlocked! " .. itemName .. " is in your Babies!"
+	end
+	local _, _, remaining = DailyMath.GoalProgress(loginCount, goalDays)
+	if remaining <= 0 then
+		return "Claim your daily reward to unlock " .. itemName .. "!"
+	elseif remaining == 1 then
+		return "1 more daily login and it's yours!"
+	end
+	return string.format("%d more daily logins and it's yours!", remaining)
+end
+
 return table.freeze(DailyMath)

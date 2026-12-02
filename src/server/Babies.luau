@@ -207,6 +207,17 @@ local function grantBaby(player: Player, data: PlayerData.Data, rarity: string, 
 	player:SetAttribute("LastHatchedEventId", (player:GetAttribute("LastHatchedEventId") or 0) + 1)
 end
 
+-- Grants a server-decided exclusive baby directly (e.g. 28-day daily login milestone).
+function Babies.GrantExclusiveBaby(player: Player, babyId: string, rarityId: string): boolean
+	local data = PlayerData.Get(player)
+	local rarity = BabyMath.FindBaby(babyId)
+	if not data or not rarity or rarity.Id ~= rarityId then
+		return false
+	end
+	grantBaby(player, data, rarity.Id, babyId)
+	return true
+end
+
 local function hatchEgg(player: Player, eggIndex: number)
 	local data = PlayerData.Get(player)
 	local egg = if data then data.Eggs[eggIndex] else nil
