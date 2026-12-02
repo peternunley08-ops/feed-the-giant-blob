@@ -80,9 +80,8 @@ local function liveBlob(viewport: ViewportFrame): RBXScriptConnection?
 	blob.Parent = viewport
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 40
-	-- 2.8 radii fills a 40 degree view with a little margin.
-	camera.CFrame =
-		CFrame.lookAt(box.Position + Vector3.new(0, 0, size.Magnitude * 1.4), box.Position)
+	-- 1.9 heights away, a 40 degree view shows the blob about 70% tall.
+	camera.CFrame = CFrame.lookAt(box.Position + Vector3.new(0, 0, size.Y * 1.9), box.Position)
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
 	if PopImpact.ReducedMotion() then
@@ -169,14 +168,14 @@ local function build(): ScreenGui
 	welcome.BackgroundTransparency = 1
 	welcome.Parent = card
 	local viewport = Instance.new("ViewportFrame")
-	viewport.Size = UDim2.fromScale(1, 0.75)
+	viewport.Size = UDim2.new(1, 0, 1, -settings.HelloPx)
 	viewport.BackgroundTransparency = 1
 	viewport.Ambient = Color3.fromRGB(200, 200, 210)
 	viewport.LightDirection = Vector3.new(-1, -1, -1)
 	viewport.Parent = welcome
 	local hello = text(welcome, "Welcome to Feed the Giant Blob!", 30)
-	hello.Position = UDim2.fromScale(0, 0.75)
-	hello.Size = UDim2.fromScale(1, 0.25)
+	hello.Position = UDim2.new(0, 0, 1, -settings.HelloPx)
+	hello.Size = UDim2.new(1, 0, 0, settings.HelloPx)
 
 	local notes = Instance.new("ScrollingFrame")
 	notes.Position = welcome.Position

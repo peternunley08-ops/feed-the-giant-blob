@@ -935,6 +935,7 @@ local Config = {
 		MaxSize = Vector2.new(440, 400), -- card cap on big screens; phones use 92% of the safe area
 		TitlePx = 56, -- title strip height
 		ButtonPx = 60, -- Play! row height (thumb target is at least 48 px)
+		HelloPx = 34, -- the welcome line; the live blob gets the rest of the middle
 		NotesTextPx = 20,
 		LoadingWaitSeconds = 15, -- waits for the loading screen to fade, at most this long
 		SwayRadians = 0.35, -- the live blob turns gently left and right
