@@ -2,6 +2,11 @@
   "name": "feed-the-giant-blob",
   "tree": {
     "$className": "DataModel",
+    "ReplicatedFirst": {
+      "FirstLoad": {
+        "$path": "src/firstload"
+      }
+    },
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
