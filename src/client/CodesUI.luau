@@ -58,7 +58,9 @@ function CodesUI.Init(gui: ScreenGui)
 	if not panel or not toggle then
 		return
 	end
-	panel.Size = UDim2.new(0.9, 0, 1, -100)
+	if not UserInputService.TouchEnabled then
+		panel.Size = UDim2.new(0.9, 0, 1, -100)
+	end
 	panel.Selectable = false
 
 	local input = Instance.new("TextBox")

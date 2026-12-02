@@ -107,7 +107,7 @@ local function banner(name: string, height: number, color: Color3): TextLabel
 	return result
 end
 
--- The hourly warning lives outside TopBanners so it still shows during tutorial and panels.
+-- The hourly warning can still show during the tutorial.
 local function warningStrip(playerGui: Instance): TextLabel
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "GloopWarning"
@@ -115,8 +115,8 @@ local function warningStrip(playerGui: Instance): TextLabel
 	gui.DisplayOrder = settings.WarningHudDisplayOrder
 	gui.Parent = playerGui
 	local height = settings.WarningHudHeight
-	local result =
-		label(gui, UDim2.new(1, -24, 0, height), UDim2.new(0.5, 0, 0, settings.WarningHudOffsetY))
+	local top = if TOUCH then Config.Ui.TouchPanelTopPx else settings.WarningHudOffsetY
+	local result = label(gui, UDim2.new(1, -24, 0, height), UDim2.new(0.5, 0, 0, top))
 	result.Name = "GloopWarning"
 	result.AnchorPoint = Vector2.new(0.5, 0)
 	result.BackgroundColor3 = PURPLE
@@ -329,7 +329,7 @@ local function render(w: Widgets, now: number, refreshTimers: boolean)
 	local awake = state == "Awake"
 	local show = player:GetAttribute("TutorialDone") == true and not PopupQueue.IsTopPanelOpen()
 	local wasWarning, wasPanel = w.warning.Visible, w.panel.Visible
-	w.warning.Visible = state == "Warning"
+	w.warning.Visible = state == "Warning" and (not TOUCH or not PopupQueue.IsTopPanelOpen())
 	if (refreshTimers or not wasWarning) and w.warning.Visible then
 		w.warning.Text = ("The Great Gloop wakes in %s! Run to the plaza!"):format(
 			clock(number("GloopWakesAt") - now)
