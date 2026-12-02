@@ -140,17 +140,16 @@ function BlobGuideMath.TargetPosition(
 		return Config.Season.Scenes.Lake.Center, "Frozen Lake"
 	elseif id == "Market" then
 		return Config.Season.Scenes.Market.Center, "Winter Market"
-	elseif id == "SkyIslands" or id == "HillsideLodge" then
-		local idx = if id == "SkyIslands" then 2 else 3
-		if safe >= idx then
-			local dest = if idx == 2
-				then Config.Season.Islands.Deck.Center
-				else Config.Season.Lodge.Center
-			return dest, if idx == 2 then "Sky Islands" else "Hillside Lodge"
+	else
+		local idx = WorldMath.IndexById(id)
+		local entry = if idx and idx >= 2 then WorldMath.ByIndex(idx) else nil
+		if idx and entry then
+			if safe >= idx then
+				return WorldMath.Destination(id), entry.Name
+			end
+			local gate = WorldMath.GateCFrame(id)
+			return if gate then gate.Position else nil, entry.Name .. " Gate"
 		end
-		local gate = WorldMath.GateCFrame(id)
-		return if gate then gate.Position else nil,
-			if idx == 2 then "Sky Islands Gate" else "Hillside Lodge Gate"
 	end
 	return nil, nil
 end

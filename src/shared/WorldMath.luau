@@ -1,6 +1,6 @@
 --!strict
--- Pure rules and gate geometry for Worlds v1 (issue #301):
--- Spawn (1x) -> Sky Islands (1.5x, 900 coins) -> Hillside Lodge (2.25x, 4,500 coins).
+-- Pure rules and gate geometry for all-year Worlds (issues #301, #321):
+-- Spawn (1x) -> Sky Islands (1.5x, 900) -> Hillside Lodge (2.25x, 4,500) -> Candy Cliffs (3.4x, 20,000).
 
 local Config = require(script.Parent.Config)
 local LodgeMath = require(script.Parent.LodgeMath)
@@ -18,14 +18,24 @@ export type WorldEntry = {
 local WorldMath = {}
 local LIST = Config.Worlds.List :: { WorldEntry }
 
+local function flatDist(a: Vector3, b: Vector3): number
+	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+
+local function inHillZone(position: Vector3, cfg: LodgeMath.LodgeCfg, zoneRadius: number): boolean
+	if flatDist(position, cfg.Center) <= zoneRadius then
+		return true
+	end
+	local rel = LodgeMath.baseCFrame(cfg):PointToObjectSpace(Vector3.new(position.X, 0, position.Z))
+	return math.abs(rel.X) <= cfg.StairWidth / 2 + 2
+		and rel.Z >= cfg.StairStartZ - 0.5
+		and rel.Z <= 0
+end
+
 -- World geometry and unlocks are shared by both looks.
 function WorldMath.Style(christmas: boolean?): "holiday" | "all-year"
 	local isHoliday = if christmas == nil then Config.Season.Christmas else christmas
 	return if isHoliday then "holiday" else "all-year"
-end
-
-local function flatDist(a: Vector3, b: Vector3): number
-	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
 end
 
 function WorldMath.Count(): number
@@ -118,30 +128,39 @@ function WorldMath.GateCFrame(worldId: string): CFrame?
 	elseif worldId == "HillsideLodge" then
 		return LodgeMath.baseCFrame(Config.Season.Lodge)
 			* CFrame.new(0, 0, entry.GateOffsetZ or -31.5)
+	elseif worldId == "CandyCliffs" then
+		return LodgeMath.baseCFrame(Config.Worlds.CandyCliffs)
+			* CFrame.new(0, 0, entry.GateOffsetZ or -31.5)
 	end
 	return nil
 end
 
--- Returns which world zone `position` is physically inside (1 = Spawn, 2 = Sky Islands, 3 = Hillside Lodge).
+-- Wayfinder destination once a world is unlocked.
+function WorldMath.Destination(worldId: string): Vector3?
+	if worldId == "SkyIslands" then
+		return Config.Season.Islands.Deck.Center
+	elseif worldId == "HillsideLodge" then
+		return Config.Season.Lodge.Center
+	elseif worldId == "CandyCliffs" then
+		local cfg = Config.Worlds.CandyCliffs
+		return cfg.Center + Vector3.new(0, cfg.HillHeight, 0)
+	end
+	return nil
+end
+
+-- Returns which world zone `position` is physically inside (1 = Spawn, 2..4 = gated worlds).
 function WorldMath.ZoneIndexAt(position: Vector3): number
 	local sky = LIST[2]
 	if sky and flatDist(position, Config.Season.Islands.Deck.Center) <= (sky.ZoneRadius or 21) then
 		return 2
 	end
 	local lodge = LIST[3]
-	if lodge then
-		local cfg = Config.Season.Lodge
-		if flatDist(position, cfg.Center) <= (lodge.ZoneRadius or 24) then
-			return 3
-		end
-		local base = LodgeMath.baseCFrame(cfg)
-		local rel = base:PointToObjectSpace(Vector3.new(position.X, 0, position.Z))
-		local onStairs = math.abs(rel.X) <= cfg.StairWidth / 2 + 2
-			and rel.Z >= cfg.StairStartZ - 0.5
-			and rel.Z <= 0
-		if onStairs then
-			return 3
-		end
+	if lodge and inHillZone(position, Config.Season.Lodge, lodge.ZoneRadius or 24) then
+		return 3
+	end
+	local candy = LIST[4]
+	if candy and inHillZone(position, Config.Worlds.CandyCliffs, candy.ZoneRadius or 24) then
+		return 4
 	end
 	return 1
 end
