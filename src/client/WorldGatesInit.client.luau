@@ -8,7 +8,7 @@ local SkyIslands = require(script.Parent.SkyIslands)
 local WorldGates = require(script.Parent.WorldGates)
 
 local map = Startup.Wait(workspace, "Map", "WorldGatesInit")
-local ground = if map then map:FindFirstChild("Ground") else nil
+local ground = Startup.Wait(map, "Ground", "WorldGatesInit")
 
 local worldsFolder = Instance.new("Folder")
 worldsFolder.Name = "WorldZones"

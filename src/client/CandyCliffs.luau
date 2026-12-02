@@ -108,7 +108,7 @@ function CandyCliffs.build(parentFolder: Folder, ground: Instance?)
 
 	-- Walkable pastel candy stairs + solid handrails.
 	for _, step in LodgeMath.stairSteps(CFG) do
-		local h = step.rise + (if step.index == 1 then skirt else 0.8)
+		local h = step.topY + skirt -- reach down to the ground so no step floats
 		local body = B.part(
 			Block,
 			Vector3.new(CFG.StairWidth, h, step.depth + 0.2),
