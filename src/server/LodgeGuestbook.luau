@@ -50,10 +50,6 @@ local function buildSeats(lodgeBase: CFrame)
 end
 
 function LodgeGuestbook.Init()
-	if not Config.Season.Christmas then
-		return
-	end
-
 	local surfaces: { Instance } = { workspace.Terrain }
 	local map = workspace:FindFirstChild("Map")
 	local ground = map and map:FindFirstChild("Ground")

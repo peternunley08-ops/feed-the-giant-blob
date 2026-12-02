@@ -8,7 +8,9 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local SkyIslandsMath = require(ReplicatedStorage.Shared.SkyIslandsMath)
+local WorldMath = require(ReplicatedStorage.Shared.WorldMath)
 local BlobmasParts = require(script.Parent.BlobmasParts)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local SoundFx = require(script.Parent.SoundFx)
 
 local CFG = Config.Season.Islands
@@ -31,6 +33,8 @@ local WOOD = Color3.fromRGB(120, 82, 52)
 local WOOD_DARK = Color3.fromRGB(82, 54, 36)
 local BRASS = Color3.fromRGB(212, 172, 78)
 local COCOA = Color3.fromRGB(72, 42, 24)
+local GRASS = Color3.fromRGB(92, 188, 92)
+local CLOUD_STONE = Color3.fromRGB(238, 246, 255)
 
 type IslandAnim = {
 	center: Vector3,
@@ -167,20 +171,40 @@ local function addStardustRing(
 	return parts, ringY, ringR
 end
 
-local function addMiniPine(B: BlobmasParts.Builder, base: CFrame, scale: number, rng: Random)
+local function addMiniPine(
+	B: BlobmasParts.Builder,
+	base: CFrame,
+	scale: number,
+	rng: Random,
+	holiday: boolean
+)
 	B.disc(base, 0, 1.4 * scale, 0.9 * scale, TRUNK)
 	local y = 1.2 * scale
 	for i, w in { 4.4, 3.1 } do
 		local width, height = w * scale, 2.2 * scale
 		B.disc(base, y, height, width, if i == 1 then PINE else PINE_DARK)
-		B.disc(base, y + height - 0.2 * scale, 0.35 * scale, width * 0.85, SNOW, Enum.Material.Snow)
-		local a = rng:NextNumber(0, 2 * math.pi)
-		local pos =
-			CFrame.new(math.cos(a) * width * 0.48, y + height * 0.45, math.sin(a) * width * 0.48)
-		B.bulb(base * pos, BlobmasParts.pick(rng, BULBS), 0.48 * scale)
+		if holiday then
+			B.disc(
+				base,
+				y + height - 0.2 * scale,
+				0.35 * scale,
+				width * 0.85,
+				SNOW,
+				Enum.Material.Snow
+			)
+			local a = rng:NextNumber(0, 2 * math.pi)
+			local pos = CFrame.new(
+				math.cos(a) * width * 0.48,
+				y + height * 0.45,
+				math.sin(a) * width * 0.48
+			)
+			B.bulb(base * pos, BlobmasParts.pick(rng, BULBS), 0.48 * scale)
+		end
 		y += height * 0.78
 	end
-	B.bulb(base * CFrame.new(0, y + 0.35 * scale, 0), WARM_GLOW, 0.65 * scale)
+	if holiday then
+		B.bulb(base * CFrame.new(0, y + 0.35 * scale, 0), WARM_GLOW, 0.65 * scale)
+	end
 end
 
 local function addBrazier(B: BlobmasParts.Builder, base: CFrame, effects: { Instance })
@@ -197,17 +221,20 @@ end
 
 local function buildSmallIsland(
 	B: BlobmasParts.Builder,
-	spec: { Center: Vector3, Radius: number, Seed: number }
+	spec: { Center: Vector3, Radius: number, Seed: number },
+	holiday: boolean
 ): IslandAnim
 	local rng, base, r = Random.new(spec.Seed), CFrame.new(spec.Center), spec.Radius
-	solid(B.disc(base, -1.2, 1.2, r * 2, SNOW, Enum.Material.Snow))
-	addUnderside(B, spec.Center, r, 3, rng)
+	local topColor = if holiday then SNOW else GRASS
+	local topMat = if holiday then Enum.Material.Snow else Enum.Material.Grass
+	solid(B.disc(base, -1.2, 1.2, r * 2, topColor, topMat))
+	addUnderside(B, spec.Center, r, if holiday then 3 else 0, rng)
 	local effects: { Instance } = {}
 	local ringParts, ringY, ringR = addStardustRing(B, spec.Center, r, effects)
 	for i = 1, 2 do
 		local a = rng:NextNumber(0, math.pi) + i * math.pi
 		local at = base * CFrame.new(math.cos(a) * r * 0.55, 0, math.sin(a) * r * 0.55)
-		addMiniPine(B, at, rng:NextNumber(0.85, 1.15), rng)
+		addMiniPine(B, at, rng:NextNumber(0.85, 1.15), rng, holiday)
 	end
 	addBrazier(B, base * CFrame.new(r * 0.12, 0, -r * 0.15), effects)
 	return {
@@ -271,13 +298,19 @@ local function addCocoaTable(B: BlobmasParts.Builder, base: CFrame, effects: { I
 	end
 end
 
-local function buildCocoaDeck(B: BlobmasParts.Builder, entranceAngle: number): IslandAnim
+local function buildCocoaDeck(
+	B: BlobmasParts.Builder,
+	entranceAngle: number,
+	holiday: boolean
+): IslandAnim
 	local spec = CFG.Deck
 	local rng, r, base = Random.new(spec.Seed), spec.Radius, CFrame.new(spec.Center)
-	-- Solid snow rim + slightly raised wooden deck floor so stepping onto the deck feels crisp.
-	solid(B.disc(base, -1.25, 1.2, r * 2, SNOW, Enum.Material.Snow))
+	-- Solid grass/snow rim + slightly raised wooden deck floor so stepping onto the deck feels crisp.
+	local topColor = if holiday then SNOW else GRASS
+	local topMat = if holiday then Enum.Material.Snow else Enum.Material.Grass
+	solid(B.disc(base, -1.25, 1.2, r * 2, topColor, topMat))
 	solid(B.disc(base, -0.5, 0.5, r * 1.72, WOOD, Enum.Material.WoodPlanks))
-	addUnderside(B, spec.Center, r, 4, rng)
+	addUnderside(B, spec.Center, r, if holiday then 4 else 0, rng)
 
 	local effects: { Instance } = {}
 	local ringParts, ringY, ringR = addStardustRing(B, spec.Center, r, effects)
@@ -303,13 +336,15 @@ local function buildCocoaDeck(B: BlobmasParts.Builder, entranceAngle: number): I
 		local edgeCF = base * CFrame.lookAt(mid, Vector3.zero)
 		if i ~= 1 then
 			B.part(Block, Vector3.new(span, 0.35, 0.35), edgeCF * CFrame.new(0, 2.7, 0), WOOD_DARK)
-			B.part(
-				Block,
-				Vector3.new(span, 0.22, 0.42),
-				edgeCF * CFrame.new(0, 2.95, 0),
-				SNOW,
-				Enum.Material.Snow
-			)
+			if holiday then
+				B.part(
+					Block,
+					Vector3.new(span, 0.22, 0.42),
+					edgeCF * CFrame.new(0, 2.95, 0),
+					SNOW,
+					Enum.Material.Snow
+				)
+			end
 		end
 		local roofCF = base
 			* CFrame.lookAt(
@@ -317,13 +352,15 @@ local function buildCocoaDeck(B: BlobmasParts.Builder, entranceAngle: number): I
 				Vector3.new(0, postH + 3.4, 0)
 			)
 		B.part(Block, Vector3.new(span * 0.68, 0.4, gazR * 1.05), roofCF, WOOD)
-		B.part(
-			Block,
-			Vector3.new(span * 0.66, 0.32, gazR * 1.02),
-			roofCF * CFrame.new(0, 0.34, 0),
-			SNOW,
-			Enum.Material.Snow
-		)
+		if holiday then
+			B.part(
+				Block,
+				Vector3.new(span * 0.66, 0.32, gazR * 1.02),
+				roofCF * CFrame.new(0, 0.34, 0),
+				SNOW,
+				Enum.Material.Snow
+			)
+		end
 		B.bulb(edgeCF * CFrame.new(0, postH - 0.3, 0), WARM_GLOW, 0.65)
 	end
 	makeLight(
@@ -346,7 +383,8 @@ local function buildCocoaDeck(B: BlobmasParts.Builder, entranceAngle: number): I
 			B,
 			base * CFrame.new(math.cos(pa) * (r - 1.5), 0, math.sin(pa) * (r - 1.5)),
 			0.85,
-			rng
+			rng,
+			holiday
 		)
 	end
 
@@ -395,11 +433,13 @@ end
 local function buildSteppingStones(
 	B: BlobmasParts.Builder,
 	slots: { SkyIslandsMath.StoneSlot },
-	playChime: (Vector3, number) -> ()
+	playChime: (Vector3, number) -> (),
+	holiday: boolean
 ): { StoneAnim }
 	local player = Players.LocalPlayer
 	local anims: { StoneAnim } = {}
 	local lastHit: { [number]: number } = {}
+	local stoneColor = if holiday then FROST else CLOUD_STONE
 	for _, slot in slots do
 		local cf = CFrame.new(slot.position - Vector3.new(0, STONES.StoneHeight / 2, 0)) * UPRIGHT
 		local top = solid(
@@ -407,7 +447,7 @@ local function buildSteppingStones(
 				Cylinder,
 				Vector3.new(STONES.StoneHeight, STONES.StoneWidth, STONES.StoneWidth),
 				cf,
-				FROST,
+				stoneColor,
 				Enum.Material.Glass
 			)
 		)
@@ -452,9 +492,7 @@ function SkyIslands.covers(p: Vector3): boolean
 end
 
 function SkyIslands.build(decorFolder: Folder)
-	if not Config.Season.Christmas then
-		return
-	end
+	local holiday = WorldMath.Style() == "holiday"
 	local folder = Instance.new("Folder")
 	folder.Name = "SkyIslands"
 	folder.Parent = decorFolder
@@ -471,15 +509,15 @@ function SkyIslands.build(decorFolder: Folder)
 		turns = STONES.Turns,
 	})
 	local entranceAngle = if #slots > 0 then slots[#slots].angle else STONES.StartAngle
-	local islands: { IslandAnim } = { buildCocoaDeck(B, entranceAngle) }
+	local islands: { IslandAnim } = { buildCocoaDeck(B, entranceAngle, holiday) }
 	for _, spec in CFG.Small do
-		table.insert(islands, buildSmallIsland(B, spec))
+		table.insert(islands, buildSmallIsland(B, spec, holiday))
 	end
 	local voices, playChime = makeChimePool()
 	-- Stones hold still so every player stands on the same spot; only their glowing rims bob.
 	-- shortcut: the colliders exist on clients only (characters are client-owned, so this
 	-- works); add server colliders if a server-owned assembly ever needs to land here.
-	local stones = buildSteppingStones(B, slots, playChime)
+	local stones = buildSteppingStones(B, slots, playChime, holiday)
 	local deckCenter = CFG.Deck.Center
 	local grouped = false
 
@@ -499,13 +537,16 @@ function SkyIslands.build(decorFolder: Folder)
 			return
 		end
 		local camPos, now = camera.CFrame.Position, workspace:GetServerTimeNow()
+		local reduced = PopImpact.ReducedMotion()
 		local spin = now * CFG.RingSpinSpeed
 
 		if (camPos - deckCenter).Magnitude <= CFG.CullDistance then
 			local w = 2 * math.pi * STONES.RimBobHz
 			for _, stone in stones do
 				-- The rim is a sideways cylinder, so its local X axis points up.
-				local dy = math.sin(now * w + stone.phase) * STONES.RimBobStuds
+				local dy = if reduced
+					then 0
+					else math.sin(now * w + stone.phase) * STONES.RimBobStuds
 				stone.rim.CFrame = stone.rest * CFrame.new(dy, 0, 0)
 			end
 		end
@@ -520,7 +561,7 @@ function SkyIslands.build(decorFolder: Folder)
 					end
 				end
 			end
-			if near then
+			if near and not reduced then
 				local count = #island.ringParts
 				for i, seg in island.ringParts do
 					local a = spin + (i - 1) / count * 2 * math.pi

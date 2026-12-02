@@ -74,11 +74,15 @@ function BlobGuideMath.KeyPlaces(christmas: boolean): { Place }
 	return list
 end
 
-function BlobGuideMath.WorldCards(unlocked: number, cash: number, christmas: boolean): { WorldCard }
+function BlobGuideMath.WorldCards(
+	unlocked: number,
+	cash: number,
+	_christmas: boolean
+): { WorldCard }
 	local safeUnlocked = WorldMath.SanitizeUnlocked(unlocked)
 	local safeCash = if typeof(cash) == "number" and cash == cash and cash > 0 then cash else 0
 	local cards: { WorldCard } = {}
-	for index = 1, if christmas then WorldMath.Count() else 1 do
+	for index = 1, WorldMath.Count() do
 		local entry = WorldMath.ByIndex(index)
 		if not entry then
 			continue

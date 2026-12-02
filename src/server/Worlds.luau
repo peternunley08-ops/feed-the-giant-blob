@@ -98,10 +98,6 @@ local function enforceZones()
 end
 
 function Worlds.Init()
-	-- shortcut: the worlds live on the holiday maps (Sky Islands, Hillside Lodge); give them all-year homes before Christmas = false.
-	if not Config.Season.Christmas then
-		return
-	end
 	buildGateCFrames()
 
 	RemoteGuard.On(RemoteNames.BuyWorld, settings.RateLimit, function(worldId: any, ...: any)

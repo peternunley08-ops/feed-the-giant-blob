@@ -117,9 +117,6 @@ local function addBigBang(list: { Bonuses.Entry }, data: PlayerData.Data, kinds:
 end
 
 local function addWorldCoins(list: { Bonuses.Entry }, data: PlayerData.Data)
-	if not Config.Season.Christmas then
-		return -- worlds are off with the holiday maps (see Worlds.Init)
-	end
 	local unlocked = WorldMath.SanitizeUnlocked(data.UnlockedWorld)
 	Bonuses.Add(
 		list,

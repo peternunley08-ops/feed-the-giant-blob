@@ -6,6 +6,8 @@ local Config = require(script.Parent.Config)
 local WorldMath = require(script.Parent.WorldMath)
 
 return function()
+	assert(WorldMath.Style(true) == "holiday", "Christmas uses holiday dressing")
+	assert(WorldMath.Style(false) == "all-year", "off-season uses year-round dressing")
 	local list = Config.Worlds.List
 	assert(#list == 3, "expected 3 worlds: Spawn, Sky Islands, Hillside Lodge")
 	assert(

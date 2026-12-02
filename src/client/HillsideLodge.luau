@@ -12,7 +12,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local GroundSnap = require(ReplicatedStorage.Shared.GroundSnap)
 local LodgeMath = require(ReplicatedStorage.Shared.LodgeMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local WorldMath = require(ReplicatedStorage.Shared.WorldMath)
 local BlobmasParts = require(script.Parent.BlobmasParts)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local LodgeStickerPicker = require(script.Parent.LodgeStickerPicker)
 local SoundFx = require(script.Parent.SoundFx)
 
@@ -37,6 +39,7 @@ local SHADOW = Color3.fromRGB(28, 42, 82)
 local COPPER = Color3.fromRGB(178, 96, 56)
 local CIDER = Color3.fromRGB(214, 128, 42)
 local PAPER = Color3.fromRGB(246, 238, 218)
+local GRASS = Color3.fromRGB(92, 188, 92)
 
 local W, D, H, T = LodgeMath.WIDTH, LodgeMath.DEPTH, LodgeMath.WALL_HEIGHT, LodgeMath.WALL
 local HW, HD, F = W / 2, D / 2, LodgeMath.FLOOR
@@ -86,14 +89,20 @@ local function attachWorldSound(parent: Instance, soundId: number, volume: numbe
 	return sound
 end
 
-local function buildHillAndStairs(B: BlobmasParts.Builder, base: CFrame, skirt: number)
+local function buildHillAndStairs(
+	B: BlobmasParts.Builder,
+	base: CFrame,
+	skirt: number,
+	holiday: boolean
+)
 	local tierCount = #CFG.HillRadii
 	local tierH = CFG.HillHeight / tierCount
+	local hillColor = if holiday then SNOW else GRASS
+	local hillMat = if holiday then Enum.Material.Snow else Enum.Material.Grass
 	for i, radius in CFG.HillRadii do
 		local y = (i - 1) * tierH
 		local h = tierH + (if i == 1 then skirt else 0)
-		local d =
-			B.disc(base, y - (if i == 1 then skirt else 0), h, radius * 2, SNOW, Enum.Material.Snow)
+		local d = B.disc(base, y - (if i == 1 then skirt else 0), h, radius * 2, hillColor, hillMat)
 		d.CanCollide = true
 	end
 
@@ -102,21 +111,29 @@ local function buildHillAndStairs(B: BlobmasParts.Builder, base: CFrame, skirt: 
 		local at = base * CFrame.new(s * (CFG.StairWidth / 2 + 2.4), 0, CFG.StairStartZ + 0.8)
 		B.disc(at, 0, 1.4, 1.0, WOOD_DARK)
 		B.disc(at, 1.1, 2.2, 4.4, PINE)
-		B.disc(at, 2.9, 0.45, 3.9, BlobmasParts.SNOW, Enum.Material.Snow)
+		if holiday then
+			B.disc(at, 2.9, 0.45, 3.9, BlobmasParts.SNOW, Enum.Material.Snow)
+		end
 		B.disc(at, 2.9, 1.8, 3.0, PINE_DARK)
-		B.bulb(at * CFrame.new(0, 5.0, 0), GOLD, 0.7)
+		if holiday then
+			B.bulb(at * CFrame.new(0, 5.0, 0), GOLD, 0.7)
+		end
 	end
 
-	-- Candy-cane striped steps + sloped striped handrails.
+	-- Rustic timber stairs all year; candy-cane stripes layer on for Blobmas.
 	local box = makeBox(B, base)
 	local steps = LodgeMath.stairSteps(CFG)
+	local stepMat = if holiday then Enum.Material.SmoothPlastic else Enum.Material.WoodPlanks
 	for _, step in steps do
 		local h = step.rise + (if step.index == 1 then skirt else 0.8)
+		local stepColor = if holiday
+			then (if step.isRed then RED else WHITE)
+			else (if step.isRed then LOG else FLOOR_COLOR)
 		local body = box(
 			Vector3.new(CFG.StairWidth, h, step.depth + 0.2),
 			CFrame.new(0, step.topY - h / 2, step.z),
-			if step.isRed then RED else WHITE,
-			Enum.Material.SmoothPlastic,
+			stepColor,
+			stepMat,
 			true
 		)
 		body.Name = "CandyStep"
@@ -125,19 +142,22 @@ local function buildHillAndStairs(B: BlobmasParts.Builder, base: CFrame, skirt: 
 	local startPos = Vector3.new(0, 2.6, CFG.StairStartZ)
 	local endPos = Vector3.new(0, CFG.HillHeight + 2.6, CFG.StairEndZ)
 	local span = endPos - startPos
-	local railSegs = 12
+	local railSegs = if holiday then 12 else 1
 	local segLen = span.Magnitude / railSegs
+	local railMat = if holiday then Enum.Material.SmoothPlastic else Enum.Material.Wood
 	for _, s in { -1, 1 } do
 		local rx = s * (CFG.StairWidth / 2 + 0.25)
 		local off = Vector3.new(rx, 0, 0)
 		for i = 0, railSegs - 1 do
 			local a = startPos:Lerp(endPos, i / railSegs) + off
 			local b = startPos:Lerp(endPos, (i + 1) / railSegs) + off
+			local railColor = if holiday then (if i % 2 == 0 then RED else WHITE) else WOOD_DARK
 			local seg = B.part(
 				Block,
 				Vector3.new(0.42, 0.42, segLen + 0.08),
 				base * CFrame.lookAt((a + b) / 2, b),
-				if i % 2 == 0 then RED else WHITE
+				railColor,
+				railMat
 			)
 			seg.CanCollide = true
 		end
@@ -152,14 +172,17 @@ local function buildHillAndStairs(B: BlobmasParts.Builder, base: CFrame, skirt: 
 				Cylinder,
 				Vector3.new(3.0, 0.48, 0.48),
 				base * CFrame.new(postBase + Vector3.new(0, 1.5, 0)) * UPRIGHT,
-				WHITE
+				if holiday then WHITE else WOOD_DARK,
+				railMat
 			)
-			B.part(
-				Cylinder,
-				Vector3.new(0.7, 0.54, 0.54),
-				base * CFrame.new(postBase + Vector3.new(0, 1.5, 0)) * UPRIGHT,
-				RED
-			)
+			if holiday then
+				B.part(
+					Cylinder,
+					Vector3.new(0.7, 0.54, 0.54),
+					base * CFrame.new(postBase + Vector3.new(0, 1.5, 0)) * UPRIGHT,
+					RED
+				)
+			end
 			if i == 0 or i == 3 then
 				local glow =
 					B.bulb(base * CFrame.new(postBase + Vector3.new(0, 3.3, 0)), WARM_GLOW, 0.85)
@@ -173,7 +196,12 @@ local function buildHillAndStairs(B: BlobmasParts.Builder, base: CFrame, skirt: 
 	end
 end
 
-local function buildCabin(B: BlobmasParts.Builder, model: Model, lodgeBase: CFrame)
+local function buildCabin(
+	B: BlobmasParts.Builder,
+	model: Model,
+	lodgeBase: CFrame,
+	holiday: boolean
+)
 	local box = makeBox(B, lodgeBase)
 	-- Front porch deck linking the top stair (-12.5) to the doorway (-HD = -7).
 	box(
@@ -273,12 +301,14 @@ local function buildCabin(B: BlobmasParts.Builder, model: Model, lodgeBase: CFra
 	for _, s in { -1, 1 } do
 		local slope = CFrame.new(0, top + rise / 2, s * half / 2) * CFrame.Angles(s * pitch, 0, 0)
 		box(Vector3.new(W + 2.4, 0.55, len), slope, ROOF_COLOR, Enum.Material.Wood)
-		box(
-			Vector3.new(W + 2.4, 0.35, len),
-			slope * CFrame.new(0, 0.42, 0),
-			SNOW,
-			Enum.Material.Snow
-		)
+		if holiday then
+			box(
+				Vector3.new(W + 2.4, 0.35, len),
+				slope * CFrame.new(0, 0.42, 0),
+				SNOW,
+				Enum.Material.Snow
+			)
+		end
 		box(
 			Vector3.new(T, eave, D),
 			CFrame.new(s * (HW - T / 2), top + eave / 2, 0),
@@ -328,20 +358,26 @@ local function buildCabin(B: BlobmasParts.Builder, model: Model, lodgeBase: CFra
 	box(Vector3.new(7.4, 0.08, 5.2), CFrame.new(0, F + 0.12, 0.6), RED, Enum.Material.Fabric)
 end
 
-local function buildHearth(B: BlobmasParts.Builder, lodgeBase: CFrame): (Part, PointLight)
+local function buildHearth(
+	B: BlobmasParts.Builder,
+	lodgeBase: CFrame,
+	holiday: boolean
+): (Part, PointLight)
 	local box = makeBox(B, lodgeBase)
 	local hz = LodgeMath.HEARTH_Z
 	box(Vector3.new(5.2, 5.4, 1.6), CFrame.new(0, F + 2.7, hz), STONE, Enum.Material.Brick, true)
 	box(Vector3.new(6.0, 0.3, 2.2), CFrame.new(0, F + 0.15, hz - 0.6), STONE, Enum.Material.Slate)
 	box(Vector3.new(5.8, 0.4, 2.0), CFrame.new(0, F + 3.5, hz - 0.4), WOOD_DARK, Enum.Material.Wood)
 	box(Vector3.new(2.8, 2.2, 0.3), CFrame.new(0, F + 1.3, hz - 0.72), COAL)
-	for i, c in { RED, PINE, GOLD } do
-		box(
-			Vector3.new(0.55, 1.2, 0.25),
-			CFrame.new((i - 2) * 1.6, F + 2.6, hz - 1.45),
-			c,
-			Enum.Material.Fabric
-		)
+	if holiday then
+		for i, c in { RED, PINE, GOLD } do
+			box(
+				Vector3.new(0.55, 1.2, 0.25),
+				CFrame.new((i - 2) * 1.6, F + 2.6, hz - 1.45),
+				c,
+				Enum.Material.Fabric
+			)
+		end
 	end
 	local fireAnchor =
 		box(Vector3.one * 0.6, CFrame.new(0, F + 0.9, hz - 0.9), ORANGE, Enum.Material.Neon)
@@ -660,9 +696,7 @@ local function buildGuestbook(B: BlobmasParts.Builder, lodgeBase: CFrame): () ->
 end
 
 function HillsideLodge.start(decorFolder: Folder, ground: Instance?)
-	if not Config.Season.Christmas then
-		return
-	end
+	local holiday = WorldMath.Style() == "holiday"
 	local folder = Instance.new("Folder")
 	folder.Name, folder.Parent = "HillsideLodge", decorFolder
 	local model = Instance.new("Model")
@@ -679,9 +713,9 @@ function HillsideLodge.start(decorFolder: Folder, ground: Instance?)
 	local lodgeBase = LodgeMath.lodgeBase(base, CFG)
 
 	local B = BlobmasParts.makeBuilder(model)
-	buildHillAndStairs(B, base, skirt)
-	buildCabin(B, model, lodgeBase)
-	local fireAnchor, hearthLight = buildHearth(B, lodgeBase)
+	buildHillAndStairs(B, base, skirt, holiday)
+	buildCabin(B, model, lodgeBase, holiday)
+	local fireAnchor, hearthLight = buildHearth(B, lodgeBase, holiday)
 	local pianoConn = buildPiano(B, lodgeBase)
 	local ciderConn = buildCider(B, lodgeBase)
 	local cleanupGuestbook = buildGuestbook(B, lodgeBase)
@@ -709,8 +743,11 @@ function HillsideLodge.start(decorFolder: Folder, ground: Instance?)
 			end
 		end
 		if near then
-			local wave = 1
-				+ math.sin(clock * 2 * math.pi * CFG.HearthFlickerHz) * CFG.HearthFlickerAmount
+			local wave = if PopImpact.ReducedMotion()
+				then 1
+				else 1
+					+ math.sin(clock * 2 * math.pi * CFG.HearthFlickerHz)
+						* CFG.HearthFlickerAmount
 			hearthLight.Brightness = CFG.HearthLightBrightness * wave
 		end
 	end)

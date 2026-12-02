@@ -369,12 +369,9 @@ VillageShopkeepers.start(folder)
 FloatingMagic.start(folder, lampTops)
 -- 6e. Village magic: snow-globe orbs, musical market-tree ornaments, night sleigh parade.
 WonderFx.start(folder)
--- 6f. Floating sky islands, Starlight Cocoa Deck and stepping stones.
-SkyIslands.build(folder)
--- 6g. Hillside candy-cane stairs and cozy log lodge.
-HillsideLodge.start(folder, ground)
+-- Sky Islands and Hillside Lodge build all year in WorldGatesInit.client.luau.
 
--- 6e. Snow footprints and frosty breath puffs.
+-- 6f. Snow footprints and frosty breath puffs.
 SnowTrails.start(folder, ground)
 
 -- 7. Fill every free cell of grass. Each cell has its own seed, so every player sees

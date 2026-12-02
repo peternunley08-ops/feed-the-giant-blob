@@ -1,8 +1,18 @@
 --!strict
+-- All-year Worlds builder + coin gates (issues #301, #321).
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Startup = require(script.Parent.Startup)
+local HillsideLodge = require(script.Parent.HillsideLodge)
+local SkyIslands = require(script.Parent.SkyIslands)
+local WorldGates = require(script.Parent.WorldGates)
 
--- Worlds live on the holiday maps; they are off when the season is (see server Worlds.Init).
-if require(ReplicatedStorage.Shared.Config).Season.Christmas then
-	require(script.Parent.WorldGates).Init()
-end
+local map = Startup.Wait(workspace, "Map", "WorldGatesInit")
+local ground = if map then map:FindFirstChild("Ground") else nil
+
+local worldsFolder = Instance.new("Folder")
+worldsFolder.Name = "WorldZones"
+worldsFolder.Parent = workspace
+
+task.spawn(SkyIslands.build, worldsFolder)
+task.spawn(HillsideLodge.start, worldsFolder, ground)
+WorldGates.Init()

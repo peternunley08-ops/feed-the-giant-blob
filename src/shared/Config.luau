@@ -1654,7 +1654,7 @@ local Config = {
 		}),
 	}),
 
-	-- Worlds (issue #301): sequential coin gates for existing map zones.
+	-- Worlds (issue #301): all-year sequential coin gates for existing map zones.
 	-- Prices step by 5x (900 -> 4,500); coin multipliers apply to feeding via BonusSources.
 	Worlds = table.freeze({
 		RateLimit = 2,
