@@ -40,5 +40,16 @@ return function()
 			)
 		end
 	end
-	print("SkyMoods.spec: 7 passed")
+	local sky = Config.Season.Sky
+	assert(
+		sky.Aurora.CenterTransparency >= 0.3 and sky.Aurora.CenterTransparency <= 0.45,
+		"aurora center transparency is visibly glowing"
+	)
+	assert(sky.Aurora.BrightnessScale > 1.3, "aurora brightness raised above faint default")
+	assert(
+		sky.Edge.DriftCount >= 4 and sky.Edge.PineCount >= 4,
+		"edge snowbank and pine ring cover each side"
+	)
+	assert(sky.MountainHeightMax < 80, "mountain ring stays low enough to show the winter sky")
+	print("SkyMoods.spec: 11 passed")
 end

@@ -1,5 +1,6 @@
 --!strict
--- Plot signs: each plot shows its owner's headshot, name, Pops and blob tier, or "Free plot".
+-- Plot signs: each owned plot shows its owner's headshot, name, Pops and blob tier on both
+-- sides. Unowned plots hide the sign panel so empty plots never show a blank purple board.
 -- Signs are local visuals. They only read the replicated Blob model and player attributes.
 
 local CollectionService = game:GetService("CollectionService")
@@ -15,14 +16,19 @@ local SIGN_OUT = 16 -- studs from the blob anchor toward the plot spawn
 local SIGN_SIDE = 20 -- studs to the side, so the sign stays clear of a grown blob
 local SIGN_HEIGHT = 8
 
-type Sign = {
-	plot: Model,
-	part: BasePart,
+type SignFace = {
+	gui: SurfaceGui,
 	headshot: ImageLabel,
 	nameLabel: TextLabel,
 	popsLabel: TextLabel,
 	tierLabel: TextLabel,
-	freeLabel: TextLabel,
+}
+
+type Sign = {
+	plot: Model,
+	part: BasePart,
+	post: BasePart,
+	faces: { SignFace },
 	ownerId: number?,
 	ownerConnections: { RBXScriptConnection },
 }
@@ -77,47 +83,14 @@ local function makeLabel(parent: Instance, name: string, position: UDim2, size: 
 	return label
 end
 
-local function build(plot: Model, anchor: BasePart, spawn: BasePart): Sign
-	local offset = spawn.Position - anchor.Position
-	local outward = Vector3.new(offset.X, 0, offset.Z).Unit
-	local side = outward:Cross(Vector3.yAxis)
-	local position = anchor.Position
-		+ outward * SIGN_OUT
-		+ side * SIGN_SIDE
-		+ Vector3.yAxis * SIGN_HEIGHT
-
-	local part = Instance.new("Part")
-	part.Name = "PlotSign"
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.Size = SIGN_SIZE
-	part.Color = Color3.fromRGB(70, 40, 110)
-	part.Material = Enum.Material.SmoothPlastic
-	-- The front face points along the look vector, toward the plot spawn.
-	part.CFrame = CFrame.lookAlong(position, outward)
-
-	local post = Instance.new("Part")
-	post.Name = "Post"
-	post.Anchored = true
-	post.CanCollide = false
-	post.CanQuery = false
-	post.CanTouch = false
-	local postBottom = anchor.Position.Y
-	local postTop = position.Y - SIGN_SIZE.Y / 2 + 0.5
-	post.Size = Vector3.new(0.6, postTop - postBottom, 0.6)
-	post.Color = Color3.fromRGB(110, 75, 50)
-	post.Material = Enum.Material.Wood
-	post.Position = Vector3.new(position.X, (postTop + postBottom) / 2, position.Z)
-	post.Parent = part
-
+local function makeFace(part: BasePart, face: Enum.NormalId): SignFace
 	local gui = Instance.new("SurfaceGui")
-	gui.Name = "SignGui"
-	gui.Face = Enum.NormalId.Front
+	gui.Name = if face == Enum.NormalId.Front then "SignGui" else "SignGuiBack"
+	gui.Face = face
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 40
 	gui.LightInfluence = 0
+	gui.Enabled = false
 	gui.Parent = part
 
 	local headshot = Instance.new("ImageLabel")
@@ -130,9 +103,8 @@ local function build(plot: Model, anchor: BasePart, spawn: BasePart): Sign
 	corner.CornerRadius = UDim.new(0.5, 0)
 	corner.Parent = headshot
 
-	local sign: Sign = {
-		plot = plot,
-		part = part,
+	return {
+		gui = gui,
 		headshot = headshot,
 		nameLabel = makeLabel(
 			gui,
@@ -152,36 +124,89 @@ local function build(plot: Model, anchor: BasePart, spawn: BasePart): Sign
 			UDim2.fromScale(0.38, 0.68),
 			UDim2.fromScale(0.58, 0.24)
 		),
-		freeLabel = makeLabel(gui, "Free", UDim2.fromScale(0.05, 0.2), UDim2.fromScale(0.9, 0.6)),
+	}
+end
+
+local function build(plot: Model, anchor: BasePart, spawn: BasePart): Sign
+	local offset = spawn.Position - anchor.Position
+	local outward = Vector3.new(offset.X, 0, offset.Z).Unit
+	local side = outward:Cross(Vector3.yAxis)
+	local position = anchor.Position
+		+ outward * SIGN_OUT
+		+ side * SIGN_SIDE
+		+ Vector3.yAxis * SIGN_HEIGHT
+
+	local part = Instance.new("Part")
+	part.Name = "PlotSign"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Size = SIGN_SIZE
+	part.Color = Color3.fromRGB(70, 40, 110)
+	part.Material = Enum.Material.SmoothPlastic
+	part.Transparency = 1
+	-- The front face points along the look vector, toward the plot spawn.
+	part.CFrame = CFrame.lookAlong(position, outward)
+
+	local post = Instance.new("Part")
+	post.Name = "Post"
+	post.Anchored = true
+	post.CanCollide = false
+	post.CanQuery = false
+	post.CanTouch = false
+	post.CastShadow = false
+	local postBottom = anchor.Position.Y
+	local postTop = position.Y - SIGN_SIZE.Y / 2 + 0.5
+	post.Size = Vector3.new(0.6, postTop - postBottom, 0.6)
+	post.Color = Color3.fromRGB(110, 75, 50)
+	post.Material = Enum.Material.Wood
+	post.Transparency = 1
+	post.Position = Vector3.new(position.X, (postTop + postBottom) / 2, position.Z)
+	post.Parent = part
+
+	local sign: Sign = {
+		plot = plot,
+		part = part,
+		post = post,
+		faces = {
+			makeFace(part, Enum.NormalId.Front),
+			makeFace(part, Enum.NormalId.Back),
+		},
 		ownerId = nil,
 		ownerConnections = {},
 	}
-	sign.freeLabel.TextXAlignment = Enum.TextXAlignment.Center
-	sign.freeLabel.Text = "Free plot"
 
 	part.Parent = workspace
 	return sign
 end
 
-local function setFree(sign: Sign, free: boolean)
-	sign.freeLabel.Visible = free
-	sign.headshot.Visible = not free
-	sign.nameLabel.Visible = not free
-	sign.popsLabel.Visible = not free
-	sign.tierLabel.Visible = not free
+local function setVisible(sign: Sign, visible: boolean)
+	local transparency = if visible then 0 else 1
+	sign.part.Transparency = transparency
+	sign.post.Transparency = transparency
+	for _, face in sign.faces do
+		face.gui.Enabled = visible
+	end
 end
 
 local function updateStats(sign: Sign, owner: Player)
 	-- A Wardrobe name (two preset words chosen in M23) replaces the display name on the sign.
 	local blobName = owner:GetAttribute("BlobName")
 	local named = typeof(blobName) == "string" and blobName ~= ""
-	sign.nameLabel.Text = if named then blobName :: string else owner.DisplayName
+	local nameText = if named then blobName :: string else owner.DisplayName
 	local pops = owner:GetAttribute("Pops")
 	local tier = owner:GetAttribute("Tier")
-	sign.popsLabel.Text = `Pops: {if typeof(pops) == "number" then pops else 0}`
+	local popsText = `Pops: {if typeof(pops) == "number" then pops else 0}`
 	local tierName = if typeof(tier) == "number" then Config.BlobTiers[tier] else nil
 	local tierText = `{tierName or Config.BlobTiers[1]} Blob`
-	sign.tierLabel.Text = if named then `{tierText} · {owner.DisplayName}` else tierText
+	local fullTierText = if named then `{tierText} · {owner.DisplayName}` else tierText
+	for _, face in sign.faces do
+		face.nameLabel.Text = nameText
+		face.popsLabel.Text = popsText
+		face.tierLabel.Text = fullTierText
+	end
 end
 
 local function refresh(sign: Sign)
@@ -199,14 +224,16 @@ local function refresh(sign: Sign)
 	end
 	table.clear(sign.ownerConnections)
 	sign.ownerId = ownerId
-	sign.headshot.Image = ""
+	for _, face in sign.faces do
+		face.headshot.Image = ""
+	end
 
 	if not owner or not ownerId then
-		setFree(sign, true)
+		setVisible(sign, false)
 		return
 	end
 
-	setFree(sign, false)
+	setVisible(sign, true)
 	updateStats(sign, owner)
 	for _, attribute in { "Pops", "Tier", "BlobName" } do
 		table.insert(
@@ -226,7 +253,9 @@ local function refresh(sign: Sign)
 			Enum.ThumbnailSize.Size150x150
 		)
 		if ok and sign.ownerId == ownerId then
-			sign.headshot.Image = image
+			for _, face in sign.faces do
+				face.headshot.Image = image
+			end
 		end
 	end)
 end
@@ -251,9 +280,8 @@ local function track(plot: Instance)
 
 	local sign = build(plot, anchor, spawn)
 	signs[plot] = sign
-	-- Start as a free plot. refresh() returns early when the owner hasn't changed (nil to nil),
-	-- so without this a free plot would keep the empty headshot frame from build().
-	setFree(sign, true)
+	-- Start hidden until an owner claims the plot.
+	setVisible(sign, false)
 	refresh(sign)
 	plot.ChildAdded:Connect(function()
 		refresh(sign)
@@ -262,6 +290,10 @@ local function track(plot: Instance)
 		refresh(sign)
 	end)
 	plot.Destroying:Connect(function()
+		for _, connection in sign.ownerConnections do
+			connection:Disconnect()
+		end
+		table.clear(sign.ownerConnections)
 		signs[plot] = nil
 		sign.part:Destroy()
 	end)
