@@ -256,14 +256,13 @@ function Tutorial.Init()
 			and cash:IsA("IntValue")
 			and (player:GetAttribute("FoodLevel") :: number? or 1) <= foodLevel
 		then
-			-- One big pointer right of the Upgrades tile on the left dock (static, so reduced motion is fine).
+			-- Pointer at the top-right corner of UpgradesToggle (stays off Babies in the 2x2 grid).
 			local toggle = gui and gui:FindFirstChild("UpgradesToggle", true)
 			local upgradesArrow = Instance.new("TextLabel")
 			upgradesArrow.Name = "TutorialArrow"
-			upgradesArrow.AnchorPoint = Vector2.new(0, 0.5)
-			upgradesArrow.Position = UDim2.new(1, 4, 0.5, 0)
-			upgradesArrow.Size =
-				UDim2.fromOffset(Config.Ui.TutorialArrowPx, Config.Ui.TutorialArrowPx)
+			upgradesArrow.AnchorPoint = Vector2.new(0.5, 0.5)
+			upgradesArrow.Position = UDim2.new(1, -4, 0, 6)
+			upgradesArrow.Size = UDim2.fromOffset(28, 28)
 			upgradesArrow.BackgroundTransparency = 1
 			upgradesArrow.Text = "👈"
 			upgradesArrow.TextScaled = true

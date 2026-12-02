@@ -30,6 +30,7 @@ local STALE_SECONDS = settings.StaleSeconds :: { [string]: number }
 -- Panels that block cards: ScreenGui name -> panel names inside it.
 local BLOCKING_PANELS: { [string]: { [string]: boolean } } = {
 	BlobHUD = {
+		MorePanel = true,
 		UpgradesPanel = true,
 		Store = true,
 		["Blob-dex"] = true,
@@ -100,12 +101,26 @@ function PopupQueue.TopBanners(): Frame
 
 	local stack = Instance.new("Frame")
 	stack.AnchorPoint = Vector2.new(0.5, 0)
-	stack.Position = UDim2.new(0.5, 0, 0, Config.Ui.BannerTopPx)
-	stack.Size = UDim2.new(1, -24, 0, 0)
 	stack.AutomaticSize = Enum.AutomaticSize.Y
 	stack.BackgroundTransparency = 1
 	stack.Visible = not PopupQueue.IsTopPanelOpen()
 	stack.Parent = gui
+
+	local function fitStack()
+		local narrowTouch = UserInputService.TouchEnabled
+			and gui.AbsoluteSize.X > 0
+			and gui.AbsoluteSize.X < Config.Ui.DockLandscapeWidthPx
+		if narrowTouch then
+			local clearLeft = Config.Ui.DockEdgePx + Config.Ui.DockTouchPx + Config.Ui.DockGapPx
+			stack.Position = UDim2.new(0.5, math.floor(clearLeft * 0.5), 0, Config.Ui.BannerTopPx)
+			stack.Size = UDim2.new(1, -(clearLeft + 12), 0, 0)
+		else
+			stack.Position = UDim2.new(0.5, 0, 0, Config.Ui.BannerTopPx)
+			stack.Size = UDim2.new(1, -24, 0, 0)
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitStack)
+	fitStack()
 
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(420, math.huge)

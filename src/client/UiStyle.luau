@@ -138,6 +138,10 @@ function UiStyle.SetKind(button: GuiButton, kind: string)
 		UiStyle.SetGradient(gradient, kind, true)
 		paintFace(face, kind)
 	end
+	local icon = button:FindFirstChild("Icon")
+	if icon and icon:IsA("TextLabel") then
+		paintFace(icon, kind)
+	end
 end
 
 -- Restyle a TextButton as a candy button. A UIGradient also tints its parent's text, so the
@@ -256,7 +260,8 @@ local function dockTile(button: TextButton, kind: string, icon: string)
 	glyph.Font = UiStyle.Font
 	glyph.Text = icon
 	glyph.TextScaled = true
-	glyph.TextColor3 = Color3.new(1, 1, 1)
+	glyph.TextStrokeColor3 = INK
+	paintFace(glyph, kind)
 	glyph.ZIndex = button.ZIndex
 	button:GetPropertyChangedSignal("ZIndex"):Connect(function()
 		glyph.ZIndex = button.ZIndex
@@ -328,6 +333,7 @@ local function getState(hud: ScreenGui): DockState
 	UiStyle.Card(morePanel)
 	morePanel.Parent = hud
 
+	local strokeInset = Settings.StrokePx
 	local moreScroll = Instance.new("ScrollingFrame")
 	moreScroll.Name = "MoreScroll"
 	moreScroll.BackgroundTransparency = 1
@@ -339,6 +345,13 @@ local function getState(hud: ScreenGui): DockState
 	moreScroll.ScrollBarThickness = 4
 	moreScroll.ZIndex = 9
 	moreScroll.Parent = morePanel
+
+	local scrollPad = Instance.new("UIPadding")
+	scrollPad.PaddingTop = UDim.new(0, strokeInset)
+	scrollPad.PaddingBottom = UDim.new(0, strokeInset)
+	scrollPad.PaddingLeft = UDim.new(0, strokeInset)
+	scrollPad.PaddingRight = UDim.new(0, strokeInset)
+	scrollPad.Parent = moreScroll
 
 	local moreGrid = Instance.new("UIGridLayout")
 	moreGrid.CellSize = UDim2.fromOffset(Settings.MoreCellWidthPx, Settings.MoreCellHeightPx)
@@ -381,8 +394,12 @@ local function getState(hud: ScreenGui): DockState
 
 		local cols = math.min(Settings.MoreCols, math.max(1, visibleCount))
 		local rows = math.max(1, math.ceil(visibleCount / Settings.MoreCols))
-		local contentW = cols * Settings.MoreCellWidthPx + (cols - 1) * Settings.DockGapPx
-		local contentH = rows * Settings.MoreCellHeightPx + (rows - 1) * Settings.DockGapPx
+		local contentW = cols * Settings.MoreCellWidthPx
+			+ (cols - 1) * Settings.DockGapPx
+			+ 2 * strokeInset
+		local contentH = rows * Settings.MoreCellHeightPx
+			+ (rows - 1) * Settings.DockGapPx
+			+ 2 * strokeInset
 		local cardH = math.min(Settings.MoreMaxHeightPx, contentH + 2 * pad)
 		local needsScroll = contentH + 2 * pad > Settings.MoreMaxHeightPx
 		local cardW = contentW + 2 * pad + (if needsScroll then 6 else 0)

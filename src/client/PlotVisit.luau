@@ -65,7 +65,7 @@ local function clearGuide()
 		guide:Destroy()
 		guide = nil
 	end
-	button.Text = "Visit Biggest"
+	button.Text = "Biggest"
 end
 
 local function startGuide()

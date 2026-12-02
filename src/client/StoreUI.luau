@@ -28,7 +28,7 @@ function StoreUI.AddButton(parent: Instance, label: string, kind: string?): Text
 	return button
 end
 
--- name: panel name and its Config.Ui.Rail id. kind: candy colour of the rail toggle and the
+-- name: panel name and its Config.Ui.Dock id. kind: candy colour of the dock toggle and the
 -- card's title strip. label: toggle text while closed (defaults to name).
 function StoreUI.CreatePanel(
 	name: string,
