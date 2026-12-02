@@ -20,4 +20,9 @@ function CodeValidation.Lookup(raw: unknown): (string?, Config.CodeReward?)
 	return code, reward
 end
 
+-- True once a code's end date has passed. `now` is os.time() on the server.
+function CodeValidation.IsExpired(reward: Config.CodeReward, now: number): boolean
+	return reward.Expires ~= nil and now >= reward.Expires
+end
+
 return table.freeze(CodeValidation)
