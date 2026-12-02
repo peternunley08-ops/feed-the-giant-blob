@@ -1520,6 +1520,39 @@ local Config = {
 		}),
 	}),
 
+	-- Worlds (issue #301): sequential coin gates for existing map zones.
+	-- Prices step by 5x (900 -> 4,500); coin multipliers apply to feeding via BonusSources.
+	Worlds = table.freeze({
+		RateLimit = 2,
+		GateReach = 48, -- server distance check from the gate when buying (matches client sign range)
+		EnforceSeconds = 0.5, -- server check interval for locked zones
+		PushOutStuds = 6, -- studs in front of the gate where locked players are nudged back
+		List = table.freeze({
+			table.freeze({
+				Id = "Spawn",
+				Name = "Spawn",
+				Price = 0,
+				CoinMultiplier = 1,
+			}),
+			table.freeze({
+				Id = "SkyIslands",
+				Name = "Sky Islands",
+				Price = 900,
+				CoinMultiplier = 1.5,
+				ZoneRadius = 21,
+				GateRadius = 22.5, -- outward along Islands.Stones.StartAngle from Deck.Center
+			}),
+			table.freeze({
+				Id = "HillsideLodge",
+				Name = "Hillside Lodge",
+				Price = 4500,
+				CoinMultiplier = 2.25,
+				ZoneRadius = 24,
+				GateOffsetZ = -31.5, -- clear of stair foot (-28.5) and flanking pines (-29.9)
+			}),
+		}),
+	}),
+
 	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).
 	-- Set Christmas = false after the holidays to bring back the green map.
 	Season = {
