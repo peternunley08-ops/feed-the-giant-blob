@@ -367,6 +367,8 @@ local Config = {
 		TouchToolbarGapPx = 10,
 		TouchPanelTopPx = 104,
 		TouchPanelBottomPx = 12,
+		TouchEventWidthPx = 280,
+		TouchEventChipPx = 26,
 		-- Menu panels pop in and shrink out (StoreUI); reduced motion keeps only the click.
 		PanelStartScale = 0.92,
 		PanelPopSeconds = 0.18,
