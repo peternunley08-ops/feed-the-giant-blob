@@ -237,6 +237,64 @@ function StoreUI.Init()
 			end)
 		end
 	end
+
+	-- Prompt result card. Cosmetic only: Purchases.luau grants on the server.
+	local result = Instance.new("TextLabel")
+	result.Name = "PurchaseResult"
+	result.Size = UDim2.new(1, 0, 0, 56)
+	result.Font = UiStyle.Font
+	result.TextSize = 18
+	result.TextWrapped = true
+	result.TextColor3 = UiStyle.Ink
+	result.LayoutOrder = 0 -- right under the header, so it is seen without scrolling
+	result.ZIndex = 3
+	result.Visible = false
+	result.Parent = panel
+	UiStyle.Card(result)
+	local resultScale = Instance.new("UIScale")
+	resultScale.Parent = result
+	local resultId = 0
+	local function showResult(purchased: boolean)
+		resultId += 1
+		local id = resultId
+		result.Text = if purchased
+			then "Thank you! Enjoy your goodies!"
+			else "No worries \u{2014} nothing was charged."
+		result.Visible = true
+		if purchased then
+			SoundFx.Play("TierFanfare")
+		end
+		if PopImpact.ReducedMotion() then
+			resultScale.Scale = 1
+		else
+			resultScale.Scale = Config.Ui.PanelStartScale
+			TweenService:Create(
+				resultScale,
+				TweenInfo.new(
+					Config.Ui.PanelPopSeconds,
+					Enum.EasingStyle.Back,
+					Enum.EasingDirection.Out
+				),
+				{ Scale = 1 }
+			):Play()
+		end
+		task.delay(Config.StoreResultSeconds, function()
+			if id == resultId then
+				result.Visible = false
+			end
+		end)
+	end
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(buyer, _, purchased)
+		if buyer == player then
+			showResult(purchased)
+		end
+	end)
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, _, purchased)
+		if userId == player.UserId then
+			showResult(purchased)
+		end
+	end)
+
 	if passes.AutoThrower == 0 then
 		return
 	end

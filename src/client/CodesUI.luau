@@ -5,18 +5,47 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local SoundFx = require(script.Parent.SoundFx)
 local Startup = require(script.Parent.Startup)
 local StoreUI = require(script.Parent.StoreUI)
 local UiStyle = require(script.Parent.UiStyle)
 
 local CodesUI = {}
+-- Server statuses (src/server/RedeemCodes.luau). "ok" builds its text from the reward.
 local MESSAGES: { [string]: string } = {
-	ok = "Code redeemed! Enjoy your reward.",
-	invalid = "Couldn't redeem that code. Check it and try again.",
-	used = "You've already redeemed this code.",
-	["rate-limited"] = "Give it a moment, then try again.",
+	used = "You already used this code!",
+	expired = "That code has expired. Watch for new ones!",
+	invalid = "Hmm, that's not a code. Check the spelling!",
+	error = "Oops! Something went wrong. Try again soon.",
+	["rate-limited"] = "Whoa, slow down! Try again in a moment.",
 }
+
+local function itemName(id: string): string
+	for _, list in { Config.Wardrobe.Hats, Config.Wardrobe.Themes } do
+		for _, item in list do
+			if item.Id == id then
+				return "the " .. item.Name
+			end
+		end
+	end
+	return "a new Wardrobe item"
+end
+
+local function successMessage(coins: unknown, item: unknown): string
+	local gifts = {}
+	if typeof(coins) == "number" then
+		table.insert(gifts, MegaPopMath.Commas(coins) .. " coins")
+	end
+	if typeof(item) == "string" then
+		table.insert(gifts, itemName(item))
+	end
+	if #gifts == 0 then
+		return "Code redeemed! Enjoy your reward."
+	end
+	return "Code redeemed! You got " .. table.concat(gifts, " and ") .. "!"
+end
 
 function CodesUI.Init(gui: ScreenGui)
 	local remotes = Startup.Wait(ReplicatedStorage, "Remotes", "CodesUI")
@@ -121,11 +150,12 @@ function CodesUI.Init(gui: ScreenGui)
 	end)
 
 	local toastId = 0
-	remote.OnClientEvent:Connect(function(status: string)
-		local message = MESSAGES[status]
+	remote.OnClientEvent:Connect(function(status: string, coins: unknown, item: unknown)
+		local message = if status == "ok" then successMessage(coins, item) else MESSAGES[status]
 		if not message then
 			return
 		end
+		SoundFx.Play(if status == "ok" then "Daily" else "NoCoins")
 		toastId += 1
 		local id = toastId
 		toast.Text = message

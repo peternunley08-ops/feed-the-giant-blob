@@ -11,14 +11,22 @@ local Wardrobe = require(script.Parent.Wardrobe)
 
 local RedeemCodes = {}
 
-local function redeem(player: Player, raw: unknown): string
+-- Status the client shows: "ok" (plus coins and item given), "used", "expired", "invalid"
+-- (not a real code), "error" (save not loaded or the grant failed) or "rate-limited".
+local function redeem(player: Player, raw: unknown): (string, number?, string?)
 	local code, reward = CodeValidation.Lookup(raw)
-	local data = PlayerData.Get(player)
-	if not code or not reward or not data then
+	if not code or not reward then
 		return "invalid"
+	end
+	local data = PlayerData.Get(player)
+	if not data then
+		return "error"
 	end
 	if data.RedeemedCodes[code] then
 		return "used"
+	end
+	if CodeValidation.IsExpired(reward, os.time()) then
+		return "expired"
 	end
 
 	local coins, item = reward.Coins, reward.WardrobeItem
@@ -30,14 +38,14 @@ local function redeem(player: Player, raw: unknown): string
 	data.RedeemedCodes[code] = true
 	if coins and not PlayerData.AddCash(player, coins) then
 		data.RedeemedCodes[code] = nil
-		return "invalid"
+		return "error"
 	end
 	if item then
 		Wardrobe.Grant(player, item)
 	end
 	-- ProfileStore saves the reward and its redemption marker in the same profile.
 	PlayerData.Save(player)
-	return "ok"
+	return "ok", coins, item
 end
 
 function RedeemCodes.Init()
@@ -46,8 +54,11 @@ function RedeemCodes.Init()
 		-- The handler validates the payload so invalid attempts get a reply.
 		return true
 	end, function(player, raw, ...)
-		local status = if select("#", ...) == 0 then redeem(player, raw) else "invalid"
-		remote:FireClient(player, status)
+		if select("#", ...) == 0 then
+			remote:FireClient(player, redeem(player, raw))
+		else
+			remote:FireClient(player, "invalid")
+		end
 	end, function(player)
 		remote:FireClient(player, "rate-limited")
 	end)

@@ -12,7 +12,8 @@ type SnackSpecial = {
 	PriceMultiplier: number,
 }
 
-export type CodeReward = { Coins: number?, WardrobeItem: string? }
+-- Expires: unix seconds (os.time()) when the code stops working; leave nil for no end date.
+export type CodeReward = { Coins: number?, WardrobeItem: string?, Expires: number? }
 
 local Config = {
 	Codes = table.freeze({
@@ -21,6 +22,7 @@ local Config = {
 	RedeemCodeRateLimit = 1,
 	RedeemCodeMaxLength = 64,
 	RedeemCodeToastSeconds = 3,
+	StoreResultSeconds = 4, -- how long the Store's thank-you / "nothing was charged" card stays up
 
 	-- Client-only blob animation (src/client/BlobLife.luau). Purely visual.
 	BlobLife = table.freeze({

@@ -17,5 +17,8 @@ return function()
 		CodeValidation.Lookup(string.rep(" ", Config.RedeemCodeMaxLength) .. "BLOBMAS") == nil,
 		"reject oversized payloads before trimming"
 	)
-	print("CodeValidation.spec: 5 passed")
+	assert(not CodeValidation.IsExpired({ Coins = 1 }, 1e12), "no end date never expires")
+	assert(not CodeValidation.IsExpired({ Coins = 1, Expires = 100 }, 99), "live before end date")
+	assert(CodeValidation.IsExpired({ Coins = 1, Expires = 100 }, 100), "expired at end date")
+	print("CodeValidation.spec: 8 passed")
 end
