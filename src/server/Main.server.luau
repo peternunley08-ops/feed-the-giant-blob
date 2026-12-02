@@ -98,13 +98,13 @@ require(script.Parent.WishLanterns).Init()
 require(script.Parent.Snowballs).Init()
 -- Village seats (issue #224): Christmas only; invisible Seats at the stools and sofas the client draws.
 require(script.Parent.VillageSeats).Init()
--- Hillside lodge (issue #236): Christmas only; lodge seats and server-shared sticker guestbook.
+-- Hillside lodge (issue #236, all year since #321): lodge seats and server-shared sticker guestbook.
 require(script.Parent.LodgeGuestbook).Init()
 -- Village treats (issue #230): Christmas only; cosmetic Tools from the shop counters.
 require(script.Parent.Treats).Init()
 -- Settings panel (issue #275): saved music and sound volumes and Reduced Motion.
 require(script.Parent.Settings).Init()
--- Worlds (issue #301): sequential coin gates for Sky Islands and Hillside Lodge.
+-- Worlds (issues #301, #321): sequential coin gates, open all year.
 require(script.Parent.Worlds).Init()
 -- Daily Task Board (issue #298): 3 daily tasks + free egg bonus, server-tracked.
 require(script.Parent.TaskBoard).Init()
