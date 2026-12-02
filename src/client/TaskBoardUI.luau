@@ -311,7 +311,7 @@ function TaskBoardUI.Init()
 	local tracker = Instance.new("TextButton")
 	tracker.Name = "ActiveTaskTracker"
 	tracker.LayoutOrder = 10
-	tracker.Size = UDim2.fromOffset(274, 52)
+	tracker.Size = UDim2.fromOffset(274, 44) -- slim: it sits in the shared banner stack all day
 	tracker.Text = ""
 	tracker.AutoButtonColor = false
 	tracker.Visible = false
@@ -334,11 +334,23 @@ function TaskBoardUI.Init()
 	trackerText.Parent = tracker
 
 	local trackerFill, trackerGrad, trackerCount =
-		makeProgressBar(tracker, UDim2.fromOffset(10, 27), UDim2.new(1, -20, 0, 19), 5)
+		makeProgressBar(tracker, UDim2.fromOffset(10, 25), UDim2.new(1, -20, 0, 14), 5)
 
 	tracker.Activated:Connect(function()
 		if not panel.Visible then
-			-- Open through the toggle so StoreUI closes sibling panels and plays its open pop.
+			-- Same sibling rule as StoreUI's toggle: one HUD panel open at a time.
+			local hud = panel.Parent
+			for _, sibling in if hud then hud:GetChildren() else {} do
+				if
+					sibling ~= panel
+					and (
+						sibling:IsA("ScrollingFrame")
+						or (sibling:IsA("GuiObject") and sibling.Name == "UpgradesPanel")
+					)
+				then
+					sibling.Visible = false
+				end
+			end
 			panel.Visible = true
 			SoundFx.Play("Click")
 		end

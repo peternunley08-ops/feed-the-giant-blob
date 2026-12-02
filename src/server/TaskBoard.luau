@@ -126,8 +126,10 @@ local function checkPlotVisits(player: Player, data: PlayerData.Data, now: numbe
 		if plot:IsA("Model") and plot:IsDescendantOf(map) then
 			local index = plot:GetAttribute("Index")
 			local blob = plot:FindFirstChild("Blob")
-			local isOwn = blob ~= nil and blob:GetAttribute("OwnerUserId") == player.UserId
-			if typeof(index) == "number" and not isOwn then
+			-- Only a plot with someone else's blob on it counts (not empty plots, not your own mid-rebirth).
+			local ownerId = blob and blob:GetAttribute("OwnerUserId")
+			local isOther = typeof(ownerId) == "number" and ownerId ~= player.UserId
+			if typeof(index) == "number" and isOther then
 				local key = tostring(math.floor(index))
 				if not state.Visited[key] then
 					local anchor = plot:FindFirstChild("Pad") or plot:FindFirstChild("PlotSpawn")
