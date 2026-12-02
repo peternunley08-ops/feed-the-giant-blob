@@ -1,15 +1,11 @@
 --!strict
 --[[
-The "Boosts" chip (issue #72): lists your active boosts and the totals, for example
-"Growth ×4 · Coins ×2". Display only. The server decides every reward and publishes the
-summary in the BoostsJson player attribute (server/BonusSources), including live feeding
-bonuses (Yum Combo, Feeding Frenzy, Best Buddies) on your blob.
-
-Placement: x = 96 (4 px past the 84 px Wardrobe column at x = 8), y = 164 (6 px under the Pops board), width 168.
-At 844×390 the chip spans x 96–264 and y up to ~267, clear of Wardrobe (x 8–92, y 137–171)
-and the friend bonus chip (x 646–746, y 124–162). At 1280×720 and 1920×1080 Wardrobe sits
-at mid-left (y ≈ 302–336 and 482–516), and the chip is right of x 92 anyway. Top-center Daily
-lives in the y ≈ 6 bar. DisplayOrder 0 keeps opened panels and toasts on top of it.
+Compact "Boosts" pill (issue #72, decluttered in #264): shows active total multipliers as one
+small top-right pill (e.g. "⚡ Growth ×2 · Coins ×1.5"), hidden when all multipliers are 1 or a
+menu panel is open. Tapping the pill toggles the source breakdown underneath it.
+Also hosts the shared top-right stack (`RightStack`) so the friend chip and Invite toast stack
+cleanly under it without ever overlapping each other or the centered Coin + POP bar.
+Display only: the server owns every reward and publishes BoostsJson.
 ]]
 
 local HttpService = game:GetService("HttpService")
@@ -17,59 +13,62 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Bonuses = require(ReplicatedStorage.Shared.Bonuses)
-local Config = require(ReplicatedStorage.Shared.Config)
+local PopupQueue = require(script.Parent.PopupQueue)
 
 local player = Players.LocalPlayer
 local BoostsChip = {}
 
-local LEFT = 96
-local TOP = 86 + 18 * (Config.LeaderboardHudRows + 1) + 6 -- just below the Pops board (HudController: y 86, 18 px rows)
-local WIDTH = 168
-local HEADER_HEIGHT = 18
-local TOTALS_LINE_HEIGHT = 14
-local SUBTITLE_HEIGHT = 13
-local ROW_HEIGHT = 14
+local STACK_WIDTH = 196
+local PILL_WIDTH = 188
+local PILL_HEIGHT = 28
+local ROW_HEIGHT = 16
 local MAX_ROWS = 4
-local PINNED_ROW = "Lit Tree"
+-- Centered 400 px Coin + POP bar ends at W/2 + 200; a 196 px stack at (1, -10) clears it at W >= 820.
+local WIDE_BREAKPOINT_PX = 820
+local SHORT_VIEWPORT_PX = 380
 local BACKGROUND = Color3.fromRGB(30, 24, 56)
 local GOLD = Color3.fromRGB(255, 214, 92)
 
-local MANUAL_THROW = {
-	["Yum Combo"] = "manual throw",
-	["Feeding Frenzy"] = "manual throw",
-}
+local sharedGui: ScreenGui? = nil
+local sharedStack: Frame? = nil
 
-local function chipRowName(name: string): string
-	local tag = MANUAL_THROW[name]
-	return if tag then name .. " (" .. tag .. ")" else name
-end
+function BoostsChip.RightStack(): (Frame, ScreenGui)
+	if sharedStack and sharedGui then
+		return sharedStack, sharedGui
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "BoostsHUD"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 5
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = player:WaitForChild("PlayerGui")
 
-local function makeLabel(
-	parent: Instance,
-	y: number,
-	height: number,
-	size: number,
-	truncateEnd: boolean?,
-	bold: boolean?,
-	minSize: number?
-): TextLabel
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Position = UDim2.fromOffset(6, y)
-	label.Size = UDim2.new(1, -12, 0, height)
-	label.Font = if bold == false then Enum.Font.Gotham else Enum.Font.GothamBold
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.TextScaled = true
-	label.TextTruncate = if truncateEnd == false
-		then Enum.TextTruncate.None
-		else Enum.TextTruncate.AtEnd
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = math.max(size, minSize or 12)
-	limit.MinTextSize = minSize or 12
-	limit.Parent = label
-	label.Parent = parent
-	return label
+	local stack = Instance.new("Frame")
+	stack.Name = "RightStack"
+	stack.AnchorPoint = Vector2.new(1, 0)
+	stack.Size = UDim2.fromOffset(STACK_WIDTH, 0)
+	stack.AutomaticSize = Enum.AutomaticSize.Y
+	stack.BackgroundTransparency = 1
+	stack.Parent = gui
+
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 6)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = stack
+
+	local function placeStack()
+		local top = if gui.AbsoluteSize.X > 0 and gui.AbsoluteSize.X < WIDE_BREAKPOINT_PX
+			then 50
+			else 8
+		stack.Position = UDim2.new(1, -10, 0, top)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeStack)
+	placeStack()
+
+	sharedGui = gui
+	sharedStack = stack
+	return stack, gui
 end
 
 local function readSummary(): Bonuses.Summary?
@@ -82,131 +81,127 @@ local function readSummary(): Bonuses.Summary?
 end
 
 function BoostsChip.Init()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "BoostsHUD"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 0
-	gui.Parent = player:WaitForChild("PlayerGui")
+	local stack, gui = BoostsChip.RightStack()
 
-	local chip = Instance.new("Frame")
+	local chip = Instance.new("TextButton")
 	chip.Name = "BoostsChip"
-	chip.Position = UDim2.fromOffset(LEFT, TOP)
-	chip.Size = UDim2.fromOffset(WIDTH, HEADER_HEIGHT)
+	chip.LayoutOrder = 1
+	chip.Size = UDim2.fromOffset(PILL_WIDTH, PILL_HEIGHT)
 	chip.BackgroundColor3 = BACKGROUND
 	chip.BackgroundTransparency = 0.1
 	chip.BorderSizePixel = 0
+	chip.AutoButtonColor = false
+	chip.Text = ""
 	chip.Visible = false
-	chip.Parent = gui
+	chip.Parent = stack
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 6)
+	corner.CornerRadius = UDim.new(0, 14)
 	corner.Parent = chip
 
-	local header = makeLabel(chip, 2, HEADER_HEIGHT - 4, 12, false)
-	header.Text = "Boosts"
-	header.TextColor3 = GOLD
-
-	local totalsLine = makeLabel(chip, 0, TOTALS_LINE_HEIGHT, 10, false, true, 8)
-	totalsLine.TextColor3 = GOLD
-	local growthNote = makeLabel(chip, 0, SUBTITLE_HEIGHT, 9, false, false)
-	growthNote.TextColor3 = Color3.fromRGB(210, 210, 220)
-	local growthStroke = Instance.new("UIStroke")
-	growthStroke.Color = BACKGROUND
-	growthStroke.Thickness = 1
-	growthStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-	growthStroke.Parent = growthNote
-	growthNote.Text = "manual throws, active now"
+	local summaryLabel = Instance.new("TextLabel")
+	summaryLabel.BackgroundTransparency = 1
+	summaryLabel.Position = UDim2.fromOffset(8, 2)
+	summaryLabel.Size = UDim2.new(1, -16, 0, PILL_HEIGHT - 4)
+	summaryLabel.Font = Enum.Font.GothamBold
+	summaryLabel.TextColor3 = GOLD
+	summaryLabel.TextScaled = true
+	summaryLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	summaryLabel.Parent = chip
+	local summaryLimit = Instance.new("UITextSizeConstraint")
+	summaryLimit.MaxTextSize = 13
+	summaryLimit.MinTextSize = 10
+	summaryLimit.Parent = summaryLabel
 
 	local rows: { TextLabel } = {}
 	for index = 1, MAX_ROWS do
-		rows[index] = makeLabel(chip, HEADER_HEIGHT + (index - 1) * ROW_HEIGHT, ROW_HEIGHT, 11)
+		local row = Instance.new("TextLabel")
+		row.BackgroundTransparency = 1
+		row.Position = UDim2.fromOffset(8, PILL_HEIGHT + (index - 1) * ROW_HEIGHT)
+		row.Size = UDim2.new(1, -16, 0, ROW_HEIGHT)
+		row.Font = Enum.Font.GothamBold
+		row.TextColor3 = Color3.new(1, 1, 1)
+		row.TextXAlignment = Enum.TextXAlignment.Left
+		row.TextScaled = true
+		row.TextTruncate = Enum.TextTruncate.AtEnd
+		row.Visible = false
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = 12
+		limit.MinTextSize = 10
+		limit.Parent = row
+		row.Parent = chip
+		rows[index] = row
 	end
 
+	local expanded = false
 	local function refresh()
 		local summary = readSummary()
 		if not summary then
 			chip.Visible = false
 			return
 		end
-		local showGrowth = summary.growth ~= 1
-		local showCoins = summary.coins ~= 1
-		local showPop = summary.pop ~= 1
+		local parts: { string } = {}
+		if summary.growth ~= 1 then
+			table.insert(parts, "Growth ×" .. Bonuses.FormatMult(summary.growth))
+		end
+		if summary.coins ~= 1 then
+			table.insert(parts, "Coins ×" .. Bonuses.FormatMult(summary.coins))
+		end
+		if summary.pop ~= 1 then
+			table.insert(parts, "POP ×" .. Bonuses.FormatMult(summary.pop))
+		end
 		chip.Visible = player:GetAttribute("TutorialDone") == true
-			and (showGrowth or showCoins or showPop or #summary.items > 0)
+			and not PopupQueue.IsTopPanelOpen()
+			and #parts > 0
 		if not chip.Visible then
+			expanded = false
 			return
 		end
 
-		local parts: { string } = {}
-		if showGrowth then
-			table.insert(parts, "Growth ×" .. Bonuses.FormatMult(summary.growth))
-		end
-		if showCoins then
-			table.insert(parts, "Coins ×" .. Bonuses.FormatMult(summary.coins))
-		end
-		if showPop then
-			table.insert(parts, "POP ×" .. Bonuses.FormatMult(summary.pop))
-		end
-		totalsLine.Text = table.concat(parts, "  ")
-		totalsLine.Visible = #parts > 0
-
-		local y = HEADER_HEIGHT
-		totalsLine.Position = UDim2.fromOffset(6, y)
-		if totalsLine.Visible then
-			y += TOTALS_LINE_HEIGHT
+		local invitePanel = stack:FindFirstChild("InviteToast")
+		if
+			expanded
+			and gui.AbsoluteSize.Y > 0
+			and gui.AbsoluteSize.Y < SHORT_VIEWPORT_PX
+			and invitePanel
+			and invitePanel:IsA("GuiObject")
+			and invitePanel.Visible
+		then
+			expanded = false
 		end
 
-		if showGrowth then
-			growthNote.Visible = true
-			growthNote.Position = UDim2.fromOffset(6, y)
-			y += SUBTITLE_HEIGHT + 2
-		else
-			growthNote.Visible = false
-		end
-
-		local rowTop = y
+		summaryLabel.Text = "⚡ " .. table.concat(parts, " · ")
 		local items = summary.items
-		local pinned: Bonuses.SummaryItem? = nil
-		local others: { Bonuses.SummaryItem } = {}
-		for _, item in items do
-			if item.name == PINNED_ROW then
-				pinned = item
-			else
-				table.insert(others, item)
-			end
-		end
-		local display: { Bonuses.SummaryItem? } = {}
-		local displayCount = #items
-		if #items <= MAX_ROWS then
-			display = items
-		elseif pinned then
-			local slots = MAX_ROWS - 2
-			displayCount = math.min(slots, #others) + 1
-			for index = 1, math.min(slots, #others) do
-				display[index] = others[index]
-			end
-			display[MAX_ROWS - 1] = pinned
-		else
-			displayCount = MAX_ROWS - 1
-			for index = 1, MAX_ROWS - 1 do
-				display[index] = items[index]
-			end
-		end
-		local overflow = #items - displayCount
-		local shown = if overflow > 0 then MAX_ROWS else displayCount
+		local shown = if expanded then math.min(#items, MAX_ROWS) else 0
 		for index, row in rows do
-			local item = display[index]
-			if index == MAX_ROWS and overflow > 0 then
-				row.Text = string.format("+%d more", overflow)
-				row.Visible = true
+			local item = items[index]
+			if index == MAX_ROWS and #items > MAX_ROWS then
+				row.Text = string.format("+%d more", #items - (MAX_ROWS - 1))
 			else
-				row.Text = if item then chipRowName(item.name) .. "  " .. item.effect else ""
+				row.Text = if item then item.name .. "  " .. item.effect else ""
 			end
-			row.Position = UDim2.fromOffset(6, rowTop + (index - 1) * ROW_HEIGHT)
 			row.Visible = index <= shown
 		end
-		chip.Size = UDim2.fromOffset(WIDTH, rowTop + shown * ROW_HEIGHT + 2)
+		chip.Size = UDim2.fromOffset(
+			PILL_WIDTH,
+			if shown > 0 then PILL_HEIGHT + shown * ROW_HEIGHT + 6 else PILL_HEIGHT
+		)
 	end
 
+	chip.Activated:Connect(function()
+		expanded = not expanded
+		refresh()
+	end)
+	stack.ChildAdded:Connect(function(child)
+		if child.Name == "InviteToast" and child:IsA("GuiObject") then
+			child:GetPropertyChangedSignal("Visible"):Connect(refresh)
+		end
+	end)
+	PopupQueue.OnTopPanelChanged(function(open)
+		if open then
+			expanded = false
+		end
+		refresh()
+	end)
 	player:GetAttributeChangedSignal("BoostsJson"):Connect(refresh)
 	player:GetAttributeChangedSignal("TutorialDone"):Connect(refresh)
 	refresh()

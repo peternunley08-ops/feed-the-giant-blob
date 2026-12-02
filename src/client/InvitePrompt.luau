@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local BoostsChip = require(script.Parent.BoostsChip)
 local SuperBite = require(script.Parent.Dopamine.SuperBite)
 local PopupQueue = require(script.Parent.PopupQueue)
 
@@ -115,31 +116,29 @@ local function build()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	panel = Instance.new("Frame")
-	panel.Name = "Panel"
-	panel.AnchorPoint = Vector2.new(1, 0)
-	-- Left of the right-edge column (Drop odds 124 px, phone Jump ~95 px), below the
-	-- Blob-dex/Codes row (ends y 86) and above the phone THROW button (y 191 of 339).
-	panel.Position = UDim2.new(1, -136, 0, 88)
-	panel.Size = UDim2.fromOffset(230, 98)
+	panel.Name = "InviteToast"
+	panel.LayoutOrder = 3
+	-- Shared right-edge stack under BoostsChip and FriendChip, clear of center and THROW / Jump.
+	panel.Size = UDim2.fromOffset(196, 86)
 	panel.BackgroundColor3 = Color3.fromRGB(70, 40, 110)
 	panel.BackgroundTransparency = 0.1
 	panel.Visible = false
-	panel.Parent = gui
+	panel.Parent = BoostsChip.RightStack()
 	corner(panel, 14)
 
 	reasonLabel = Instance.new("TextLabel")
 	reasonLabel.Name = "Reason"
 	reasonLabel.BackgroundTransparency = 1
 	reasonLabel.Position = UDim2.fromOffset(10, 6)
-	reasonLabel.Size = UDim2.new(1, -20, 0, 30)
+	reasonLabel.Size = UDim2.new(1, -20, 0, 24)
 	styleText(reasonLabel, Color3.new(1, 1, 1))
 	reasonLabel.Parent = panel
 
 	local invite = Instance.new("TextButton")
 	invite.Name = "InviteButton"
 	invite.Text = "Invite a friend!"
-	invite.Position = UDim2.fromOffset(10, 40)
-	invite.Size = UDim2.new(1, -64, 0, 50)
+	invite.Position = UDim2.fromOffset(10, 34)
+	invite.Size = UDim2.new(1, -68, 0, 44)
 	invite.BackgroundColor3 = Color3.fromRGB(90, 200, 90)
 	styleText(invite, Color3.new(1, 1, 1))
 	invite.Parent = panel
@@ -150,8 +149,8 @@ local function build()
 	help.Name = "PartyRoomHelp"
 	help.Text = "?"
 	help.AnchorPoint = Vector2.new(1, 0)
-	help.Position = UDim2.new(1, -10, 0, 40)
-	help.Size = UDim2.fromOffset(44, 50)
+	help.Position = UDim2.new(1, -10, 0, 34)
+	help.Size = UDim2.fromOffset(44, 44)
 	help.BackgroundColor3 = Color3.fromRGB(255, 200, 70)
 	styleText(help, Color3.fromRGB(70, 40, 110))
 	help.Parent = panel

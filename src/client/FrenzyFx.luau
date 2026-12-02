@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local BoostsChip = require(script.Parent.BoostsChip)
 local PopupQueue = require(script.Parent.PopupQueue)
 local player = Players.LocalPlayer
 local FrenzyFx = {}
@@ -178,30 +179,27 @@ end
 FrenzyFx.Confetti = confetti -- also used by NewYearFx
 
 function FrenzyFx.Init()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "FrenzyHUD"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 5
-	gui.Parent = player:WaitForChild("PlayerGui")
+	local stack = BoostsChip.RightStack()
 
 	local chip = Instance.new("TextLabel")
-	chip.Position = UDim2.new(1, -98, 0, 130) -- below the 44px Daily button, above Boosts at 164
-	chip.AnchorPoint = Vector2.new(1, 0)
-	chip.Size = UDim2.fromOffset(100, 32)
+	chip.Name = "FriendChip"
+	chip.LayoutOrder = 2
+	chip.Size = UDim2.fromOffset(168, 24)
 	style(chip)
-	chip.Parent = gui
+	chip.Parent = stack
 
 	local function refreshChip()
 		local count = tonumber(player:GetAttribute("FriendsInServer")) or 0
 		local bonus = math.min(count * Config.BuddyCoinBonus, Config.BuddyCoinBonusMax)
-		chip.Visible = count > 0
+		chip.Visible = count > 0 and not PopupQueue.IsTopPanelOpen()
 		chip.Text = string.format(
-			"%d %s here\nFeed together\nfor +%d%% coins",
+			"%d %s · +%d%% coins",
 			count,
 			if count == 1 then "friend" else "friends",
 			math.round(bonus * 100)
 		)
 	end
+	PopupQueue.OnTopPanelChanged(refreshChip)
 	player:GetAttributeChangedSignal("FriendsInServer"):Connect(refreshChip)
 	refreshChip()
 

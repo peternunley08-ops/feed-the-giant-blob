@@ -379,17 +379,26 @@ function SnackStandUI.Init()
 	bar.Position = UDim2.new(0.5, 0, 1, -12)
 	bar.Size = UDim2.fromOffset(244, 56)
 	bar.BackgroundTransparency = 1
+	bar.Visible = false
 	bar.Parent = gui
+	local barLayout = Instance.new("UIListLayout")
+	barLayout.FillDirection = Enum.FillDirection.Horizontal
+	barLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	barLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	barLayout.Padding = UDim.new(0, 6)
+	barLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	barLayout.Parent = bar
 	local slots: { TextButton } = {}
 	local function useSlot(index: number)
 		local slot = slots[index]
-		if bar.Visible and slot and slot.Interactable then
+		if bar.Visible and slot and slot.Visible and slot.Interactable then
 			use:FireServer(index)
 		end
 	end
 	for index = 1, Config.SnackBagMaxSlots do
-		local slot =
-			button(bar, "-", UDim2.fromOffset(56, 56), UDim2.fromOffset(4 + (index - 1) * 60, 0))
+		local slot = button(bar, "", UDim2.fromOffset(56, 56), UDim2.new())
+		slot.LayoutOrder = index
+		slot.Visible = false
 		slot.TextScaled = true
 		slot.TextWrapped = true
 		local slotPadding = Instance.new("UIPadding")
@@ -462,7 +471,7 @@ function SnackStandUI.Init()
 	end
 	local function updateHotbarVisibility()
 		local clear = canShowSnacks()
-		bar.Visible = clear and (not UserInputService.TouchEnabled or hasSnacks)
+		bar.Visible = clear and hasSnacks
 		if not clear then
 			buff.Visible = false
 		end
@@ -585,10 +594,11 @@ function SnackStandUI.Init()
 		for index, slot in slots do
 			local entry = bag[index]
 			local special = entry and SnackStandMath.GetSpecial(entry.Id)
-			slot.Text = if special then special.Name else "-"
+			slot.Visible = special ~= nil
+			slot.Text = if special then special.Name else ""
 			slot.Interactable = special ~= nil
 			hasSnacks = hasSnacks or special ~= nil
-			slot.BackgroundColor3 = if special then MINT else CREAM
+			slot.BackgroundColor3 = MINT
 		end
 		updateHotbarVisibility()
 	end
