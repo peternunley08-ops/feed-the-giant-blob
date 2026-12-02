@@ -906,12 +906,22 @@ local Config = {
 
 	Tutorial = table.freeze({
 		RefreshSeconds = 0.1,
-		PileOffset = 9,
-		PileLift = 2.5,
-		PickupRange = 4,
 		BeamWidth = 0.8,
-		BobHeight = 0.6, -- studs the apple marker floats up and down
-		BobSeconds = 0.8, -- one way; the bob is still under Reduced Motion
+		HintHeightPx = 56, -- >= 44 px tall so 16 px+ hint text fits cleanly on small phones
+		HintMinTextPx = 16,
+		HintMaxTextPx = 22,
+		ChipWidthPx = 64,
+		SkipWidthPx = 62,
+		GoalBannerSeconds = 2.6,
+		UpgradeTimeoutSeconds = 45,
+		BubbleHeightPx = 44,
+		BubbleMaxWidthPx = 156,
+		BubbleBobPx = 5,
+		BubbleBobSeconds = 0.55,
+		SignForwardStuds = 10, -- from PlotSpawn toward the blob
+		SignSideStuds = 10, -- opposite side from PlotSign
+		SignHeight = 5.5,
+		SignSize = Vector3.new(8, 5, 0.35),
 	}),
 
 	-- Inviter thank-you (issue #150): coins when a referred friend gets their first POP.
