@@ -9,6 +9,18 @@ local UserInputService = game:GetService("UserInputService")
 local PopupQueue = require(script.Parent.PopupQueue)
 
 return function()
+	-- The Welcome card opens before the tutorial; other cards wait for it; panels block both.
+	assert(PopupQueue.MayOpen("Welcome", true, false), "Welcome should skip the tutorial wait")
+	assert(
+		not PopupQueue.MayOpen("DailyGift", true, false),
+		"DailyGift should wait for the tutorial"
+	)
+	assert(
+		PopupQueue.MayOpen("DailyGift", false, false),
+		"DailyGift opens once the tutorial is over"
+	)
+	assert(not PopupQueue.MayOpen("Welcome", false, true), "A panel should hold the Welcome card")
+
 	assert(
 		RunService:IsStudio() and UserInputService.TouchEnabled,
 		"Run in Studio with a touch device"
