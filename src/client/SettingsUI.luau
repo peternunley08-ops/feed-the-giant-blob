@@ -1,0 +1,217 @@
+--!strict
+-- Settings panel (issue #275): a gear button with Music and Sound effects sliders and a Reduced
+-- Motion toggle. A change applies at once through local player attributes (SoundFx and
+-- PopImpact read them). After a short pause the whole set goes to the server, which checks,
+-- saves and sends the real values back on the same attributes.
+-- Sliders: drag with mouse or touch; the - and + buttons work for every input, gamepad included.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local SettingsMath = require(ReplicatedStorage.Shared.SettingsMath)
+local Startup = require(script.Parent.Startup)
+local StoreUI = require(script.Parent.StoreUI)
+local UiStyle = require(script.Parent.UiStyle)
+
+local Tuning = Config.Settings
+local TOUCH_PX = 44
+local player = Players.LocalPlayer
+local SettingsUI = {}
+
+local DEFAULTS: { [string]: number } = {
+	MusicVolume = Config.Music.Volume,
+	SfxVolume = Tuning.SfxDefault,
+}
+
+local function volume(attribute: string): number
+	return SettingsMath.Volume(player:GetAttribute(attribute)) or DEFAULTS[attribute]
+end
+
+local function isPointer(input: InputObject): boolean
+	return input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch
+end
+
+-- One label row and one [-] [track] [+] row. Returns the track and a setter for drags.
+local function addSlider(
+	panel: ScrollingFrame,
+	order: number,
+	title: string,
+	attribute: string,
+	changed: () -> ()
+): (GuiObject, (number) -> ())
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, 0, 0, 24)
+	label.BackgroundTransparency = 1
+	label.Font = UiStyle.Font
+	label.TextSize = 18
+	label.TextColor3 = UiStyle.Ink
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.LayoutOrder = order
+	label.ZIndex = 4
+	label.Parent = panel
+
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, 0, 0, TOUCH_PX)
+	row.BackgroundTransparency = 1
+	row.LayoutOrder = order + 1
+	row.ZIndex = 4
+	row.Parent = panel
+
+	local minus = StoreUI.AddButton(row, "-")
+	minus.Size = UDim2.fromOffset(TOUCH_PX, TOUCH_PX)
+	minus.ZIndex = 4
+	local plus = StoreUI.AddButton(row, "+")
+	plus.AnchorPoint = Vector2.new(1, 0)
+	plus.Position = UDim2.fromScale(1, 0)
+	plus.Size = UDim2.fromOffset(TOUCH_PX, TOUCH_PX)
+	plus.ZIndex = 4
+
+	-- The whole 44 px tall strip is the drag target; the bar inside is just the picture.
+	local track = Instance.new("TextButton")
+	track.Name = attribute
+	track.Text = ""
+	track.AutoButtonColor = false
+	track.Selectable = false -- gamepads use - and +
+	track.BackgroundTransparency = 1
+	track.Position = UDim2.fromOffset(TOUCH_PX + 8, 0)
+	track.Size = UDim2.new(1, -2 * (TOUCH_PX + 8), 1, 0)
+	track.ZIndex = 4
+	track.Parent = row
+
+	local bar = Instance.new("Frame")
+	bar.AnchorPoint = Vector2.new(0, 0.5)
+	bar.Position = UDim2.fromScale(0, 0.5)
+	bar.Size = UDim2.new(1, 0, 0, 16)
+	bar.BackgroundColor3 = Color3.new(1, 1, 1)
+	bar.ZIndex = 4
+	UiStyle.Round(bar)
+	UiStyle.Outline(bar)
+	UiStyle.Gradient(bar, "grey")
+	bar.Parent = track
+
+	local fill = Instance.new("Frame")
+	fill.BackgroundColor3 = Color3.new(1, 1, 1)
+	fill.ZIndex = 5
+	UiStyle.Round(fill)
+	UiStyle.Gradient(fill, "green")
+	fill.Parent = bar
+
+	local function refresh()
+		local value = volume(attribute)
+		label.Text = ("%s  %d%%"):format(title, math.round(value * 100))
+		fill.Size = UDim2.fromScale(value, 1)
+		fill.Visible = value > 0
+	end
+	local function set(value: number)
+		player:SetAttribute(attribute, math.clamp(value, 0, 1))
+		changed()
+	end
+	minus.Activated:Connect(function()
+		set(volume(attribute) - Tuning.Step)
+	end)
+	plus.Activated:Connect(function()
+		set(volume(attribute) + Tuning.Step)
+	end)
+	player:GetAttributeChangedSignal(attribute):Connect(refresh)
+	refresh()
+	return track, set
+end
+
+function SettingsUI.Init()
+	local remote = Startup.Wait(
+		Startup.Wait(ReplicatedStorage, "Remotes", "SettingsUI"),
+		RemoteNames.SaveSettings,
+		"SettingsUI"
+	)
+	if not remote or not remote:IsA("RemoteEvent") then
+		return
+	end
+	local panel, toggle = StoreUI.CreatePanel("Settings", 0, TOUCH_PX, "purple", "⚙")
+	if not panel or not toggle then
+		return
+	end
+	panel.Selectable = false
+	-- The spot the old session-only Music button used, under the coin chip on the right.
+	toggle.AnchorPoint = Vector2.new(1, 0)
+	toggle.Position = UDim2.new(1, -8, 0, 86)
+	toggle.Size = UDim2.fromOffset(TOUCH_PX, TOUCH_PX)
+
+	-- Waits for a pause in changes, then saves all three at once (stays under the rate limit).
+	local sendToken = 0
+	local function queueSend()
+		sendToken += 1
+		local token = sendToken
+		task.delay(Tuning.SendDelay, function()
+			if token == sendToken then
+				remote:FireServer(
+					volume("MusicVolume"),
+					volume("SfxVolume"),
+					player:GetAttribute("ReducedMotion") == true
+				)
+			end
+		end)
+	end
+
+	local drags: { [GuiObject]: (number) -> () } = {}
+	local track, set = addSlider(panel, 1, "Music", "MusicVolume", queueSend)
+	drags[track] = set
+	track, set = addSlider(panel, 3, "Sound effects", "SfxVolume", queueSend)
+	drags[track] = set
+
+	local motion = StoreUI.AddButton(panel, "")
+	motion.LayoutOrder = 5
+	motion.ZIndex = 4
+	local function refreshMotion()
+		motion.Text = if player:GetAttribute("ReducedMotion") == true
+			then "Reduced Motion: On"
+			else "Reduced Motion: Off"
+	end
+	motion.Activated:Connect(function()
+		player:SetAttribute("ReducedMotion", player:GetAttribute("ReducedMotion") ~= true)
+		queueSend()
+	end)
+	player:GetAttributeChangedSignal("ReducedMotion"):Connect(refreshMotion)
+	refreshMotion()
+
+	-- Mouse and touch drags. Only X matters, so the top bar inset does not.
+	local dragging: GuiObject? = nil
+	local function dragTo(x: number)
+		local active = dragging
+		if active then
+			local width = math.max(active.AbsoluteSize.X, 1)
+			drags[active]((x - active.AbsolutePosition.X) / width)
+		end
+	end
+	for slider in drags do
+		slider.InputBegan:Connect(function(input)
+			if isPointer(input) then
+				dragging = slider
+				panel.ScrollingEnabled = false -- a sideways drag must not scroll the card
+				dragTo(input.Position.X)
+			end
+		end)
+	end
+	UserInputService.InputChanged:Connect(function(input)
+		if
+			dragging
+			and (
+				input.UserInputType == Enum.UserInputType.MouseMovement
+				or input.UserInputType == Enum.UserInputType.Touch
+			)
+		then
+			dragTo(input.Position.X)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if dragging and isPointer(input) then
+			dragging = nil
+			panel.ScrollingEnabled = true
+		end
+	end)
+end
+
+return table.freeze(SettingsUI)

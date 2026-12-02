@@ -346,6 +346,13 @@ local Config = {
 		DuckSeconds = 2.5,
 		DuckFade = 6, -- how fast the duck moves (per second)
 	}),
+	-- Settings panel (issue #275). The music default is Music.Volume above.
+	Settings = table.freeze({
+		SfxDefault = 1,
+		Step = 0.1, -- the - and + buttons on each slider
+		SendDelay = 0.6, -- seconds of no changes before the client saves
+		MaxPerSecond = 2, -- server rate limit for SaveSettings
+	}),
 	-- Candy HUD look (client/UiStyle.luau).
 	Ui = table.freeze({
 		StrokePx = 3,

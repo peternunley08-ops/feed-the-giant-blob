@@ -12,6 +12,10 @@ local cancelEffect: (() -> ())? = nil
 local lastFlash = -math.huge
 
 function PopImpact.ReducedMotion(): boolean
+	-- The saved Settings panel toggle (issue #275), else the Roblox system setting.
+	if Players.LocalPlayer:GetAttribute("ReducedMotion") == true then
+		return true
+	end
 	local ok, value = pcall(function(): any
 		local gameSettings: any = UserSettings():GetService("UserGameSettings")
 		return gameSettings.ReducedMotion

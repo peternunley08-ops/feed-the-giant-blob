@@ -29,6 +29,8 @@ Tutorial.Init()
 StoreUI.Init()
 BlobDex.Init()
 PlotSigns.Init()
+-- Settings panel (issue #275): gear button with saved volume sliders and Reduced Motion.
+require(script.Parent.SettingsUI).Init()
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
