@@ -169,7 +169,7 @@ function UiStyle.Candy(button: TextButton, kind: string)
 	paintFace(face, kind)
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 18
-	limit.MinTextSize = 9
+	limit.MinTextSize = 14
 	limit.Parent = face
 	face.Text = button.Text
 	face.Parent = button

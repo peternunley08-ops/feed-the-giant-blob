@@ -10,37 +10,43 @@ export type MoodBubble = {
 	billboard: BillboardGui,
 	frame: Frame,
 	label: TextLabel,
+	labelStroke: UIStroke,
 	scale: UIScale,
 	presentedMood: Mood?,
 }
 
-type MoodStyle = { text: string, bg: Color3, fg: Color3 }
+type MoodStyle = { text: string, bg: Color3, fg: Color3, stroke: boolean }
 
 local MOOD_STYLES: { [Mood]: MoodStyle? } = {
 	Proud = {
 		text = "NEW!",
 		bg = Color3.fromRGB(255, 211, 65),
 		fg = Color3.fromRGB(38, 26, 62),
+		stroke = false,
 	},
 	Ready = {
 		text = "FULL - POP ME!",
 		bg = Color3.fromRGB(255, 211, 65),
 		fg = Color3.fromRGB(38, 26, 62),
+		stroke = false,
 	},
 	Sleepy = {
-		text = "Zzz - feed me to wake me!",
+		text = "Zzz - feed me!",
 		bg = Color3.fromRGB(72, 66, 128),
 		fg = Color3.fromRGB(224, 232, 255),
+		stroke = true,
 	},
 	Hungry = {
 		text = "HUNGRY!",
 		bg = Color3.fromRGB(245, 108, 66),
 		fg = Color3.new(1, 1, 1),
+		stroke = true,
 	},
 	Stuffed = {
 		text = "SO FULL!",
 		bg = Color3.fromRGB(228, 92, 164),
 		fg = Color3.new(1, 1, 1),
+		stroke = true,
 	},
 	Happy = nil,
 	Idle = nil,
@@ -78,7 +84,7 @@ function BlobMoodBubble.Create(gui: ScreenGui, body: BasePart): MoodBubble
 	frame.Name = "Pill"
 	frame.AnchorPoint = Vector2.new(0.5, 0)
 	frame.Position = UDim2.new(0.5, 0, 0, 2)
-	frame.Size = UDim2.fromScale(1, 0.25)
+	frame.Size = UDim2.fromScale(1, 0.28)
 	frame.BackgroundColor3 = Color3.fromRGB(30, 24, 56)
 	frame.BorderSizePixel = 0
 	frame.Active = false
@@ -108,15 +114,22 @@ function BlobMoodBubble.Create(gui: ScreenGui, body: BasePart): MoodBubble
 	label.Active = false
 	label.Parent = frame
 
+	local labelStroke = Instance.new("UIStroke")
+	labelStroke.Color = Color3.fromRGB(30, 24, 56)
+	labelStroke.Thickness = 1.5
+	labelStroke.Enabled = false
+	labelStroke.Parent = label
+
 	local textLimit = Instance.new("UITextSizeConstraint")
-	textLimit.MaxTextSize = 15
-	textLimit.MinTextSize = 9
+	textLimit.MaxTextSize = 16
+	textLimit.MinTextSize = 14
 	textLimit.Parent = label
 
 	return {
 		billboard = billboard,
 		frame = frame,
 		label = label,
+		labelStroke = labelStroke,
 		scale = scale,
 		presentedMood = nil,
 	}
@@ -145,6 +158,7 @@ function BlobMoodBubble.Present(bubble: MoodBubble, body: BasePart, mood: Mood, 
 			bubble.label.Text = style.text
 			bubble.frame.BackgroundColor3 = style.bg
 			bubble.label.TextColor3 = style.fg
+			bubble.labelStroke.Enabled = style.stroke
 		end
 	end
 
