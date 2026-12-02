@@ -8,7 +8,9 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local BabyMath = require(ReplicatedStorage.Shared.BabyMath)
 local Config = require(ReplicatedStorage.Shared.Config)
+local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local SoundFx = require(script.Parent.SoundFx)
 local Startup = require(script.Parent.Startup)
@@ -201,7 +203,72 @@ function BabiesUI.Init()
 	if not equipRemote or not equipRemote:IsA("RemoteEvent") then
 		return
 	end
-	local equipment = section(panel, 1)
+	local goldenRemote = Startup.Wait(
+		Startup.Wait(ReplicatedStorage, "Remotes", "BabiesUI"),
+		RemoteNames.BuyGoldenEgg,
+		"BabiesUI"
+	)
+	if not goldenRemote or not goldenRemote:IsA("RemoteEvent") then
+		return
+	end
+	-- Golden Egg (issue #279): odds and the Epic+ countdown are shown on the button before buying.
+	local function oddsLine(pity: boolean): string
+		local goldenOdds = BabyMath.GoldenOdds(pity)
+		local total = 0
+		for _, entry in goldenOdds do
+			total += entry.odds
+		end
+		local parts = {}
+		for _, entry in goldenOdds do
+			if entry.odds > 0 then
+				table.insert(parts, ("%s %.3g%%"):format(entry.id, entry.odds / total * 100))
+			end
+		end
+		return table.concat(parts, " · ")
+	end
+	local golden = row(panel, "", 92, true) :: TextButton
+	golden.LayoutOrder = 1
+	UiStyle.Candy(golden, "gold")
+	local goldenNote: string? = nil
+	local function refreshGolden()
+		local bought = player:GetAttribute("GoldenEggs")
+		local count = if typeof(bought) == "number" then bought else 0
+		local pityIn = Config.GoldenEgg.PityEvery - count % Config.GoldenEgg.PityEvery
+		golden.Text = ("Golden Egg · %s coins\n%s\n%s"):format(
+			MegaPopMath.Commas(Config.GoldenEgg.Price),
+			oddsLine(pityIn == 1),
+			goldenNote
+				or (
+					if pityIn == 1
+						then "Next one is Epic+!"
+						else ("Epic+ in %d eggs"):format(pityIn)
+				)
+		)
+	end
+	local notes = {
+		full = "Nest is full! Hatch an egg first.",
+		coins = "Not enough coins yet!",
+		error = "Try again in a moment.",
+	}
+	goldenRemote.OnClientEvent:Connect(function(status)
+		local note = notes[status]
+		goldenNote = note
+		refreshGolden()
+		if note then
+			task.delay(2.5, function()
+				if goldenNote == note then
+					goldenNote = nil
+					refreshGolden()
+				end
+			end)
+		end
+	end)
+	golden.Activated:Connect(function()
+		goldenRemote:FireServer()
+	end)
+	player:GetAttributeChangedSignal("GoldenEggs"):Connect(refreshGolden)
+	refreshGolden()
+	local equipment = section(panel, 2)
 	list(equipment)
 	local function refreshEquipment()
 		clear(equipment)
@@ -233,8 +300,8 @@ function BabiesUI.Init()
 			end)
 		end
 	end
-	local pending = section(panel, 2)
-	local collection = section(panel, 3)
+	local pending = section(panel, 3)
+	local collection = section(panel, 4)
 	list(pending)
 	list(collection)
 	local function refreshCollection()
