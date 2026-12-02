@@ -9,7 +9,7 @@ return function()
 	assert(WorldMath.Style(true) == "holiday", "Christmas uses holiday dressing")
 	assert(WorldMath.Style(false) == "all-year", "off-season uses year-round dressing")
 	local list = Config.Worlds.List
-	assert(#list == 3, "expected 3 worlds: Spawn, Sky Islands, Hillside Lodge")
+	assert(#list == 4, "expected three gated worlds plus Spawn")
 	assert(
 		list[1].Id == "Spawn" and list[1].Price == 0 and list[1].CoinMultiplier == 1,
 		"Spawn defaults"
@@ -32,7 +32,7 @@ return function()
 		WorldMath.SanitizeUnlocked(0 / 0) == 1 and WorldMath.SanitizeUnlocked(math.huge) == 1,
 		"NaN/inf -> 1"
 	)
-	assert(WorldMath.SanitizeUnlocked(2.9) == 2 and WorldMath.SanitizeUnlocked(99) == 3, "clamped")
+	assert(WorldMath.SanitizeUnlocked(2.9) == 2 and WorldMath.SanitizeUnlocked(99) == 4, "clamped")
 
 	-- Strict unlock order and price validation.
 	local ok, reason, extra = WorldMath.CanUnlock(1, "HillsideLodge", 999999)
@@ -56,6 +56,15 @@ return function()
 	ok, reason, extra = WorldMath.CanUnlock(2, "HillsideLodge", list[3].Price)
 	assert(ok and reason == "ok" and extra == 3, "exact price unlocks Hillside Lodge")
 
+	local candy = list[4]
+	assert(candy.Id == "CandyCliffs" and candy.Price == 20000, "Candy Cliffs costs 20,000")
+	ok, reason = WorldMath.CanUnlock(2, candy.Id, candy.Price)
+	assert(not ok and reason == "order", "Candy Cliffs requires Hillside Lodge")
+	ok, reason, extra = WorldMath.CanUnlock(3, candy.Id, candy.Price - 1)
+	assert(not ok and reason == "coins" and extra == 1, "Candy Cliffs needs one more coin")
+	ok, reason, extra = WorldMath.CanUnlock(3, candy.Id, candy.Price)
+	assert(ok and reason == "ok" and extra == 4, "exact price unlocks Candy Cliffs")
+
 	ok, reason = WorldMath.CanUnlock(1, "Nope", 999999)
 	assert(not ok and reason == "unknown", "unknown world rejected")
 	assert(WorldMath.NeedMore(list[2].Price, 0 / 0) == list[2].Price, "NaN cash treated as 0")
@@ -64,18 +73,28 @@ return function()
 	assert(WorldMath.CoinMultiplier(1) == 1, "Spawn 1x")
 	assert(WorldMath.CoinMultiplier(2) == 1.5, "Sky Islands 1.5x")
 	assert(WorldMath.CoinMultiplier(3) == 2.25, "Hillside Lodge 2.25x")
+	assert(WorldMath.CoinMultiplier(4) == 3.4, "Candy Cliffs 3.4x")
 	local idx2, w2 = WorldMath.NextWorld(1)
 	local idx3, w3 = WorldMath.NextWorld(2)
-	local idxEnd, wEnd = WorldMath.NextWorld(3)
+	local idx4, w4 = WorldMath.NextWorld(3)
+	local idxEnd, wEnd = WorldMath.NextWorld(4)
 	assert(idx2 == 2 and w2 and w2.Id == "SkyIslands", "next from 1 is Sky Islands")
 	assert(idx3 == 3 and w3 and w3.Id == "HillsideLodge", "next from 2 is Hillside Lodge")
-	assert(idxEnd == nil and wEnd == nil, "no next world past 3")
+	assert(idx4 == 4 and w4 and w4.Id == "CandyCliffs", "next from 3 is Candy Cliffs")
+	assert(idxEnd == nil and wEnd == nil, "no next world past Candy Cliffs")
 
 	-- Zone checks and gate clearances (standing at each gate is outside its locked zone).
 	assert(WorldMath.ZoneIndexAt(Vector3.zero) == 1, "plaza is Spawn")
 	assert(WorldMath.ZoneIndexAt(Config.Season.Islands.Deck.Center) == 2, "deck is Sky Islands")
 	assert(WorldMath.ZoneIndexAt(Config.Season.Lodge.Center) == 3, "lodge is Hillside Lodge")
-	for _, id in { "SkyIslands", "HillsideLodge" } do
+	local summit = assert(WorldMath.Destination(candy.Id))
+	assert(WorldMath.ZoneIndexAt(summit) == 4, "Candy Cliffs summit is gated")
+	local candyGate = assert(WorldMath.GateCFrame(candy.Id))
+	assert(
+		WorldMath.ZoneIndexAt((candyGate * CFrame.new(0, 0, 4)).Position) == 4,
+		"stairs are gated"
+	)
+	for _, id in { "SkyIslands", "HillsideLodge", "CandyCliffs" } do
 		local gate = WorldMath.GateCFrame(id)
 		assert(gate ~= nil, id .. " has gate CFrame")
 		assert(WorldMath.ZoneIndexAt(gate.Position) == 1, id .. " gate sits outside locked zone")

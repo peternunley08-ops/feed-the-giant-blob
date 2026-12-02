@@ -9,7 +9,7 @@ local WorldMath = require(script.Parent.WorldMath)
 return function()
 	-- World cards progression for Spawn-only player with 450 coins (halfway to Sky Islands).
 	local c1 = BlobGuideMath.WorldCards(1, 450, true)
-	assert(#c1 == 3, "3 worlds shown in holiday map")
+	assert(#c1 == 4, "four worlds shown in holiday map")
 	assert(c1[1].status == "unlocked" and c1[1].canGuide, "Spawn unlocked")
 	assert(c1[2].status == "saving" and c1[2].needMore == 450 and c1[2].canGuide, "Sky saving")
 	assert(math.abs(c1[2].progress - 0.5) < 0.001, "halfway progress")
@@ -38,6 +38,29 @@ return function()
 	)
 	assert(#BlobGuideMath.KeyPlaces(false) == 2, "off-season has My Blob + Plaza")
 	assert(#BlobGuideMath.KeyPlaces(true) == 5, "holiday season has 5 key places")
+
+	for _, christmas in { true, false } do
+		local locked = BlobGuideMath.WorldCards(2, 20000, christmas)[4]
+		local saving = BlobGuideMath.WorldCards(3, 19999, christmas)[4]
+		local ready = BlobGuideMath.WorldCards(3, 20000, christmas)[4]
+		local open = BlobGuideMath.WorldCards(4, 0, christmas)[4]
+		assert(locked.status == "locked" and not locked.canGuide, "Candy Cliffs requires the lodge")
+		assert(
+			saving.status == "saving" and saving.needMore == 1,
+			"Candy Cliffs needs one more coin"
+		)
+		assert(ready.status == "ready" and ready.canGuide, "Candy Cliffs gate is available")
+		assert(open.status == "unlocked" and open.canGuide, "Candy Cliffs summit is available")
+	end
+
+	local candyGate = assert(WorldMath.GateCFrame("CandyCliffs"))
+	local candyGatePos, candyGateLabel = BlobGuideMath.TargetPosition("CandyCliffs", 3, nil)
+	assert(
+		candyGatePos == candyGate.Position and candyGateLabel == "Candy Cliffs Gate",
+		"candy gate"
+	)
+	local candyPos = BlobGuideMath.TargetPosition("CandyCliffs", 4, nil)
+	assert(candyPos == WorldMath.Destination("CandyCliffs"), "candy summit")
 
 	-- Target positions point to gates while locked and interiors once unlocked.
 	local skyGate = assert(WorldMath.GateCFrame("SkyIslands"))

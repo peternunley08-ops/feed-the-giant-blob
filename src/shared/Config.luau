@@ -1654,8 +1654,8 @@ local Config = {
 		}),
 	}),
 
-	-- Worlds (issue #301): all-year sequential coin gates for existing map zones.
-	-- Prices step by 5x (900 -> 4,500); coin multipliers apply to feeding via BonusSources.
+	-- Worlds (issues #301, #321): all-year sequential coin gates and zones.
+	-- Coin multipliers apply to feeding via BonusSources regardless of Config.Season.Christmas.
 	Worlds = table.freeze({
 		RateLimit = 2,
 		GateReach = 48, -- server distance check from the gate when buying (matches client sign range)
@@ -1684,6 +1684,29 @@ local Config = {
 				ZoneRadius = 24,
 				GateOffsetZ = -31.5, -- clear of stair foot (-28.5) and flanking pines (-29.9)
 			}),
+			table.freeze({
+				Id = "CandyCliffs",
+				Name = "Candy Cliffs",
+				Price = 20000,
+				CoinMultiplier = 3.4,
+				ZoneRadius = 24,
+				GateOffsetZ = -31.5, -- clear of stair foot (-28.5)
+			}),
+		}),
+		-- Third world (issue #321, CandyCliffs.luau): far (-X, +Z) corner past Plot 4,
+		-- matching LodgeMath.LodgeCfg so base, stairs, ground-snap and decor exclusion share one math module.
+		CandyCliffs = table.freeze({
+			Center = Vector3.new(-214, 0, 214),
+			FaceAt = Vector3.new(0, 0, 0),
+			HillHeight = 14,
+			HillRadii = table.freeze({ 21.5, 17.5, 13.5 }),
+			StairStartZ = -28.5,
+			StairEndZ = -13.5,
+			StairWidth = 6,
+			StepCount = 14,
+			SkipHillRadius = 26,
+			SkipStairHalfX = 8,
+			SkipStairExtraZ = 5,
 		}),
 	}),
 
