@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local FeedMath = require(ReplicatedStorage.Shared.FeedMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 local FoodFx = require(script.Parent.FoodFx)
@@ -289,14 +290,18 @@ function ThrowController.Init()
 			end
 		end
 
-		local _, mouth = FoodFx.FindBlob(ownerId)
+		local targetBlob, mouth = FoodFx.FindBlob(ownerId)
+		local targetBody = targetBlob and targetBlob:FindFirstChild("Body")
+		-- Same reach rule as the server: FeedRange from the blob's surface (issue #280).
+		local nearBlob = targetBody ~= nil
+			and targetBody:IsA("BasePart")
+			and FeedMath.NearBody(root.Position, targetBody, Config.FeedRange)
 		local range = Config.FeedRange
 		-- The awake Gloop wins when you are in its range and not aiming at a blob or a
 		-- Nibblet you are near (so the THROW button works from anywhere on the plaza).
 		local gloopMouth = if nibbletBody then nil else awakeGloopMouth()
 		if gloopMouth and (gloopMouth.Position - root.Position).Magnitude <= GLOOP.Range then
-			local nearOwn = mouth ~= nil and (mouth.Position - root.Position).Magnitude <= range
-			if ownerId == player.UserId and not nearOwn or not mouth then
+			if ownerId == player.UserId and not nearBlob or not mouth then
 				ownerId = GLOOP.TargetId
 				mouth = gloopMouth
 				range = GLOOP.Range
@@ -316,7 +321,10 @@ function ThrowController.Init()
 		lastThrow = now
 		remote:FireServer(ownerId, aim.Unit)
 		-- The server drops throws from out of range, so stay quiet for those.
-		if aim.Magnitude <= range then
+		local inRange = if ownerId == GLOOP.TargetId or nibbletBody
+			then aim.Magnitude <= range
+			else nearBlob
+		if inRange then
 			SoundFx.Play("Throw")
 		end
 	end
