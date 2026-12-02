@@ -31,6 +31,8 @@ BlobDex.Init()
 PlotSigns.Init()
 -- Settings panel (issue #275): gear button with saved volume sliders and Reduced Motion.
 require(script.Parent.SettingsUI).Init()
+-- Daily Task Board (issue #298): 3 daily tasks + free egg + active goal tracker.
+require(script.Parent.TaskBoardUI).Init()
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

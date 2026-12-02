@@ -190,6 +190,11 @@ function Babies.OnPop(player: Player, pops: number)
 	end
 end
 
+-- Awards a free nest egg (e.g. Daily Task Board bonus). Returns false if the nest is full.
+function Babies.GrantFreeEgg(player: Player): boolean
+	return dropEgg(player, Config.EggHatchSeconds) ~= nil
+end
+
 local function grantBaby(player: Player, data: PlayerData.Data, rarity: string, babyId: string)
 	table.insert(data.Babies, {
 		InstanceId = HttpService:GenerateGUID(false),

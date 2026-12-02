@@ -106,6 +106,8 @@ require(script.Parent.Treats).Init()
 require(script.Parent.Settings).Init()
 -- Worlds (issue #301): sequential coin gates for Sky Islands and Hillside Lodge.
 require(script.Parent.Worlds).Init()
+-- Daily Task Board (issue #298): 3 daily tasks + free egg bonus, server-tracked.
+require(script.Parent.TaskBoard).Init()
 
 if RunService:IsStudio() then
 	require(script.Parent.StudioTestHooks).Init()

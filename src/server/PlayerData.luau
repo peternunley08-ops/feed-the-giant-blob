@@ -86,6 +86,14 @@ export type Data = {
 	StarterBlob: string,
 	-- Worlds (issue #301): highest unlocked world index (1 = Spawn, 2 = Sky Islands, 3 = Hillside Lodge).
 	UnlockedWorld: number,
+	-- Daily Task Board (issue #298): UTC day id, per-task progress/claims, free egg bonus, visited plots.
+	DailyTasks: {
+		Day: number,
+		Progress: { [string]: number },
+		Claimed: { [string]: boolean },
+		BonusClaimed: boolean,
+		Visited: { [string]: boolean },
+	},
 }
 type Profile = {
 	Data: Data,
@@ -173,6 +181,13 @@ local TEMPLATE: Data = {
 	ReducedMotion = false,
 	StarterBlob = "",
 	UnlockedWorld = 1,
+	DailyTasks = {
+		Day = 0,
+		Progress = {},
+		Claimed = {},
+		BonusClaimed = false,
+		Visited = {},
+	},
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
@@ -332,6 +347,13 @@ local function newStudioProfile(): Profile
 	data.SnackBought = table.clone(TEMPLATE.SnackBought)
 	data.Shapes = table.clone(TEMPLATE.Shapes)
 	data.Equipped = table.clone(TEMPLATE.Equipped)
+	data.DailyTasks = {
+		Day = 0,
+		Progress = {},
+		Claimed = {},
+		BonusClaimed = false,
+		Visited = {},
+	}
 
 	local active = true
 	local sessionEnd = Instance.new("BindableEvent")
