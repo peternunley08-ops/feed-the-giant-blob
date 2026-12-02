@@ -18,6 +18,7 @@ export type DockMetrics = {
 	left: number,
 	top: number,
 	cols: number,
+	rows: number,
 	cell: number,
 	width: number,
 	height: number,
@@ -44,6 +45,21 @@ export type PanelRect = {
 
 type DockSlot = { Order: number, Icon: string, More: boolean?, Attention: boolean? }
 local DOCK = (Settings.Dock :: any) :: { [string]: DockSlot }
+
+local PRIMARY_DOCK_SLOTS = 0
+local HAS_MORE_SLOTS = false
+for _, slot in DOCK do
+	if slot.More then
+		HAS_MORE_SLOTS = true
+	else
+		PRIMARY_DOCK_SLOTS += 1
+	end
+end
+local DOCK_SLOT_COUNT = PRIMARY_DOCK_SLOTS + (if HAS_MORE_SLOTS then 1 else 0)
+
+local function dockSpan(count: number, cell: number, gap: number): number
+	return count * cell + (count - 1) * gap
+end
 
 local UiStyle = {}
 
@@ -203,28 +219,30 @@ function UiStyle.Candy(button: TextButton, kind: string)
 	end)
 end
 
--- Pure left-dock geometry: landscape phones wrap into a 2x2 grid above the thumbstick; portrait
--- phones, tablets, and PC use a single 1x4 column on the left edge.
+-- Portrait phones and tall PC windows use one column. Compact layouts put the four
+-- primary buttons in a 2x2 block, with More beside them.
 function UiStyle.DockLayout(viewportW: number, viewportH: number, touch: boolean): DockMetrics
 	local w = if viewportW > 0 then viewportW else (if touch then 844 else 1280)
 	local h = if viewportH > 0 then viewportH else (if touch then 340 else 720)
 	local left = Settings.DockEdgePx
 	local gap = Settings.DockGapPx
+	local topBarLeft = (w - math.min(Settings.TopBarMaxWidthPx, w * 0.92)) * 0.5
 	if touch then
 		local cell = Settings.DockTouchPx
 		local landscapeCompact = h < Settings.DockCompactHeightPx
 			and w >= Settings.DockLandscapeWidthPx
-		local cols = if landscapeCompact then 2 else 1
-		local rows = if cols == 2 then 2 else 4
-		local top = if landscapeCompact
+		local cols = if landscapeCompact then math.ceil(DOCK_SLOT_COUNT / 2) else 1
+		local rows = math.ceil(DOCK_SLOT_COUNT / cols)
+		local width = dockSpan(cols, cell, gap)
+		local height = dockSpan(rows, cell, gap)
+		local top = if landscapeCompact and left + width + gap <= topBarLeft
 			then Settings.DockTopLandscapePx
 			else Settings.DockTopNarrowPx
-		local width = cols * cell + (cols - 1) * gap
-		local height = rows * cell + (rows - 1) * gap
 		return {
 			left = left,
 			top = top,
 			cols = cols,
+			rows = rows,
 			cell = cell,
 			width = width,
 			height = height,
@@ -232,13 +250,14 @@ function UiStyle.DockLayout(viewportW: number, viewportH: number, touch: boolean
 		}
 	end
 	local cell = Settings.DockTilePx
-	local columnHeight = 4 * cell + 3 * gap
+	local columnHeight = dockSpan(DOCK_SLOT_COUNT, cell, gap)
 	local availH = h - Settings.DockPcChatClearPx
-	-- Short PC windows: wrap into a 2x2 grid so the dock stays above the bottom-left chat.
-	local cols = if availH >= columnHeight + left then 1 else 2
-	local height = if cols == 1 then columnHeight else 2 * cell + gap
-	local width = cols * cell + (cols - 1) * gap
-	local minTop = if w < Settings.DockLandscapeWidthPx
+	-- Short PC windows keep the dock to two rows to free space for bottom-left chat.
+	local rows = if availH >= columnHeight + left then DOCK_SLOT_COUNT else 2
+	local cols = math.ceil(DOCK_SLOT_COUNT / rows)
+	local height = dockSpan(rows, cell, gap)
+	local width = dockSpan(cols, cell, gap)
+	local minTop = if left + width + gap > topBarLeft
 			and h >= Settings.DockTopNarrowPx + height + left
 		then Settings.DockTopNarrowPx
 		else left
@@ -248,6 +267,7 @@ function UiStyle.DockLayout(viewportW: number, viewportH: number, touch: boolean
 		left = left,
 		top = top,
 		cols = cols,
+		rows = rows,
 		cell = cell,
 		width = width,
 		height = height,
@@ -380,7 +400,7 @@ local function getState(hud: ScreenGui): DockState
 	dock.BackgroundTransparency = 1
 	dock.ZIndex = 4
 	local grid = Instance.new("UIGridLayout")
-	grid.FillDirection = Enum.FillDirection.Horizontal
+	grid.FillDirection = Enum.FillDirection.Vertical
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.CellPadding = UDim2.fromOffset(Settings.DockGapPx, Settings.DockGapPx)
 	grid.Parent = dock
@@ -389,7 +409,7 @@ local function getState(hud: ScreenGui): DockState
 	local moreToggle = Instance.new("TextButton")
 	moreToggle.Name = "MoreToggle"
 	moreToggle.Text = "More"
-	moreToggle.LayoutOrder = 4
+	moreToggle.LayoutOrder = PRIMARY_DOCK_SLOTS + 1
 	moreToggle.ZIndex = 4
 	dockTile(moreToggle, "blue", "⋯")
 	moreToggle.Parent = dock
@@ -463,6 +483,7 @@ local function getState(hud: ScreenGui): DockState
 		dock.Position = UDim2.fromOffset(m.left, m.top)
 		dock.Size = UDim2.fromOffset(m.width, m.height)
 		grid.CellSize = UDim2.fromOffset(m.cell, m.cell)
+		grid.FillDirectionMaxCells = m.rows
 
 		local visibleCount = 0
 		local attention = false

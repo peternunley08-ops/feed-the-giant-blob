@@ -32,45 +32,58 @@ local function assertDropOddsClear(w: number, h: number, touch: boolean, label: 
 end
 
 return function()
-	-- iPhone 14 landscape (844 x 334 safe height): wraps 2x2 above the thumbstick (Y <= 150)
-	-- and stays >= 44 px per button.
-	local phoneLandscape = UiStyle.DockLayout(844, 334, true)
-	assert(phoneLandscape.cols == 2, "Landscape phone uses a 2x2 compact grid")
-	assert(phoneLandscape.cell >= 44, "Phone touch target stays >= 44 px")
+	local store = Config.Ui.Dock.Store
 	assert(
-		phoneLandscape.top + phoneLandscape.height <= 150,
-		"Landscape phone dock clears the bottom-left thumbstick"
-	)
-	assert(
-		phoneLandscape.left + phoneLandscape.width < (844 - 400) * 0.5,
-		"Landscape phone dock clears the centered Coin + POP bar"
+		store.Order == 4 and store.Icon == "🪙" and not store.More,
+		"Store is the fourth primary tile"
 	)
 
-	-- Narrow portrait phone (360 x 584 safe height): 1x4 column below the top bar (Y >= 48),
-	-- narrow enough to leave the center play area open.
-	local phonePortrait = UiStyle.DockLayout(360, 584, true)
-	assert(phonePortrait.cols == 1, "Portrait phone uses a single left column")
-	assert(phonePortrait.top >= 48, "Portrait phone dock sits below the Coin + POP bar")
-	assert(phonePortrait.clearLeft <= 80, "Portrait phone dock keeps the center clear")
-	assert(
-		phonePortrait.top + phonePortrait.height <= 300,
-		"Portrait phone dock clears the bottom-left thumbstick"
-	)
+	local primaryCount = 0
+	local moreOrders: { [number]: boolean } = {}
+	for _, slot in Config.Ui.Dock do
+		if (slot :: { More: boolean? }).More then
+			assert(not moreOrders[slot.Order], "More orders are unique")
+			moreOrders[slot.Order] = true
+		else
+			primaryCount += 1
+		end
+	end
+	assert(primaryCount == 4, "The main dock has four primary buttons")
+	for order = 1, 13 do
+		assert(moreOrders[order], "More orders are contiguous")
+	end
 
-	-- PC 1920x1080 and 1280x720: single left column above bottom-left chat.
-	local pc1080 = UiStyle.DockLayout(1920, 1024, false)
-	local pc720 = UiStyle.DockLayout(1280, 664, false)
-	assert(pc1080.cols == 1 and pc720.cols == 1, "PC uses a single left column")
-	assert(
-		pc720.top + pc720.height <= 664 - Config.Ui.DockPcChatClearPx
-			and pc1080.top + pc1080.height <= 1024 - Config.Ui.DockPcChatClearPx,
-		"PC dock stays clear above bottom-left chat"
-	)
-
-	-- Short PC window (small Studio / windowed): wraps 2x2 and stays on screen.
-	local pcShort = UiStyle.DockLayout(740, 204, false)
-	assert(pcShort.cols == 2, "short PC window uses a 2x2 dock")
-	assert(pcShort.top >= 0 and pcShort.top + pcShort.height <= 204, "short PC dock fits on screen")
+	for _, case in
+		{
+			{ w = 844, h = 334, touch = true, cols = 3, bottom = 150 },
+			{ w = 667, h = 315, touch = true, cols = 3, bottom = 150 },
+			{ w = 360, h = 584, touch = true, cols = 1, bottom = 300 },
+			{ w = 320, h = 512, touch = true, cols = 1, bottom = 300 },
+			{ w = 1920, h = 1024, touch = false, cols = 1 },
+			{ w = 1280, h = 664, touch = false, cols = 1 },
+			{ w = 900, h = 500, touch = false, cols = 3 },
+			{ w = 740, h = 204, touch = false, cols = 3, bottom = 204 },
+		}
+	do
+		local label = string.format("%dx%d", case.w, case.h)
+		local dock = UiStyle.DockLayout(case.w, case.h, case.touch)
+		local rows = if case.cols == 1 then 5 else 2 -- 2x2 primary block, plus More beside it
+		assert(dock.cols == case.cols and dock.rows == rows, label .. ": Fits four tiles and More")
+		assert(dock.cell >= 44, label .. ": Buttons are at least 44 px")
+		local bottom = case.bottom or case.h - Config.Ui.DockPcChatClearPx
+		assert(
+			dock.top >= 0 and dock.top + dock.height <= bottom,
+			label .. ": Dock clears chat or thumbstick"
+		)
+		local barLeft = (case.w - math.min(Config.Ui.TopBarMaxWidthPx, case.w * 0.92)) * 0.5
+		assert(
+			dock.top >= Config.Ui.DockTopNarrowPx or dock.left + dock.width <= barLeft,
+			label .. ": Dock clears the centered Coin + POP bar"
+		)
+		if case.touch and case.cols == 1 then
+			assert(dock.clearLeft <= 80, label .. ": Portrait dock leaves the center clear")
+		end
+	end
 
 	-- Phone right-stack: FriendChip stacks cleanly above InviteToast with zero overlap,
 	-- and Boosts + Friend + Invite clear the landscape phone THROW button (Y >= 191).

@@ -363,14 +363,15 @@ local Config = {
 		CloseButtonPx = 44, -- smallest comfortable thumb target
 		CardRadius = 18,
 		CardPadPx = 8,
-		-- Left-edge menu dock (UiStyle.DockMenu): 3 primary tiles + a "More" popover for secondary
-		-- menus. Landscape phones wrap the 4 dock buttons into a 2x2 grid above the thumbstick.
+		-- Left-edge menu dock (UiStyle.DockMenu): 4 primary tiles + a "More" popover (5 dock slots
+		-- total). Landscape phones wrap into a 2-row grid above the thumbstick.
 		DockEdgePx = 10,
-		DockTouchPx = 46, -- >= 44 px phone thumb target
+		DockTouchPx = 44, -- >= 44 px phone thumb target
 		DockTilePx = 56, -- everyday tile size on PC
 		DockGapPx = 6,
-		DockTopNarrowPx = 52, -- clears the top Coin + POP bar (Y = 6..42) on portrait / tablets
-		DockTopLandscapePx = 8, -- 2x2 grid top on wide landscape phones (clear of centered bar)
+		DockTopNarrowPx = 48, -- clears the top Coin + POP bar (Y = 6..42) on portrait / narrow phones
+		DockTopLandscapePx = 8, -- compact grid top on wide landscape phones (clear of centered bar)
+		TopBarMaxWidthPx = 400, -- matches HudController's centered Coin + POP bar cap
 		DockPcChatClearPx = 224, -- bottom-left reserve so PC dock clears bottom-left chat
 		PcChatHeightScale = 0.55, -- compact bottom-left PC TextChatService window
 		DockLandscapeWidthPx = 540,
@@ -408,6 +409,7 @@ local Config = {
 			Upgrades = table.freeze({ Order = 1, Icon = "⬆" }),
 			Babies = table.freeze({ Order = 2, Icon = "🥚" }),
 			Wardrobe = table.freeze({ Order = 3, Icon = "🎩" }),
+			Store = table.freeze({ Order = 4, Icon = "🪙", More = false }),
 			DailyButton = table.freeze({ Order = 1, Icon = "🎁", More = true, Attention = true }),
 			BigBang = table.freeze({ Order = 2, Icon = "💥", More = true, Attention = true }),
 			Tasks = table.freeze({ Order = 3, Icon = "📋", More = true }),
@@ -418,10 +420,9 @@ local Config = {
 			Shouts = table.freeze({ Order = 8, Icon = "💬", More = true }),
 			Codes = table.freeze({ Order = 9, Icon = "🎟", More = true }),
 			Biggest = table.freeze({ Order = 10, Icon = "👑", More = true }),
-			Store = table.freeze({ Order = 11, Icon = "🛒", More = true }),
-			Settings = table.freeze({ Order = 12, Icon = "⚙", More = true }),
-			AdminFeast = table.freeze({ Order = 13, Icon = "🍗", More = true }),
-			AdminGloop = table.freeze({ Order = 14, Icon = "👾", More = true }),
+			Settings = table.freeze({ Order = 11, Icon = "⚙", More = true }),
+			AdminFeast = table.freeze({ Order = 12, Icon = "🍗", More = true }),
+			AdminGloop = table.freeze({ Order = 13, Icon = "👾", More = true }),
 		}),
 		BannerTopPx = 48, -- goal / event banners: just under the coin bar
 		TouchPanelTopPx = 48,
@@ -1081,12 +1082,23 @@ local Config = {
 		},
 	},
 
-	-- Welcome card on join (issue #295). Its notes are LiveOps.WhatsNew.
+	-- Welcome card on join (issue #295, hero blob polish #322). Its notes are LiveOps.WhatsNew.
 	Welcome = table.freeze({
-		MaxSize = Vector2.new(440, 400), -- card cap on big screens; phones use 92% of the safe area
-		TitlePx = 56, -- title strip height
-		ButtonPx = 60, -- Play! row height (thumb target is at least 48 px)
-		HelloPx = 34, -- the welcome line; the live blob gets the rest of the middle
+		MaxSize = Vector2.new(460, 440), -- card cap on big screens; phones use SafeScale of the safe area
+		SafeScale = 0.92, -- keeps the card (and tilted back sheet) inside the phone safe area
+		CompactHeightPx = 340, -- tighten header/button chrome on short landscape phones
+		TitlePx = 48, -- title strip height on tall viewports
+		CompactTitlePx = 40, -- title strip height on landscape phones
+		ButtonPx = 52, -- Play! row height on tall viewports (thumb target >= 44 px)
+		CompactButtonPx = 48, -- Play! row height on landscape phones (thumb target >= 44 px)
+		WhatsNewWidthPx = 64, -- keeps "What's new" readable on two lines even on compact rows
+		HelloPx = 26, -- welcome line height on tall viewports; the hero blob gets the rest
+		CompactHelloPx = 22, -- welcome line height on landscape phones
+		InnerGapPx = 4, -- tight gap around the hero viewport so the blob fills the card
+		SheetTilt = -3,
+		CompactSheetTilt = -1, -- keeps the decorative backing inside short safe areas
+		CameraFov = 40,
+		CameraDistanceMultiplier = 1.62, -- close hero framing (~89% tall) without clipping the bob
 		NotesTextPx = 20,
 		LoadingWaitSeconds = 15, -- waits for the loading screen to fade, at most this long
 		SwayRadians = 0.35, -- the live blob turns gently left and right
