@@ -195,7 +195,7 @@ local function makeStand(plot: Instance, anchor: BasePart, spawn: BasePart)
 	end
 
 	local sign = Instance.new("BillboardGui")
-	sign.Size = UDim2.fromOffset(174, 76)
+	sign.Size = UDim2.fromOffset(174, 80)
 	sign.StudsOffsetWorldSpace = Vector3.new(0, 5.4, 0)
 	sign.MaxDistance = 60
 	sign.AlwaysOnTop = true
@@ -205,10 +205,10 @@ local function makeStand(plot: Instance, anchor: BasePart, spawn: BasePart)
 	face.BackgroundTransparency = 0
 	label(face, "SNACK STAND", UDim2.new(1, 0, 0, 25), UDim2.fromOffset(0, 2), 18)
 	local countdown = label(face, "", UDim2.new(1, 0, 0, 20), UDim2.fromOffset(0, 26), 15)
-	local rare = label(sign, "Rare stock", UDim2.fromOffset(88, 21), UDim2.fromOffset(44, 55), 13)
+	local rare = label(sign, "Rare stock", UDim2.fromOffset(102, 24), UDim2.fromOffset(36, 54), 14)
 	style(rare, GOLD)
-	rare.TextStrokeColor3 = INK
-	rare.TextStrokeTransparency = 0.35
+	rare.TextStrokeColor3 = CREAM
+	rare.TextStrokeTransparency = 0.2
 	rare.BackgroundTransparency = 0
 	local sparkle = Instance.new("ParticleEmitter")
 	sparkle.Texture = "rbxasset://textures/particles/sparkles_main.dds"
@@ -306,7 +306,7 @@ function SnackStandUI.Init()
 	rows.Parent = modal
 
 	local oddsTop = 3 + Config.SnackStandSlots * 62 + 3
-	local oddsRowStep = 35
+	local oddsRowStep = 38
 	local oddsTotalY = #Config.SnackSpecials * oddsRowStep + 2
 	local oddsHeight = oddsTotalY + 24
 	local modalCollapsedHeight = ROWS_TOP + 6 + oddsTop + 12
@@ -326,7 +326,7 @@ function SnackStandUI.Init()
 		local entry =
 			label(odds, special.Name, UDim2.new(1, -56, 0, 18), UDim2.fromOffset(0, y), 14)
 		entry.TextXAlignment = Enum.TextXAlignment.Left
-		local detail = label(odds, effect(special), entry.Size, UDim2.fromOffset(0, y + 16), 12)
+		local detail = label(odds, effect(special), entry.Size, UDim2.fromOffset(0, y + 18), 14)
 		detail.TextXAlignment = Enum.TextXAlignment.Left
 		label(odds, special.Chance .. "%", UDim2.fromOffset(48, 29), UDim2.new(1, -48, 0, y), 15)
 	end
@@ -336,7 +336,7 @@ function SnackStandUI.Init()
 		"Total per slot: " .. chanceTotal .. "%",
 		UDim2.new(1, 0, 0, 22),
 		UDim2.fromOffset(0, oddsTotalY),
-		13
+		14
 	)
 
 	local connections: { RBXScriptConnection } = {}
@@ -346,13 +346,13 @@ function SnackStandUI.Init()
 	local stockRows = {}
 	for index = 1, Config.SnackStandSlots do
 		local row = Instance.new("Frame")
-		row.Size = UDim2.new(1, -12, 0, 54)
+		row.Size = UDim2.new(1, -12, 0, 58)
 		row.Position = UDim2.fromOffset(3, 3 + (index - 1) * 62)
 		style(row, CREAM)
 		row.Parent = rows
 		local name = label(row, "", UDim2.new(1, -92, 0, 18), UDim2.fromOffset(8, 2), 15)
-		local detail = label(row, "", name.Size, UDim2.fromOffset(8, 19), 12)
-		local price = label(row, "", name.Size, UDim2.fromOffset(8, 35), 12)
+		local detail = label(row, "", name.Size, UDim2.fromOffset(8, 20), 14)
+		local price = label(row, "", name.Size, UDim2.fromOffset(8, 38), 14)
 		for _, item in { name, detail, price } do
 			item.TextXAlignment = Enum.TextXAlignment.Left
 		end
@@ -449,7 +449,7 @@ function SnackStandUI.Init()
 		slotPadding.Parent = slot
 		local slotLimit = Instance.new("UITextSizeConstraint")
 		slotLimit.MinTextSize = 12
-		slotLimit.MaxTextSize = 12
+		slotLimit.MaxTextSize = 14
 		slotLimit.Parent = slot
 		table.insert(slots, slot)
 		table.insert(
@@ -471,9 +471,10 @@ function SnackStandUI.Init()
 			end
 		end)
 	)
-	local buff = label(gui, "", UDim2.fromOffset(244, 34), UDim2.new(0.5, 0, 1, -74), 11)
+	local buff = label(gui, "", UDim2.fromOffset(260, 34), UDim2.new(0.5, 0, 1, -74), 14)
 	buff.AnchorPoint = Vector2.new(0.5, 1)
 	buff.BackgroundTransparency = 0
+	buff.TextWrapped = true
 	style(buff, GOLD)
 	buff.Visible = false
 	local function positionHotbar()
@@ -764,7 +765,7 @@ function SnackStandUI.Init()
 				table.insert(captions, "Star Sprinkles: 2x next POP")
 			end
 			buff.Text = table.concat(captions, "\n")
-			buff.TextSize = if #captions == 3 then 9 else 11
+			buff.Size = UDim2.fromOffset(260, 12 + math.max(1, #captions) * 16)
 		end
 		buff.Visible = buff.Text ~= "" and canShowSnacks()
 	end

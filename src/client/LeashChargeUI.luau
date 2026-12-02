@@ -3,7 +3,7 @@
 Walk-Fed Leash Blobs HUD (issue #245). Display only: the server owns the charge and the burst and
 publishes them as the LeashCharge (0 to 1) and LeashDeliveryId (counts up) player attributes.
 
-Placement: a 188 x 22 pill in PopupQueue.TopBanners (LayoutOrder 14, centered under the Coin + POP
+Placement: a 224 x 26 pill in PopupQueue.TopBanners (LayoutOrder 14, centered under the Coin + POP
 bar), hidden whenever any menu panel is open or while LeashCharge == 0.
 ]]
 
@@ -55,7 +55,8 @@ local function celebrate()
 	label.Font = Enum.Font.GothamBold
 	label.Text = "Delivery!"
 	label.TextColor3 = FULL
-	label.TextStrokeTransparency = 0.3
+	label.TextStrokeColor3 = BACKGROUND
+	label.TextStrokeTransparency = 0
 	label.TextScaled = true
 	label.Parent = billboard
 	billboard.Parent = player:WaitForChild("PlayerGui")
@@ -78,14 +79,14 @@ function LeashChargeUI.Init()
 	local meter = Instance.new("Frame")
 	meter.Name = "LeashMeter"
 	meter.LayoutOrder = 14
-	meter.Size = UDim2.fromOffset(188, 22)
+	meter.Size = UDim2.fromOffset(224, 26)
 	meter.BackgroundColor3 = BACKGROUND
 	meter.BackgroundTransparency = 0.1
 	meter.BorderSizePixel = 0
 	meter.Visible = false
 	meter.Parent = PopupQueue.TopBanners()
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 11)
+	corner.CornerRadius = UDim.new(0, 13)
 	corner.Parent = meter
 	local glow = Instance.new("UIStroke")
 	glow.Color = FULL
@@ -108,9 +109,13 @@ function LeashChargeUI.Init()
 	caption.TextColor3 = Color3.new(1, 1, 1)
 	caption.TextScaled = true
 	caption.Text = "Walk-feed charging..."
+	local captionStroke = Instance.new("UIStroke")
+	captionStroke.Color = BACKGROUND
+	captionStroke.Thickness = 1.8
+	captionStroke.Parent = caption
 	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 13
-	limit.MinTextSize = 11
+	limit.MaxTextSize = 15
+	limit.MinTextSize = 14
 	limit.Parent = caption
 	caption.Parent = meter
 

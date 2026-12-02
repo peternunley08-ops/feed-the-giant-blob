@@ -119,8 +119,10 @@ function BlobDex.Init()
 	meter.Size = UDim2.fromScale(1, 1)
 	meter.BackgroundTransparency = 1
 	meter.TextColor3 = Color3.new(1, 1, 1)
+	meter.TextStrokeColor3 = ink
+	meter.TextStrokeTransparency = 0.25
 	meter.Font = Enum.Font.GothamBold
-	meter.TextSize = 13
+	meter.TextSize = 14
 	meter.TextWrapped = true
 	meter.Text = ""
 	meter.ZIndex = 6
@@ -134,8 +136,8 @@ function BlobDex.Init()
 	label(
 		panel,
 		table.concat(entries, "   ", 1, 3) .. "\n" .. table.concat(entries, "   ", 4),
-		42,
-		12
+		48,
+		14
 	)
 	local cells: { { TextLabel } } = {}
 	local rowRewards: { TextLabel } = {}
@@ -146,31 +148,33 @@ function BlobDex.Init()
 		row.Size = UDim2.new(1, -6, 0, height)
 		row.LayoutOrder = #panel:GetChildren()
 		row.Parent = panel
-		local caption = label(row, name, height, 11)
-		caption.Size = UDim2.new(0.18, -2, 1, 0)
+		local caption = label(row, name, height, 14)
+		caption.Size = UDim2.new(0.2, -2, 1, 0)
 		return row
 	end
 
-	local headings = gridRow("", 27)
+	local headings = gridRow("", 30)
 	local function gridCell(row: Frame, index: number, value: string, size: number): TextLabel
 		local cell = label(row, value, 0, size)
-		local width = 0.82 / #Config.BlobTiers
-		cell.Position = UDim2.fromScale(0.18 + (index - 1) * width, 0)
+		local width = 0.8 / #Config.BlobTiers
+		cell.Position = UDim2.fromScale(0.2 + (index - 1) * width, 0)
 		cell.Size = UDim2.new(width, -2, 1, 0)
 		return cell
 	end
 	for index, tier in Config.BlobTiers do
-		local heading = gridCell(headings, index, tier, 11)
+		local heading = gridCell(headings, index, tier, 14)
 		heading.TextColor3 = palette[index]
+		heading.TextStrokeColor3 = ink
+		heading.TextStrokeTransparency = 0.2
 		heading.TextWrapped = false
 		heading.TextScaled = true
 		local headingLimit = Instance.new("UITextSizeConstraint")
-		headingLimit.MaxTextSize = 12
+		headingLimit.MaxTextSize = 14
 		headingLimit.MinTextSize = 12
 		headingLimit.Parent = heading
 	end
 	for index, mutation in Config.Mutations do
-		local row = gridRow(mutation.Id, 29)
+		local row = gridRow(mutation.Id, 32)
 		cells[index] = {}
 		for tier in Config.BlobTiers do
 			cells[index][tier] = gridCell(row, tier, "?", 16)
@@ -179,11 +183,11 @@ function BlobDex.Init()
 
 	label(panel, "Row Rewards  /  Hats", 27, 14)
 	for index in Config.Mutations do
-		rowRewards[index] = label(panel, "", 28, 12)
+		rowRewards[index] = label(panel, "", 34, 14)
 	end
 	label(panel, "Column Rewards  /  Plot Decorations", 27, 14)
 	for index in Config.BlobTiers do
-		colRewards[index] = label(panel, "", 28, 12)
+		colRewards[index] = label(panel, "", 34, 14)
 	end
 
 	updateCanvas()
@@ -191,9 +195,12 @@ function BlobDex.Init()
 	local toast = label(PopupQueue.TopBanners(), "", 60, 14)
 	toast.LayoutOrder = 34
 	toast.Size = UDim2.new(1, 0, 0, 60)
+	toast.TextStrokeColor3 = ink
+	toast.TextStrokeTransparency = 0.25
 	toast.ZIndex = 10
 	toast.Active = false
 	toast.Visible = false
+	UiStyle.Outline(toast)
 	local toastLimit = Instance.new("UISizeConstraint")
 	toastLimit.MaxSize = Vector2.new(440, 60)
 	toastLimit.Parent = toast
