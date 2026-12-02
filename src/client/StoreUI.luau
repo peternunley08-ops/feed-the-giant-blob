@@ -28,18 +28,20 @@ function StoreUI.AddButton(parent: Instance, label: string, kind: string?): Text
 	return button
 end
 
--- kind: candy colour of the top toggle and the card's title strip.
+-- kind: candy colour of the top toggle and the card's title strip. label: toggle text while
+-- closed (defaults to name).
 function StoreUI.CreatePanel(
 	name: string,
 	offset: number,
 	width: number,
-	kind: string
+	kind: string,
+	label: string?
 ): (ScrollingFrame?, TextButton?)
 	local gui = Startup.Wait(Startup.Wait(player, "PlayerGui", "StoreUI"), "BlobHUD", "StoreUI")
 	if not gui or not gui:IsA("ScreenGui") then
 		return nil, nil
 	end
-	local toggle = StoreUI.AddButton(gui, name, kind)
+	local toggle = StoreUI.AddButton(gui, label or name, kind)
 	toggle.AnchorPoint = Vector2.new(0.5, 0)
 	toggle.Position = UDim2.new(0.5, offset, 0, 42)
 	toggle.Size = UDim2.fromOffset(width, 44)
@@ -166,7 +168,7 @@ function StoreUI.CreatePanel(
 	panel.Destroying:Connect(unbindCloseAction)
 
 	panel:GetPropertyChangedSignal("Visible"):Connect(function()
-		toggle.Text = if panel.Visible then "Close" else name
+		toggle.Text = if panel.Visible then "Close" else label or name
 		if panel.Visible then
 			ContextActionService:BindActionAtPriority(
 				closeActionName,

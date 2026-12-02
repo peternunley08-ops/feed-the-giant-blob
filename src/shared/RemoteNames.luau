@@ -37,4 +37,6 @@ return table.freeze({
 	-- Hillside lodge guestbook (issue #236): preset sticker index up, capped stamp list out.
 	LodgeStamp = "LodgeStamp",
 	LodgeGuestbookSync = "LodgeGuestbookSync",
+	-- Settings panel (issue #275): music volume, sound effects volume, reduced motion.
+	SaveSettings = "SaveSettings",
 })

@@ -100,6 +100,8 @@ require(script.Parent.VillageSeats).Init()
 require(script.Parent.LodgeGuestbook).Init()
 -- Village treats (issue #230): Christmas only; cosmetic Tools from the shop counters.
 require(script.Parent.Treats).Init()
+-- Settings panel (issue #275): saved music and sound volumes and Reduced Motion.
+require(script.Parent.Settings).Init()
 
 if RunService:IsStudio() then
 	require(script.Parent.StudioTestHooks).Init()

@@ -76,6 +76,10 @@ export type Data = {
 	-- Weekly Limited Blob: POPs counted toward this week's item (reset when the week id changes).
 	WeeklyLimitedWeek: number,
 	WeeklyLimitedPops: number,
+	-- Settings panel (issue #275): volumes 0..1, checked and published by Settings.luau.
+	MusicVolume: number,
+	SfxVolume: number,
+	ReducedMotion: boolean,
 }
 type Profile = {
 	Data: Data,
@@ -157,6 +161,9 @@ local TEMPLATE: Data = {
 	GloopTokens = 0,
 	WeeklyLimitedWeek = 0,
 	WeeklyLimitedPops = 0,
+	MusicVolume = Config.Music.Volume,
+	SfxVolume = Config.Settings.SfxDefault,
+	ReducedMotion = false,
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)
 local profiles: { [Player]: Profile } = {}
