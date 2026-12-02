@@ -7,6 +7,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local NewYearMath = require(ReplicatedStorage.Shared.NewYearMath)
@@ -159,7 +160,9 @@ local function showWhatsNew()
 end
 
 -- The feast banner shares the top stack with the other notices.
-local banner = label(PopupQueue.TopBanners(), "", UDim2.new(1, 0, 0, 44), UDim2.new())
+local touch = UserInputService.TouchEnabled
+local bannerHeight = if touch then Config.Ui.TouchEventChipPx else 44
+local banner = label(PopupQueue.TopBanners(), "", UDim2.new(1, 0, 0, bannerHeight), UDim2.new())
 banner.Name = "FeastBanner"
 banner.LayoutOrder = 22
 banner.BackgroundTransparency = 0.1
@@ -167,7 +170,7 @@ banner.BackgroundColor3 = ORANGE
 banner.Visible = false
 round(banner, 12)
 local bannerLimit = Instance.new("UISizeConstraint")
-bannerLimit.MaxSize = Vector2.new(340, 44)
+bannerLimit.MaxSize = Vector2.new(if touch then Config.Ui.TouchEventWidthPx else 340, bannerHeight)
 bannerLimit.Parent = banner
 
 local MEGA_POP_PURPLE = Color3.fromRGB(143, 88, 255)
@@ -201,11 +204,10 @@ local function renderBanner()
 		local whole = math.ceil(feastLeft)
 		if whole ~= lastBannerSeconds then
 			lastBannerSeconds = whole
-			banner.Text = ("GIANT FEAST! %dx growth %d:%02d"):format(
-				Config.LiveOps.FeastMassMultiplier,
-				whole // 60,
-				whole % 60
-			)
+			local title = if touch
+				then "Feast  %dx growth  %d:%02d"
+				else "GIANT FEAST! %dx growth %d:%02d"
+			banner.Text = title:format(Config.LiveOps.FeastMassMultiplier, whole // 60, whole % 60)
 		end
 	elseif hourLeft > 0 and hourLeft == hourLeft and hourLeft ~= math.huge then
 		setBannerMode("mega_active")

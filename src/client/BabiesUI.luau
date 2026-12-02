@@ -147,6 +147,12 @@ function BabiesUI.Init()
 	-- y 48 clears the POP meter's 3px outline (ends y 45) on portrait phones.
 	toggle.Position = UDim2.new(1, -90, 0, 48)
 	toggle.Size = UDim2.fromOffset(82, 34)
+	if UserInputService.TouchEnabled then
+		local hud = Startup.Wait(playerGui, "BlobHUD", "BabiesUI")
+		if hud and hud:IsA("ScreenGui") then
+			UiStyle.DockTouchAction(hud, toggle, 200, 82)
+		end
+	end
 
 	local panel = Instance.new("ScrollingFrame")
 	-- PopupQueue hides the Daily, Invite and other cards while a panel with this name is open.
@@ -154,6 +160,9 @@ function BabiesUI.Init()
 	panel.AnchorPoint = Vector2.new(0.5, 0)
 	panel.Position = UDim2.new(0.5, 0, 0, 164)
 	panel.Size = UDim2.new(1, -24, 0.46, 0)
+	if UserInputService.TouchEnabled then
+		UiStyle.FitTouchPanel(panel)
+	end
 	panel.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	panel.CanvasSize = UDim2.new()
 	panel.ScrollBarThickness = 5

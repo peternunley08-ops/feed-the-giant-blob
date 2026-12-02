@@ -45,6 +45,7 @@ function StoreUI.CreatePanel(
 	toggle.AnchorPoint = Vector2.new(0.5, 0)
 	toggle.Position = UDim2.new(0.5, offset, 0, 42)
 	toggle.Size = UDim2.fromOffset(width, 44)
+	UiStyle.DockTouchAction(gui, toggle, offset, width)
 
 	local panel = Instance.new("ScrollingFrame")
 	panel.Name = name
@@ -62,6 +63,9 @@ function StoreUI.CreatePanel(
 
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(300, 300)
+	if UserInputService.TouchEnabled then
+		UiStyle.FitTouchPanel(panel)
+	end
 	limit.Parent = panel
 	UiStyle.Card(panel)
 	local pad = Instance.new("UIPadding")

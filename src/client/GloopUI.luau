@@ -9,6 +9,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local GloopMath = require(ReplicatedStorage.Shared.GloopMath)
@@ -36,6 +37,11 @@ local BOARD_MIN_VIEWPORT = 2 * (210 + 4 + BOARD_WIDTH + 4 + RIGHT_COLUMN_WIDTH)
 -- Phones in landscape: drop the two-line rewards text so the panel covers less of the blob.
 local COMPACT_HEIGHT = 500
 local REWARDS_HEIGHT = 34
+local TOUCH = UserInputService.TouchEnabled
+local TOUCH_TRACK_TOP = Config.Ui.CloseButtonPx
+local TOUCH_TRACK_HEIGHT = 16
+local TOUCH_CLOSED_HEIGHT = TOUCH_TRACK_TOP + TOUCH_TRACK_HEIGHT + 6
+local TOUCH_OPEN_HEIGHT = TOUCH_CLOSED_HEIGHT + 84
 
 local player = Players.LocalPlayer
 
@@ -101,14 +107,20 @@ local function banner(name: string, height: number, color: Color3): TextLabel
 	return result
 end
 
--- The hourly warning lives outside TopBanners so it still shows during tutorial and panels.
 local function warningStrip(playerGui: Instance): TextLabel
+	local height = settings.WarningHudHeight
+	if TOUCH then
+		local result = banner("GloopWarning", height, PURPLE)
+		result.TextWrapped = false
+		result.TextTruncate = Enum.TextTruncate.AtEnd
+		return result
+	end
+
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "GloopWarning"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = settings.WarningHudDisplayOrder
 	gui.Parent = playerGui
-	local height = settings.WarningHudHeight
 	local result =
 		label(gui, UDim2.new(1, -24, 0, height), UDim2.new(0.5, 0, 0, settings.WarningHudOffsetY))
 	result.Name = "GloopWarning"
@@ -165,7 +177,13 @@ local function buildPanel(w: Widgets)
 	panel.Visible = false
 	panel.Parent = PopupQueue.TopBanners()
 	round(panel, 14)
-	limit(panel, PANEL_HEIGHT)
+	if TOUCH then
+		local compactLimit = Instance.new("UISizeConstraint")
+		compactLimit.MaxSize = Vector2.new(Config.Ui.TouchEventWidthPx, TOUCH_OPEN_HEIGHT)
+		compactLimit.Parent = panel
+	else
+		limit(panel, PANEL_HEIGHT)
+	end
 
 	w.title = label(panel, UDim2.new(1, -16, 0, 26), UDim2.fromOffset(8, 4))
 	w.title.TextColor3 = GOLD
@@ -195,6 +213,43 @@ local function buildPanel(w: Widgets)
 	w.rewardsText = rewards
 	w.odds = odds
 	w.panel = panel
+	if TOUCH then
+		local details = Instance.new("TextButton")
+		details.Name = "Details"
+		details.AnchorPoint = Vector2.new(1, 0)
+		details.Position = UDim2.new(1, -5, 0, 0)
+		details.Size = UDim2.fromOffset(68, Config.Ui.CloseButtonPx)
+		details.BackgroundTransparency = 1
+		details.Text = "Details"
+		details.Font = Enum.Font.GothamBold
+		details.TextSize = 13
+		details.TextColor3 = Color3.new(1, 1, 1)
+		details.Parent = panel
+		w.title.Size = UDim2.new(1, -90, 0, 40)
+		w.title.Position = UDim2.fromOffset(8, 1)
+		track.Position = UDim2.fromOffset(8, TOUCH_TRACK_TOP)
+		track.Size = UDim2.new(1, -16, 0, TOUCH_TRACK_HEIGHT)
+		w.mine.Position = UDim2.fromOffset(8, TOUCH_CLOSED_HEIGHT)
+		rewards.Position = UDim2.fromOffset(8, TOUCH_CLOSED_HEIGHT + 18)
+		odds.Position = UDim2.fromOffset(8, TOUCH_CLOSED_HEIGHT + 54)
+		local function setExpanded(expanded: boolean)
+			details.Text = if expanded then "Less" else "Details"
+			w.mine.Visible = expanded
+			rewards.Visible = expanded
+			odds.Visible = expanded
+			panel.Size =
+				UDim2.new(1, 0, 0, if expanded then TOUCH_OPEN_HEIGHT else TOUCH_CLOSED_HEIGHT)
+		end
+		details.Activated:Connect(function()
+			setExpanded(not odds.Visible)
+		end)
+		panel:GetPropertyChangedSignal("Visible"):Connect(function()
+			if not panel.Visible then
+				setExpanded(false)
+			end
+		end)
+		setExpanded(false)
+	end
 end
 
 local function buildBoard(w: Widgets)
@@ -254,7 +309,8 @@ end
 
 local function renderAwake(w: Widgets, now: number)
 	local fill, goal = number("GloopFill"), number("GloopGoal")
-	w.title.Text = ("THE GREAT GLOOP IS AWAKE!  %s"):format(clock(number("GloopEndsAt") - now))
+	local title = if TOUCH then "Great Gloop  %s" else "THE GREAT GLOOP IS AWAKE!  %s"
+	w.title.Text = title:format(clock(number("GloopEndsAt") - now))
 	w.fill.Size = UDim2.fromScale(math.clamp(fill / math.max(1, goal), 0, 1), 1)
 	w.percent.Text = ("%d%% full"):format(GloopMath.Percent(fill, goal))
 	local hits = player:GetAttribute("GloopHits")
@@ -279,7 +335,7 @@ local function render(w: Widgets, now: number, refreshTimers: boolean)
 	local awake = state == "Awake"
 	local show = player:GetAttribute("TutorialDone") == true and not PopupQueue.IsTopPanelOpen()
 	local wasWarning, wasPanel = w.warning.Visible, w.panel.Visible
-	w.warning.Visible = state == "Warning"
+	w.warning.Visible = state == "Warning" and (not TOUCH or not PopupQueue.IsTopPanelOpen())
 	if (refreshTimers or not wasWarning) and w.warning.Visible then
 		w.warning.Text = ("The Great Gloop wakes in %s! Run to the plaza!"):format(
 			clock(number("GloopWakesAt") - now)
@@ -293,7 +349,9 @@ local function render(w: Widgets, now: number, refreshTimers: boolean)
 		reward.Visible = show
 	end
 	if w.panel.Visible then
-		fitLayout(w)
+		if not TOUCH then
+			fitLayout(w)
+		end
 		if refreshTimers or not wasPanel then
 			renderAwake(w, now)
 		else

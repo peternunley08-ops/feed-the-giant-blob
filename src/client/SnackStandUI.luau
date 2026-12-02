@@ -456,9 +456,14 @@ function SnackStandUI.Init()
 	style(toast, GOLD)
 	toast.Visible = false
 
+	local hasSnacks = false
+	local function canShowSnacks(): boolean
+		return not overlay.Visible and not PopupQueue.IsTopPanelOpen()
+	end
 	local function updateHotbarVisibility()
-		bar.Visible = not overlay.Visible and not PopupQueue.IsTopPanelOpen()
-		if not bar.Visible then
+		local clear = canShowSnacks()
+		bar.Visible = clear and (not UserInputService.TouchEnabled or hasSnacks)
+		if not clear then
 			buff.Visible = false
 		end
 	end
@@ -576,13 +581,16 @@ function SnackStandUI.Init()
 			UiStyle.SetKind(row.Buy, if row.Buy.Interactable then "green" else "grey")
 			hasRare = hasRare or (special ~= nil and special.Chance <= 12)
 		end
+		hasSnacks = false
 		for index, slot in slots do
 			local entry = bag[index]
 			local special = entry and SnackStandMath.GetSpecial(entry.Id)
 			slot.Text = if special then special.Name else "-"
 			slot.Interactable = special ~= nil
+			hasSnacks = hasSnacks or special ~= nil
 			slot.BackgroundColor3 = if special then MINT else CREAM
 		end
+		updateHotbarVisibility()
 	end
 
 	for _, attribute in { "SnackBagJson", "SnackBoughtMaskJson", "FoodLevel" } do
@@ -692,7 +700,7 @@ function SnackStandUI.Init()
 			buff.Text = table.concat(captions, "\n")
 			buff.TextSize = if #captions == 3 then 9 else 11
 		end
-		buff.Visible = buff.Text ~= "" and bar.Visible
+		buff.Visible = buff.Text ~= "" and canShowSnacks()
 	end
 
 	table.insert(

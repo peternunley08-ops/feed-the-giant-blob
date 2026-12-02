@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
@@ -161,6 +162,48 @@ function UiStyle.Candy(button: TextButton, kind: string)
 	button:GetPropertyChangedSignal("ZIndex"):Connect(function()
 		face.ZIndex = button.ZIndex
 	end)
+end
+
+-- Give the touch menu buttons one rail while their panels stay in their own ScreenGuis.
+function UiStyle.DockTouchAction(hud: ScreenGui, button: TextButton, order: number, width: number)
+	if not UserInputService.TouchEnabled then
+		return
+	end
+	local toolbar = hud:FindFirstChild("TouchToolbar")
+	if not toolbar then
+		local frame = Instance.new("Frame")
+		frame.Name = "TouchToolbar"
+		frame.AnchorPoint = Vector2.new(0.5, 0)
+		frame.Position = UDim2.new(0.5, 0, 0, Settings.TouchToolbarTopPx)
+		frame.Size = UDim2.fromOffset(0, Settings.CloseButtonPx)
+		frame.AutomaticSize = Enum.AutomaticSize.X
+		frame.BackgroundTransparency = 1
+		local layout = Instance.new("UIListLayout")
+		layout.FillDirection = Enum.FillDirection.Horizontal
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.Padding = UDim.new(0, Settings.TouchToolbarGapPx)
+		layout.Parent = frame
+		frame.Parent = hud
+		toolbar = frame
+	end
+	button.LayoutOrder = order
+	button.AnchorPoint = Vector2.zero
+	button.Parent = toolbar
+	local function fit()
+		-- Reserve room for all six actions, including Store when its products are configured.
+		local available = hud.AbsoluteSize.X - 2 * Settings.TouchPanelBottomPx
+		local perButton = math.floor((available - 5 * Settings.TouchToolbarGapPx) / 6)
+		local fitted = math.clamp(perButton, Settings.CloseButtonPx, width)
+		button.Size = UDim2.fromOffset(fitted, Settings.CloseButtonPx)
+	end
+	hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+end
+
+function UiStyle.FitTouchPanel(panel: GuiObject)
+	panel.AnchorPoint = Vector2.new(0.5, 0)
+	panel.Position = UDim2.new(0.5, 0, 0, Settings.TouchPanelTopPx)
+	panel.Size = UDim2.new(0.9, 0, 1, -Settings.TouchPanelTopPx - Settings.TouchPanelBottomPx)
 end
 
 -- Cream menu card with the dark outline.

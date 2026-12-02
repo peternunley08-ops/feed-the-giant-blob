@@ -17,6 +17,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Tutorial = require(script.Parent.Tutorial)
@@ -28,7 +29,13 @@ local STALE_SECONDS = settings.StaleSeconds :: { [string]: number }
 
 -- Panels that block cards: ScreenGui name -> panel names inside it.
 local BLOCKING_PANELS: { [string]: { [string]: boolean } } = {
-	BlobHUD = { UpgradesPanel = true, Store = true, ["Blob-dex"] = true, Codes = true },
+	BlobHUD = {
+		UpgradesPanel = true,
+		Store = true,
+		["Blob-dex"] = true,
+		Codes = true,
+		Settings = true,
+	},
 	Wardrobe = { Panel = true },
 	BabiesUI = { Panel = true },
 }
@@ -91,7 +98,12 @@ function PopupQueue.TopBanners(): Frame
 
 	local stack = Instance.new("Frame")
 	stack.AnchorPoint = Vector2.new(0.5, 0)
-	stack.Position = UDim2.new(0.5, 0, 0, 86)
+	stack.Position = UDim2.new(
+		0.5,
+		0,
+		0,
+		if UserInputService.TouchEnabled then Config.Ui.TouchPanelTopPx else 86
+	)
 	stack.Size = UDim2.new(1, -24, 0, 0)
 	stack.AutomaticSize = Enum.AutomaticSize.Y
 	stack.BackgroundTransparency = 1
@@ -265,6 +277,13 @@ local function watchPanel(panel: Instance)
 	local function refresh()
 		local wasTop = PopupQueue.IsTopPanelOpen()
 		openPanels[panel] = if panel.Visible and panel.Parent then true else nil
+		if openPanels[panel] and UserInputService.TouchEnabled then
+			for other in openPanels do
+				if other ~= panel then
+					other.Visible = false
+				end
+			end
+		end
 		local nowTop = PopupQueue.IsTopPanelOpen()
 		if wasTop ~= nowTop then
 			topPanelChanged:Fire(nowTop)
