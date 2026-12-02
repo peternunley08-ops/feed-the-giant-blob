@@ -354,6 +354,15 @@ local Config = {
 		CloseButtonPx = 44, -- smallest comfortable thumb target
 		CardRadius = 18,
 		CardPadPx = 8,
+		-- Menu panels pop in and shrink out (StoreUI); reduced motion keeps only the click.
+		PanelStartScale = 0.92,
+		PanelPopSeconds = 0.18,
+		PanelCloseSeconds = 0.12,
+		PanelCloseSpeed = 0.9, -- close click plays a little lower than the open click
+		-- "Need N more" on an Upgrades button you can't afford yet.
+		NeedMoreSeconds = 1.5,
+		ShakeOffsetsPx = table.freeze({ -6, 6, -4, 4, -2, 0 }),
+		ShakeStepSeconds = 0.035,
 	}),
 	Dopamine = table.freeze({
 		Enabled = true,

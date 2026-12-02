@@ -443,7 +443,10 @@ local function hookClicks(gui: Instance)
 	local function hook(descendant: Instance)
 		if descendant:IsA("GuiButton") then
 			descendant.Activated:Connect(function()
-				SoundFx.Play("Click")
+				-- Menu panels (StoreUI) play their own open/close click.
+				if not descendant:GetAttribute("PanelSound") then
+					SoundFx.Play("Click")
+				end
 			end)
 		end
 	end
