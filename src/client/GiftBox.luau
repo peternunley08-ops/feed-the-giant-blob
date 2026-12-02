@@ -470,7 +470,8 @@ local function createToastController(
 		local logins = numberAttribute("DailyLoginCount")
 		local clamped, goalDays = DailyMath.GoalProgress(logins)
 		local unlockedGoal = player:GetAttribute("DailyLastUnlockedGoal") == true
-		goalLabel.Visible = true
+		-- Once the goal is claimed, only the unlock toast mentions it.
+		goalLabel.Visible = unlockedGoal or player:GetAttribute("DailyGoalClaimed") ~= true
 		goalLabel.Text = if unlockedGoal
 			then "⭐ Exclusive " .. Config.DailyGoal.BabyId .. " unlocked! Check Babies!"
 			else string.format(

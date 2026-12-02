@@ -133,15 +133,6 @@ function DailyRewardsUI.Init()
 	if limit then
 		limit.MaxSize = Vector2.new(440, 410)
 	end
-	if not UserInputService.TouchEnabled then
-		panel.Position = UDim2.new(0.5, 0, 0, 60)
-		panel.Size = UDim2.new(0.92, 0, 0.78, -60)
-	end
-	local header = panel:FindFirstChild("Header")
-	local headerTitle = header and header:FindFirstChild("Title")
-	if headerTitle and headerTitle:IsA("TextLabel") then
-		headerTitle.Text = "Daily Rewards"
-	end
 
 	-- 7-day streak row.
 	local totalDays = #Config.DailyRewards
