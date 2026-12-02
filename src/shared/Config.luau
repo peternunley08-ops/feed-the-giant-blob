@@ -729,6 +729,7 @@ local Config = {
 		Odds = table.freeze({ Uncommon = 60, Rare = 28, Epic = 10, Legendary = 2 }),
 		PityEvery = 10,
 		PityMinRarity = "Epic",
+		ConfirmSeconds = 3,
 	}),
 	-- Leash pets (#244): cosmetic only. Equipped babies trail behind their owner on a Beam.
 	LeashFollowDistance = 4, -- studs behind the owner's root

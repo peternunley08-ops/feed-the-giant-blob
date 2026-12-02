@@ -10,7 +10,9 @@ local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local PopupQueue = require(script.Parent.PopupQueue)
+local SoundFx = require(script.Parent.SoundFx)
 local UiStyle = require(script.Parent.UiStyle)
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -340,6 +342,7 @@ function SnackStandUI.Init()
 	local connections: { RBXScriptConnection } = {}
 	local snapshotWindow: number? = nil
 	local snapshotEndsAt = 0
+	local refresh: () -> ()
 	local stockRows = {}
 	for index = 1, Config.SnackStandSlots do
 		local row = Instance.new("Frame")
@@ -353,22 +356,59 @@ function SnackStandUI.Init()
 		for _, item in { name, detail, price } do
 			item.TextXAlignment = Enum.TextXAlignment.Left
 		end
-		local purchase =
-			candyButton(row, "Buy", UDim2.fromOffset(72, 42), UDim2.new(1, -78, 0, 6), "green")
+		local purchaseHome = UDim2.new(1, -78, 0, 6)
+		local purchase = candyButton(row, "Buy", UDim2.fromOffset(72, 42), purchaseHome, "green")
 		local offer = {
 			Frame = row,
 			Name = name,
 			Effect = detail,
 			Price = price,
 			Buy = purchase,
+			HomePosition = purchaseHome,
 			Slot = index,
+			CanBuy = false,
+			ShortBy = 0,
+			NeedUntil = 0,
+			Shaking = false,
 		}
 		table.insert(stockRows, offer)
 		table.insert(
 			connections,
 			purchase.Activated:Connect(function()
-				if purchase.Interactable and snapshotWindow then
+				if not purchase.Interactable then
+					return
+				end
+				if offer.CanBuy and snapshotWindow then
 					buy:FireServer(snapshotWindow, offer.Slot)
+				elseif offer.ShortBy > 0 then
+					-- Only sound and label: the server still decides every purchase.
+					SoundFx.Play("NoCoins")
+					local expireAt = os.clock() + Config.Ui.NeedMoreSeconds
+					offer.NeedUntil = expireAt
+					refresh()
+					task.delay(Config.Ui.NeedMoreSeconds, function()
+						if offer.NeedUntil == expireAt then
+							offer.NeedUntil = 0
+						end
+						if gui.Parent then
+							refresh()
+						end
+					end)
+					if not offer.Shaking and not PopImpact.ReducedMotion() then
+						offer.Shaking = true
+						local home = offer.HomePosition
+						for _, offset in Config.Ui.ShakeOffsetsPx do
+							if not gui.Parent then
+								break
+							end
+							purchase.Position = home + UDim2.fromOffset(offset, 0)
+							task.wait(Config.Ui.ShakeStepSeconds)
+						end
+						if gui.Parent then
+							purchase.Position = home
+						end
+						offer.Shaking = false
+					end
 				end
 			end)
 		)
@@ -481,6 +521,9 @@ function SnackStandUI.Init()
 
 	function hide()
 		overlay.Visible = false
+		for _, row in stockRows do
+			row.NeedUntil = 0
+		end
 		updateHotbarVisibility()
 		ContextActionService:UnbindAction(CLOSE_ACTION)
 	end
@@ -490,7 +533,7 @@ function SnackStandUI.Init()
 			return
 		end
 		overlay.Visible = true
-		updateHotbarVisibility()
+		refresh()
 		ContextActionService:BindActionAtPriority(CLOSE_ACTION, function(_, state)
 			if state == Enum.UserInputState.Begin then
 				hide()
@@ -533,8 +576,10 @@ function SnackStandUI.Init()
 		return snapshotEndsAt > 0 and now >= snapshotEndsAt
 	end
 
-	local function refresh()
+	function refresh()
 		local now = workspace:GetServerTimeNow()
+		local clockNow = os.clock()
+		local prevWindow = snapshotWindow
 		local snapshot = readSnapshot()
 		if snapshot then
 			if snapshotWindow and snapshot.Window > snapshotWindow then
@@ -545,6 +590,11 @@ function SnackStandUI.Init()
 		else
 			snapshotWindow = nil
 			snapshotEndsAt = 0
+		end
+		if snapshotWindow ~= prevWindow then
+			for _, row in stockRows do
+				row.NeedUntil = 0
+			end
 		end
 		local restocking = restockingAt(now)
 		local stock = if snapshot then snapshot.Stock else {}
@@ -579,15 +629,21 @@ function SnackStandUI.Init()
 			row.Price.Text = if special
 				then coins(price) .. SnackStandOffers.LeftNote(offer)
 				else ""
-			row.Buy.Visible = special ~= nil
-			row.Buy.Text = SnackStandOffers.BuyCaption(offer, bagFull)
-			row.Buy.Interactable = special ~= nil
-				and price <= wallet
+			local ready = special ~= nil
 				and not bought
 				and not bagFull
 				and not restocking
 				and maskReady
-			UiStyle.SetKind(row.Buy, if row.Buy.Interactable then "green" else "grey")
+			local affordable = price <= wallet
+			local shortBy = if ready and not affordable then price - wallet else 0
+			local showNeed = shortBy > 0 and clockNow < row.NeedUntil
+			row.CanBuy = ready and affordable
+			row.ShortBy = shortBy
+			row.Buy.Visible = special ~= nil
+			row.Buy.Text =
+				SnackStandOffers.BuyCaption(offer, bagFull, if showNeed then shortBy else nil)
+			row.Buy.Interactable = ready
+			UiStyle.SetKind(row.Buy, if row.CanBuy then "green" else "grey")
 			hasRare = hasRare or (special ~= nil and special.Chance <= 12)
 		end
 		hasSnacks = false

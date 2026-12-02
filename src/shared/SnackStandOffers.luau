@@ -1,5 +1,7 @@
 --!strict
 
+local MegaPopMath = require(script.Parent.MegaPopMath)
+
 export type Offer = {
 	id: string,
 	slot: number,
@@ -31,7 +33,7 @@ function SnackStandOffers.Build(stock: { string }, boughtMask: number): { Offer 
 	return offers
 end
 
-function SnackStandOffers.BuyCaption(offer: Offer?, bagFull: boolean): string
+function SnackStandOffers.BuyCaption(offer: Offer?, bagFull: boolean, needMore: number?): string
 	if not offer then
 		return "Buy"
 	end
@@ -40,6 +42,9 @@ function SnackStandOffers.BuyCaption(offer: Offer?, bagFull: boolean): string
 	end
 	if bagFull then
 		return "Bag Full"
+	end
+	if needMore and needMore > 0 then
+		return "Need " .. MegaPopMath.Commas(needMore) .. " more"
 	end
 	return "Buy"
 end
