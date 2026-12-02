@@ -107,16 +107,22 @@ local function banner(name: string, height: number, color: Color3): TextLabel
 	return result
 end
 
--- The hourly warning can still show during the tutorial.
 local function warningStrip(playerGui: Instance): TextLabel
+	local height = settings.WarningHudHeight
+	if TOUCH then
+		local result = banner("GloopWarning", height, PURPLE)
+		result.TextWrapped = false
+		result.TextTruncate = Enum.TextTruncate.AtEnd
+		return result
+	end
+
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "GloopWarning"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = settings.WarningHudDisplayOrder
 	gui.Parent = playerGui
-	local height = settings.WarningHudHeight
-	local top = if TOUCH then Config.Ui.TouchPanelTopPx else settings.WarningHudOffsetY
-	local result = label(gui, UDim2.new(1, -24, 0, height), UDim2.new(0.5, 0, 0, top))
+	local result =
+		label(gui, UDim2.new(1, -24, 0, height), UDim2.new(0.5, 0, 0, settings.WarningHudOffsetY))
 	result.Name = "GloopWarning"
 	result.AnchorPoint = Vector2.new(0.5, 0)
 	result.BackgroundColor3 = PURPLE
