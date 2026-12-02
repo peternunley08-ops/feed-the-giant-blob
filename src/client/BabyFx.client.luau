@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local LeashPets = require(script.Parent.LeashPets)
+local SoundFx = require(script.Parent.SoundFx)
 
 local FACE_INK = Color3.fromRGB(30, 39, 56)
 local FACE_SHINE = Color3.new(1, 1, 1)
@@ -234,6 +235,10 @@ local function refreshVisuals(player: Player)
 			baby:Destroy()
 		end
 		babies[index] = makeBaby(player, id, rarity)
+		local body = bodies[player]
+		if player == Players.LocalPlayer and body then
+			SoundFx.Play("BabyHop", body.Position)
+		end
 	end
 	visuals[player] = babies
 end

@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local SoundFx = require(script.Parent.SoundFx)
 local Startup = require(script.Parent.Startup)
 local UiStyle = require(script.Parent.UiStyle)
 
@@ -419,11 +420,13 @@ function BabiesUI.Init()
 				cap.MaxSize = Vector2.new(340, 90)
 				cap.Parent = card
 				card.Rotation = -6
+				SoundFx.Play("EggCrack")
 				TweenService
 					:Create(card, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Rotation = 0 })
 					:Play()
 				task.delay(0.25, function()
 					if reveal == card then
+						SoundFx.Play("BabySqueak")
 						card.Text = ("★ New Baby! %s (%s) ★\n%s"):format(
 							baby,
 							rarity.Id,
@@ -486,6 +489,12 @@ function BabiesUI.Init()
 				place(pad, spawn)
 			end
 			update(now)
+			for _, visual in visuals do
+				-- EggTick's MinInterval keeps several ready eggs to one soft tick.
+				if visual.SecondsLeft == 0 then
+					SoundFx.Play("EggTick", visual.Part.Position)
+				end
+			end
 		end
 		for index, visual in visuals do
 			visual.Part.CFrame = visual.Base * CFrame.Angles(0, 0, math.sin(now * 3 + index) * 0.09)

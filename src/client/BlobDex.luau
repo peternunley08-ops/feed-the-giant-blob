@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
 local PopupQueue = require(script.Parent.PopupQueue)
+local SoundFx = require(script.Parent.SoundFx)
 local StoreUI = require(script.Parent.StoreUI)
 local UiStyle = require(script.Parent.UiStyle)
 local player = Players.LocalPlayer
@@ -277,6 +278,7 @@ function BlobDex.Init()
 				toast.Text ..= "\nUnlocked " .. reward:gsub("(%l)(%u)", "%1 %2")
 			end
 			toast.Visible = true
+			SoundFx.Play("DexNew")
 			task.delay(3.5, function()
 				if toast.Parent and readDiscoveryId() == currentId then
 					toast.Visible = false
