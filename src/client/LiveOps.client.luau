@@ -1,9 +1,9 @@
 --!strict
--- LiveOps screens: the What's new card, the Giant Feast banner, Mega POP Hour, and admin Feast.
--- The server decides who sees the card, who is an admin and when a Feast runs; this script
+-- LiveOps screens: the Giant Feast banner, Mega POP Hour, and admin Feast. (The update notes
+-- live on the Welcome card now.)
+-- The server decides who is an admin and when a Feast runs; this script
 -- only draws what the server's attributes say.
 
-local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -18,11 +18,6 @@ local Startup = require(script.Parent.Startup)
 local FrenzyFx = require(script.Parent.FrenzyFx)
 local UiStyle = require(script.Parent.UiStyle)
 
-local WHATS_NEW_CLOSE_ACTION = "LiveOpsWhatsNewClose"
-local CARD_WIDTH = 380
-local CARD_TOP = 60
-local CARD_BOTTOM = 64
-local LINE_HEIGHT = 44
 local BUTTON_FEEDBACK_SECONDS = 2
 local ORANGE = Color3.fromRGB(255, 140, 90)
 local DARK = Color3.fromRGB(40, 30, 60)
@@ -54,110 +49,6 @@ local function label(parent: Instance, value: string, size: UDim2, position: UDi
 	result.Text = value
 	result.Parent = parent
 	return result
-end
-
--- The open What's new card, so the popup queue can hide it while a panel is open.
-local whatsNewCard: Frame? = nil
-local bindWhatsNewClose: (() -> ())? = nil
-
-local function suspendWhatsNew(isSuspended: boolean)
-	local open = whatsNewCard
-	if not open then
-		return
-	end
-	open.Visible = not isSuspended
-	if isSuspended then
-		ContextActionService:UnbindAction(WHATS_NEW_CLOSE_ACTION)
-	elseif bindWhatsNewClose then
-		bindWhatsNewClose()
-	end
-end
-
-local function drawWhatsNew()
-	local lines = Config.LiveOps.WhatsNew
-	local height = CARD_TOP + #lines * LINE_HEIGHT + CARD_BOTTOM
-	local card = Instance.new("Frame")
-	card.Name = "WhatsNew"
-	card.AnchorPoint = Vector2.new(0.5, 0.5)
-	card.Position = UDim2.fromScale(0.5, 0.5)
-	-- Fits small phone screens: never wider than 90% of the screen.
-	card.Size = UDim2.new(0.9, 0, 0, height)
-	card.BackgroundColor3 = DARK
-	card.Parent = gui
-	round(card, 16)
-	local widthLimit = Instance.new("UISizeConstraint")
-	widthLimit.MaxSize = Vector2.new(CARD_WIDTH, height)
-	widthLimit.Parent = card
-
-	local title = label(
-		card,
-		"What's new in v" .. Config.Version,
-		UDim2.new(1, -24, 0, 40),
-		UDim2.fromOffset(12, 12)
-	)
-	title.TextColor3 = ORANGE
-	for index, line in lines do
-		local bullet = label(
-			card,
-			"• " .. line,
-			UDim2.new(1, -32, 0, LINE_HEIGHT - 6),
-			UDim2.fromOffset(16, CARD_TOP + (index - 1) * LINE_HEIGHT)
-		)
-		bullet.TextXAlignment = Enum.TextXAlignment.Left
-	end
-
-	local close = Instance.new("TextButton")
-	close.AnchorPoint = Vector2.new(0.5, 1)
-	close.Position = UDim2.new(0.5, 0, 1, -12)
-	close.Size = UDim2.fromOffset(160, 44)
-	close.BackgroundColor3 = ORANGE
-	close.Font = Enum.Font.FredokaOne
-	close.TextScaled = true
-	close.TextColor3 = Color3.new(1, 1, 1)
-	close.Text = "Got it!"
-	close.Parent = card
-	round(close, 12)
-	local closed = false
-	local function closeCard()
-		if closed then
-			return
-		end
-		closed = true
-		ContextActionService:UnbindAction(WHATS_NEW_CLOSE_ACTION)
-		card:Destroy()
-	end
-	card.Destroying:Connect(function()
-		closed = true
-		ContextActionService:UnbindAction(WHATS_NEW_CLOSE_ACTION)
-		if whatsNewCard == card then
-			whatsNewCard = nil
-			bindWhatsNewClose = nil
-		end
-		PopupQueue.Closed("WhatsNew")
-	end)
-	local function bindClose()
-		ContextActionService:BindActionAtPriority(WHATS_NEW_CLOSE_ACTION, function(_, inputState)
-			if inputState ~= Enum.UserInputState.Begin then
-				return Enum.ContextActionResult.Pass
-			end
-			closeCard()
-			return Enum.ContextActionResult.Sink
-		end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
-	end
-	bindClose()
-	whatsNewCard = card
-	bindWhatsNewClose = bindClose
-	close.Activated:Connect(closeCard)
-end
-
--- The card waits its turn in the join popup queue, and shows once per session.
-local cardShown = false
-local function showWhatsNew()
-	if cardShown or player:GetAttribute("WhatsNewVersion") ~= Config.Version then
-		return
-	end
-	cardShown = true
-	PopupQueue.Request("WhatsNew", drawWhatsNew, nil, suspendWhatsNew)
 end
 
 -- The feast banner shares the top stack with the other notices.
@@ -279,11 +170,9 @@ local function showAdminButton()
 	end)
 end
 
-player:GetAttributeChangedSignal("WhatsNewVersion"):Connect(showWhatsNew)
 player:GetAttributeChangedSignal("LiveOpsAdmin"):Connect(function()
 	task.spawn(showAdminButton)
 end)
-showWhatsNew()
 task.spawn(showAdminButton)
 task.spawn(function()
 	while banner.Parent do

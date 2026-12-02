@@ -89,7 +89,12 @@ function Tutorial.Init()
 			return
 		end
 
-		local banners = require(script.Parent.PopupQueue).TopBanners()
+		local PopupQueue = require(script.Parent.PopupQueue)
+		-- The Welcome card goes first; the hints start after Play!.
+		while PopupQueue.IsQueued("Welcome") do
+			task.wait(0.1)
+		end
+		local banners = PopupQueue.TopBanners()
 		local hint = Instance.new("TextLabel")
 		hint.LayoutOrder = 9
 		hint.Size = UDim2.fromOffset(180, 34) -- fixed width so a 360 px phone keeps the Music button (x 276) clear
