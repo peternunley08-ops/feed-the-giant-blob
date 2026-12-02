@@ -1730,6 +1730,8 @@ local Config = {
 				}),
 			}),
 		}),
+	}),
+
 	-- Blob Guide map & wayfinder (issue #297): read-only client UI.
 	BlobGuide = table.freeze({
 		MaxSize = Vector2.new(440, 460),
@@ -1738,7 +1740,7 @@ local Config = {
 		BeamHeight = 2.5,
 		BeaconBobStuds = 0.7,
 		BeaconBobSeconds = 0.9,
-		BeamColor = Color3.fromHex("5CE1FF"), -- cyan, distinct from the gold tutorial pointers,
+		BeamColor = Color3.fromHex("5CE1FF"), -- cyan, distinct from the gold tutorial pointers
 	}),
 
 	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).
