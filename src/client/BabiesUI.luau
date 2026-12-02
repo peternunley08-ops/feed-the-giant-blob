@@ -216,7 +216,7 @@ function BabiesUI.Init()
 	if not goldenRemote or not goldenRemote:IsA("RemoteEvent") then
 		return
 	end
-	-- Golden Egg (issue #279): odds and the Epic+ countdown are shown on the button before buying.
+	-- Golden Egg (issue #279, #290): odds live on a non-button label above a two-tap buy button.
 	local function oddsLine(pity: boolean): string
 		local goldenOdds = BabyMath.GoldenOdds(pity)
 		local total = 0
@@ -231,24 +231,34 @@ function BabiesUI.Init()
 		end
 		return table.concat(parts, " · ")
 	end
-	local golden = row(panel, "", 92, true) :: TextButton
-	golden.LayoutOrder = 1
+	local goldenBox = section(panel, 1)
+	list(goldenBox)
+	local goldenOddsLabel = row(goldenBox, "", 68) :: TextLabel
+	goldenOddsLabel.LayoutOrder = 1
+	local golden = row(goldenBox, "", 56, true) :: TextButton
+	golden.LayoutOrder = 2
 	UiStyle.Candy(golden, "gold")
 	local goldenNote: string? = nil
+	local confirmUntil = 0
+	local confirmToken = 0
 	local function refreshGolden()
 		local bought = player:GetAttribute("GoldenEggs")
 		local count = if typeof(bought) == "number" then bought else 0
 		local pityIn = Config.GoldenEgg.PityEvery - count % Config.GoldenEgg.PityEvery
-		golden.Text = ("Golden Egg · %s coins\n%s\n%s"):format(
-			MegaPopMath.Commas(Config.GoldenEgg.Price),
-			oddsLine(pityIn == 1),
-			goldenNote
-				or (
-					if pityIn == 1
-						then "Next one is Epic+!"
-						else ("Epic+ in %d eggs"):format(pityIn)
-				)
-		)
+		local pityText = if pityIn == 1
+			then "Next one is Epic+!"
+			else ("Epic+ in %d eggs"):format(pityIn)
+		goldenOddsLabel.Text = ("Golden Egg Odds\n%s\n%s"):format(oddsLine(pityIn == 1), pityText)
+		local priceText = MegaPopMath.Commas(Config.GoldenEgg.Price)
+		local confirming = os.clock() < confirmUntil
+		if confirming then
+			golden.Text = ("Tap again to buy · %s coins"):format(priceText)
+		elseif goldenNote then
+			golden.Text = goldenNote
+		else
+			golden.Text = ("Buy Golden Egg · %s coins"):format(priceText)
+		end
+		UiStyle.SetKind(golden, if confirming then "green" else "gold")
 	end
 	local notes = {
 		full = "Nest is full! Hatch an egg first.",
@@ -258,6 +268,9 @@ function BabiesUI.Init()
 	goldenRemote.OnClientEvent:Connect(function(status)
 		local note = notes[status]
 		goldenNote = note
+		if note then
+			SoundFx.Play("NoCoins")
+		end
 		refreshGolden()
 		if note then
 			task.delay(2.5, function()
@@ -269,7 +282,30 @@ function BabiesUI.Init()
 		end
 	end)
 	golden.Activated:Connect(function()
-		goldenRemote:FireServer()
+		local shouldBuy, nextUntil = BabyMath.GoldenTap(confirmUntil, os.clock())
+		confirmToken += 1
+		local token = confirmToken
+		confirmUntil = nextUntil
+		if shouldBuy then
+			refreshGolden()
+			goldenRemote:FireServer()
+		else
+			goldenNote = nil
+			refreshGolden()
+			task.delay(Config.GoldenEgg.ConfirmSeconds, function()
+				if confirmToken == token then
+					confirmUntil = 0
+					refreshGolden()
+				end
+			end)
+		end
+	end)
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not panel.Visible and confirmUntil > 0 then
+			confirmToken += 1
+			confirmUntil = 0
+			refreshGolden()
+		end
 	end)
 	player:GetAttributeChangedSignal("GoldenEggs"):Connect(refreshGolden)
 	refreshGolden()

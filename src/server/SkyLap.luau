@@ -6,7 +6,11 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local SkyLapMath = require(ReplicatedStorage.Shared.SkyLapMath)
 
 local SkyLap = {}
 
@@ -18,6 +22,7 @@ local LAP_LIMIT = 40
 local FLY = 60
 local SPEED = 36
 local TAG = "SkyGate"
+local ARCH = Config.SkyLap
 
 local CENTER = Vector3.new(0, 0, 0)
 
@@ -43,6 +48,64 @@ local function noteBest(player: Player, seconds: number)
 	bestLabel.Text = string.format("Best %ss  %s", formatTime(seconds), name)
 end
 
+local function archPiece(
+	gate: BasePart,
+	shape: Enum.PartType,
+	size: Vector3,
+	at: CFrame,
+	color: Color3
+)
+	local piece = Instance.new("Part")
+	piece.Name = "Arch"
+	piece.Shape = shape
+	piece.Size = size
+	piece.CFrame = gate.CFrame * at
+	piece.Anchored = true
+	piece.CanCollide = false
+	piece.CanQuery = false
+	piece.CanTouch = false
+	piece.CastShadow = false
+	piece.Material = Enum.Material.SmoothPlastic
+	piece.TopSurface = Enum.SurfaceType.Smooth
+	piece.BottomSurface = Enum.SurfaceType.Smooth
+	piece.Color = color
+	piece.Parent = gate
+end
+
+-- Half circle over the opening (top flush with the hitbox top), legs down to its bottom.
+local function addArch(gate: BasePart, color: Color3)
+	local tube, count = ARCH.ArchTube, ARCH.ArchSegments
+	local layout = SkyLapMath.archLayout(gate.Size.X, gate.Size.Y, count)
+	local step = math.pi / count
+	for k = 0, count do
+		local a = layout.joints[k + 1]
+		archPiece(gate, Enum.PartType.Ball, Vector3.one * tube * 1.15, CFrame.new(a), color)
+		if k < count then
+			local b = layout.joints[k + 2]
+			local length = (b - a).Magnitude
+			local stripe = if k % 2 == 0 then color else ARCH.ArchStripe
+			local cf = CFrame.new((a + b) / 2) * CFrame.Angles(0, 0, (k + 0.5) * step + math.pi / 2)
+			archPiece(gate, Enum.PartType.Cylinder, Vector3.new(length, tube, tube), cf, stripe)
+		end
+	end
+	for _, side in { -1, 1 } do
+		local x = side * layout.radius
+		if layout.legHeight > 0 then
+			local leg = CFrame.new(x, layout.centerY - layout.legHeight / 2, 0)
+				* CFrame.Angles(0, 0, math.pi / 2)
+			archPiece(
+				gate,
+				Enum.PartType.Cylinder,
+				Vector3.new(layout.legHeight, tube, tube),
+				leg,
+				color
+			)
+		end
+		local foot = CFrame.new(x, -gate.Size.Y / 2, 0)
+		archPiece(gate, Enum.PartType.Ball, Vector3.one * tube * 1.6, foot, ARCH.ArchStripe)
+	end
+end
+
 local function makeGate(index: number, angle: number, height: number): BasePart
 	local position = CENTER
 		+ Vector3.new(math.sin(angle) * RADIUS, height, math.cos(angle) * RADIUS)
@@ -55,48 +118,9 @@ local function makeGate(index: number, angle: number, height: number): BasePart
 	gate.CanCollide = false
 	gate.CanQuery = false
 	gate.CanTouch = true
-	-- Invisible trigger box; a hollow 4-bar glowing frame matches the 18x12 hitbox with flush, non-overlapping joints.
+	-- Invisible trigger box; a candy arch (two-colour striped half circle on round legs) marks it.
 	gate.Transparency = 1
-	local color = Color3.fromHSV((index - 1) / GATE_COUNT, 0.6, 0.92)
-	gate.Color = color
-	local w, h, t = gate.Size.X, gate.Size.Y, 0.85
-	local frameBars = {
-		{
-			name = "FrameTop",
-			size = Vector3.new(w + 2 * t, t, t),
-			offset = Vector3.new(0, (h + t) * 0.5, 0),
-		},
-		{
-			name = "FrameBottom",
-			size = Vector3.new(w + 2 * t, t, t),
-			offset = Vector3.new(0, -(h + t) * 0.5, 0),
-		},
-		{
-			name = "FrameLeft",
-			size = Vector3.new(t, h, t),
-			offset = Vector3.new(-(w + t) * 0.5, 0, 0),
-		},
-		{
-			name = "FrameRight",
-			size = Vector3.new(t, h, t),
-			offset = Vector3.new((w + t) * 0.5, 0, 0),
-		},
-	}
-	for _, spec in frameBars do
-		local bar = Instance.new("Part")
-		bar.Name = spec.name
-		bar.Size = spec.size
-		bar.CFrame = gate.CFrame * CFrame.new(spec.offset)
-		bar.Anchored = true
-		bar.CanCollide = false
-		bar.CanQuery = false
-		bar.CanTouch = false
-		bar.CastShadow = false
-		bar.Material = Enum.Material.Neon
-		bar.Color = color
-		bar.Transparency = 0
-		bar.Parent = gate
-	end
+	addArch(gate, ARCH.ArchColors[(index - 1) % #ARCH.ArchColors + 1])
 	gate:SetAttribute("Index", index)
 	CollectionService:AddTag(gate, TAG)
 	gates[index] = gate
@@ -212,6 +236,14 @@ local function boost(player: Player, flight: Flight, target: BasePart): boolean
 	return true
 end
 
+-- Simple-bold look: one rounded font, thick ink outline so it reads on any sky.
+local function outline(label: TextLabel)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromHex("2B1D4A")
+	stroke.Thickness = 3
+	stroke.Parent = label
+end
+
 local function buildCourse(parent: Instance)
 	local model = Instance.new("Model")
 	model.Name = "SkyLap"
@@ -230,7 +262,8 @@ local function buildCourse(parent: Instance)
 			local title = Instance.new("TextLabel")
 			title.Size = UDim2.fromScale(1, 0.5)
 			title.BackgroundTransparency = 1
-			title.Font = Enum.Font.GothamBold
+			title.Font = Enum.Font.FredokaOne
+			outline(title)
 			title.TextScaled = true
 			title.TextColor3 = Color3.new(1, 1, 1)
 			title.Text = "SKY LAP"
@@ -240,7 +273,8 @@ local function buildCourse(parent: Instance)
 			best.Position = UDim2.fromScale(0, 0.5)
 			best.Size = UDim2.fromScale(1, 0.5)
 			best.BackgroundTransparency = 1
-			best.Font = Enum.Font.GothamBold
+			best.Font = Enum.Font.FredokaOne
+			outline(best)
 			best.TextScaled = true
 			best.TextColor3 = Color3.fromRGB(255, 230, 80)
 			best.Text = "Fly the rings. Beat the time."
@@ -251,10 +285,17 @@ local function buildCourse(parent: Instance)
 	model.Parent = parent
 end
 
+local function endRun(player: Player, run: Run)
+	releaseRoot(player, run)
+	runs[player] = nil
+	player:SetAttribute("SkyLapActive", nil)
+end
+
 local function finish(player: Player, started: number)
 	local lap = os.clock() - started
 	release(player)
 	runs[player] = nil
+	player:SetAttribute("SkyLapActive", nil)
 	if lap <= 0 or lap > LAP_LIMIT then
 		return
 	end
@@ -282,8 +323,7 @@ local function onGate(player: Player, index: number)
 		return
 	end
 	if not sameFlight(player, run) then
-		releaseRoot(player, run)
-		runs[player] = nil
+		endRun(player, run)
 		return
 	end
 	if index ~= run.nextGate then
@@ -296,8 +336,7 @@ local function onGate(player: Player, index: number)
 	local nextGate = if index == GATE_COUNT then 1 else index + 1
 	local target = gates[nextGate]
 	if not target or not boost(player, run, target) then
-		releaseRoot(player, run)
-		runs[player] = nil
+		endRun(player, run)
 		return
 	end
 	run.nextGate = nextGate
@@ -328,6 +367,7 @@ function SkyLap.Init()
 						nextGate = 2,
 						started = os.clock(),
 					}
+					player:SetAttribute("SkyLapActive", true)
 				else
 					releaseRoot(player, armed)
 				end
@@ -339,11 +379,9 @@ function SkyLap.Init()
 				local root = rootOf(player)
 				local startGate = gates[1]
 				restart = root == run.root and startGate ~= nil and inside(startGate, root.Position)
-				releaseRoot(player, run)
-				runs[player] = nil
+				endRun(player, run)
 			elseif run and (flopping(player) or not sameFlight(player, run)) then
-				releaseRoot(player, run)
-				runs[player] = nil
+				endRun(player, run)
 			end
 			if restart then
 				occupied[player] = nil

@@ -91,6 +91,28 @@ local CASES: { { name: string, run: () -> () } } = {
 			check(BabyMath.RollGoldenEgg(fixedRng(12), pity) == "Legendary", "pity high edge")
 		end,
 	},
+	{
+		name = "GoldenTap requires a second tap within ConfirmSeconds and resets after buying",
+		run = function()
+			local window = Config.GoldenEgg.ConfirmSeconds
+			check(window > 0, "ConfirmSeconds is positive")
+			local buy1, until1 = BabyMath.GoldenTap(0, 10)
+			check(not buy1, "first tap does not buy")
+			check(until1 == 10 + window, "first tap arms confirm window")
+
+			local buy2, until2 = BabyMath.GoldenTap(until1, 10 + window - 0.1)
+			check(buy2, "second tap inside window buys")
+			check(until2 == 0, "buying resets confirm window")
+
+			local buy3, until3 = BabyMath.GoldenTap(until2, 10 + window)
+			check(not buy3, "tap right after buying does not double-buy")
+			check(until3 == 10 + 2 * window, "post-buy tap re-arms window")
+
+			local buyExpired, untilExpired = BabyMath.GoldenTap(until3, until3)
+			check(not buyExpired, "tap at expiry does not buy")
+			check(untilExpired == until3 + window, "expired tap re-arms window")
+		end,
+	},
 }
 
 for _, case in CASES do

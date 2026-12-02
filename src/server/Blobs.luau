@@ -50,6 +50,11 @@ local tierColors = {
 	Rainbow = Color3.fromRGB(124, 236, 230),
 }
 
+local starterColors: { [string]: Color3 } = {}
+for _, look in Config.StarterBlobs.Looks do
+	starterColors[look.Id] = look.Color
+end
+
 local Blobs = {}
 local rng = Random.new()
 local starryAnnouncementId = 0
@@ -429,7 +434,7 @@ local function spawnBlob(player: Player, template: Model, previousPlot: Plot?)
 		body = body,
 		prompt = prompt,
 		baseScale = baseScale,
-		baseColor = body.Color,
+		baseColor = starterColors[data.StarterBlob] or body.Color,
 	}
 	blobs[player] = blob
 	prompt.Triggered:Connect(function(triggeringPlayer)
@@ -514,6 +519,16 @@ function Blobs.SetShape(player: Player, shape: string)
 	if blob then
 		blob.model:SetAttribute("Shape", shape)
 	end
+end
+
+function Blobs.SetStarterLook(player: Player, color: Color3)
+	local blob = blobs[player]
+	local data = PlayerData.Get(player)
+	if not blob or not data then
+		return
+	end
+	blob.baseColor = color
+	applyTierAppearance(blob, Config.BlobTiers[data.Tier])
 end
 
 local function removeBlob(player: Player, blob: Blob)

@@ -85,4 +85,12 @@ function BabyMath.RollGoldenEgg(rng: Random, eggNumber: number): (string, string
 	return rarity.Id, rarity.Babies[rng:NextInteger(1, #rarity.Babies)]
 end
 
+-- Two-tap confirm for Golden Egg (#290): first tap arms a window, second tap inside it buys.
+function BabyMath.GoldenTap(confirmUntil: number, now: number): (boolean, number)
+	if now < confirmUntil then
+		return true, 0
+	end
+	return false, now + Config.GoldenEgg.ConfirmSeconds
+end
+
 return table.freeze(BabyMath)

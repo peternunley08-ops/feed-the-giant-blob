@@ -90,8 +90,8 @@ function Tutorial.Init()
 		end
 
 		local PopupQueue = require(script.Parent.PopupQueue)
-		-- The Welcome card goes first; the hints start after Play!.
-		while PopupQueue.IsQueued("Welcome") do
+		-- The Welcome card and the blob picker go first; the hints start after both close.
+		while PopupQueue.IsQueued("Welcome") or PopupQueue.IsQueued("PickBlob") do
 			task.wait(0.1)
 		end
 		local banners = PopupQueue.TopBanners()

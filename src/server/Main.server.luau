@@ -56,6 +56,8 @@ end
 
 BlobMath.Init()
 require(script.Parent.Friends).Init()
+-- Starter blob picker (issue #300): before Blobs/OfflineFill so first-join LastOnline == 0 is intact.
+require(script.Parent.StarterBlob).Init()
 Blobs.Init()
 require(script.Parent.BlobMoods).Init()
 require(script.Parent.OfflineFill).Init()

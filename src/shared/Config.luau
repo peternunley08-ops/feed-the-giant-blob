@@ -729,6 +729,7 @@ local Config = {
 		Odds = table.freeze({ Uncommon = 60, Rare = 28, Epic = 10, Legendary = 2 }),
 		PityEvery = 10,
 		PityMinRarity = "Epic",
+		ConfirmSeconds = 3,
 	}),
 	-- Leash pets (#244): cosmetic only. Equipped babies trail behind their owner on a Beam.
 	LeashFollowDistance = 4, -- studs behind the owner's root
@@ -948,13 +949,15 @@ local Config = {
 		StartupGatherSeconds = 1,
 		Priority = {
 			Welcome = 0, -- the Welcome card (with the update notes) always goes first
-			WelcomeBack = 1,
-			DailyGift = 2,
+			PickBlob = 1, -- first join only, right after Welcome
+			WelcomeBack = 2,
+			DailyGift = 3,
 			Invite = 4,
 		},
 		-- These cards open even while the first-POP tutorial holds the others back.
 		SkipsTutorialWait = {
 			Welcome = true,
+			PickBlob = true,
 		},
 		-- A card still waiting after this long is dropped (the moment has passed).
 		StaleSeconds = {
@@ -973,6 +976,37 @@ local Config = {
 		SwayRadians = 0.35, -- the live blob turns gently left and right
 		SwaySeconds = 3,
 		BobStuds = 0.3,
+	}),
+
+	-- First-join starter blob picker (issue #300): 4 free cosmetic looks, chosen once.
+	StarterBlobs = table.freeze({
+		DefaultId = "ClassicPink",
+		-- Saves from before the picker get Lime: it matches the old green Tier 1 blob, so nothing changes for them.
+		ReturningId = "Lime",
+		RateLimit = 2,
+		MaxSize = Vector2.new(460, 420),
+		TitlePx = 56,
+		ButtonPx = 56,
+		BounceScale = 1.08,
+		BounceSeconds = 0.22,
+		Looks = table.freeze({
+			table.freeze({
+				Id = "ClassicPink",
+				Name = "Classic Pink",
+				Color = Color3.fromRGB(255, 120, 193),
+			}),
+			table.freeze({
+				Id = "OceanBlue",
+				Name = "Ocean Blue",
+				Color = Color3.fromRGB(80, 159, 255),
+			}),
+			table.freeze({ Id = "Lime", Name = "Lime", Color = Color3.fromRGB(92, 235, 107) }),
+			table.freeze({
+				Id = "SunnyYellow",
+				Name = "Sunny Yellow",
+				Color = Color3.fromRGB(255, 212, 59),
+			}),
+		}),
 	}),
 
 	-- LiveOps (M10). Every weekly publish: bump Version, set LiveOps.ReleasedOn to the
@@ -1419,6 +1453,26 @@ local Config = {
 		RefreshSeconds = 30,
 	},
 
+	-- Sky Lap course (server SkyLap.luau builds it, SkyLap.client.luau shows it).
+	-- Candy arches, no neon: shown only near the start gate (or while flying a lap).
+	SkyLap = table.freeze({
+		ShowDistance = 40, -- studs from Gate 1; stays hidden from PlazaSpawn (~47) and every plot pad (>=42)
+		ArchTube = 1.8, -- arch tube thickness in studs
+		ArchSegments = 7, -- straight pieces in the half circle; joints get a ball so it reads round
+		ArchStripe = Color3.fromHex("FFF8EA"), -- cream stripe between the candy pieces
+		-- Candy palette (issue #281), one per gate in order.
+		ArchColors = table.freeze({
+			Color3.fromHex("FF85C0"),
+			Color3.fromHex("5DC7FF"),
+			Color3.fromHex("52E58B"),
+			Color3.fromHex("B07CFF"),
+			Color3.fromHex("FFB724"),
+			Color3.fromHex("FF708C"),
+			Color3.fromHex("278BE6"),
+			Color3.fromHex("20B45D"),
+		}),
+	}),
+
 	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).
 	-- Set Christmas = false after the holidays to bring back the green map.
 	Season = {
@@ -1461,7 +1515,9 @@ local Config = {
 			ToastSeconds = 4,
 		}),
 		-- One prop per free grid cell fills the empty grass. Raise to cut the part count (~3.9k at 24).
-		DecorCellSize = 28,
+		-- 34 (was 28): about a third fewer props, so the blob stays the hero (simple-bold look).
+		DecorCellSize = 34,
+		PlotLightSpacing = 7, -- studs between string-light bulbs on plot borders (was 3.5)
 		DecorSeed = 1225,
 		Village = {
 			Center = Vector3.new(208, 0, 86),
@@ -1882,7 +1938,7 @@ local Config = {
 			-- Paper sky lanterns that rise over the lake and the village, then fade and recycle.
 			Lanterns = table.freeze({
 				Max = 24, -- pool size; the count shown follows the sky's darkness
-				MinShare = 0.25, -- share of the pool still lit in full daylight
+				MinShare = 0, -- share of the pool still lit in full daylight (0: clean day sky)
 				SpawnRadius = 60, -- studs around the lake and the village center
 				StartHeight = 10,
 				EndHeight = 120,
@@ -1903,7 +1959,7 @@ local Config = {
 			-- keep the player company outdoors.
 			Wisps = table.freeze({
 				Cap = 24, -- lamp wisps plus companions
-				Companions = 3,
+				Companions = 0, -- 0: no glowing motes crowding the player and the blob
 				Range = 80, -- studs from the camera; lamps this near get a wisp
 				RefreshSeconds = 0.5,
 				Size = 0.7,
@@ -1919,14 +1975,10 @@ local Config = {
 				CompanionSpeed = 0.5,
 			}),
 			-- Flat six-armed ice crystals turning slowly high above the plaza and the lake.
+			-- Spots is empty (issue #281): the giant sky snowflakes were big, noisy and read as UI.
+			-- Add a spot back to bring one back.
 			Snowflakes = table.freeze({
-				Spots = table.freeze({
-					Vector3.new(0, 105, 0),
-					Vector3.new(-48, 118, 36),
-					Vector3.new(50, 98, -42),
-					Vector3.new(-214, 108, -88),
-					Vector3.new(-186, 120, -56),
-				}),
+				Spots = table.freeze({} :: { Vector3 }),
 				ArmLength = 34, -- studs from the center to an arm tip
 				ArmWidth = 3,
 				Thickness = 0.5,
