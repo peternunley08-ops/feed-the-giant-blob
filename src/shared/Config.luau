@@ -363,6 +363,10 @@ local Config = {
 		CloseButtonPx = 44, -- smallest comfortable thumb target
 		CardRadius = 18,
 		CardPadPx = 8,
+		TouchToolbarTopPx = 48,
+		TouchToolbarGapPx = 10,
+		TouchPanelTopPx = 104,
+		TouchPanelBottomPx = 12,
 		-- Menu panels pop in and shrink out (StoreUI); reduced motion keeps only the click.
 		PanelStartScale = 0.92,
 		PanelPopSeconds = 0.18,

@@ -38,6 +38,7 @@ function UpgradeUI.Init()
 	toggle.Text = "Upgrades"
 	UiStyle.Candy(toggle, "green")
 	toggle.Parent = gui
+	UiStyle.DockTouchAction(gui, toggle, -25, 110)
 	-- The candy press bounce owns this UIScale; the "can afford" pulse borrows it.
 	local toggleScale = toggle:FindFirstChild("PressScale") :: UIScale
 	local pulse = TweenService:Create(
@@ -49,16 +50,11 @@ function UpgradeUI.Init()
 	local panel = Instance.new("Frame")
 	panel.Name = "UpgradesPanel"
 	panel.AnchorPoint = Vector2.new(0.5, 1)
-	local function positionPanel()
-		-- Use the snack hotbar's slot while PopupQueue has it hidden.
-		local bottom = if UserInputService.TouchEnabled and gui.AbsoluteSize.X < 580
-			then -144
-			else -12
-		panel.Position = UDim2.new(0.5, 0, 1, bottom)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(positionPanel)
-	positionPanel()
+	panel.Position = UDim2.new(0.5, 0, 1, -12)
 	panel.Size = UDim2.new(0.9, 0, 0, PANEL_HEIGHT)
+	if UserInputService.TouchEnabled then
+		UiStyle.FitTouchPanel(panel)
+	end
 	panel.ZIndex = 2
 	panel.Visible = false
 	UiStyle.Card(panel)
