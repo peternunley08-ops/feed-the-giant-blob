@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local player = Players.LocalPlayer
 local BigBangUI = {}
 
@@ -16,6 +17,8 @@ local ink = Color3.fromRGB(31, 22, 58)
 local purple = Color3.fromRGB(94, 52, 168)
 local gold = Color3.fromRGB(255, 216, 103)
 local white = Color3.new(1, 1, 1)
+-- Photosensitivity: the flash never starts fully opaque white.
+local FLASH_START_TRANSPARENCY = 0.3
 
 local function button(
 	parent: Instance,
@@ -227,13 +230,18 @@ local function createHud()
 			close()
 			if flashTween then
 				flashTween:Cancel()
+				flashTween = nil
 			end
-			flash.BackgroundTransparency = 0
-			local tween = TweenService:Create(flash, TweenInfo.new(Config.BigBangFlashSeconds), {
-				BackgroundTransparency = 1,
-			})
-			flashTween = tween
-			tween:Play()
+			flash.BackgroundTransparency = 1
+			if not PopImpact.ReducedMotion() then
+				flash.BackgroundTransparency = FLASH_START_TRANSPARENCY
+				local tween =
+					TweenService:Create(flash, TweenInfo.new(Config.BigBangFlashSeconds), {
+						BackgroundTransparency = 1,
+					})
+				flashTween = tween
+				tween:Play()
+			end
 			local shape = player:GetAttribute("LastBigBangShape")
 			banner.Text = "BIG BANG!  +1 Stardust\n"
 				.. (if typeof(shape) == "string" then shape .. " equipped" else "New run started")
