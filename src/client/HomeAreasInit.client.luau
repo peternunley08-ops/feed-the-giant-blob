@@ -8,24 +8,10 @@ local Startup = require(script.Parent.Startup)
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local BUILDERS: { [string]: (AreaKit.Kit) -> () } = {
-	BlobDiner = require(script.Parent.HomeAreas.BlobDiner),
 	BounceGarden = require(script.Parent.HomeAreas.BounceGarden),
-	BandStage = require(script.Parent.HomeAreas.BandStage),
 	BlobNursery = require(script.Parent.HomeAreas.BlobNursery),
-	TeamPicnic = require(script.Parent.HomeAreas.TeamPicnic),
 	GooFountain = require(script.Parent.HomeAreas.GooFountain),
-	PaintWall = require(script.Parent.HomeAreas.PaintWall),
-	BlobArena = require(script.Parent.HomeAreas.BlobArena),
-	BuildersYard = require(script.Parent.HomeAreas.BuildersYard),
 	SlimeLab = require(script.Parent.HomeAreas.SlimeLab),
-	SplashPad = require(script.Parent.HomeAreas.SplashPad),
-	StarLookout = require(script.Parent.HomeAreas.StarLookout),
-	BerryGarden = require(script.Parent.HomeAreas.BerryGarden),
-	GooGolf = require(script.Parent.HomeAreas.GooGolf),
-	RaceTrack = require(script.Parent.HomeAreas.RaceTrack),
-	LookoutTower = require(script.Parent.HomeAreas.LookoutTower),
-	StoryCircle = require(script.Parent.HomeAreas.StoryCircle),
-	HedgeMaze = require(script.Parent.HomeAreas.HedgeMaze),
 }
 
 local map = Startup.Wait(workspace, "Map", "HomeAreasInit")
