@@ -51,6 +51,7 @@ return function(kit: AreaKit.Kit)
 		table.insert(sci, bubble)
 	end
 	kit.sign(CFrame.new(-8, 0, -10))
+	kit.fingerpost()
 
 	local mix = 1
 	kit.onUse(function()
