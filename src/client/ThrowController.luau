@@ -44,6 +44,17 @@ function ThrowController.ShouldShowGuide(
 	return hasTarget and not nearOwnBlob and now < guideUntil
 end
 
+-- Pure hold-to-feed check: a held press throws again once the arm cooldown is ready, and
+-- stops while the Roblox menu is open. The server still checks every throw.
+function ThrowController.ShouldHoldThrow(
+	held: boolean,
+	menuOpen: boolean,
+	sinceLastThrow: number,
+	cooldown: number
+): boolean
+	return held and not menuOpen and sinceLastThrow >= cooldown
+end
+
 local function getArmCooldown(): number?
 	local level = player:GetAttribute("ArmLevel")
 	local base = Config.ArmCooldowns[if typeof(level) == "number" then level else 1]
@@ -96,7 +107,8 @@ end
 
 local function addTouchButton(
 	playerGui: PlayerGui,
-	throwAt: (Vector2?) -> (),
+	throwAt: (Vector2?) -> boolean,
+	holdFrom: (InputObject) -> (),
 	onButton: (TextButton, boolean) -> ()
 )
 	local function attach(jump: Instance)
@@ -158,8 +170,21 @@ local function addTouchButton(
 			button.Visible = jump.Visible and size.X > 0 and size.Y > 0
 		end
 
-		button.Activated:Connect(function()
-			throwAt(nil)
+		-- Touch and mouse presses throw at once and keep throwing while held (hold-to-feed).
+		button.InputBegan:Connect(function(input)
+			local kind = input.UserInputType
+			if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 then
+				if throwAt(nil) then
+					holdFrom(input)
+				end
+			end
+		end)
+		-- Gamepad selection presses still throw once through Activated.
+		button.Activated:Connect(function(input)
+			local kind = input.UserInputType
+			if kind ~= Enum.UserInputType.Touch and kind ~= Enum.UserInputType.MouseButton1 then
+				throwAt(nil)
+			end
 		end)
 		button.Parent = frame
 		onButton(button, true)
@@ -322,14 +347,14 @@ function ThrowController.Init()
 	end
 
 	local pendingThrow: { point: Vector2?, expiresAt: number }? = nil
-	local function throwAt(point: Vector2?)
+	local function throwAt(point: Vector2?): boolean
 		pendingThrow = nil
 		local cooldown = getArmCooldown()
 		local now = os.clock()
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if not cooldown or not root or not root:IsA("BasePart") then
-			return
+			return false
 		end
 
 		local ownerId = player.UserId
@@ -351,12 +376,12 @@ function ThrowController.Init()
 			if point and hit and hit.Instance:HasTag("PopButton") then
 				local prompt = hit.Instance:FindFirstChild("BlobPopPrompt")
 				if prompt and prompt:IsA("ProximityPrompt") and prompt.Enabled then
-					return
+					return false
 				end
 			end
 			-- Clicking a Surprise drop grabs it instead of throwing food.
 			if point and hit and DropsFx.TryGrab(hit.Instance) then
-				return
+				return false
 			end
 			if hit then
 				local nibblet = hit.Instance:FindFirstAncestor("Nibblet")
@@ -401,15 +426,15 @@ function ThrowController.Init()
 			end
 		end
 		if not mouth then
-			return -- your blob hasn't spawned yet; "too far" would be wrong
+			return false -- your blob hasn't spawned yet; "too far" would be wrong
 		end
 		local aim = (nibbletBody or mouth).Position - root.Position
 		if aim.Magnitude == 0 then
-			return
+			return false
 		end
 		if now - lastThrow < cooldown then
 			pendingThrow = { point = point, expiresAt = now + cooldown }
-			return
+			return true
 		end
 		lastThrow = now
 		remote:FireServer(ownerId, aim.Unit)
@@ -423,6 +448,7 @@ function ThrowController.Init()
 		elseif ownerId == player.UserId and not nibbletBody then
 			notifyTooFar(root, now) -- "walk to your blob" only fits throws aimed at your own blob
 		end
+		return true
 	end
 
 	RunService.Heartbeat:Connect(function()
@@ -474,12 +500,12 @@ function ThrowController.Init()
 		end
 	end)
 
-	local function throwFromPointer(point: Vector2)
+	local function throwFromPointer(point: Vector2): boolean
 		local guiPoint = point - GuiService:GetGuiInset()
 		for _, object in playerGui:GetGuiObjectsAtPosition(guiPoint.X, guiPoint.Y) do
 			if object:IsA("GuiButton") or object:FindFirstAncestorWhichIsA("GuiButton") then
 				pendingThrow = nil
-				return
+				return false
 			end
 		end
 		local camera = workspace.CurrentCamera
@@ -505,17 +531,28 @@ function ThrowController.Init()
 					and math.abs(delta.Y) <= billboard.Size.Y.Offset / 2
 				then
 					pendingThrow = nil
-					return
+					return false
 				end
 			end
 		end
-		throwAt(point)
+		return throwAt(point)
 	end
 
 	-- A held Tool (the Snowball) owns clicks and taps through Tool.Activated, so they are not food throws.
 	local function holdingTool(): boolean
 		local character = player.Character
 		return character ~= nil and character:FindFirstChildOfClass("Tool") ~= nil
+	end
+
+	-- Hold-to-feed: the press that threw keeps throwing at the arm cooldown until it lifts.
+	local heldInput: InputObject? = nil
+	local heldAtPointer = false
+	local function holdFrom(input: InputObject, atPointer: boolean?)
+		heldInput = input
+		heldAtPointer = atPointer == true
+	end
+	local function stopHold()
+		heldInput = nil
 	end
 
 	UserInputService.InputBegan:Connect(function(input, processed)
@@ -526,12 +563,51 @@ function ThrowController.Init()
 			if holdingTool() then
 				return
 			end
-			throwFromPointer(UserInputService:GetMouseLocation())
+			if throwFromPointer(UserInputService:GetMouseLocation()) then
+				holdFrom(input, true)
+			end
 		elseif input.KeyCode == Enum.KeyCode.ButtonR2 then
 			if holdingTool() then
 				return -- R2 activates the held Tool instead
 			end
-			throwAt(nil)
+			if throwAt(nil) then
+				holdFrom(input)
+			end
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input == heldInput then
+			stopHold()
+		end
+	end)
+	UserInputService.WindowFocusReleased:Connect(stopHold)
+	GuiService.MenuOpened:Connect(stopHold)
+	player.CharacterRemoving:Connect(stopHold)
+	RunService.Heartbeat:Connect(function()
+		if not heldInput or pendingThrow then
+			return
+		end
+		local cooldown = getArmCooldown()
+		if not cooldown or holdingTool() then
+			stopHold()
+			return
+		end
+		if
+			not ThrowController.ShouldHoldThrow(
+				true,
+				GuiService.MenuIsOpen,
+				os.clock() - lastThrow,
+				cooldown
+			)
+		then
+			return
+		end
+		-- Re-aim at the cursor each throw; moving onto a button or a drop ends the hold.
+		local threw = if heldAtPointer
+			then throwFromPointer(UserInputService:GetMouseLocation())
+			else throwAt(nil)
+		if not threw then
+			stopHold()
 		end
 	end)
 	UserInputService.TouchTap:Connect(function(positions, processed)
@@ -542,7 +618,7 @@ function ThrowController.Init()
 	end)
 	addCooldownBar(playerGui)
 	if UserInputService.TouchEnabled then
-		addTouchButton(playerGui, throwAt, function(button, attached)
+		addTouchButton(playerGui, throwAt, holdFrom, function(button, attached)
 			if attached then
 				touchButton = button
 			elseif touchButton == button then

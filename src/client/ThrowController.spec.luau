@@ -47,5 +47,11 @@ return function()
 		"Guide stays off when own blob or character is missing"
 	)
 
-	print("ThrowController.spec: 7 passed")
+	-- Hold-to-feed: only a held press, with no menu open, and a ready arm throws again.
+	assert(ThrowController.ShouldHoldThrow(true, false, 0.5, 0.5), "Held press throws at cooldown")
+	assert(not ThrowController.ShouldHoldThrow(true, false, 0.2, 0.5), "Waits out the cooldown")
+	assert(not ThrowController.ShouldHoldThrow(false, false, 9, 0.5), "Released press stops")
+	assert(not ThrowController.ShouldHoldThrow(true, true, 9, 0.5), "Open menu pauses the hold")
+
+	print("ThrowController.spec: 11 passed")
 end
