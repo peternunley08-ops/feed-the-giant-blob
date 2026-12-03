@@ -58,9 +58,10 @@ local function finishRace(player: Player, data: PlayerData.Data): (boolean, stri
 	return granted, if granted then string.format("%.1fs! %s", seconds, text or "") else text
 end
 
+-- Snaps to the ground; spot.Y (from PromptOffset.Y) lifts a prompt onto a raised floor.
 local function groundAt(spot: Vector3, surfaces: { Instance }): Vector3
 	local heights = GroundSnap.sample({ spot }, surfaces)
-	return Vector3.new(spot.X, heights[1] or 0, spot.Z)
+	return Vector3.new(spot.X, (heights[1] or 0) + spot.Y, spot.Z)
 end
 
 function HomeAreas.Init()
