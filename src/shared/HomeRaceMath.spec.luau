@@ -3,6 +3,7 @@
 -- Run in Studio: require(game.ReplicatedStorage.Shared["HomeRaceMath.spec"])()
 
 local Config = require(script.Parent.Config)
+local HomeAreasLayout = require(script.Parent.HomeAreasLayout)
 local HomeRaceMath = require(script.Parent.HomeRaceMath)
 
 return function()
@@ -15,5 +16,8 @@ return function()
 	assert(HomeRaceMath.runTime(100, 104, min, max) == 4, "a real run counts")
 	assert(HomeRaceMath.runTime(100, 100 + min, min, max) == min, "edges count")
 
-	-- The Race Track area was cut with the 18-to-4 area trim, so only the timing maths is checked.
+	local area = assert(HomeAreasLayout.byId(race.Id), "race area exists")
+	assert(race.StartOffset.Magnitude < area.Radius, "start flag on the track floor")
+	local gap = (race.StartOffset - area.PromptOffset).Magnitude
+	assert(gap > 2 * Config.Season.Village.StallPromptDistance, "start and finish prompts apart")
 end
