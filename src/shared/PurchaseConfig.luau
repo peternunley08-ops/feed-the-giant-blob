@@ -3,14 +3,14 @@
 
 local PurchaseConfig = {
 	Products = table.freeze({
-		SnackStorm = 0,
-		CoinPile = 0,
-		PartyPopper = 0,
+		SnackStorm = 3738788399,
+		CoinPile = 3738788363,
+		PartyPopper = 3738788404,
 	}),
 	Passes = table.freeze({
-		DoubleCoins = 0,
-		AutoThrower = 0,
-		BlobPassPremium = 0,
+		DoubleCoins = 2107949477,
+		AutoThrower = 2109334437,
+		BlobPassPremium = 2104115960,
 	}),
 	-- Direct-purchase plot themes for the Wardrobe (never random). Zero keeps them disabled.
 	Themes = table.freeze({
