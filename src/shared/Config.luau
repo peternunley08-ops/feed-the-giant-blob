@@ -1857,6 +1857,12 @@ local Config = {
 		BeaconBobStuds = 0.7,
 		BeaconBobSeconds = 0.9,
 		BeamColor = Color3.fromHex("5CE1FF"), -- cyan, distinct from the gold tutorial pointers
+		-- Goal arrow (issue #335, client/GoalArrow.luau): floats ahead of the player.
+		ArrowAheadStuds = 7,
+		ArrowHeightStuds = 4,
+		ArrowBounceStuds = 0.8,
+		ArrowBounceSpeed = 6, -- radians per second
+		ArrowPickSeconds = 0.5, -- how often the goal is re-picked
 	}),
 
 	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).

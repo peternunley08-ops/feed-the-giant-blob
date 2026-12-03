@@ -12,14 +12,24 @@ function SettingsMath.Volume(value: any): number?
 	return math.clamp(value, 0, 1)
 end
 
--- The three values a client sends, cleaned; nil if any has the wrong type.
-function SettingsMath.Clean(music: any, sfx: any, reduced: any): (number?, number?, boolean?)
+-- The four values a client sends, cleaned; nil if any has the wrong type.
+function SettingsMath.Clean(
+	music: any,
+	sfx: any,
+	reduced: any,
+	arrow: any
+): (number?, number?, boolean?, boolean?)
 	local musicVolume = SettingsMath.Volume(music)
 	local sfxVolume = SettingsMath.Volume(sfx)
-	if not musicVolume or not sfxVolume or typeof(reduced) ~= "boolean" then
-		return nil, nil, nil
+	if
+		not musicVolume
+		or not sfxVolume
+		or typeof(reduced) ~= "boolean"
+		or typeof(arrow) ~= "boolean"
+	then
+		return nil, nil, nil, nil
 	end
-	return musicVolume, sfxVolume, reduced
+	return musicVolume, sfxVolume, reduced, arrow
 end
 
 return table.freeze(SettingsMath)

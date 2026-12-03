@@ -1,7 +1,7 @@
 --!strict
--- Settings panel (issue #275): music and sound effects volume and Reduced Motion, saved per
--- player. The client sends all three; the server checks types, clamps volumes to 0..1, saves to
--- PlayerData and publishes them as player attributes MusicVolume, SfxVolume and ReducedMotion.
+-- Settings panel (issue #275): music and sound effects volume, Reduced Motion and the Goal Arrow
+-- (#335), saved per player. The client sends all four; the server checks types, clamps volumes
+-- to 0..1, saves to PlayerData and publishes them as player attributes of the same names.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,25 +23,29 @@ local function publish(player: Player)
 	data.MusicVolume = SettingsMath.Volume(data.MusicVolume) or Config.Music.Volume
 	data.SfxVolume = SettingsMath.Volume(data.SfxVolume) or Config.Settings.SfxDefault
 	data.ReducedMotion = data.ReducedMotion == true
+	data.GoalArrow = data.GoalArrow ~= false -- on unless turned off
 	player:SetAttribute("MusicVolume", data.MusicVolume)
 	player:SetAttribute("SfxVolume", data.SfxVolume)
 	player:SetAttribute("ReducedMotion", data.ReducedMotion)
+	player:SetAttribute("GoalArrow", data.GoalArrow)
 end
 
 function Settings.Init()
 	RemoteGuard.On(
 		RemoteNames.SaveSettings,
 		Config.Settings.MaxPerSecond,
-		function(music: any, sfx: any, reduced: any, ...: any)
-			return select("#", ...) == 0 and SettingsMath.Clean(music, sfx, reduced) ~= nil
+		function(music: any, sfx: any, reduced: any, arrow: any, ...: any)
+			return select("#", ...) == 0 and SettingsMath.Clean(music, sfx, reduced, arrow) ~= nil
 		end,
-		function(player: Player, music: any, sfx: any, reduced: any)
+		function(player: Player, music: any, sfx: any, reduced: any, arrow: any)
 			local data = PlayerData.Get(player)
-			local musicVolume, sfxVolume, reducedMotion = SettingsMath.Clean(music, sfx, reduced)
-			if data and musicVolume and sfxVolume and reducedMotion ~= nil then
+			local musicVolume, sfxVolume, reducedMotion, goalArrow =
+				SettingsMath.Clean(music, sfx, reduced, arrow)
+			if data and musicVolume and sfxVolume and reducedMotion ~= nil and goalArrow ~= nil then
 				data.MusicVolume = musicVolume
 				data.SfxVolume = sfxVolume
 				data.ReducedMotion = reducedMotion
+				data.GoalArrow = goalArrow
 				publish(player)
 			end
 		end
