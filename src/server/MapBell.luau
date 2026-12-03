@@ -40,6 +40,10 @@ function MapBell.Init()
 			return
 		end
 		lastRing[player] = now
+		local old = root:FindFirstChild("BellSparkle")
+		if old then
+			old:Destroy()
+		end
 		local sparkle = Instance.new("Sparkles")
 		sparkle.Name = "BellSparkle"
 		sparkle.SparkleColor = Config.BlobGuide.BeamColor

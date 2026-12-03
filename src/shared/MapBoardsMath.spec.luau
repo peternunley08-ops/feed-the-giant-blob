@@ -33,6 +33,10 @@ return function()
 				not LodgeMath.covers(p, Config.Worlds.CandyCliffs),
 				spot.id .. " clears Candy Cliffs"
 			)
+			assert(
+				not LodgeMath.covers(p, Config.Worlds.BubbleLagoon),
+				spot.id .. " clears Bubble Lagoon"
+			)
 			for _, pile in Config.Season.Snowballs.Piles do
 				assert(
 					flatDist(p, pile) >= Config.Season.Snowballs.DecorSkipRadius,

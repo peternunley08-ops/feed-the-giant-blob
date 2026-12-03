@@ -27,8 +27,12 @@ local UiStyle = require(script.Parent.UiStyle)
 
 local CFG = Config.MapBoards
 local WOOD, POST = Color3.fromRGB(145, 96, 56), Color3.fromRGB(108, 70, 42)
-local WORLD_ICONS: { [string]: string } =
-	{ SkyIslands = "☁️", HillsideLodge = "🏔️", CandyCliffs = "🍭" }
+local WORLD_ICONS: { [string]: string } = {
+	SkyIslands = "☁️",
+	HillsideLodge = "🏔️",
+	CandyCliffs = "🍭",
+	BubbleLagoon = "🫧",
+}
 
 local player = Players.LocalPlayer
 local MapBoards = {}
@@ -225,7 +229,6 @@ local function tasks(card: Frame)
 	refresh()
 end
 
--- Info only: the Worlds travel panel (#333) is not on main yet, so this board does not open one.
 local function gateBoard(card: Frame, entry: WorldMath.WorldEntry, index: number)
 	words(card, `{WORLD_ICONS[entry.Id] or "🌍"} {entry.Name}`, 0.05, 0.05, 0.9, 0.34)
 	local mult = Bonuses.FormatMult(entry.CoinMultiplier)
@@ -330,8 +333,11 @@ local function build(
 		local index = WorldMath.IndexById(spot.id)
 		local entry = if index then WorldMath.ByIndex(index) else nil
 		if index and entry then
-			local _, card = board(folder, entry.Id .. "Board", base, "orange")
+			local panel, card = board(folder, entry.Id .. "Board", base, "orange")
 			gateBoard(card, entry, index)
+			prompt(panel, "Worlds", function()
+				openPanel("Worlds")
+			end)
 		end
 	end
 end
