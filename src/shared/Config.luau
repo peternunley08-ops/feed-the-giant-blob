@@ -387,6 +387,7 @@ local Config = {
 		TopbarTrackerWidthPx = 148,
 		TopbarWorldWidthPx = 116,
 		TopbarFeedbackWidthPx = 74,
+		FeedbackErrorSeconds = 3,
 		HudProgressScale = 0.2,
 		HudPortraitProgressScale = 0.28,
 		HudPortraitBannerSpacePx = 72,

@@ -1,8 +1,11 @@
 --!strict
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
+local PopupQueue = require(script.Parent.PopupQueue)
 local Startup = require(script.Parent.Startup)
 local StoreUI = require(script.Parent.StoreUI)
 local UiStyle = require(script.Parent.UiStyle)
@@ -21,6 +24,19 @@ moreButton.Text = "Give Feedback"
 UiStyle.DockMenu(hud, moreButton, "Feedback", "blue")
 UiStyle.BindTopbarFeedback(hud, button, moreButton)
 
+local notice = Instance.new("TextLabel")
+notice.Name = "FeedbackNotice"
+notice.Size = UDim2.fromOffset(200, Config.Ui.TouchEventChipPx)
+notice.BackgroundColor3 = UiStyle.Ink
+notice.TextColor3 = Color3.new(1, 1, 1)
+notice.Font = UiStyle.Font
+notice.TextSize = 14
+notice.Text = "Feedback is unavailable right now."
+notice.LayoutOrder = 37
+notice.Visible = false
+UiStyle.Round(notice)
+notice.Parent = PopupQueue.TopBanners()
+
 -- Roblox owns the dialog and sends notes to Creator Dashboard → Audience → Feedback.
 local prompting = false
 local function prompt()
@@ -32,11 +48,9 @@ local function prompt()
 		SocialService:PromptFeedbackSubmissionAsync()
 	end)
 	if not ok then
-		button.Text = "Try again"
-		moreButton.Text = "Try again"
-		task.wait(2)
-		button.Text = "Feedback"
-		moreButton.Text = "Give Feedback"
+		notice.Visible = true
+		task.wait(Config.Ui.FeedbackErrorSeconds)
+		notice.Visible = false
 	end
 	prompting = false
 end

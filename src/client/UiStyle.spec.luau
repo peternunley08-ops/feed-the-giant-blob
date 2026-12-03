@@ -120,16 +120,18 @@ return function()
 
 	local primaryCount = 0
 	local moreOrders: { [number]: boolean } = {}
+	local moreCount = 0
 	for _, slot in Config.Ui.Dock do
 		if (slot :: { More: boolean? }).More then
 			assert(not moreOrders[slot.Order], "More orders are unique")
 			moreOrders[slot.Order] = true
+			moreCount += 1
 		else
 			primaryCount += 1
 		end
 	end
 	assert(primaryCount == 4, "The main dock has four primary buttons")
-	for order = 1, 14 do
+	for order = 1, moreCount do
 		assert(moreOrders[order], "More orders are contiguous")
 	end
 
@@ -208,6 +210,10 @@ return function()
 		"Narrow topbars keep the most relevant controls"
 	)
 	assert(not narrowBar.feedback, "Feedback falls back to More in a narrow topbar")
+	assert(
+		not UiStyle.TopbarHudLayout(350, 58).feedback,
+		"Keep Feedback in More until the full row fits"
+	)
 	assert(
 		next(UiStyle.TopbarHudLayout(200, 58)) == nil,
 		"Keep the normal HUD when Core UI fills the row"

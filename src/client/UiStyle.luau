@@ -396,6 +396,11 @@ function UiStyle.TopbarHudLayout(width: number, height: number): { [TopbarSlot]:
 			width = Settings.TopbarWorldWidthPx,
 			height = Settings.HudWorldHeightPx,
 		},
+		{
+			slot = "feedback" :: TopbarSlot,
+			width = Settings.TopbarFeedbackWidthPx,
+			height = rowHeight,
+		},
 	}
 	local left = gap
 	for _, entry in slots do
@@ -409,14 +414,6 @@ function UiStyle.TopbarHudLayout(width: number, height: number): { [TopbarSlot]:
 			height = entry.height,
 		}
 		left += entry.width + gap
-	end
-	if left + Settings.TopbarFeedbackWidthPx + gap <= width then
-		rects.feedback = {
-			left = left,
-			top = gap,
-			width = Settings.TopbarFeedbackWidthPx,
-			height = rowHeight,
-		}
 	end
 	return rects
 end
