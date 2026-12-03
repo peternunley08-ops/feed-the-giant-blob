@@ -147,7 +147,7 @@ function SettingsUI.Init()
 					volume("MusicVolume"),
 					volume("SfxVolume"),
 					player:GetAttribute("ReducedMotion") == true,
-					player:GetAttribute("GoalArrow") ~= false
+					player:GetAttribute("WorldArrow") == true
 				)
 			end
 		end)
@@ -174,20 +174,20 @@ function SettingsUI.Init()
 	player:GetAttributeChangedSignal("ReducedMotion"):Connect(refreshMotion)
 	refreshMotion()
 
-	-- Goal arrow (issue #335): on unless the player turns it off.
+	-- World arrow: off unless the player turns it on; points at the next world's gate.
 	local arrow = StoreUI.AddButton(panel, "")
 	arrow.LayoutOrder = 6
 	arrow.ZIndex = 4
 	local function refreshArrow()
-		arrow.Text = if player:GetAttribute("GoalArrow") == false
-			then "Goal Arrow: Off"
-			else "Goal Arrow: On"
+		arrow.Text = if player:GetAttribute("WorldArrow") == true
+			then "Arrow to next world: On"
+			else "Arrow to next world: Off"
 	end
 	arrow.Activated:Connect(function()
-		player:SetAttribute("GoalArrow", player:GetAttribute("GoalArrow") == false)
+		player:SetAttribute("WorldArrow", player:GetAttribute("WorldArrow") ~= true)
 		queueSend()
 	end)
-	player:GetAttributeChangedSignal("GoalArrow"):Connect(refreshArrow)
+	player:GetAttributeChangedSignal("WorldArrow"):Connect(refreshArrow)
 	refreshArrow()
 
 	-- Mouse and touch drags. Only X matters, so the top bar inset does not.

@@ -1,9 +1,8 @@
 --!strict
--- Goal arrow (issue #335): a big cyan 3D arrow floating just ahead of the player, pointing at
--- the current goal (BlobGuideMath.GoalId). Client-only visual. Hidden while the Blob Guide
--- beam is guiding, when the player is there, or when Settings turns it off.
+-- World arrow (issue #335): a big cyan 3D arrow floating just ahead of the player, pointing at
+-- the next world's gate. Client-only visual, off unless turned on in Settings. Hidden while the
+-- Blob Guide beam is guiding, when the player is there, or once every world is open.
 
-local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,8 +11,6 @@ local BlobGuideMath = require(ReplicatedStorage.Shared.BlobGuideMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local WorldMath = require(ReplicatedStorage.Shared.WorldMath)
 local PopImpact = require(script.Parent.Dopamine.PopImpact)
-local PlotSigns = require(script.Parent.PlotSigns)
-local Startup = require(script.Parent.Startup)
 local UiStyle = require(script.Parent.UiStyle)
 
 local GUIDE = Config.BlobGuide
@@ -22,11 +19,6 @@ local HEAD_HALF_WIDTH, HEAD_LENGTH = 1.5, 2.4
 
 local player = Players.LocalPlayer
 local GoalArrow = {}
-
-local TASK_KINDS: { [string]: string } = {}
-for _, def in Config.TaskBoard.Pool do
-	TASK_KINDS[def.Id] = def.Kind
-end
 
 local function piece(model: Model, class: string, size: Vector3, offset: CFrame): BasePart
 	local part = Instance.new(class) :: BasePart
@@ -57,25 +49,10 @@ local function buildArrow(): Model
 	return model
 end
 
--- The active Task Board task's kind, from the same attribute TaskBoardUI reads.
-local function activeTaskKind(): string?
-	local raw = player:GetAttribute("TaskBoardJson")
-	if typeof(raw) ~= "string" then
-		return nil
-	end
-	local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
-	if not ok or typeof(data) ~= "table" or typeof(data.tasks) ~= "table" then
-		return nil
-	end
-	local row = if typeof(data.activeIndex) == "number" then data.tasks[data.activeIndex] else nil
-	return if typeof(row) == "table" and typeof(row.id) == "string" then TASK_KINDS[row.id] else nil
-end
-
-local function pickTarget(cash: number, at: Vector3): Vector3?
-	-- The tutorial draws its own beam, and goals live on the home map, so stay hidden otherwise.
-	-- TutorialDone == true also waits for the attribute to replicate on join.
+local function pickTarget(at: Vector3): Vector3?
+	-- The tutorial draws its own beam, and gates live on the home map, so stay hidden otherwise.
 	if
-		player:GetAttribute("GoalArrow") == false
+		player:GetAttribute("WorldArrow") ~= true
 		or player:GetAttribute("BlobGuideActive")
 		or player:GetAttribute("TutorialDone") ~= true
 		or WorldMath.ZoneIndexAt(at) ~= 1
@@ -83,22 +60,11 @@ local function pickTarget(cash: number, at: Vector3): Vector3?
 		return nil
 	end
 	local unlocked = WorldMath.SanitizeUnlocked(player:GetAttribute("UnlockedWorld"))
-	local id = BlobGuideMath.GoalId(true, unlocked, cash, activeTaskKind())
-	if not id then
-		return nil
-	end
-	local _, plotSpawn = PlotSigns.FindOwnPlot(player.UserId)
-	return (
-		BlobGuideMath.TargetPosition(id, unlocked, if plotSpawn then plotSpawn.Position else nil)
-	)
+	local _, nextWorld = WorldMath.NextWorld(unlocked)
+	return if nextWorld then (BlobGuideMath.TargetPosition(nextWorld.Id, unlocked, nil)) else nil
 end
 
 function GoalArrow.Init()
-	local stats = Startup.Wait(player, "leaderstats", "GoalArrow")
-	local cashValue = stats and Startup.Wait(stats, "Cash", "GoalArrow")
-	if not cashValue or not cashValue:IsA("IntValue") then
-		return
-	end
 	local arrow = buildArrow()
 	local target: Vector3? = nil
 	local nextPick = 0
@@ -108,7 +74,7 @@ function GoalArrow.Init()
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if now >= nextPick and root and root:IsA("BasePart") then
 			nextPick = now + GUIDE.ArrowPickSeconds
-			target = pickTarget(cashValue.Value, root.Position)
+			target = pickTarget(root.Position)
 		end
 		local goal = target
 		-- HasArrived also covers standing right on the goal (no direction to point).

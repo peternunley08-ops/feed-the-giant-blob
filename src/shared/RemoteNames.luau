@@ -53,4 +53,6 @@ return table.freeze({
 	ClaimBlobPass = "ClaimBlobPass",
 	-- Plaza bell (issue #335): no args; the server checks reach + cooldown, then adds a short sparkle.
 	RingBell = "RingBell",
+	-- POP button: asks the server directly; a held prompt loses to any nearer E prompt.
+	PopNow = "PopNow",
 })

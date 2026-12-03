@@ -23,11 +23,11 @@ local function publish(player: Player)
 	data.MusicVolume = SettingsMath.Volume(data.MusicVolume) or Config.Music.Volume
 	data.SfxVolume = SettingsMath.Volume(data.SfxVolume) or Config.Settings.SfxDefault
 	data.ReducedMotion = data.ReducedMotion == true
-	data.GoalArrow = data.GoalArrow ~= false -- on unless turned off
+	data.WorldArrow = data.WorldArrow == true -- off unless turned on
 	player:SetAttribute("MusicVolume", data.MusicVolume)
 	player:SetAttribute("SfxVolume", data.SfxVolume)
 	player:SetAttribute("ReducedMotion", data.ReducedMotion)
-	player:SetAttribute("GoalArrow", data.GoalArrow)
+	player:SetAttribute("WorldArrow", data.WorldArrow)
 end
 
 function Settings.Init()
@@ -45,7 +45,7 @@ function Settings.Init()
 				data.MusicVolume = musicVolume
 				data.SfxVolume = sfxVolume
 				data.ReducedMotion = reducedMotion
-				data.GoalArrow = goalArrow
+				data.WorldArrow = goalArrow
 				publish(player)
 			end
 		end
