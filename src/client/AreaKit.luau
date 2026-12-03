@@ -22,6 +22,23 @@ local HOP = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out,
 
 local AreaKit = {}
 
+-- Gloopstar: one shard per hub area, lit for this session only (no save data).
+local SHARD_DIM = Color3.fromRGB(120, 110, 90)
+local SHARD_DIM_TRANSPARENCY = 0.45
+local SHARD_GOLD = Color3.fromRGB(255, 205, 70)
+local SHARD_LIGHT = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local SHARD_PULSE = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true)
+local FOUNTAIN_ID = "GooFountain" -- the shard that pulses once when all are lit
+local HUB_IDS: { string } = {}
+for _, area in Config.HomeAreas.List do
+	if (area :: any).Shard == true then
+		table.insert(HUB_IDS, area.Id)
+	end
+end
+local shards: { [string]: Part } = {}
+local lit: { [string]: boolean } = {}
+local celebrated = false
+
 export type Kit = {
 	area: HomeAreasLayout.Area,
 	box: (size: Vector3, at: CFrame, color: Color3, material: Enum.Material?) -> Part,
@@ -36,10 +53,38 @@ export type Kit = {
 	blob: (at: CFrame, size: number, color: Color3) -> { Part },
 	sign: (at: CFrame) -> (),
 	fingerpost: () -> (),
+	shard: () -> (),
 	floor: (color: Color3, material: Enum.Material?) -> Part,
 	hop: (parts: { Part }, height: number) -> (),
 	onUse: (fn: () -> ()) -> (),
 }
+
+-- Pulses the Fountain's shard once when every hub is lit (no tween under Reduced Motion).
+local function celebrate()
+	local star = shards[FOUNTAIN_ID]
+	if not star or PopImpact.ReducedMotion() then
+		return
+	end
+	TweenService:Create(star, SHARD_PULSE, { Size = star.Size * 1.5 }):Play()
+end
+
+-- Lights this area's shard for the session; the last hub to light runs celebrate() once.
+local function lightShard(areaId: string)
+	local star = shards[areaId]
+	if not star or lit[areaId] then
+		return
+	end
+	lit[areaId] = true
+	if PopImpact.ReducedMotion() then
+		star.Color, star.Transparency = SHARD_GOLD, 0
+	else
+		TweenService:Create(star, SHARD_LIGHT, { Color = SHARD_GOLD, Transparency = 0 }):Play()
+	end
+	if not celebrated and AreaKit.AllLit(lit, HUB_IDS) then
+		celebrated = true
+		celebrate()
+	end
+end
 
 -- Gives a board the SurfaceGui that signText writes into.
 local function pictureGui(board: Part)
@@ -157,6 +202,20 @@ function AreaKit.new(area: HomeAreasLayout.Area, folder: Instance, surfaces: { I
 			end
 		end
 	end
+	-- Gloopstar shard (call after kit.fingerpost): a small post by the sign, dim until lit.
+	function kit.shard()
+		assert(signAt, "shard goes after sign")
+		local at = signAt * CFrame.new(-5, 0, 2) -- the sign's other side from the fingerpost
+		kit.cyl(3, 0.3, at, BlobmasParts.TRUNK)
+		local star = kit.box(
+			Vector3.new(1.4, 1.4, 0.3),
+			at * CFrame.new(0, 3.6, 0) * CFrame.Angles(0, 0, math.rad(45)), -- a diamond
+			SHARD_DIM,
+			Enum.Material.Neon
+		)
+		star.Transparency = SHARD_DIM_TRANSPARENCY
+		shards[area.Id] = star
+	end
 	-- A quick up-and-back bounce; skipped under Reduced Motion.
 	local hopping = false -- a second use mid-bounce would leave parts off their spots
 	function kit.hop(parts, height)
@@ -182,6 +241,7 @@ function AreaKit.new(area: HomeAreasLayout.Area, folder: Instance, surfaces: { I
 				and anchor.Parent
 				and anchor.Parent.Name == "HomeAreaPrompts"
 			then
+				lightShard(area.Id)
 				fn()
 			end
 		end)
@@ -189,6 +249,19 @@ function AreaKit.new(area: HomeAreasLayout.Area, folder: Instance, surfaces: { I
 
 	model.Parent = folder
 	return kit
+end
+
+-- True once every hub id is lit (false for an empty hub list, so nothing fires early).
+function AreaKit.AllLit(litAreas: { [string]: boolean }, hubIds: { string }): boolean
+	if #hubIds == 0 then
+		return false
+	end
+	for _, id in hubIds do
+		if litAreas[id] ~= true then
+			return false
+		end
+	end
+	return true
 end
 
 return table.freeze(AreaKit)

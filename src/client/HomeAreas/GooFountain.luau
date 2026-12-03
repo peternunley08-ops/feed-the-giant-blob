@@ -38,6 +38,7 @@ return function(kit: AreaKit.Kit)
 	end
 	kit.sign(CFrame.new(-8, 0, -10))
 	kit.fingerpost()
+	kit.shard()
 	kit.onUse(function()
 		kit.hop(wishes, 2)
 	end)

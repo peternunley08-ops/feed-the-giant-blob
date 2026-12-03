@@ -52,6 +52,7 @@ return function(kit: AreaKit.Kit)
 	end
 	kit.sign(CFrame.new(-8, 0, -10))
 	kit.fingerpost()
+	kit.shard()
 
 	local mix = 1
 	kit.onUse(function()
