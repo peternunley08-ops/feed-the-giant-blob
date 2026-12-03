@@ -370,30 +370,32 @@ function UiStyle.RightHudLayout(viewportW: number, viewportH: number)
 end
 
 type HudSlot = "coins" | "pop" | "tracker" | "nextWorld"
+type TopbarSlot = HudSlot | "feedback"
 
-function UiStyle.TopbarHudLayout(width: number, height: number): { [HudSlot]: PanelRect }
+function UiStyle.TopbarHudLayout(width: number, height: number): { [TopbarSlot]: PanelRect }
 	local gap = Settings.HudGapPx
-	local rowHeight = Settings.CloseButtonPx
-	local rects: { [HudSlot]: PanelRect } = {}
+	local rects: { [TopbarSlot]: PanelRect } = {}
 	if
-		height < rowHeight + 2 * gap
+		height < Settings.TopbarMinHeightPx
 		or width < Settings.TopbarCoinWidthPx + Settings.TopbarPopWidthPx + 3 * gap
 	then
 		return rects
 	end
 
+	-- Match Roblox's 44 px topbar controls while leaving room for the 3 px ink outline on shorter mobile bars.
+	local stroke = Settings.StrokePx
+	local padY = if height >= Settings.TopbarMinHeightPx + 2 * stroke then stroke else 0
+	local pillH = math.min(Settings.CloseButtonPx, height - 2 * padY)
+	local top = math.max(0, math.floor((height - pillH) * 0.5))
+
 	local slots = {
+		{ slot = "coins" :: TopbarSlot, width = Settings.TopbarCoinWidthPx },
+		{ slot = "pop" :: TopbarSlot, width = Settings.TopbarPopWidthPx },
+		{ slot = "tracker" :: TopbarSlot, width = Settings.TopbarTrackerWidthPx },
+		{ slot = "nextWorld" :: TopbarSlot, width = Settings.TopbarWorldWidthPx },
 		{
-			slot = "coins" :: HudSlot,
-			width = Settings.TopbarCoinWidthPx,
-			height = Settings.HudCoinHeightPx,
-		},
-		{ slot = "pop" :: HudSlot, width = Settings.TopbarPopWidthPx, height = rowHeight },
-		{ slot = "tracker" :: HudSlot, width = Settings.TopbarTrackerWidthPx, height = rowHeight },
-		{
-			slot = "nextWorld" :: HudSlot,
-			width = Settings.TopbarWorldWidthPx,
-			height = Settings.HudWorldHeightPx,
+			slot = "feedback" :: TopbarSlot,
+			width = math.min(Settings.TopbarFeedbackWidthPx, pillH),
 		},
 	}
 	local left = gap
@@ -403,9 +405,9 @@ function UiStyle.TopbarHudLayout(width: number, height: number): { [HudSlot]: Pa
 		end
 		rects[entry.slot] = {
 			left = left,
-			top = gap + math.floor((rowHeight - entry.height) / 2),
+			top = top,
 			width = entry.width,
-			height = entry.height,
+			height = pillH,
 		}
 		left += entry.width + gap
 	end
@@ -413,6 +415,7 @@ function UiStyle.TopbarHudLayout(width: number, height: number): { [HudSlot]: Pa
 end
 
 local topbarGui: ScreenGui?
+local topbarChanged = Instance.new("BindableEvent")
 local function topbar(parent: Instance): ScreenGui
 	if topbarGui then
 		return topbarGui
@@ -422,8 +425,24 @@ local function topbar(parent: Instance): ScreenGui
 	gui.ResetOnSpawn = false
 	gui.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 	gui.Parent = parent
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		topbarChanged:Fire()
+	end)
 	topbarGui = gui
+	topbarChanged:Fire()
 	return gui
+end
+
+function UiStyle.TopbarHasStatus(): boolean
+	if not topbarGui then
+		return false
+	end
+	local size = topbarGui.AbsoluteSize
+	return UiStyle.TopbarHudLayout(size.X, size.Y).coins ~= nil
+end
+
+function UiStyle.OnTopbarChanged(callback: () -> ()): RBXScriptConnection
+	return topbarChanged.Event:Connect(callback)
 end
 
 function UiStyle.BindRightHud(gui: ScreenGui, item: GuiObject, slot: HudSlot)
@@ -437,6 +456,23 @@ function UiStyle.BindRightHud(gui: ScreenGui, item: GuiObject, slot: HudSlot)
 		item.Size = UDim2.fromOffset(rect.width, rect.height)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	bar:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	place()
+end
+
+function UiStyle.BindTopbarFeedback(gui: ScreenGui, button: TextButton, moreButton: TextButton)
+	local bar = topbar(assert(gui.Parent, "Parent the HUD before binding Feedback"))
+	button.Parent = bar
+	local function place()
+		local size = bar.AbsoluteSize
+		local rect = UiStyle.TopbarHudLayout(size.X, size.Y).feedback
+		button.Visible = rect ~= nil
+		moreButton.Visible = rect == nil
+		if rect then
+			button.Position = UDim2.fromOffset(rect.left, rect.top)
+			button.Size = UDim2.fromOffset(rect.width, rect.height)
+		end
+	end
 	bar:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 	place()
 end
@@ -469,18 +505,24 @@ function UiStyle.RightStackLayout(viewportW: number, viewportH: number): RightSt
 	}
 end
 
-function UiStyle.TopBannerLayout(w: number, h: number, touch: boolean): PanelRect
+function UiStyle.TopBannerLayout(
+	w: number,
+	h: number,
+	touch: boolean,
+	topbarActive: boolean?
+): PanelRect
 	local hud = UiStyle.RightHudLayout(w, h)
 	local narrow = w < Settings.DockLandscapeWidthPx
 	local left = UiStyle.DockLayout(w, h, touch).clearLeft
-	local right = if narrow
+	local right = if narrow or topbarActive
 		then w - Settings.RightStackEdgePx
 		else hud.tracker.left - Settings.HudGapPx
 	local width = math.max(0, math.min(Settings.HudBannerMaxWidthPx, right - left))
-	-- Banners sit under the coin row: on narrow screens, and on wide ones where it runs along the top.
-	local rowOnTop = hud.pop.left + hud.pop.width <= hud.tracker.left
-	local top = if narrow or rowOnTop
-		then hud.pop.top + hud.pop.height + Settings.HudGapPx
+	-- Banners sit at the top edge once Coins/POP move into Roblox's topbar, else under the coin row.
+	local rowOnTop = not topbarActive and hud.pop.left + hud.pop.width <= hud.tracker.left
+	local top = if topbarActive
+		then Settings.BannerTopPx
+		elseif narrow or rowOnTop then hud.pop.top + hud.pop.height + Settings.HudGapPx
 		else Settings.BannerTopPx
 	local stack = UiStyle.RightStackLayout(w, h)
 	return {

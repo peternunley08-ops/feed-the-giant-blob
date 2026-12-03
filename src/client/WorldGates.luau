@@ -17,8 +17,6 @@ local UiStyle = require(script.Parent.UiStyle)
 
 local GOLD = Color3.fromRGB(255, 212, 72)
 local BARRIER = Color3.fromRGB(110, 220, 255)
-local READY_FILL = Color3.fromRGB(64, 210, 118)
-local SAVE_FILL = Color3.fromRGB(255, 198, 62)
 local ARCH_PARTS = {
 	{ size = Vector3.new(1.4, 9, 1.4), offset = Vector3.new(-5.5, 4.5, 0) },
 	{ size = Vector3.new(1.4, 9, 1.4), offset = Vector3.new(5.5, 4.5, 0) },
@@ -128,24 +126,29 @@ local function buildGate(
 	}
 end
 
-local function makeHint(hud: ScreenGui): (Frame, Frame, TextLabel)
+local function makeHint(hud: ScreenGui): (Frame, Frame, UIGradient, TextLabel)
 	local hint = Instance.new("Frame")
 	hint.Name = "NextWorldHint"
-	hint.BackgroundColor3, hint.BackgroundTransparency = Color3.fromRGB(30, 24, 56), 0.15
+	hint.BackgroundColor3, hint.BackgroundTransparency = UiStyle.Ink, 0
 	hint.BorderSizePixel, hint.ClipsDescendants, hint.Visible = 0, true, false
-	UiStyle.Round(hint, 11)
+	UiStyle.Round(hint)
+	UiStyle.Outline(hint)
 	hint.Parent = hud
 	UiStyle.BindRightHud(hud, hint, "nextWorld")
 
 	local fill = Instance.new("Frame")
 	fill.Size, fill.BorderSizePixel = UDim2.fromScale(0, 1), 0
-	fill.BackgroundColor3, fill.BackgroundTransparency, fill.Parent = SAVE_FILL, 0.62, hint
+	fill.BackgroundColor3, fill.BackgroundTransparency, fill.Parent = Color3.new(1, 1, 1), 0, hint
+	UiStyle.Round(fill)
+	local fillGrad = UiStyle.Gradient(fill, "blue")
 
 	local text =
-		label(hint, UDim2.fromOffset(8, 1), UDim2.new(1, -16, 1, -2), Color3.new(1, 1, 1), 13)
-	text.TextWrapped = true
+		label(hint, UDim2.fromOffset(10, 2), UDim2.new(1, -20, 1, -4), Color3.new(1, 1, 1), 13)
+	text.Name = "WorldProgress"
+	text.TextStrokeColor3 = UiStyle.Ink
+	text.TextStrokeTransparency = 0
 	text.ZIndex = 2
-	return hint, fill, text
+	return hint, fill, fillGrad, text
 end
 
 function WorldGates.Init()
@@ -171,7 +174,7 @@ function WorldGates.Init()
 	if not hud or not hud:IsA("ScreenGui") then
 		return
 	end
-	local hint, fill, hintText = makeHint(hud)
+	local hint, fill, fillGrad, hintText = makeHint(hud)
 	local surfaces: { Instance } = { workspace.Terrain }
 	local map = workspace:WaitForChild("Map", 10)
 	local ground = map and map:FindFirstChild("Ground")
@@ -250,11 +253,13 @@ function WorldGates.Init()
 			local price = nextWorld.Price
 			local ready = cash >= price
 			fill.Size = UDim2.fromScale(math.clamp(cash / math.max(price, 1), 0, 1), 1)
-			fill.BackgroundColor3 = if ready then READY_FILL else SAVE_FILL
+			fill.Visible = cash > 0
+			UiStyle.SetGradient(fillGrad, if ready then "popFill" else "blue")
 			local target = MegaPopMath.Commas(price)
-			hintText.Text = if ready
-				then `Next world: {nextWorld.Name} ({target} coins)!`
-				else `Next world: {MegaPopMath.Commas(cash)}/{target} coins`
+			local progress = if ready
+				then `Ready • {target} coins`
+				else `{MegaPopMath.Commas(cash)} / {target}`
+			hintText.Text = nextWorld.Name .. "\n" .. progress
 		end
 	end
 
