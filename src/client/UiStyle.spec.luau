@@ -188,6 +188,25 @@ return function()
 
 	-- Wide screens: coins + POP share one top row; the quest sits top-right with Next world under it.
 	local wide = UiStyle.RightHudLayout(1280, 720)
+	local bar = UiStyle.TopbarHudLayout(586, 58)
+	local right = 0
+	for _, rect in { bar.coins, bar.pop, bar.tracker, bar.nextWorld } do
+		assert(
+			rect.left > right and rect.top >= 0 and rect.top + rect.height <= 58,
+			"Topbar slots fit"
+		)
+		right = rect.left + rect.width
+	end
+	assert(bar.nextWorld and right < 586, "All four controls fit beside Roblox's buttons")
+	local narrowBar = UiStyle.TopbarHudLayout(260, 58)
+	assert(
+		narrowBar.coins and narrowBar.pop and not narrowBar.tracker and not narrowBar.nextWorld,
+		"Narrow topbars keep the most relevant controls"
+	)
+	assert(
+		next(UiStyle.TopbarHudLayout(200, 58)) == nil,
+		"Keep the normal HUD when Core UI fills the row"
+	)
 	assert(
 		wide.coins.top < wide.pop.top + wide.pop.height
 			and wide.pop.top < wide.coins.top + wide.coins.height,

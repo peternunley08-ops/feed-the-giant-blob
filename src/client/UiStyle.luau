@@ -369,17 +369,75 @@ function UiStyle.RightHudLayout(viewportW: number, viewportH: number)
 	return { coins = coins, pop = pop, tracker = tracker, nextWorld = nextWorld }
 end
 
-function UiStyle.BindRightHud(
-	gui: ScreenGui,
-	item: GuiObject,
-	slot: "coins" | "pop" | "tracker" | "nextWorld"
-)
+type HudSlot = "coins" | "pop" | "tracker" | "nextWorld"
+
+function UiStyle.TopbarHudLayout(width: number, height: number): { [HudSlot]: PanelRect }
+	local gap = Settings.HudGapPx
+	local rowHeight = Settings.CloseButtonPx
+	local rects: { [HudSlot]: PanelRect } = {}
+	if
+		height < rowHeight + 2 * gap
+		or width < Settings.TopbarCoinWidthPx + Settings.TopbarPopWidthPx + 3 * gap
+	then
+		return rects
+	end
+
+	local slots = {
+		{
+			slot = "coins" :: HudSlot,
+			width = Settings.TopbarCoinWidthPx,
+			height = Settings.HudCoinHeightPx,
+		},
+		{ slot = "pop" :: HudSlot, width = Settings.TopbarPopWidthPx, height = rowHeight },
+		{ slot = "tracker" :: HudSlot, width = Settings.TopbarTrackerWidthPx, height = rowHeight },
+		{
+			slot = "nextWorld" :: HudSlot,
+			width = Settings.TopbarWorldWidthPx,
+			height = Settings.HudWorldHeightPx,
+		},
+	}
+	local left = gap
+	for _, entry in slots do
+		if left + entry.width + gap > width then
+			break
+		end
+		rects[entry.slot] = {
+			left = left,
+			top = gap + math.floor((rowHeight - entry.height) / 2),
+			width = entry.width,
+			height = entry.height,
+		}
+		left += entry.width + gap
+	end
+	return rects
+end
+
+local topbarGui: ScreenGui?
+local function topbar(parent: Instance): ScreenGui
+	if topbarGui then
+		return topbarGui
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "BlobStatusTopbar"
+	gui.ResetOnSpawn = false
+	gui.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
+	gui.Parent = parent
+	topbarGui = gui
+	return gui
+end
+
+function UiStyle.BindRightHud(gui: ScreenGui, item: GuiObject, slot: HudSlot)
+	local bar = topbar(assert(gui.Parent, "Parent the HUD before binding its status items"))
 	local function place()
-		local rect = UiStyle.RightHudLayout(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)[slot]
+		local size = bar.AbsoluteSize
+		local topRect = UiStyle.TopbarHudLayout(size.X, size.Y)[slot]
+		local rect = topRect or UiStyle.RightHudLayout(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)[slot]
+		item.Parent = if topRect then bar else gui
 		item.Position = UDim2.fromOffset(rect.left, rect.top)
 		item.Size = UDim2.fromOffset(rect.width, rect.height)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	bar:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 	place()
 end
 
