@@ -9,7 +9,7 @@ return function()
 	assert(WorldMath.Style(true) == "holiday", "Christmas uses holiday dressing")
 	assert(WorldMath.Style(false) == "all-year", "off-season uses year-round dressing")
 	local list = Config.Worlds.List
-	assert(#list == 4, "expected three gated worlds plus Spawn")
+	assert(#list == 5, "expected four gated worlds plus Spawn")
 	assert(
 		list[1].Id == "Spawn" and list[1].Price == 0 and list[1].CoinMultiplier == 1,
 		"Spawn defaults"
@@ -21,7 +21,9 @@ return function()
 	)
 	assert(
 		list[1].CoinMultiplier < list[2].CoinMultiplier
-			and list[2].CoinMultiplier < list[3].CoinMultiplier,
+			and list[2].CoinMultiplier < list[3].CoinMultiplier
+			and list[3].CoinMultiplier < list[4].CoinMultiplier
+			and list[4].CoinMultiplier < list[5].CoinMultiplier,
 		"multipliers strictly increase"
 	)
 
@@ -32,7 +34,7 @@ return function()
 		WorldMath.SanitizeUnlocked(0 / 0) == 1 and WorldMath.SanitizeUnlocked(math.huge) == 1,
 		"NaN/inf -> 1"
 	)
-	assert(WorldMath.SanitizeUnlocked(2.9) == 2 and WorldMath.SanitizeUnlocked(99) == 4, "clamped")
+	assert(WorldMath.SanitizeUnlocked(2.9) == 2 and WorldMath.SanitizeUnlocked(99) == 5, "clamped")
 
 	-- Strict unlock order and price validation.
 	local ok, reason, extra = WorldMath.CanUnlock(1, "HillsideLodge", 999999)
@@ -65,6 +67,21 @@ return function()
 	ok, reason, extra = WorldMath.CanUnlock(3, candy.Id, candy.Price)
 	assert(ok and reason == "ok" and extra == 4, "exact price unlocks Candy Cliffs")
 
+	local lagoon = list[5]
+	assert(
+		lagoon.Id == "BubbleLagoon"
+			and lagoon.Price == 75000
+			and lagoon.CoinMultiplier == 4.5
+			and lagoon.CoinMultiplier < Config.Bonuses.CoinsCap,
+		"Bubble Lagoon configured under CoinsCap"
+	)
+	ok, reason = WorldMath.CanUnlock(3, lagoon.Id, lagoon.Price)
+	assert(not ok and reason == "order", "Bubble Lagoon requires Candy Cliffs")
+	ok, reason, extra = WorldMath.CanUnlock(4, lagoon.Id, lagoon.Price - 1)
+	assert(not ok and reason == "coins" and extra == 1, "Bubble Lagoon needs one more coin")
+	ok, reason, extra = WorldMath.CanUnlock(4, lagoon.Id, lagoon.Price)
+	assert(ok and reason == "ok" and extra == 5, "exact price unlocks Bubble Lagoon")
+
 	ok, reason = WorldMath.CanUnlock(1, "Nope", 999999)
 	assert(not ok and reason == "unknown", "unknown world rejected")
 	assert(WorldMath.NeedMore(list[2].Price, 0 / 0) == list[2].Price, "NaN cash treated as 0")
@@ -74,14 +91,17 @@ return function()
 	assert(WorldMath.CoinMultiplier(2) == 1.5, "Sky Islands 1.5x")
 	assert(WorldMath.CoinMultiplier(3) == 2.25, "Hillside Lodge 2.25x")
 	assert(WorldMath.CoinMultiplier(4) == 3.4, "Candy Cliffs 3.4x")
+	assert(WorldMath.CoinMultiplier(5) == 4.5, "Bubble Lagoon 4.5x")
 	local idx2, w2 = WorldMath.NextWorld(1)
 	local idx3, w3 = WorldMath.NextWorld(2)
 	local idx4, w4 = WorldMath.NextWorld(3)
-	local idxEnd, wEnd = WorldMath.NextWorld(4)
+	local idx5, w5 = WorldMath.NextWorld(4)
+	local idxEnd, wEnd = WorldMath.NextWorld(5)
 	assert(idx2 == 2 and w2 and w2.Id == "SkyIslands", "next from 1 is Sky Islands")
 	assert(idx3 == 3 and w3 and w3.Id == "HillsideLodge", "next from 2 is Hillside Lodge")
 	assert(idx4 == 4 and w4 and w4.Id == "CandyCliffs", "next from 3 is Candy Cliffs")
-	assert(idxEnd == nil and wEnd == nil, "no next world past Candy Cliffs")
+	assert(idx5 == 5 and w5 and w5.Id == "BubbleLagoon", "next from 4 is Bubble Lagoon")
+	assert(idxEnd == nil and wEnd == nil, "no next world past Bubble Lagoon")
 
 	-- Travel panel (issue #333): owned worlds only, known ids only, one trip per cooldown.
 	local cooldown = Config.Worlds.TravelCooldownSeconds
@@ -117,7 +137,14 @@ return function()
 		WorldMath.ZoneIndexAt((candyGate * CFrame.new(0, 0, 4)).Position) == 4,
 		"stairs are gated"
 	)
-	for _, id in { "SkyIslands", "HillsideLodge", "CandyCliffs" } do
+	local lagoonDeck = assert(WorldMath.Destination(lagoon.Id))
+	assert(WorldMath.ZoneIndexAt(lagoonDeck) == 5, "Bubble Lagoon deck is gated")
+	local lagoonGate = assert(WorldMath.GateCFrame(lagoon.Id))
+	assert(
+		WorldMath.ZoneIndexAt((lagoonGate * CFrame.new(0, 0, 4)).Position) == 5,
+		"Bubble Lagoon boardwalk is gated"
+	)
+	for _, id in { "SkyIslands", "HillsideLodge", "CandyCliffs", "BubbleLagoon" } do
 		local gate = WorldMath.GateCFrame(id)
 		assert(gate ~= nil, id .. " has gate CFrame")
 		assert(WorldMath.ZoneIndexAt(gate.Position) == 1, id .. " gate sits outside locked zone")
