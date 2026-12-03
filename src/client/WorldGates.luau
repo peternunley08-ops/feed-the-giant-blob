@@ -143,7 +143,7 @@ local function makeHint(hud: ScreenGui): (Frame, Frame, TextLabel)
 
 	local text =
 		label(hint, UDim2.fromOffset(8, 1), UDim2.new(1, -16, 1, -2), Color3.new(1, 1, 1), 13)
-	text.TextWrapped = true
+	text.Name = "WorldProgress"
 	text.ZIndex = 2
 	return hint, fill, text
 end
@@ -252,9 +252,10 @@ function WorldGates.Init()
 			fill.Size = UDim2.fromScale(math.clamp(cash / math.max(price, 1), 0, 1), 1)
 			fill.BackgroundColor3 = if ready then READY_FILL else SAVE_FILL
 			local target = MegaPopMath.Commas(price)
-			hintText.Text = if ready
-				then `Next world: {nextWorld.Name} ({target} coins)!`
-				else `Next world: {MegaPopMath.Commas(cash)}/{target} coins`
+			local progress = if ready
+				then `Ready • {target} coins`
+				else `{MegaPopMath.Commas(cash)} / {target}`
+			hintText.Text = nextWorld.Name .. "\n" .. progress
 		end
 	end
 

@@ -321,12 +321,12 @@ function TaskBoardUI.Init()
 	local trackerScale = tracker:FindFirstChild("PressScale") :: UIScale
 
 	local trackerText = Instance.new("TextLabel")
+	trackerText.Name = "QuestTitle"
 	trackerText.Position = UDim2.fromOffset(10, 3)
 	trackerText.Size = UDim2.new(1, -20, 1, -20)
 	trackerText.BackgroundTransparency = 1
 	trackerText.Font = UiStyle.Font
 	trackerText.TextSize = 12
-	trackerText.TextWrapped = true
 	trackerText.TextColor3 = UiStyle.Ink
 	trackerText.TextXAlignment = Enum.TextXAlignment.Left
 	trackerText.ZIndex = 5
@@ -334,6 +334,8 @@ function TaskBoardUI.Init()
 
 	local trackerFill, trackerGrad, trackerCount =
 		makeProgressBar(tracker, UDim2.new(0, 10, 1, -16), UDim2.new(1, -20, 0, 13), 5)
+	trackerCount.Name = "QuestProgress"
+	trackerCount.TextSize = 10
 
 	tracker.Activated:Connect(function()
 		if not panel.Visible then
@@ -440,14 +442,12 @@ function TaskBoardUI.Init()
 		if active then
 			local ready = active.progress >= active.target and not active.claimed
 			local ratio = math.clamp(active.progress / math.max(active.target, 1), 0, 1)
-			trackerText.Text = if ready
-				then "🎁 " .. active.title .. " Tap to claim!"
-				else "📋 " .. active.title .. " " .. active.goal
+			trackerText.Text = active.title
 			trackerFill.Size = UDim2.fromScale(ratio, 1)
 			trackerFill.Visible = ratio > 0
 			UiStyle.SetGradient(trackerGrad, if ready then "gold" else "popFill")
 			trackerCount.Text = if ready
-				then "Claim +" .. MegaPopMath.Commas(active.coins) .. " coins!"
+				then "Claim +" .. MegaPopMath.Commas(active.coins) .. " coins"
 				else string.format(
 					"%s / %s",
 					MegaPopMath.Commas(active.progress),
@@ -460,11 +460,11 @@ function TaskBoardUI.Init()
 			end
 			lastActiveKey = key
 		elseif data.bonusReady then
-			trackerText.Text = "🥚 All 3 done! Tap for Free Egg!"
+			trackerText.Text = "Free Egg ready!"
 			trackerFill.Size = UDim2.fromScale(1, 1)
 			trackerFill.Visible = true
 			UiStyle.SetGradient(trackerGrad, "gold")
-			trackerCount.Text = "Claim Free Egg!"
+			trackerCount.Text = "Open Tasks to claim"
 			tracker.Visible = true
 			if lastActiveKey ~= nil and lastActiveKey ~= "bonus" then
 				popBounce(trackerScale)
