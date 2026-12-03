@@ -10,12 +10,18 @@ local Purchases = require(script.Parent.Purchases)
 local Weather = require(script.Parent.Weather)
 
 local Shop = {}
+local MAX_SAFE_CASH = 2 ^ 53 - 1
 
 local function syncSnackStorm(player: Player)
 	local data = PlayerData.Get(player)
 	if data then
 		player:SetAttribute("SnackStormEndsAt", data.SnackStormEndsAt)
 	end
+end
+
+-- Paid coins clamp to the save's safe-integer ceiling, so a receipt can never fail forever.
+local function grantIncome(player: Player, data: PlayerData.Data, amount: number): boolean
+	return PlayerData.AddCash(player, math.min(amount, MAX_SAFE_CASH - data.Cash))
 end
 
 function Shop.Init()
@@ -38,8 +44,11 @@ function Shop.Init()
 			if not data then
 				return false
 			end
-			local amount = BlobMath.CoinPileAmount(data.Tier, data.FoodLevel, data.ArmLevel)
-			return PlayerData.AddCash(player, amount)
+			return grantIncome(
+				player,
+				data,
+				BlobMath.CoinPileAmount(data.Tier, data.FoodLevel, data.ArmLevel)
+			)
 		end)
 	end
 
@@ -51,9 +60,11 @@ function Shop.Init()
 				if not data then
 					return false -- not loaded yet: Roblox retries the receipt later
 				end
-				local amount =
+				return grantIncome(
+					player,
+					data,
 					BlobMath.CoinPileAmount(data.Tier, data.FoodLevel, data.ArmLevel, pack.Seconds)
-				return PlayerData.AddCash(player, amount)
+				)
 			end)
 		end
 	end

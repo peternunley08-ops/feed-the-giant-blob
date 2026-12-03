@@ -105,8 +105,18 @@ end
 local function grantOwnedThemes(player: Player)
 	for _, item in SLOTS.Theme do
 		local passId = themePass(item)
-		if passId ~= 0 and Purchases.OwnsPass(player, passId) then
-			Wardrobe.Grant(player, item.Id)
+		-- A failed ownership query is not cached, so a couple of retries cover a Roblox hiccup.
+		for attempt = 1, 3 do
+			if passId == 0 or player.Parent == nil then
+				break
+			end
+			if Purchases.OwnsPass(player, passId) then
+				Wardrobe.Grant(player, item.Id)
+				break
+			end
+			if attempt < 3 then
+				task.wait(5)
+			end
 		end
 	end
 end
