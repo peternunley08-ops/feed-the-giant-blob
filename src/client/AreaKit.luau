@@ -136,7 +136,7 @@ function AreaKit.new(area: HomeAreasLayout.Area, folder: Instance, surfaces: { I
 		kit.cyl(7, 0.5, pole, BlobmasParts.TRUNK)
 		local arm = 0
 		for _, other in Config.HomeAreas.List do
-			if other ~= area then
+			if other ~= area and (other :: any).Shard == true then -- only the hub areas
 				arm += 1
 				local angle = math.rad(HomeAreasLayout.bearing(area, other))
 				local dir =

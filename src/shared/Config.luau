@@ -1942,6 +1942,7 @@ local Config = {
 			}),
 			table.freeze({
 				Id = "BounceGarden",
+				Shard = true, -- one of the four Gloopstar hub areas (fingerposts, shards)
 				Name = "Bounce Garden",
 				Icon = "🍄",
 				Blurb = "Jelly mushrooms",
@@ -1966,6 +1967,7 @@ local Config = {
 			}),
 			table.freeze({
 				Id = "BlobNursery",
+				Shard = true, -- one of the four Gloopstar hub areas (fingerposts, shards)
 				Name = "Blob Nursery",
 				Icon = "🍼",
 				Blurb = "Baby blobs nap here",
@@ -1990,6 +1992,7 @@ local Config = {
 			}),
 			table.freeze({
 				Id = "GooFountain",
+				Shard = true, -- one of the four Gloopstar hub areas (fingerposts, shards)
 				Name = "Goo Fountain",
 				Icon = "⛲",
 				Blurb = "Make a wish",
@@ -2038,6 +2041,7 @@ local Config = {
 			}),
 			table.freeze({
 				Id = "SlimeLab",
+				Shard = true, -- one of the four Gloopstar hub areas (fingerposts, shards)
 				Name = "Slime Lab",
 				Icon = "🧪",
 				Blurb = "Brew new goo flavours",
