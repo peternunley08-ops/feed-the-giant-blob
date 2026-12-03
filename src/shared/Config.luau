@@ -1902,6 +1902,16 @@ local Config = {
 		YumSeconds = 20,
 		CooldownSeconds = 300,
 		DecorMargin = 8, -- winter decor fill stays this far outside each area
+		-- Blob Race Track: "Start race" here, then the area prompt ("Finish!") pays only when
+		-- the run took MinSeconds..MaxSeconds (HomeRaceMath).
+		Race = table.freeze({
+			Id = "RaceTrack",
+			StartName = "Race Start",
+			StartAction = "Start race",
+			StartOffset = Vector3.new(-15.5, 0, 0),
+			MinSeconds = 1.5, -- faster than running there = not a real run
+			MaxSeconds = 20,
+		}),
 		-- Keep both -Z corners clear: Bubble Lagoon (#332) and its spare twin corner.
 		Reserved = table.freeze({
 			table.freeze({ Center = Vector3.new(-214, 0, -214), Radius = 80 }),
@@ -2051,6 +2061,42 @@ local Config = {
 				Ring = 160,
 				Radius = 18,
 				PromptOffset = Vector3.new(0, 0, 1),
+			}),
+			table.freeze({
+				Id = "BerryGarden",
+				Name = "Berry Garden",
+				Icon = "🫐",
+				Blurb = "Grow giant berries for the Gloop",
+				Action = "Pick a berry",
+				Reward = "Yum",
+				Angle = 247.5,
+				Ring = 160,
+				Radius = 18,
+				PromptOffset = Vector3.new(0, 0, 0),
+			}),
+			table.freeze({
+				Id = "GooGolf",
+				Name = "Goo Golf",
+				Icon = "⛳",
+				Blurb = "One-hole mini golf",
+				Action = "Putt!",
+				Reward = "Coins",
+				Angle = 292.5,
+				Ring = 140,
+				Radius = 18,
+				PromptOffset = Vector3.new(-4, 0, -3),
+			}),
+			table.freeze({
+				Id = "RaceTrack",
+				Name = "Blob Race Track",
+				Icon = "🏁",
+				Blurb = "Run from the start flag to the finish",
+				Action = "Finish!",
+				Reward = "Coins",
+				Angle = 90,
+				Ring = 245,
+				Radius = 22,
+				PromptOffset = Vector3.new(15.5, 0, 0),
 			}),
 		}),
 	}),
