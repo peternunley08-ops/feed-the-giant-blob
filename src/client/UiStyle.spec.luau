@@ -129,7 +129,7 @@ return function()
 		end
 	end
 	assert(primaryCount == 4, "The main dock has four primary buttons")
-	for order = 1, 13 do
+	for order = 1, 14 do
 		assert(moreOrders[order], "More orders are contiguous")
 	end
 

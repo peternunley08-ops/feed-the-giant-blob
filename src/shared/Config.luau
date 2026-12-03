@@ -420,14 +420,15 @@ local Config = {
 			Tasks = table.freeze({ Order = 3, Icon = "📋", More = true }),
 			BlobPass = table.freeze({ Order = 4, Icon = "⭐", More = true }),
 			Guide = table.freeze({ Order = 5, Icon = "🗺", More = true }),
-			Shapes = table.freeze({ Order = 6, Icon = "✨", More = true }),
-			["Blob-dex"] = table.freeze({ Order = 7, Icon = "📖", More = true }),
-			Shouts = table.freeze({ Order = 8, Icon = "💬", More = true }),
-			Codes = table.freeze({ Order = 9, Icon = "🎟", More = true }),
-			Biggest = table.freeze({ Order = 10, Icon = "👑", More = true }),
-			Settings = table.freeze({ Order = 11, Icon = "⚙", More = true }),
-			AdminFeast = table.freeze({ Order = 12, Icon = "🍗", More = true }),
-			AdminGloop = table.freeze({ Order = 13, Icon = "👾", More = true }),
+			Worlds = table.freeze({ Order = 6, Icon = "🌍", More = true }),
+			Shapes = table.freeze({ Order = 7, Icon = "✨", More = true }),
+			["Blob-dex"] = table.freeze({ Order = 8, Icon = "📖", More = true }),
+			Shouts = table.freeze({ Order = 9, Icon = "💬", More = true }),
+			Codes = table.freeze({ Order = 10, Icon = "🎟", More = true }),
+			Biggest = table.freeze({ Order = 11, Icon = "👑", More = true }),
+			Settings = table.freeze({ Order = 12, Icon = "⚙", More = true }),
+			AdminFeast = table.freeze({ Order = 13, Icon = "🍗", More = true }),
+			AdminGloop = table.freeze({ Order = 14, Icon = "👾", More = true }),
 		}),
 		BannerTopPx = 8, -- goal and event banners have their own top-center lane
 		TouchPanelTopPx = 48,
@@ -1667,6 +1668,10 @@ local Config = {
 		GateReach = 48, -- server distance check from the gate when buying (matches client sign range)
 		EnforceSeconds = 0.5, -- server check interval for locked zones
 		PushOutStuds = 6, -- studs in front of the gate where locked players are nudged back
+		-- Worlds travel panel (issue #333): Go lands just inside an owned world's gate.
+		TravelCooldownSeconds = 3,
+		TravelInsideStuds = 3, -- past the gate toward the world (stair foot / island stones)
+		TravelLiftStuds = 1, -- drop in slightly above the server gate ground
 		List = table.freeze({
 			table.freeze({
 				Id = "Spawn",

@@ -57,6 +57,16 @@ for _, look in Config.StarterBlobs.Looks do
 end
 
 local Blobs = {}
+
+-- Pivots a character so its feet rest on `ground`, facing `look` (flat). Returns the CFrame used.
+function Blobs.StandAt(character: Model, ground: Vector3, look: Vector3): CFrame
+	local bounds, size = character:GetBoundingBox()
+	local pivotHeight = character:GetPivot().Position.Y - (bounds.Position.Y - size.Y / 2)
+	local destination = CFrame.lookAlong(ground + Vector3.yAxis * pivotHeight, look)
+	character:PivotTo(destination)
+	return destination
+end
+
 local rng = Random.new()
 local starryAnnouncementId = 0
 local plots: { [number]: Plot } = {}
@@ -465,11 +475,8 @@ local function spawnBlob(player: Player, template: Model, previousPlot: Plot?)
 		then
 			return
 		end
-		local bounds, size = character:GetBoundingBox()
-		local pivotHeight = character:GetPivot().Position.Y - (bounds.Position.Y - size.Y / 2)
-		local position = plot.spawn.Position + Vector3.yAxis * (plot.spawn.Size.Y / 2 + pivotHeight)
-		local destination = CFrame.lookAlong(position, -facing)
-		character:PivotTo(destination)
+		local ground = plot.spawn.Position + Vector3.yAxis * (plot.spawn.Size.Y / 2)
+		local destination = Blobs.StandAt(character, ground, -facing)
 		task.defer(function()
 			if player.Character == character and blobs[player] == blob then
 				character:PivotTo(destination)

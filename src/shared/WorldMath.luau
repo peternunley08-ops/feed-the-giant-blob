@@ -101,6 +101,27 @@ function WorldMath.CanUnlock(
 	return true, "ok", targetIndex
 end
 
+-- Travel panel (issue #333): any owned world (Spawn included), at most once per cooldown.
+-- Returns the world index when allowed.
+function WorldMath.CanTravel(
+	unlocked: number,
+	targetId: any,
+	sinceLast: number,
+	cooldown: number
+): (boolean, string, number?)
+	local targetIndex = WorldMath.IndexById(targetId)
+	if not targetIndex then
+		return false, "unknown", nil
+	end
+	if targetIndex > WorldMath.SanitizeUnlocked(unlocked) then
+		return false, "locked", nil
+	end
+	if not (sinceLast >= cooldown) then
+		return false, "cooldown", nil
+	end
+	return true, "ok", targetIndex
+end
+
 -- shortcut: applies highest unlocked world multiplier since plots stay at spawn in v1;
 -- switch to zone-based when world blobs exist inside each world.
 function WorldMath.CoinMultiplier(unlocked: number): number
