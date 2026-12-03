@@ -35,6 +35,8 @@ require(script.Parent.SettingsUI).Init()
 require(script.Parent.WorldTravelUI).Init()
 -- Daily Task Board (issue #298): 3 daily tasks + free egg + active goal tracker.
 require(script.Parent.TaskBoardUI).Init()
+-- Goal arrow (issue #335): cyan 3D arrow pointing at the current goal (Settings toggle).
+task.spawn(require(script.Parent.GoalArrow).Init)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

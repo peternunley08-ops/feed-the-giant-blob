@@ -155,6 +155,7 @@ function BlobGuideUI.Init()
 	local function clearGuide(arrived: boolean)
 		activeId, activePos, activeName = nil, nil, ""
 		beam.Enabled, beacon.Enabled, chip.Visible = false, false, false
+		player:SetAttribute("BlobGuideActive", nil) -- local only: the goal arrow may show again
 		syncBob()
 		if arrived then
 			SoundFx.Play("CoinDing")
@@ -190,6 +191,7 @@ function BlobGuideUI.Init()
 		toAtt.WorldPosition = pos + Vector3.new(0, GUIDE.BeamHeight, 0)
 		beaconText.Text = `▼ {name}`
 		beacon.Enabled, chip.Visible = true, true
+		player:SetAttribute("BlobGuideActive", true) -- one arrow at a time (GoalArrow hides)
 		syncBob()
 		SoundFx.Play("Click")
 		panel.Visible = false

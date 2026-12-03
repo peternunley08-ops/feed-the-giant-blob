@@ -1,6 +1,6 @@
 --!strict
--- Settings panel (issue #275): a gear button with Music and Sound effects sliders and a Reduced
--- Motion toggle. A change applies at once through local player attributes (SoundFx and
+-- Settings panel (issue #275): a gear button with Music and Sound effects sliders and Reduced
+-- Motion and Goal Arrow (#335) toggles. A change applies at once through local player attributes (SoundFx and
 -- PopImpact read them). After a short pause the whole set goes to the server, which checks,
 -- saves and sends the real values back on the same attributes.
 -- Sliders: drag with mouse or touch; the - and + buttons work for every input, gamepad included.
@@ -136,7 +136,7 @@ function SettingsUI.Init()
 	end
 	panel.Selectable = false
 
-	-- Waits for a pause in changes, then saves all three at once (stays under the rate limit).
+	-- Waits for a pause in changes, then saves all four at once (stays under the rate limit).
 	local sendToken = 0
 	local function queueSend()
 		sendToken += 1
@@ -146,7 +146,8 @@ function SettingsUI.Init()
 				remote:FireServer(
 					volume("MusicVolume"),
 					volume("SfxVolume"),
-					player:GetAttribute("ReducedMotion") == true
+					player:GetAttribute("ReducedMotion") == true,
+					player:GetAttribute("GoalArrow") ~= false
 				)
 			end
 		end)
@@ -172,6 +173,22 @@ function SettingsUI.Init()
 	end)
 	player:GetAttributeChangedSignal("ReducedMotion"):Connect(refreshMotion)
 	refreshMotion()
+
+	-- Goal arrow (issue #335): on unless the player turns it off.
+	local arrow = StoreUI.AddButton(panel, "")
+	arrow.LayoutOrder = 6
+	arrow.ZIndex = 4
+	local function refreshArrow()
+		arrow.Text = if player:GetAttribute("GoalArrow") == false
+			then "Goal Arrow: Off"
+			else "Goal Arrow: On"
+	end
+	arrow.Activated:Connect(function()
+		player:SetAttribute("GoalArrow", player:GetAttribute("GoalArrow") == false)
+		queueSend()
+	end)
+	player:GetAttributeChangedSignal("GoalArrow"):Connect(refreshArrow)
+	refreshArrow()
 
 	-- Mouse and touch drags. Only X matters, so the top bar inset does not.
 	local dragging: GuiObject? = nil

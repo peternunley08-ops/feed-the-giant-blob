@@ -115,5 +115,13 @@ return function()
 	assert(not BlobGuideMath.HasArrived(Vector3.new(20, 0, 0), Vector3.zero, 14), "outside radius")
 	assert(not BlobGuideMath.HasArrived(Vector3.zero, Vector3.zero, -1), "negative radius false")
 
+	-- Goal arrow (issue #335): tutorial, then an affordable gate, then feed/pop tasks at home.
+	local sky = assert(WorldMath.ByIndex(2))
+	assert(BlobGuideMath.GoalId(false, 1, 1e9, nil) == "MyBlob", "tutorial points home")
+	assert(BlobGuideMath.GoalId(true, 1, sky.Price, "feed") == sky.Id, "affordable gate wins")
+	assert(BlobGuideMath.GoalId(true, 1, sky.Price - 1, "pop") == "MyBlob", "pop task -> home")
+	assert(BlobGuideMath.GoalId(true, 1, 0 / 0, "visit") == nil, "visit task, NaN cash: none")
+	assert(BlobGuideMath.GoalId(true, WorldMath.Count(), 1e9, nil) == nil, "all worlds open: none")
+
 	print("BlobGuideMath.spec: passed")
 end
