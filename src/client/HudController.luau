@@ -122,15 +122,19 @@ function HudController.Init()
 	UiStyle.BindRightHud(gui, coinPill, "coins")
 	UiStyle.Round(coinPill)
 	UiStyle.Outline(coinPill)
-	UiStyle.Gradient(coinPill, "gold")
+	UiStyle.Gradient(coinPill, "gold", true)
 
 	local coins = HudController.Label(coinPill, "Coins  ...")
 	coins.Font = UiStyle.Font
 	coins.TextColor3 = UiStyle.Ink
 	coins.TextStrokeTransparency = 1
 	coins.AnchorPoint = Vector2.new(0.5, 0.5)
-	coins.Position = UDim2.fromScale(0.5, 0.5)
-	coins.Size = UDim2.fromScale(0.88, 0.72)
+	coins.Position = UDim2.fromScale(0.5, (1 - Config.Ui.LipShare) * 0.5)
+	coins.Size = UDim2.fromScale(0.86, 0.66)
+	local coinsLimit = Instance.new("UITextSizeConstraint")
+	coinsLimit.MaxTextSize = 18
+	coinsLimit.MinTextSize = 11
+	coinsLimit.Parent = coins
 
 	local meter = Instance.new("Frame")
 	meter.BackgroundColor3 = UiStyle.Ink
@@ -154,9 +158,13 @@ function HudController.Init()
 	caption.Font = UiStyle.Font
 	caption.AnchorPoint = Vector2.new(0.5, 0.5)
 	caption.Position = UDim2.fromScale(0.5, 0.5)
-	caption.Size = UDim2.fromScale(0.85, 0.64)
-	caption.TextStrokeColor3 = Color3.fromRGB(30, 24, 56)
-	caption.TextStrokeTransparency = 1
+	caption.Size = UDim2.fromScale(0.86, 0.68)
+	caption.TextStrokeColor3 = UiStyle.Ink
+	caption.TextStrokeTransparency = 0
+	local captionLimit = Instance.new("UITextSizeConstraint")
+	captionLimit.MaxTextSize = 18
+	captionLimit.MinTextSize = 11
+	captionLimit.Parent = caption
 	local pulseScale = Instance.new("UIScale")
 	pulseScale.Parent = caption
 	local pulse = TweenService:Create(

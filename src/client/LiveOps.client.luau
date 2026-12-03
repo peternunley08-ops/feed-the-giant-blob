@@ -19,7 +19,6 @@ local FrenzyFx = require(script.Parent.FrenzyFx)
 local UiStyle = require(script.Parent.UiStyle)
 
 local BUTTON_FEEDBACK_SECONDS = 2
-local ORANGE = Color3.fromRGB(255, 140, 90)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -29,12 +28,6 @@ gui.Name = "LiveOps"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 10
 gui.Parent = playerGui
-
-local function round(parent: GuiObject, radius: number)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, radius)
-	corner.Parent = parent
-end
 
 local function label(parent: Instance, value: string, size: UDim2, position: UDim2): TextLabel
 	local result = Instance.new("TextLabel")
@@ -52,17 +45,25 @@ end
 
 -- The feast banner shares the top stack with the other notices.
 local touch = UserInputService.TouchEnabled
-local bannerHeight = if touch then Config.Ui.TouchEventChipPx else 44
-local banner = label(PopupQueue.TopBanners(), "", UDim2.new(1, 0, 0, bannerHeight), UDim2.new())
+local bannerHeight = if touch then Config.Ui.TouchEventChipPx else 38
+local banner = Instance.new("Frame")
 banner.Name = "FeastBanner"
 banner.LayoutOrder = 22
-banner.BackgroundTransparency = 0.1
-banner.BackgroundColor3 = ORANGE
+banner.Size = UDim2.new(1, 0, 0, bannerHeight)
+banner.BackgroundColor3 = Color3.new(1, 1, 1)
+banner.BackgroundTransparency = 0
+banner.BorderSizePixel = 0
 banner.Visible = false
-round(banner, 12)
+banner.Parent = PopupQueue.TopBanners()
+UiStyle.Round(banner)
+UiStyle.Outline(banner)
+local bannerGrad = UiStyle.Gradient(banner, "orange")
 local bannerLimit = Instance.new("UISizeConstraint")
 bannerLimit.MaxSize = Vector2.new(if touch then Config.Ui.TouchEventWidthPx else 340, bannerHeight)
 bannerLimit.Parent = banner
+local bannerText = label(banner, "", UDim2.new(1, -20, 1, -4), UDim2.fromOffset(10, 2))
+bannerText.TextStrokeColor3 = UiStyle.Ink
+bannerText.TextStrokeTransparency = 0
 
 local MEGA_POP_PURPLE = Color3.fromRGB(143, 88, 255)
 
@@ -90,7 +91,7 @@ local function renderBanner()
 	local teaseSeconds = Config.MegaPopHour.TeaseMinutes * 60
 	if feastLeft > 0 and feastLeft == feastLeft and feastLeft ~= math.huge then
 		setBannerMode("feast")
-		banner.BackgroundColor3 = ORANGE
+		UiStyle.SetGradient(bannerGrad, "orange")
 		banner.Visible = true
 		local whole = math.ceil(feastLeft)
 		if whole ~= lastBannerSeconds then
@@ -98,32 +99,33 @@ local function renderBanner()
 			local title = if touch
 				then "Feast  %dx growth  %d:%02d"
 				else "GIANT FEAST! %dx growth %d:%02d"
-			banner.Text = title:format(Config.LiveOps.FeastMassMultiplier, whole // 60, whole % 60)
+			bannerText.Text =
+				title:format(Config.LiveOps.FeastMassMultiplier, whole // 60, whole % 60)
 		end
 	elseif hourLeft > 0 and hourLeft == hourLeft and hourLeft ~= math.huge then
 		setBannerMode("mega_active")
-		banner.BackgroundColor3 = MEGA_POP_PURPLE
+		UiStyle.SetGradient(bannerGrad, "purple")
 		banner.Visible = true
 		local whole = math.ceil(hourLeft)
 		if whole ~= lastBannerSeconds then
 			lastBannerSeconds = whole
-			banner.Text = ("MEGA POP HOUR! %d:%02d left"):format(whole // 60, whole % 60)
+			bannerText.Text = ("MEGA POP HOUR! %d:%02d left"):format(whole // 60, whole % 60)
 		end
 	elseif NewYearMath.IsNewYearDay(now) then
 		setBannerMode("new_year")
-		banner.BackgroundColor3 = ORANGE
+		UiStyle.SetGradient(bannerGrad, "orange")
 		banner.Visible = true
-		banner.Text = Config.NewYear.BannerText
+		bannerText.Text = Config.NewYear.BannerText
 	elseif untilHour > 0 and untilHour <= teaseSeconds then
 		local countdown = Schedule.FormatCountdown(untilHour)
 		if countdown then
 			setBannerMode("mega_tease")
-			banner.BackgroundColor3 = MEGA_POP_PURPLE
+			UiStyle.SetGradient(bannerGrad, "purple")
 			banner.Visible = true
 			local value = "Mega POP Hour in " .. countdown
-			if banner.Text ~= value then
+			if bannerText.Text ~= value then
 				lastBannerSeconds = -1
-				banner.Text = value
+				bannerText.Text = value
 			end
 		else
 			hideBanner()
@@ -194,8 +196,12 @@ ReplicatedStorage:GetAttributeChangedSignal("MegaPopHourId"):Connect(function()
 		UDim2.new()
 	)
 	toast.LayoutOrder = 31
-	toast.BackgroundTransparency = 0.12
+	toast.BackgroundTransparency = 0
 	toast.BackgroundColor3 = MEGA_POP_PURPLE
+	toast.TextStrokeColor3 = UiStyle.Ink
+	toast.TextStrokeTransparency = 0
+	UiStyle.Round(toast)
+	UiStyle.Outline(toast)
 	local map = workspace:FindFirstChild("Map")
 	local plaza = map and map:FindFirstChild("Plaza")
 	if plaza and plaza:IsA("Model") then

@@ -16,8 +16,9 @@ if not hud or not hud:IsA("ScreenGui") then
 	return
 end
 
-local button = StoreUI.AddButton(hud, "Feedback", "blue")
+local button = StoreUI.AddButton(hud, "✎", "blue")
 button.Name = "GiveFeedback"
+UiStyle.Round(button)
 local moreButton = Instance.new("TextButton")
 moreButton.Name = "GiveFeedbackMore"
 moreButton.Text = "Give Feedback"

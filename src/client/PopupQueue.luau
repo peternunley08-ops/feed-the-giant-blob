@@ -128,7 +128,8 @@ function PopupQueue.TopBanners(): Frame
 		local rect = UiStyle.TopBannerLayout(
 			gui.AbsoluteSize.X,
 			gui.AbsoluteSize.Y,
-			UserInputService.TouchEnabled
+			UserInputService.TouchEnabled,
+			UiStyle.TopbarHasStatus()
 		)
 		local contentHeight = layout.AbsoluteContentSize.Y
 		stack.Size = UDim2.fromOffset(rect.width, 0)
@@ -142,6 +143,7 @@ function PopupQueue.TopBanners(): Frame
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitStack)
 	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitStack)
+	UiStyle.OnTopbarChanged(fitStack)
 	fitStack()
 
 	bannerStack = stack

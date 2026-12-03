@@ -114,7 +114,7 @@ end
 return function()
 	local store = Config.Ui.Dock.Store
 	assert(
-		store.Order == 4 and store.Icon == "🪙" and not store.More,
+		store.Order == 4 and store.Icon == "🛒" and not store.More,
 		"Store is the fourth primary tile"
 	)
 
@@ -190,20 +190,32 @@ return function()
 
 	-- Wide screens: coins + POP share one top row; the quest sits top-right with Next world under it.
 	local wide = UiStyle.RightHudLayout(1280, 720)
-	local bar = UiStyle.TopbarHudLayout(586, 58)
-	local right = 0
-	for _, rect in { bar.coins, bar.pop, bar.tracker, bar.nextWorld } do
+	for _, topbarH in { 44, 48, 52, 58 } do
+		local bar = UiStyle.TopbarHudLayout(586, topbarH)
+		local right = 0
 		assert(
-			rect.left > right and rect.top >= 0 and rect.top + rect.height <= 58,
-			"Topbar slots fit"
+			bar.coins and bar.pop and bar.tracker and bar.nextWorld and bar.feedback,
+			"All topbar controls fit"
 		)
-		right = rect.left + rect.width
+		local sharedH = bar.coins.height
+		local sharedTop = bar.coins.top
+		for _, rect in { bar.coins, bar.pop, bar.tracker, bar.nextWorld, bar.feedback } do
+			assert(
+				rect.left > right
+					and rect.top == sharedTop
+					and rect.height == sharedH
+					and rect.top >= 0
+					and rect.top + rect.height <= topbarH,
+				"Topbar controls share one aligned row height inside " .. topbarH .. " px"
+			)
+			right = rect.left + rect.width
+		end
+		assert(
+			bar.feedback.width == bar.feedback.height,
+			"Topbar feedback button is a circle matching Roblox menu buttons"
+		)
+		assert(right < 586, "All five controls fit beside Roblox's buttons")
 	end
-	assert(bar.nextWorld and right < 586, "All four controls fit beside Roblox's buttons")
-	assert(
-		bar.feedback and bar.feedback.left > right and bar.feedback.left + bar.feedback.width < 586,
-		"Feedback fits beside status controls without covering them"
-	)
 	local narrowBar = UiStyle.TopbarHudLayout(260, 58)
 	assert(
 		narrowBar.coins and narrowBar.pop and not narrowBar.tracker and not narrowBar.nextWorld,
@@ -217,6 +229,10 @@ return function()
 	assert(
 		next(UiStyle.TopbarHudLayout(200, 58)) == nil,
 		"Keep the normal HUD when Core UI fills the row"
+	)
+	assert(
+		UiStyle.TopBannerLayout(844, 334, true, true).top == Config.Ui.BannerTopPx,
+		"Banners tuck cleanly under the topbar once Coins and POP move into it"
 	)
 	assert(
 		wide.coins.top < wide.pop.top + wide.pop.height

@@ -22,7 +22,6 @@ local BoostsChip = {}
 
 local ROW_HEIGHT = 16
 local MAX_ROWS = 4
-local BACKGROUND = Color3.fromRGB(30, 24, 56)
 local GOLD = Color3.fromRGB(255, 214, 92)
 
 local sharedGui: ScreenGui? = nil
@@ -86,38 +85,39 @@ function BoostsChip.Init()
 	chip.Name = "BoostsChip"
 	chip.LayoutOrder = 1
 	chip.Size = UDim2.fromOffset(pillWidth, defaultHeight)
-	chip.BackgroundColor3 = BACKGROUND
-	chip.BackgroundTransparency = 0.1
+	chip.BackgroundColor3 = UiStyle.Ink
+	chip.BackgroundTransparency = 0
 	chip.BorderSizePixel = 0
 	chip.AutoButtonColor = false
 	chip.Text = ""
 	chip.Visible = false
 	chip.Parent = stack
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 14)
-	corner.Parent = chip
+	local corner = UiStyle.Round(chip)
+	UiStyle.Outline(chip)
 
 	local summaryLabel = Instance.new("TextLabel")
 	summaryLabel.BackgroundTransparency = 1
-	summaryLabel.Position = UDim2.fromOffset(8, 2)
-	summaryLabel.Size = UDim2.new(1, -16, 0, defaultHeight - 4)
-	summaryLabel.Font = Enum.Font.GothamBold
+	summaryLabel.Position = UDim2.fromOffset(10, 2)
+	summaryLabel.Size = UDim2.new(1, -20, 0, defaultHeight - 4)
+	summaryLabel.Font = UiStyle.Font
 	summaryLabel.TextColor3 = GOLD
+	summaryLabel.TextStrokeColor3 = UiStyle.Ink
+	summaryLabel.TextStrokeTransparency = 0
 	summaryLabel.TextScaled = true
 	summaryLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	summaryLabel.Parent = chip
 	local summaryLimit = Instance.new("UITextSizeConstraint")
-	summaryLimit.MaxTextSize = 13
-	summaryLimit.MinTextSize = 10
+	summaryLimit.MaxTextSize = 15
+	summaryLimit.MinTextSize = 11
 	summaryLimit.Parent = summaryLabel
 
 	local rows: { TextLabel } = {}
 	for index = 1, MAX_ROWS do
 		local row = Instance.new("TextLabel")
 		row.BackgroundTransparency = 1
-		row.Position = UDim2.fromOffset(8, defaultHeight + (index - 1) * ROW_HEIGHT)
-		row.Size = UDim2.new(1, -16, 0, ROW_HEIGHT)
-		row.Font = Enum.Font.GothamBold
+		row.Position = UDim2.fromOffset(10, defaultHeight + (index - 1) * ROW_HEIGHT)
+		row.Size = UDim2.new(1, -20, 0, ROW_HEIGHT)
+		row.Font = UiStyle.Font
 		row.TextColor3 = Color3.new(1, 1, 1)
 		row.TextXAlignment = Enum.TextXAlignment.Left
 		row.TextScaled = true
@@ -187,6 +187,9 @@ function BoostsChip.Init()
 			math.min(pillWidth, m.width),
 			if shown > 0 then pillHeight + shown * ROW_HEIGHT + 6 else pillHeight
 		)
+		corner.CornerRadius = if shown > 0
+			then UDim.new(0, Config.Ui.CardRadius)
+			else UDim.new(1, 0)
 	end
 
 	chip.Activated:Connect(function()

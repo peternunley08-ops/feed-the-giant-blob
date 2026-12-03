@@ -311,31 +311,65 @@ function TaskBoardUI.Init()
 	tracker.Name = "ActiveTaskTracker"
 	tracker.Text = ""
 	tracker.AutoButtonColor = false
+	tracker.BackgroundColor3 = UiStyle.Ink
+	tracker.BackgroundTransparency = 0
+	tracker.BorderSizePixel = 0
+	tracker.ClipsDescendants = true
 	tracker.Visible = false
 	tracker.ZIndex = 4
-	UiStyle.Card(tracker)
+	UiStyle.Round(tracker)
+	UiStyle.Outline(tracker)
 	UiStyle.Bounce(tracker)
 	local trackerGui = panel.Parent :: ScreenGui
 	tracker.Parent = trackerGui
 	UiStyle.BindRightHud(trackerGui, tracker, "tracker")
 	local trackerScale = tracker:FindFirstChild("PressScale") :: UIScale
 
+	local trackerFill = Instance.new("Frame")
+	trackerFill.Size = UDim2.fromScale(0, 1)
+	trackerFill.BackgroundColor3 = Color3.new(1, 1, 1)
+	trackerFill.BorderSizePixel = 0
+	trackerFill.ZIndex = 5
+	UiStyle.Round(trackerFill)
+	local trackerGrad = UiStyle.Gradient(trackerFill, "blue")
+	trackerFill.Parent = tracker
+
 	local trackerText = Instance.new("TextLabel")
 	trackerText.Name = "QuestTitle"
-	trackerText.Position = UDim2.fromOffset(10, 3)
-	trackerText.Size = UDim2.new(1, -20, 1, -20)
+	trackerText.Position = UDim2.fromOffset(10, 2)
+	trackerText.Size = UDim2.new(1, -20, 0.52, -2)
 	trackerText.BackgroundTransparency = 1
 	trackerText.Font = UiStyle.Font
-	trackerText.TextSize = 12
-	trackerText.TextColor3 = UiStyle.Ink
-	trackerText.TextXAlignment = Enum.TextXAlignment.Left
-	trackerText.ZIndex = 5
+	trackerText.TextScaled = true
+	trackerText.TextTruncate = Enum.TextTruncate.AtEnd
+	trackerText.TextColor3 = Color3.new(1, 1, 1)
+	trackerText.TextStrokeColor3 = UiStyle.Ink
+	trackerText.TextStrokeTransparency = 0
+	trackerText.ZIndex = 6
+	local trackerTitleLimit = Instance.new("UITextSizeConstraint")
+	trackerTitleLimit.MaxTextSize = 13
+	trackerTitleLimit.MinTextSize = 9
+	trackerTitleLimit.Parent = trackerText
 	trackerText.Parent = tracker
 
-	local trackerFill, trackerGrad, trackerCount =
-		makeProgressBar(tracker, UDim2.new(0, 10, 1, -16), UDim2.new(1, -20, 0, 13), 5)
+	local trackerCount = Instance.new("TextLabel")
 	trackerCount.Name = "QuestProgress"
-	trackerCount.TextSize = 10
+	trackerCount.Position = UDim2.new(0, 10, 0.5, 0)
+	trackerCount.Size = UDim2.new(1, -20, 0.48, -2)
+	trackerCount.BackgroundTransparency = 1
+	trackerCount.Font = UiStyle.Font
+	trackerCount.TextScaled = true
+	trackerCount.TextTruncate = Enum.TextTruncate.AtEnd
+	trackerCount.TextColor3 = Color3.new(1, 1, 1)
+	trackerCount.TextStrokeColor3 = UiStyle.Ink
+	trackerCount.TextStrokeTransparency = 0
+	trackerCount.Text = "0 / 0"
+	trackerCount.ZIndex = 6
+	local trackerCountLimit = Instance.new("UITextSizeConstraint")
+	trackerCountLimit.MaxTextSize = 12
+	trackerCountLimit.MinTextSize = 9
+	trackerCountLimit.Parent = trackerCount
+	trackerCount.Parent = tracker
 
 	tracker.Activated:Connect(function()
 		if not panel.Visible then
@@ -445,7 +479,7 @@ function TaskBoardUI.Init()
 			trackerText.Text = active.title
 			trackerFill.Size = UDim2.fromScale(ratio, 1)
 			trackerFill.Visible = ratio > 0
-			UiStyle.SetGradient(trackerGrad, if ready then "gold" else "popFill")
+			UiStyle.SetGradient(trackerGrad, if ready then "gold" else "blue")
 			trackerCount.Text = if ready
 				then "Claim +" .. MegaPopMath.Commas(active.coins) .. " coins"
 				else string.format(

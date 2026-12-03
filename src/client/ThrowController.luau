@@ -15,6 +15,7 @@ local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 local FoodFx = require(script.Parent.FoodFx)
 local DropsFx = require(script.Parent.DropsFx)
 local SoundFx = require(script.Parent.SoundFx)
+local UiStyle = require(script.Parent.UiStyle)
 local FloatLabel = require(script.Parent.Dopamine.FloatLabel)
 local PopImpact = require(script.Parent.Dopamine.PopImpact)
 
@@ -116,19 +117,17 @@ local function addTouchButton(
 		local button = Instance.new("TextButton")
 		button.Name = "ThrowButton"
 		button.AnchorPoint = Vector2.new(1, 0.5)
-		button.BackgroundColor3 = Color3.fromRGB(39, 108, 64)
-		button.TextColor3 = Color3.new(1, 1, 1)
-		button.Font = Enum.Font.GothamBold
 		button.Text = "THROW"
-		button.TextScaled = true
 		button.ZIndex = jump.ZIndex
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.28, 0)
-		corner.Parent = button
-		local padding = Instance.new("UIPadding")
-		padding.PaddingLeft = UDim.new(0.08, 0)
-		padding.PaddingRight = UDim.new(0.08, 0)
-		padding.Parent = button
+		UiStyle.Candy(button, "green")
+		UiStyle.Round(button)
+		local face = button:FindFirstChild("Face")
+		if face and face:IsA("TextLabel") then
+			local padding = Instance.new("UIPadding")
+			padding.PaddingLeft = UDim.new(0.1, 0)
+			padding.PaddingRight = UDim.new(0.1, 0)
+			padding.Parent = face
+		end
 
 		local function layout()
 			local area = frame.AbsoluteSize
@@ -159,21 +158,6 @@ local function addTouchButton(
 			button.Visible = jump.Visible and size.X > 0 and size.Y > 0
 		end
 
-		local scale = Instance.new("UIScale")
-		scale.Parent = button
-		local pressedInput: InputObject? = nil
-		button.InputBegan:Connect(function(input)
-			if
-				not pressedInput
-				and (
-					input.UserInputType == Enum.UserInputType.Touch
-					or input.UserInputType == Enum.UserInputType.MouseButton1
-				)
-			then
-				pressedInput = input
-				scale.Scale = 0.95
-			end
-		end)
 		button.Activated:Connect(function()
 			throwAt(nil)
 		end)
@@ -185,13 +169,7 @@ local function addTouchButton(
 				local remaining = if cooldown
 					then math.clamp(1 - (os.clock() - lastThrow) / cooldown, 0, 1)
 					else 0
-				button.BackgroundTransparency = 0.65 * remaining
-			end),
-			UserInputService.InputEnded:Connect(function(input)
-				if input == pressedInput then
-					pressedInput = nil
-					scale.Scale = 1
-				end
+				button.BackgroundTransparency = 0.55 * remaining
 			end),
 			frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout),
 			jump:GetPropertyChangedSignal("AbsolutePosition"):Connect(layout),

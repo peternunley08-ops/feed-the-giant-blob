@@ -27,23 +27,22 @@ local function effectPart(): Part
 end
 
 local function style(label: TextLabel)
-	label.BackgroundColor3 = Color3.fromRGB(53, 28, 85)
-	label.BackgroundTransparency = 0.12
+	label.BackgroundColor3 = UiStyle.Ink
+	label.BackgroundTransparency = 0
 	label.TextColor3 = Color3.fromRGB(255, 243, 198)
-	label.Font = Enum.Font.GothamBold
+	label.Font = UiStyle.Font
 	label.TextScaled = true
-	label.TextStrokeColor3 = Color3.fromRGB(30, 24, 56)
-	label.TextStrokeTransparency = 0.35
+	label.TextStrokeColor3 = UiStyle.Ink
+	label.TextStrokeTransparency = 0
 	label.Active = false
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 8)
-	corner.Parent = label
+	UiStyle.Round(label)
+	UiStyle.Outline(label)
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 15
 	limit.Parent = label
 	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, 6)
-	padding.PaddingRight = UDim.new(0, 6)
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingRight = UDim.new(0, 8)
 	padding.Parent = label
 end
 
