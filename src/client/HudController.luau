@@ -233,7 +233,7 @@ function HudController.Init()
 	padBillboard.Parent = playerGui
 	local padPop = worldPop:Clone()
 	padPop.Visible = true
-	padPop.Text = "Hold E / tap to POP!"
+	padPop.Text = "POP!"
 	padPop.Font = Enum.Font.GothamBold
 	padPop.TextSize = 15
 	padPop.TextColor3 = HUD_INK
