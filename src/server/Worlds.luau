@@ -14,6 +14,7 @@ local Blobs = require(script.Parent.Blobs)
 local PlayerData = require(script.Parent.PlayerData)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 local SafeTick = require(script.Parent.SafeTick)
+local SkyLap = require(script.Parent.SkyLap)
 
 local settings = Config.Worlds
 local Worlds = {}
@@ -104,7 +105,7 @@ local function tryTravel(player: Player, worldId: string)
 	local root = livingRoot(player)
 	local character = player.Character
 	-- A Sky Lap run owns the character until it ends.
-	if not data or not root or not character or player:GetAttribute("SkyLapActive") then
+	if not data or not root or not character or SkyLap.IsBusy(player) then
 		return
 	end
 	local now = os.clock()
