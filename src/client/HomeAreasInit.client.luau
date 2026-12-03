@@ -17,6 +17,9 @@ local BUILDERS: { [string]: (AreaKit.Kit) -> () } = {
 	PaintWall = require(script.Parent.HomeAreas.PaintWall),
 	BlobArena = require(script.Parent.HomeAreas.BlobArena),
 	BuildersYard = require(script.Parent.HomeAreas.BuildersYard),
+	SlimeLab = require(script.Parent.HomeAreas.SlimeLab),
+	SplashPad = require(script.Parent.HomeAreas.SplashPad),
+	StarLookout = require(script.Parent.HomeAreas.StarLookout),
 }
 
 local map = Startup.Wait(workspace, "Map", "HomeAreasInit")
