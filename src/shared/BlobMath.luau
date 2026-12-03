@@ -68,14 +68,20 @@ function BlobMath.PopLabel(mass: number, tier: number, bigBangs: number?): strin
 	return tostring(math.floor(shown / goal * 100)) .. "%"
 end
 
-function BlobMath.CoinPileAmount(tier: number, foodLevel: number, armLevel: number): number
+-- Coins the player would earn by throwing for `seconds` (Coin Pile: 300 s; coin packs: longer).
+function BlobMath.CoinPileAmount(
+	tier: number,
+	foodLevel: number,
+	armLevel: number,
+	seconds: number?
+): number
 	local food = Config.Foods[math.clamp(math.floor(foodLevel), 1, #Config.Foods)]
 	local cooldown = Config.ArmCooldowns[math.clamp(math.floor(armLevel), 1, #Config.ArmCooldowns)]
 	if not food or not cooldown or cooldown <= 0 then
 		return 0
 	end
 	local coinsPerThrow = math.floor(food.Coins * BlobMath.CoinMultiplier(tier))
-	return math.floor(coinsPerThrow * Config.CoinPileIncomeSeconds / cooldown)
+	return math.floor(coinsPerThrow * (seconds or Config.CoinPileIncomeSeconds) / cooldown)
 end
 
 return table.freeze(BlobMath)

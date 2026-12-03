@@ -1,9 +1,11 @@
 --!strict
 -- Wardrobe panel (M23). Pick a preset blob name (two word wheels), an owned hat and a plot
 -- theme. There is no text box: the client sends only list indexes and item ids, and the
--- server checks everything. Robux themes stay disabled until PurchaseConfig has real ids.
+-- server checks everything. Tapping a locked Robux theme opens its game pass prompt; the
+-- server grants it (Wardrobe.luau). Themes with pass id 0 show "(soon)".
 -- Fits a 360x640 phone; Gamepad B closes it.
 
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -25,6 +27,10 @@ local PURPLE, GREEN, GREY = "purple", "green", "grey"
 
 local panel: Frame
 local prefix, suffix = 1, 1
+
+local function themePass(item: any): number
+	return if item.Robux then (PurchaseConfig.Themes :: any)[item.Robux] or 0 else 0
+end
 
 local function text(object: TextLabel | TextButton, color: Color3, maxSize: number)
 	object.Font = Enum.Font.FredokaOne
@@ -276,6 +282,9 @@ local function build()
 		if item.Free == true or ownedSet()[item.Id] == true then
 			hideHint()
 			equip:FireServer(slot, item.Id)
+		elseif themePass(item) ~= 0 then
+			hideHint()
+			MarketplaceService:PromptGamePassPurchase(player, themePass(item))
 		else
 			showHint(item)
 		end
@@ -309,7 +318,7 @@ local function build()
 		b.Activated:Connect(function()
 			onItemTap("Theme", item)
 		end)
-		if item.Robux and (PurchaseConfig.Themes :: any)[item.Robux] == 0 then
+		if item.Robux and themePass(item) == 0 then
 			b.Text = theme.Name .. " (soon)"
 		end
 	end
@@ -351,7 +360,7 @@ local function build()
 			local has = (item :: any).Free == true or owned[item.Id] == true
 			local equipped = themeId == item.Id
 			UiStyle.SetKind(b, if equipped then GREEN elseif has then PURPLE else GREY)
-			if not (item :: any).Robux then
+			if not (item :: any).Robux or themePass(item) ~= 0 then
 				b.Text = if equipped
 					then "✓ " .. item.Name
 					elseif has then item.Name

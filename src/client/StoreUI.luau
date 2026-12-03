@@ -13,7 +13,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
+local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local player = Players.LocalPlayer
@@ -202,14 +204,133 @@ function StoreUI.CreatePanel(
 	return panel, toggle
 end
 
+type Pack = { Id: number, Name: string, Seconds: number, Robux: number, Tag: string? }
+
+local function packLabel(
+	parent: Instance,
+	height: number,
+	maxSize: number,
+	order: number
+): TextLabel
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.new(1, 0, 0, height)
+	label.Font = UiStyle.Font
+	label.TextScaled = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeColor3 = UiStyle.Ink
+	label.TextStrokeTransparency = 0
+	label.LayoutOrder = order
+	label.ZIndex = 4
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = maxSize
+	limit.Parent = label
+	label.Parent = parent
+	return label
+end
+
+-- A row of coin pack tiles. The coin amount is display only: Shop.luau works out the real
+-- grant on the server from the saved tier and levels when the receipt arrives.
+local function buildCoinPacks(panel: ScrollingFrame, packs: { Pack }, order: number)
+	local heading = packLabel(panel, 22, 18, order)
+	heading.Text = "Coin Packs"
+	heading.TextColor3 = UiStyle.Ink
+	heading.TextStrokeTransparency = 1
+	heading.ZIndex = 3
+
+	local row = Instance.new("Frame")
+	row.Name = "CoinPacks"
+	row.BackgroundTransparency = 1
+	row.Size = UDim2.new(1, 0, 0, 100)
+	row.LayoutOrder = order + 1
+	row.Parent = panel
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.Padding = UDim.new(0, 6)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = row
+
+	local coinLabels: { [TextLabel]: number } = {}
+	for index, pack in packs do
+		local tile = Instance.new("TextButton")
+		tile.Name = pack.Name
+		tile.Text = ""
+		tile.Size = UDim2.new(1 / 3, -4, 1, 0)
+		tile.LayoutOrder = index
+		UiStyle.Candy(tile, "green")
+		tile.ZIndex = 3
+		tile.Parent = row
+		local stack = Instance.new("UIListLayout")
+		stack.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		stack.VerticalAlignment = Enum.VerticalAlignment.Center
+		stack.SortOrder = Enum.SortOrder.LayoutOrder
+		stack.Parent = tile
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 4)
+		pad.PaddingRight = UDim.new(0, 4)
+		pad.Parent = tile
+
+		packLabel(tile, 14, 12, 1).Text = pack.Tag or ""
+		packLabel(tile, 22, 16, 2).Text = pack.Name
+		coinLabels[packLabel(tile, 26, 20, 3)] = pack.Seconds
+		local price = packLabel(tile, 20, 16, 4)
+		price.Text = "R$ " .. pack.Robux
+		task.spawn(function()
+			local ok, info = pcall(function()
+				return MarketplaceService:GetProductInfo(pack.Id, Enum.InfoType.Product)
+			end)
+			if ok and typeof(info) == "table" and typeof(info.PriceInRobux) == "number" then
+				price.Text = "R$ " .. info.PriceInRobux
+			end
+		end)
+		tile.Activated:Connect(function()
+			MarketplaceService:PromptProductPurchase(player, pack.Id)
+		end)
+	end
+
+	local function level(name: string): number
+		local value = player:GetAttribute(name)
+		return if typeof(value) == "number" then value else 1
+	end
+	local function refresh()
+		for label, seconds in coinLabels do
+			local coins = BlobMath.CoinPileAmount(
+				level("Tier"),
+				level("FoodLevel"),
+				level("ArmLevel"),
+				seconds
+			)
+			label.Text = "\u{1FA99} " .. MegaPopMath.Commas(coins)
+		end
+	end
+	for _, attribute in { "Tier", "FoodLevel", "ArmLevel" } do
+		player:GetAttributeChangedSignal(attribute):Connect(refresh)
+	end
+	refresh()
+end
+
 function StoreUI.Init()
 	local passes = PurchaseConfig.Passes
 	local products = PurchaseConfig.Products
+	local packs: { Pack } = {}
+	for _, pack in Config.CoinPacks do
+		local id = (PurchaseConfig.CoinPacks :: any)[pack.Key] :: number
+		if id ~= 0 then
+			table.insert(packs, {
+				Id = id,
+				Name = pack.Name,
+				Seconds = pack.Seconds,
+				Robux = pack.Robux,
+				Tag = (pack :: any).Tag,
+			})
+		end
+	end
 	if
 		passes.DoubleCoins == 0
 		and passes.AutoThrower == 0
 		and products.SnackStorm == 0
 		and products.CoinPile == 0
+		and #packs == 0
 	then
 		return
 	end
@@ -239,6 +360,9 @@ function StoreUI.Init()
 				end
 			end)
 		end
+	end
+	if #packs > 0 then
+		buildCoinPacks(panel, packs, 6)
 	end
 
 	-- Prompt result card. Cosmetic only: Purchases.luau grants on the server.
