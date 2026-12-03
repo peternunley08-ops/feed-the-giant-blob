@@ -342,6 +342,11 @@ local function onGate(player: Player, index: number)
 	run.nextGate = nextGate
 end
 
+-- True while a lap is armed or running, so other systems (world travel) leave the character alone.
+function SkyLap.IsBusy(player: Player): boolean
+	return pending[player] ~= nil or runs[player] ~= nil
+end
+
 function SkyLap.Init()
 	local map = workspace:FindFirstChild("Map")
 	buildCourse(map or workspace)

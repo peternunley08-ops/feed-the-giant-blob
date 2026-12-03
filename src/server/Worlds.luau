@@ -1,6 +1,7 @@
 --!strict
 -- Worlds server service (issue #301): sequential coin-gate unlocks saved through PlayerData,
 -- rate-limited via RemoteGuard, and server-enforced zone boundaries for locked worlds.
+-- Travel panel (issue #333): Go to any owned world; the server checks and moves the character.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,13 +10,16 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local GroundSnap = require(ReplicatedStorage.Shared.GroundSnap)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local WorldMath = require(ReplicatedStorage.Shared.WorldMath)
+local Blobs = require(script.Parent.Blobs)
 local PlayerData = require(script.Parent.PlayerData)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 local SafeTick = require(script.Parent.SafeTick)
+local SkyLap = require(script.Parent.SkyLap)
 
 local settings = Config.Worlds
 local Worlds = {}
 local gateCFrames: { [number]: CFrame } = {}
+local lastTravel: { [Player]: number } = {}
 
 local function livingRoot(player: Player): BasePart?
 	local character = player.Character
@@ -74,6 +78,64 @@ local function tryBuy(player: Player, worldId: string)
 	PlayerData.Save(player)
 end
 
+-- Ground point and facing for a trip: Spawn is the player's own plot spawn; other worlds land
+-- just inside their gate.
+-- shortcut: lands at the gate (server-snapped ground; hills are client-built), not the summit;
+-- add per-world server spawn pads if players want to arrive on top.
+local function travelTarget(player: Player, index: number): (Vector3?, Vector3?)
+	if index == 1 then
+		local plot = Blobs.PlotOf(player)
+		if not plot then
+			return nil, nil
+		end
+		local ground = plot.spawn.Position + Vector3.yAxis * (plot.spawn.Size.Y / 2)
+		local toBlob = (plot.blobCenter - ground) * Vector3.new(1, 0, 1)
+		return ground, if toBlob.Magnitude > 0.1 then toBlob else plot.spawn.CFrame.LookVector
+	end
+	local gate = gateCFrames[index]
+	if not gate then
+		return nil, nil
+	end
+	local inside = gate * CFrame.new(0, settings.TravelLiftStuds, settings.TravelInsideStuds)
+	return inside.Position, -gate.LookVector
+end
+
+local function tryTravel(player: Player, worldId: string)
+	local data = PlayerData.Get(player)
+	local root = livingRoot(player)
+	local character = player.Character
+	-- A Sky Lap run owns the character until it ends.
+	if not data or not root or not character or SkyLap.IsBusy(player) then
+		return
+	end
+	local now = os.clock()
+	local ok, _, index = WorldMath.CanTravel(
+		data.UnlockedWorld,
+		worldId,
+		now - (lastTravel[player] or -math.huge),
+		settings.TravelCooldownSeconds
+	)
+	if not ok or not index then
+		return
+	end
+	local ground, look = travelTarget(player, index)
+	if not ground or not look then
+		return
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local seat = humanoid and humanoid.SeatPart
+	if humanoid and seat then
+		humanoid.Sit = false
+		local weld = seat:FindFirstChild("SeatWeld")
+		if weld then
+			weld:Destroy()
+		end
+	end
+	lastTravel[player] = now
+	root.AssemblyLinearVelocity = Vector3.zero
+	Blobs.StandAt(character, ground, look)
+end
+
 local function enforceZones()
 	for _, player in Players:GetPlayers() do
 		local root = livingRoot(player)
@@ -103,6 +165,12 @@ function Worlds.Init()
 	RemoteGuard.On(RemoteNames.BuyWorld, settings.RateLimit, function(worldId: any, ...: any)
 		return select("#", ...) == 0 and typeof(worldId) == "string"
 	end, tryBuy)
+	RemoteGuard.On(RemoteNames.TravelWorld, settings.RateLimit, function(worldId: any, ...: any)
+		return select("#", ...) == 0 and typeof(worldId) == "string"
+	end, tryTravel)
+	Players.PlayerRemoving:Connect(function(player)
+		lastTravel[player] = nil
+	end)
 
 	PlayerData.ProfileLoaded:Connect(publish)
 	for _, player in Players:GetPlayers() do

@@ -31,6 +31,8 @@ BlobDex.Init()
 PlotSigns.Init()
 -- Settings panel (issue #275): gear button with saved volume sliders and Reduced Motion.
 require(script.Parent.SettingsUI).Init()
+-- Worlds travel panel (issue #333): Go to any owned world from the dock More list.
+require(script.Parent.WorldTravelUI).Init()
 -- Daily Task Board (issue #298): 3 daily tasks + free egg + active goal tracker.
 require(script.Parent.TaskBoardUI).Init()
 

@@ -83,6 +83,29 @@ return function()
 	assert(idx4 == 4 and w4 and w4.Id == "CandyCliffs", "next from 3 is Candy Cliffs")
 	assert(idxEnd == nil and wEnd == nil, "no next world past Candy Cliffs")
 
+	-- Travel panel (issue #333): owned worlds only, known ids only, one trip per cooldown.
+	local cooldown = Config.Worlds.TravelCooldownSeconds
+	ok, reason, extra = WorldMath.CanTravel(1, "Spawn", math.huge, cooldown)
+	assert(ok and reason == "ok" and extra == 1, "Spawn is always owned")
+	ok, reason, extra = WorldMath.CanTravel(3, "SkyIslands", cooldown, cooldown)
+	assert(ok and extra == 2, "owned earlier world, cooldown just over")
+	ok, reason = WorldMath.CanTravel(2, "HillsideLodge", math.huge, cooldown)
+	assert(not ok and reason == "locked", "unowned world rejected")
+	ok, reason = WorldMath.CanTravel(99, "Nowhere", math.huge, cooldown)
+	assert(not ok and reason == "unknown", "unknown id rejected")
+	ok, reason = WorldMath.CanTravel(4, 42, math.huge, cooldown)
+	assert(not ok and reason == "unknown", "non-string id rejected")
+	ok, reason = WorldMath.CanTravel(4, "CandyCliffs", cooldown - 0.1, cooldown)
+	assert(not ok and reason == "cooldown", "too soon after the last trip")
+	ok, reason = WorldMath.CanTravel(4, "CandyCliffs", 0 / 0, cooldown)
+	assert(not ok and reason == "cooldown", "NaN elapsed time rejected")
+	for index = 2, WorldMath.Count() do
+		local id = (WorldMath.ByIndex(index) :: WorldMath.WorldEntry).Id
+		local gate = assert(WorldMath.GateCFrame(id), id .. " has a gate to travel to")
+		local landing = gate * CFrame.new(0, 0, Config.Worlds.TravelInsideStuds)
+		assert(WorldMath.ZoneIndexAt(landing.Position) == index, id .. " travel lands in its zone")
+	end
+
 	-- Zone checks and gate clearances (standing at each gate is outside its locked zone).
 	assert(WorldMath.ZoneIndexAt(Vector3.zero) == 1, "plaza is Spawn")
 	assert(WorldMath.ZoneIndexAt(Config.Season.Islands.Deck.Center) == 2, "deck is Sky Islands")
