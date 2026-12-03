@@ -71,17 +71,19 @@ local function activeTaskKind(): string?
 	return if typeof(row) == "table" and typeof(row.id) == "string" then TASK_KINDS[row.id] else nil
 end
 
-local function pickTarget(cash: number): Vector3?
-	if player:GetAttribute("GoalArrow") == false or player:GetAttribute("BlobGuideActive") then
+local function pickTarget(cash: number, at: Vector3): Vector3?
+	-- The tutorial draws its own beam, and goals live on the home map, so stay hidden otherwise.
+	-- TutorialDone == true also waits for the attribute to replicate on join.
+	if
+		player:GetAttribute("GoalArrow") == false
+		or player:GetAttribute("BlobGuideActive")
+		or player:GetAttribute("TutorialDone") ~= true
+		or WorldMath.ZoneIndexAt(at) ~= 1
+	then
 		return nil
 	end
 	local unlocked = WorldMath.SanitizeUnlocked(player:GetAttribute("UnlockedWorld"))
-	local id = BlobGuideMath.GoalId(
-		player:GetAttribute("TutorialDone") == true,
-		unlocked,
-		cash,
-		activeTaskKind()
-	)
+	local id = BlobGuideMath.GoalId(true, unlocked, cash, activeTaskKind())
 	if not id then
 		return nil
 	end
@@ -103,11 +105,11 @@ function GoalArrow.Init()
 
 	RunService.RenderStepped:Connect(function()
 		local now = os.clock()
-		if now >= nextPick then
-			nextPick = now + GUIDE.ArrowPickSeconds
-			target = pickTarget(cashValue.Value)
-		end
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if now >= nextPick and root and root:IsA("BasePart") then
+			nextPick = now + GUIDE.ArrowPickSeconds
+			target = pickTarget(cashValue.Value, root.Position)
+		end
 		local goal = target
 		-- HasArrived also covers standing right on the goal (no direction to point).
 		if
@@ -127,7 +129,9 @@ function GoalArrow.Init()
 			+ flat * GUIDE.ArrowAheadStuds
 			+ Vector3.new(0, GUIDE.ArrowHeightStuds + bounce, 0)
 		arrow:PivotTo(CFrame.lookAt(at, at + flat))
-		arrow.Parent = workspace
+		if arrow.Parent ~= workspace then
+			arrow.Parent = workspace
+		end
 	end)
 end
 
