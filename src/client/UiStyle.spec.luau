@@ -184,6 +184,19 @@ return function()
 	assertHudClear(1024, 768, true, 286, 180)
 	assertHudClear(1280, 720, false)
 	assertHudClear(900, 500, false)
+	assertHudClear(1920, 1080, false)
+
+	-- Wide screens: coins + POP share one top row; the quest sits top-right with Next world under it.
+	local wide = UiStyle.RightHudLayout(1280, 720)
+	assert(
+		wide.coins.top < wide.pop.top + wide.pop.height
+			and wide.pop.top < wide.coins.top + wide.coins.height,
+		"coins and POP share a row"
+	)
+	assert(
+		wide.tracker.top == Config.Ui.HudTopPx and wide.nextWorld.top > wide.tracker.top,
+		"quest top-right, Next world under it"
+	)
 
 	assertDropOddsClear(1920, 1024, false)
 	assertDropOddsClear(1280, 664, false)

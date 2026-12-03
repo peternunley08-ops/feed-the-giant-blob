@@ -134,27 +134,6 @@ function BlobGuideMath.WorldCards(
 	return cards
 end
 
--- Goal arrow (issue #335): the place id the arrow points at, or nil for no arrow.
--- Tutorial first, then a world gate the player can afford, then a feed/pop task at home.
-function BlobGuideMath.GoalId(
-	tutorialDone: boolean,
-	unlocked: number,
-	cash: number,
-	taskKind: string?
-): string?
-	if not tutorialDone then
-		return "MyBlob"
-	end
-	local _, nextWorld = WorldMath.NextWorld(unlocked)
-	if nextWorld and WorldMath.NeedMore(nextWorld.Price, cash) == 0 then
-		return nextWorld.Id
-	end
-	if taskKind == "feed" or taskKind == "pop" then
-		return "MyBlob"
-	end
-	return nil
-end
-
 function BlobGuideMath.TargetPosition(
 	id: string,
 	unlocked: number,

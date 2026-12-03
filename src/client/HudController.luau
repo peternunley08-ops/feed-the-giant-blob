@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
 local player = Players.LocalPlayer
 local HudController = {}
@@ -181,25 +182,19 @@ function HudController.Init()
 		local body = HudController.FindBlob(player)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		local prompt = findAvailablePopPrompt(body and body.Parent, root)
-		if not prompt then
-			return
-		end
-		local began = pcall(function()
-			prompt:InputHoldBegin()
-		end)
-		if not began then
+		local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+		local popNow = remotes and remotes:FindFirstChild(RemoteNames.PopNow)
+		if
+			not findAvailablePopPrompt(body and body.Parent, root)
+			or not popNow
+			or not popNow:IsA("RemoteEvent")
+		then
 			return
 		end
 		isPopHolding = true
-		-- Give the prompt's hold update time to dispatch Triggered.
-		task.delay(prompt.HoldDuration + Config.PopPromptHoldGraceSeconds, function()
+		popNow:FireServer()
+		task.delay(Config.PopPromptHoldGraceSeconds, function()
 			isPopHolding = false
-			if prompt.Parent then
-				pcall(function()
-					prompt:InputHoldEnd()
-				end)
-			end
 		end)
 	end
 	popButton.Activated:Connect(requestPop)
@@ -238,7 +233,7 @@ function HudController.Init()
 	padBillboard.Parent = playerGui
 	local padPop = worldPop:Clone()
 	padPop.Visible = true
-	padPop.Text = "Hold E / tap to POP!"
+	padPop.Text = "POP!"
 	padPop.Font = Enum.Font.GothamBold
 	padPop.TextSize = 15
 	padPop.TextColor3 = HUD_INK
@@ -358,7 +353,7 @@ function HudController.Init()
 					else "Click to POP!"
 			else
 				caption.Text = if ready
-					then "FULL - POP ME!"
+					then "Full! Go to POP pad"
 					elseif nearBurst then "About to burst!  " .. barLabel
 					else "POP  " .. barLabel
 			end
@@ -379,7 +374,10 @@ function HudController.Init()
 					and typeof(tierNow) == "number"
 				then Config.BlobTiers[tierNow]
 				else nil
-			worldText.Text = if showPlotLabel then "Your plot" else tierName or caption.Text
+			-- One POP call to action (HUD + pad button); the label over the blob just says Full.
+			worldText.Text = if showPlotLabel
+				then "Your plot"
+				else tierName or (if ready then "Full!" else caption.Text)
 			worldText.TextColor3 = if ready and tierName == nil
 				then Color3.fromRGB(255, 211, 65)
 				else Color3.new(1, 1, 1)

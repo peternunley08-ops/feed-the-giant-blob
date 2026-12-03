@@ -24,12 +24,7 @@ local MOOD_STYLES: { [Mood]: MoodStyle? } = {
 		fg = Color3.fromRGB(38, 26, 62),
 		stroke = false,
 	},
-	Ready = {
-		text = "FULL - POP ME!",
-		bg = Color3.fromRGB(255, 211, 65),
-		fg = Color3.fromRGB(38, 26, 62),
-		stroke = false,
-	},
+	Ready = nil, -- the HUD and the pad already say POP; a third label was noise
 	Sleepy = {
 		text = "Zzz - feed me!",
 		bg = Color3.fromRGB(72, 66, 128),
@@ -166,9 +161,7 @@ function BlobMoodBubble.Present(bubble: MoodBubble, body: BasePart, mood: Mood, 
 	if not style then
 		return
 	end
-	if mood == "Ready" then
-		bubble.scale.Scale = 1 + math.sin(now * 8) * 0.08
-	elseif mood == "Sleepy" then
+	if mood == "Sleepy" then
 		bubble.scale.Scale = 0.96 + math.sin(now * 2.5) * 0.04
 	else
 		bubble.scale.Scale = 1

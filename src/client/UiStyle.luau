@@ -291,9 +291,53 @@ function UiStyle.RightHudLayout(viewportW: number, viewportH: number)
 	local function pill(width: number, top: number, height: number): PanelRect
 		return { left = right - width, top = top, width = width, height = height }
 	end
-	local coins = pill(Settings.HudPillWidthPx, Settings.HudTopPx, Settings.HudCoinHeightPx)
-	local pop =
-		pill(Settings.HudPillWidthPx, coins.top + coins.height + gap, Settings.CloseButtonPx)
+	local top = Settings.HudTopPx
+	local pillW = Settings.HudPillWidthPx
+	local trackerLeft = right - Settings.HudProgressWidthPx
+	local rowW = 2 * pillW + gap
+	-- Clear the widest left dock (touch grid or PC block), whichever device this is.
+	local dockClear = math.max(
+		UiStyle.DockLayout(w, h, true).clearLeft,
+		UiStyle.DockLayout(w, h, false).clearLeft
+	)
+	local rowMaxLeft = trackerLeft - gap - rowW
+	-- Short landscape puts the utility stack beside the quest column; it must stay under the row.
+	local besideStackTop = h
+		- Settings.RightStackEdgePx
+		- utilityHeight(
+			Settings.RightStackCompactGapPx,
+			Settings.FriendChipCompactHeightPx,
+			Settings.InviteToastCompactHeightPx
+		)
+	if
+		w >= Settings.DockLandscapeWidthPx
+		and dockClear <= rowMaxLeft
+		and top + Settings.CloseButtonPx + gap <= besideStackTop
+	then
+		-- Wide screens: coins + POP in one row along the top (centred, kept between the dock and
+		-- the quest column); quest tracker and Next world stack in the top-right corner.
+		local rowLeft = math.clamp(math.floor((w - rowW) * 0.5), dockClear, rowMaxLeft)
+		local rowH = Settings.CloseButtonPx
+		local coinH = Settings.HudCoinHeightPx
+		local tracker = pill(Settings.HudProgressWidthPx, top, Settings.HudTrackerHeightPx)
+		return {
+			coins = {
+				left = rowLeft,
+				top = top + math.floor((rowH - coinH) * 0.5),
+				width = pillW,
+				height = coinH,
+			},
+			pop = { left = rowLeft + pillW + gap, top = top, width = pillW, height = rowH },
+			tracker = tracker,
+			nextWorld = pill(
+				Settings.HudProgressWidthPx,
+				tracker.top + tracker.height + gap,
+				Settings.HudWorldHeightPx
+			),
+		}
+	end
+	local coins = pill(pillW, top, Settings.HudCoinHeightPx)
+	local pop = pill(pillW, coins.top + coins.height + gap, Settings.CloseButtonPx)
 	local progressTop = pop.top + pop.height + gap
 	if w < Settings.DockLandscapeWidthPx then
 		local stackHeight = utilityHeight(
@@ -375,7 +419,9 @@ function UiStyle.TopBannerLayout(w: number, h: number, touch: boolean): PanelRec
 		then w - Settings.RightStackEdgePx
 		else hud.tracker.left - Settings.HudGapPx
 	local width = math.max(0, math.min(Settings.HudBannerMaxWidthPx, right - left))
-	local top = if narrow
+	-- Banners sit under the coin row: on narrow screens, and on wide ones where it runs along the top.
+	local rowOnTop = hud.pop.left + hud.pop.width <= hud.tracker.left
+	local top = if narrow or rowOnTop
 		then hud.pop.top + hud.pop.height + Settings.HudGapPx
 		else Settings.BannerTopPx
 	local stack = UiStyle.RightStackLayout(w, h)

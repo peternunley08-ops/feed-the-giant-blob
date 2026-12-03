@@ -24,6 +24,8 @@ local Referrals = require(script.Parent.Referrals)
 local Wardrobe = require(script.Parent.Wardrobe)
 local WeeklyLimited = require(script.Parent.WeeklyLimited)
 local BlobPass = require(script.Parent.BlobPass)
+local RemoteGuard = require(script.Parent.RemoteGuard)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
 type Plot = {
 	model: Model,
@@ -431,7 +433,7 @@ local function spawnBlob(player: Player, template: Model, previousPlot: Plot?)
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "BlobPopPrompt"
-	prompt.ActionText = "Hold E / tap to POP!"
+	prompt.ActionText = "POP!"
 	prompt.HoldDuration = Config.PopPromptHoldSeconds
 	prompt.Style = Enum.ProximityPromptStyle.Custom
 	-- The prompt sits on the PopButton beside the blob; the range still reaches the spawn pad.
@@ -679,6 +681,16 @@ function Blobs.Init()
 			end
 		end
 	end
+
+	-- Same checks as the prompt (ready, owner, within PopPromptRange of the pad) in pop().
+	RemoteGuard.On(RemoteNames.PopNow, 2, function(...: any): boolean
+		return select("#", ...) == 0
+	end, function(player: Player)
+		local blob = blobs[player]
+		if blob then
+			pop(player, blob, player)
+		end
+	end)
 
 	Players.PlayerRemoving:Connect(function(player)
 		recentPops[player] = nil

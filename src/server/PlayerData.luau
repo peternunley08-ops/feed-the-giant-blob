@@ -84,7 +84,7 @@ export type Data = {
 	MusicVolume: number,
 	SfxVolume: number,
 	ReducedMotion: boolean,
-	GoalArrow: boolean, -- Settings toggle for the goal arrow (issue #335)
+	WorldArrow: boolean, -- Settings toggle for the arrow to the next world gate (off by default)
 	-- First-join starter blob look (issue #300): "" until picked (returning saves get Lime, their old green).
 	StarterBlob: string,
 	-- Worlds (issue #301): highest unlocked world index (1 = Spawn, 2 = Sky Islands, 3 = Hillside Lodge).
@@ -186,7 +186,7 @@ local TEMPLATE: Data = {
 	MusicVolume = Config.Music.Volume,
 	SfxVolume = Config.Settings.SfxDefault,
 	ReducedMotion = false,
-	GoalArrow = true,
+	WorldArrow = false,
 	StarterBlob = "",
 	UnlockedWorld = 1,
 	DailyTasks = {
