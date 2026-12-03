@@ -110,6 +110,8 @@ require(script.Parent.Worlds).Init()
 require(script.Parent.TaskBoard).Init()
 -- Blob Pass (issue #302): free + premium season track with server-only XP and claims.
 require(script.Parent.BlobPass).Init()
+-- Plaza bell (issue #335): free cosmetic sparkle, reach + cooldown checked here.
+require(script.Parent.MapBell).Init()
 
 if RunService:IsStudio() then
 	require(script.Parent.StudioTestHooks).Init()

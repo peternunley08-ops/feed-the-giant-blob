@@ -37,6 +37,8 @@ require(script.Parent.WorldTravelUI).Init()
 require(script.Parent.TaskBoardUI).Init()
 -- Goal arrow (issue #335): cyan 3D arrow pointing at the current goal (Settings toggle).
 task.spawn(require(script.Parent.GoalArrow).Init)
+-- Picture boards + plaza props (issue #335); waits for the world gates, so it runs on its own thread.
+task.spawn(require(script.Parent.MapBoards).Init)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
