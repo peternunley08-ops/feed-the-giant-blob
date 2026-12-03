@@ -1909,7 +1909,7 @@ local Config = {
 			StartName = "Race Start",
 			StartAction = "Start race",
 			StartOffset = Vector3.new(-15.5, 0, 0),
-			MinSeconds = 1.5, -- faster than running there = not a real run
+			MinSeconds = 0.8, -- shortcut: blocks teleport-only finishes, not track-skipping; add a waypoint if it matters
 			MaxSeconds = 20,
 		}),
 		-- Keep both -Z corners clear: Bubble Lagoon (#332) and its spare twin corner.

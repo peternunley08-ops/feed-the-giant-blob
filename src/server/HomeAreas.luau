@@ -86,7 +86,7 @@ function HomeAreas.Init()
 				cfg.Race.StartAction,
 				groundAt(HomeAreasLayout.baseCFrame(area) * cfg.Race.StartOffset, surfaces),
 				0,
-				"CoinBag",
+				"Notice", -- no coin sound: starting pays nothing
 				startRace
 			)
 		end
