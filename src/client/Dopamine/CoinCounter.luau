@@ -4,7 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
+local NumberFormatter = require(ReplicatedStorage.Shared.NumberFormatter)
 local PopImpact = require(script.Parent.PopImpact)
 local Settings = Config.Dopamine
 local CoinCounter = {}
@@ -39,7 +39,8 @@ end
 function CoinCounter.Bind(label: TextLabel, cash: IntValue)
 	local shown = cash.Value
 	local function draw()
-		label.Text = "Coins  " .. MegaPopMath.Commas(math.round(shown))
+		-- Full commas up to 999,999 (fits the pill); 2.4M-style above, so huge balances never overflow.
+		label.Text = "Coins  " .. NumberFormatter.Compact(math.round(shown), 1e6)
 	end
 	draw()
 
