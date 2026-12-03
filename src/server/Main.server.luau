@@ -80,6 +80,7 @@ SnackStand.Init()
 -- After SnackStand, Weather and LiveOps: publishes each player's BoostsJson for the HUD.
 require(script.Parent.BonusSources).Init()
 require(script.Parent.VillageStalls).Init()
+require(script.Parent.HomeAreas).Init()
 require(script.Parent.Wardrobe).Init()
 require(script.Parent.WeeklyLimited).Init()
 require(script.Parent.RedeemCodes).Init()

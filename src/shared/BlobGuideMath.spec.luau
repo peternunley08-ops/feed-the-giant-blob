@@ -36,8 +36,12 @@ return function()
 		offSeason[2].status == "unlocked" and offSeason[3].status == "ready",
 		"off-season progress"
 	)
-	assert(#BlobGuideMath.KeyPlaces(false) == 2, "off-season has My Blob + Plaza")
-	assert(#BlobGuideMath.KeyPlaces(true) == 5, "holiday season has 5 key places")
+	local areas = #Config.HomeAreas.List
+	assert(#BlobGuideMath.KeyPlaces(false) == 2 + areas, "off-season: My Blob, Plaza, home areas")
+	assert(#BlobGuideMath.KeyPlaces(true) == 5 + areas, "holiday: 5 key places + home areas")
+	local first = Config.HomeAreas.List[1]
+	local areaPos, areaLabel = BlobGuideMath.TargetPosition(first.Id, 1, nil)
+	assert(areaPos and areaLabel == first.Name, "home areas are guide targets")
 
 	for _, christmas in { true, false } do
 		local locked = BlobGuideMath.WorldCards(2, 20000, christmas)[4]
