@@ -178,7 +178,7 @@ function BubbleLagoon.build(parentFolder: Folder, ground: Instance?)
 	local shore = B.disc(base, -skirt, 0.55 + skirt, outerR * 2, SAND_OUTER)
 	shore.CanCollide = true
 	if holiday then
-		B.disc(base, 0.32, 0.2, outerR * 2.03, SNOW, Enum.Material.Snow)
+		B.disc(base, 0.55, 0.1, outerR * 2.03, SNOW, Enum.Material.Snow)
 	end
 	local bed = B.disc(base, 0.55, 0.2, (outerR - 2.1) * 2, LAGOON_BED)
 	bed.CanCollide = true
@@ -248,9 +248,7 @@ function BubbleLagoon.build(parentFolder: Folder, ground: Instance?)
 	-- Coral-like rounded rock clusters nestled around the shallow lagoon ring.
 	for _, cluster in CORAL_CLUSTERS do
 		local at = base * CFrame.new(cluster.x, 0.75, cluster.z) * CFrame.Angles(0, cluster.yaw, 0)
-		local main =
-			B.part(Ball, Vector3.new(4.4, 2.6, 3.8), at * CFrame.new(0, 0.85, 0), cluster.main)
-		main.CanCollide = true
+		B.part(Ball, Vector3.new(4.4, 2.6, 3.8), at * CFrame.new(0, 0.85, 0), cluster.main)
 		B.part(Ball, Vector3.new(2.5, 3.2, 2.5), at * CFrame.new(-1.5, 1.3, 0.6), cluster.tip)
 		B.part(Ball, Vector3.new(2.1, 2.5, 2.1), at * CFrame.new(1.6, 1.0, -0.5), cluster.main)
 		B.part(Ball, Vector3.new(1.7, 1.5, 1.7), at * CFrame.new(0.4, 2.0, 0.8), cluster.tip)
