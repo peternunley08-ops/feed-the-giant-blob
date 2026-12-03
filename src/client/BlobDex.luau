@@ -77,7 +77,7 @@ local function rewardText(
 end
 
 function BlobDex.Init()
-	local panel = StoreUI.CreatePanel("Blob-dex", "blue")
+	local panel = StoreUI.CreatePanel("Blob-dex", "blue", "Blobdex")
 	if not panel then
 		return
 	end
@@ -209,11 +209,8 @@ function BlobDex.Init()
 		local unlocked = readSet("DexCellsJson")
 		local rows = readSet("DexRowsJson")
 		local cols = readSet("DexColsJson")
-		title.Text = string.format(
-			"Blob-dex  %d/%d",
-			player:GetAttribute("DexUnlockedCount") or 0,
-			cellCount
-		)
+		title.Text =
+			string.format("Blobdex  %d/%d", player:GetAttribute("DexUnlockedCount") or 0, cellCount)
 		local lucky = player:GetAttribute("LuckyMeter") :: number? or 0
 		local guaranteed = lucky >= Config.LuckyMeterPops
 		fill.Size = UDim2.fromScale(math.clamp(lucky / Config.LuckyMeterPops, 0, 1), 1)

@@ -141,7 +141,7 @@ function BabiesUI.Init()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 20
 	gui.Parent = playerGui
-	local toggle = row(gui, "Babies", 34, true) :: TextButton
+	local toggle = row(gui, "My Blobs", 34, true) :: TextButton
 	local hud = Startup.Wait(playerGui, "BlobHUD", "BabiesUI")
 	if hud and hud:IsA("ScreenGui") then
 		UiStyle.DockMenu(hud, toggle, "Babies", "pink")
@@ -175,7 +175,7 @@ function BabiesUI.Init()
 	padding.PaddingRight = UDim.new(0, 12)
 	padding.Parent = panel
 	list(panel)
-	local header = UiStyle.Header(panel, "Babies", "pink", function()
+	local header = UiStyle.Header(panel, "My Blobs", "pink", function()
 		panel.Visible = false
 	end)
 	header.LayoutOrder = -1
@@ -194,7 +194,7 @@ function BabiesUI.Init()
 	end
 	row(
 		panel,
-		("Babies Dex\nFree every %gth POP!\n%s"):format(
+		("Blob Collection\nFree every %gth POP!\n%s"):format(
 			Config.EggEveryPops,
 			table.concat(odds, " · ")
 		),
@@ -546,7 +546,7 @@ function BabiesUI.Init()
 				task.delay(0.25, function()
 					if reveal == card then
 						SoundFx.Play("BabySqueak")
-						card.Text = ("★ New Baby! %s (%s) ★\n%s"):format(
+						card.Text = ("★ New Blob! %s (%s) ★\n%s"):format(
 							baby,
 							rarity.Id,
 							stats(rarity)
