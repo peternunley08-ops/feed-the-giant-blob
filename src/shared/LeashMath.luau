@@ -2,6 +2,8 @@
 -- Pure math for leashed Blob Babies (issue #244): formation spots, orbit spots, smoothing,
 -- home/away decision and far-away culling. Client visuals only; nothing here touches the server.
 
+local FormationMath = require(script.Parent.FormationMath)
+
 local LeashMath = {}
 
 local EPSILON = 1e-4
@@ -28,8 +30,11 @@ function LeashMath.followTarget(
 	local flat = Vector3.new(look.X, 0, look.Z)
 	local forward = if flat.Magnitude > EPSILON then flat.Unit else Vector3.new(0, 0, -1)
 	local right = forward:Cross(Vector3.yAxis)
-	local lateral = (index - (count + 1) / 2) * sideSpacing
-	return rootPos - forward * followDistance + right * lateral + Vector3.new(0, floatOffset, 0)
+	local lateral, back = FormationMath.Spot(index, count, sideSpacing)
+	return rootPos
+		- forward * (followDistance + back)
+		+ right * lateral
+		+ Vector3.new(0, floatOffset, 0)
 end
 
 -- Offset from the blob Body centre for pet `index` of `count` circling it with a small hop.
