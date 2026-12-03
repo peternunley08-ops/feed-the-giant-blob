@@ -132,7 +132,7 @@ function HudController.Init()
 	coins.Position = UDim2.fromScale(0.5, (1 - Config.Ui.LipShare) * 0.5)
 	coins.Size = UDim2.fromScale(0.86, 0.66)
 	local coinsLimit = Instance.new("UITextSizeConstraint")
-	coinsLimit.MaxTextSize = 18
+	coinsLimit.MaxTextSize = UiStyle.Scaled(18, UiStyle.CurrentScale())
 	coinsLimit.MinTextSize = 11
 	coinsLimit.Parent = coins
 
@@ -154,6 +154,16 @@ function HudController.Init()
 	if stripes and stripes:IsA("GuiObject") then
 		UiStyle.Round(stripes) -- keep the burst stripes inside the rounded fill
 	end
+	-- Tick where the burst zone starts (the same threshold that turns on the pressure stripes).
+	local burstTick = Instance.new("Frame")
+	burstTick.Name = "BurstTick"
+	burstTick.AnchorPoint = Vector2.new(0.5, 0)
+	burstTick.Position = UDim2.fromScale(Config.Dopamine.PressureStarts, 0.12)
+	burstTick.Size = UDim2.new(0, 3, 0.76, 0)
+	burstTick.BackgroundColor3 = UiStyle.Cream
+	burstTick.BorderSizePixel = 0
+	burstTick.ZIndex = 2
+	burstTick.Parent = meter
 	local caption = HudController.Label(meter, "")
 	caption.Font = UiStyle.Font
 	caption.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -162,7 +172,7 @@ function HudController.Init()
 	caption.TextStrokeColor3 = UiStyle.Ink
 	caption.TextStrokeTransparency = 0
 	local captionLimit = Instance.new("UITextSizeConstraint")
-	captionLimit.MaxTextSize = 18
+	captionLimit.MaxTextSize = UiStyle.Scaled(18, UiStyle.CurrentScale())
 	captionLimit.MinTextSize = 11
 	captionLimit.Parent = caption
 	local pulseScale = Instance.new("UIScale")
@@ -360,10 +370,11 @@ function HudController.Init()
 					then "Tap to POP!"
 					else "Click to POP!"
 			else
+				-- Short words fit at full size; the "!" and the tick mark the burst zone without colour.
 				caption.Text = if ready
-					then "Full! Go to POP pad"
-					elseif nearBurst then "About to burst!  " .. barLabel
-					else "POP  " .. barLabel
+					then "FULL! Pop pad"
+					elseif nearBurst then "Almost! " .. barLabel
+					else "POP " .. barLabel
 			end
 			caption.TextColor3 = Color3.new(1, 1, 1)
 			caption.TextStrokeTransparency = if ready then 0 else 0.25

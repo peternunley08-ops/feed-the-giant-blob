@@ -66,6 +66,30 @@ end
 
 local UiStyle = {}
 
+-- PC-only HUD scale: 1 at 1280x720, up to HudScaleMax on big windows, never below 1.
+-- Mobile and gamepad keep 1. `pc` is a parameter so layouts stay testable.
+function UiStyle.HudScale(viewportW: number, viewportH: number, pc: boolean?): number
+	local isPc = if pc ~= nil
+		then pc
+		else UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+	if not isPc or viewportW <= 0 or viewportH <= 0 then
+		return 1
+	end
+	return math.clamp(math.min(viewportW / 1280, viewportH / 720), 1, Settings.HudScaleMax)
+end
+
+-- HUD scale for the current window (1 until a camera exists).
+function UiStyle.CurrentScale(): number
+	local camera = workspace.CurrentCamera
+	local size = if camera then camera.ViewportSize else Vector2.zero
+	return UiStyle.HudScale(size.X, size.Y)
+end
+
+-- Scale a pixel size, rounded so text caps and tiles stay on whole pixels.
+function UiStyle.Scaled(px: number, scale: number): number
+	return math.floor(px * scale + 0.5)
+end
+
 UiStyle.Ink = INK
 UiStyle.Cream = Color3.fromHex("FFF8EA")
 UiStyle.Font = Enum.Font.FredokaOne
@@ -209,7 +233,8 @@ function UiStyle.Candy(button: TextButton, kind: string)
 	face.TextStrokeColor3 = INK
 	paintFace(face, kind)
 	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 18
+	-- shortcut: cap is set once at build time; rebuild on resize if windows change a lot.
+	limit.MaxTextSize = UiStyle.Scaled(18, UiStyle.CurrentScale())
 	limit.MinTextSize = 14
 	limit.Parent = face
 	face.Text = button.Text
@@ -252,7 +277,9 @@ function UiStyle.DockLayout(viewportW: number, viewportH: number, touch: boolean
 			clearLeft = left + width + gap,
 		}
 	end
-	local cell = Settings.DockTilePx
+	local scale = UiStyle.HudScale(viewportW, viewportH)
+	local cell = UiStyle.Scaled(Settings.DockTilePx, scale)
+	gap = UiStyle.Scaled(gap, scale)
 	local columnHeight = dockSpan(DOCK_SLOT_COUNT, cell, gap)
 	local availH = h - Settings.DockPcChatClearPx
 	-- Short PC windows keep the dock to two rows to free space for bottom-left chat.
@@ -286,14 +313,18 @@ end
 function UiStyle.RightHudLayout(viewportW: number, viewportH: number)
 	local w = if viewportW > 0 then viewportW else 1280
 	local h = if viewportH > 0 then viewportH else 720
+	local s = UiStyle.HudScale(w, h)
+	local function S(px: number): number
+		return UiStyle.Scaled(px, s)
+	end
 	local right = w - Settings.RightStackEdgePx
-	local gap = Settings.HudGapPx
+	local gap = S(Settings.HudGapPx)
 	local function pill(width: number, top: number, height: number): PanelRect
 		return { left = right - width, top = top, width = width, height = height }
 	end
 	local top = Settings.HudTopPx
-	local pillW = Settings.HudPillWidthPx
-	local trackerLeft = right - Settings.HudProgressWidthPx
+	local pillW = S(Settings.HudPillWidthPx)
+	local trackerLeft = right - S(Settings.HudProgressWidthPx)
 	local rowW = 2 * pillW + gap
 	-- Clear the widest left dock (touch grid or PC block), whichever device this is.
 	local dockClear = math.max(
@@ -312,14 +343,14 @@ function UiStyle.RightHudLayout(viewportW: number, viewportH: number)
 	if
 		w >= Settings.DockLandscapeWidthPx
 		and dockClear <= rowMaxLeft
-		and top + Settings.CloseButtonPx + gap <= besideStackTop
+		and top + S(Settings.CloseButtonPx) + gap <= besideStackTop
 	then
 		-- Wide screens: coins + POP in one row along the top (centred, kept between the dock and
 		-- the quest column); quest tracker and Next world stack in the top-right corner.
 		local rowLeft = math.clamp(math.floor((w - rowW) * 0.5), dockClear, rowMaxLeft)
-		local rowH = Settings.CloseButtonPx
-		local coinH = Settings.HudCoinHeightPx
-		local tracker = pill(Settings.HudProgressWidthPx, top, Settings.HudTrackerHeightPx)
+		local rowH = S(Settings.CloseButtonPx)
+		local coinH = S(Settings.HudCoinHeightPx)
+		local tracker = pill(S(Settings.HudProgressWidthPx), top, S(Settings.HudTrackerHeightPx))
 		return {
 			coins = {
 				left = rowLeft,
@@ -330,14 +361,14 @@ function UiStyle.RightHudLayout(viewportW: number, viewportH: number)
 			pop = { left = rowLeft + pillW + gap, top = top, width = pillW, height = rowH },
 			tracker = tracker,
 			nextWorld = pill(
-				Settings.HudProgressWidthPx,
+				S(Settings.HudProgressWidthPx),
 				tracker.top + tracker.height + gap,
-				Settings.HudWorldHeightPx
+				S(Settings.HudWorldHeightPx)
 			),
 		}
 	end
-	local coins = pill(pillW, top, Settings.HudCoinHeightPx)
-	local pop = pill(pillW, coins.top + coins.height + gap, Settings.CloseButtonPx)
+	local coins = pill(pillW, top, S(Settings.HudCoinHeightPx))
+	local pop = pill(pillW, coins.top + coins.height + gap, S(Settings.CloseButtonPx))
 	local progressTop = pop.top + pop.height + gap
 	if w < Settings.DockLandscapeWidthPx then
 		local stackHeight = utilityHeight(
@@ -345,8 +376,8 @@ function UiStyle.RightHudLayout(viewportW: number, viewportH: number)
 			Settings.FriendChipHeightPx,
 			Settings.InviteToastHeightPx
 		)
-		local tail = Settings.HudTrackerHeightPx
-			+ Settings.HudWorldHeightPx
+		local tail = S(Settings.HudTrackerHeightPx)
+			+ S(Settings.HudWorldHeightPx)
 			+ 2 * gap
 			+ stackHeight
 			+ Settings.DropOddsPanelHeightPx
@@ -360,11 +391,12 @@ function UiStyle.RightHudLayout(viewportW: number, viewportH: number)
 	else
 		progressTop = math.max(progressTop, math.floor(h * Settings.HudProgressScale))
 	end
-	local tracker = pill(Settings.HudProgressWidthPx, progressTop, Settings.HudTrackerHeightPx)
+	local tracker =
+		pill(S(Settings.HudProgressWidthPx), progressTop, S(Settings.HudTrackerHeightPx))
 	local nextWorld = pill(
-		Settings.HudProgressWidthPx,
+		S(Settings.HudProgressWidthPx),
 		tracker.top + tracker.height + gap,
-		Settings.HudWorldHeightPx
+		S(Settings.HudWorldHeightPx)
 	)
 	return { coins = coins, pop = pop, tracker = tracker, nextWorld = nextWorld }
 end
@@ -372,9 +404,16 @@ end
 type HudSlot = "coins" | "pop" | "tracker" | "nextWorld"
 type TopbarSlot = HudSlot | "feedback"
 
-function UiStyle.TopbarHudLayout(width: number, height: number): { [TopbarSlot]: PanelRect }
+-- `scale` is the HUD scale: past HudScaleTopbarMin the status pills no longer fit the 44 px
+-- topbar, so only Feedback stays here and RightHudLayout draws the rest below it.
+function UiStyle.TopbarHudLayout(
+	width: number,
+	height: number,
+	scale: number?
+): { [TopbarSlot]: PanelRect }
 	local gap = Settings.HudGapPx
 	local rects: { [TopbarSlot]: PanelRect } = {}
+	local statusFits = (scale or 1) < Settings.HudScaleTopbarMin
 	if
 		height < Settings.TopbarMinHeightPx
 		or width < Settings.TopbarCoinWidthPx + Settings.TopbarPopWidthPx + 3 * gap
@@ -389,10 +428,19 @@ function UiStyle.TopbarHudLayout(width: number, height: number): { [TopbarSlot]:
 	local top = math.max(0, math.floor((height - pillH) * 0.5))
 
 	local slots = {
-		{ slot = "coins" :: TopbarSlot, width = Settings.TopbarCoinWidthPx },
-		{ slot = "pop" :: TopbarSlot, width = Settings.TopbarPopWidthPx },
-		{ slot = "tracker" :: TopbarSlot, width = Settings.TopbarTrackerWidthPx },
-		{ slot = "nextWorld" :: TopbarSlot, width = Settings.TopbarWorldWidthPx },
+		{
+			slot = "coins" :: TopbarSlot,
+			width = if statusFits then Settings.TopbarCoinWidthPx else 0,
+		},
+		{ slot = "pop" :: TopbarSlot, width = if statusFits then Settings.TopbarPopWidthPx else 0 },
+		{
+			slot = "tracker" :: TopbarSlot,
+			width = if statusFits then Settings.TopbarTrackerWidthPx else 0,
+		},
+		{
+			slot = "nextWorld" :: TopbarSlot,
+			width = if statusFits then Settings.TopbarWorldWidthPx else 0,
+		},
 		{
 			slot = "feedback" :: TopbarSlot,
 			width = math.min(Settings.TopbarFeedbackWidthPx, pillH),
@@ -400,6 +448,9 @@ function UiStyle.TopbarHudLayout(width: number, height: number): { [TopbarSlot]:
 	}
 	local left = gap
 	for _, entry in slots do
+		if entry.width <= 0 then
+			continue
+		end
 		if left + entry.width + gap > width then
 			break
 		end
@@ -433,12 +484,14 @@ local function topbar(parent: Instance): ScreenGui
 	return gui
 end
 
+local hudScaleNow = UiStyle.CurrentScale
+
 function UiStyle.TopbarHasStatus(): boolean
 	if not topbarGui then
 		return false
 	end
 	local size = topbarGui.AbsoluteSize
-	return UiStyle.TopbarHudLayout(size.X, size.Y).coins ~= nil
+	return UiStyle.TopbarHudLayout(size.X, size.Y, hudScaleNow()).coins ~= nil
 end
 
 function UiStyle.OnTopbarChanged(callback: () -> ()): RBXScriptConnection
@@ -449,7 +502,7 @@ function UiStyle.BindRightHud(gui: ScreenGui, item: GuiObject, slot: HudSlot)
 	local bar = topbar(assert(gui.Parent, "Parent the HUD before binding its status items"))
 	local function place()
 		local size = bar.AbsoluteSize
-		local topRect = UiStyle.TopbarHudLayout(size.X, size.Y)[slot]
+		local topRect = UiStyle.TopbarHudLayout(size.X, size.Y, hudScaleNow())[slot]
 		local rect = topRect or UiStyle.RightHudLayout(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)[slot]
 		item.Parent = if topRect then bar else gui
 		item.Position = UDim2.fromOffset(rect.left, rect.top)
@@ -457,6 +510,8 @@ function UiStyle.BindRightHud(gui: ScreenGui, item: GuiObject, slot: HudSlot)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 	bar:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	-- Switching between keyboard/mouse and gamepad or touch changes the PC scale live.
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(place)
 	place()
 end
 
@@ -465,7 +520,7 @@ function UiStyle.BindTopbarFeedback(gui: ScreenGui, button: TextButton, moreButt
 	button.Parent = bar
 	local function place()
 		local size = bar.AbsoluteSize
-		local rect = UiStyle.TopbarHudLayout(size.X, size.Y).feedback
+		local rect = UiStyle.TopbarHudLayout(size.X, size.Y, hudScaleNow()).feedback
 		button.Visible = rect ~= nil
 		moreButton.Visible = rect == nil
 		if rect then
@@ -474,6 +529,7 @@ function UiStyle.BindTopbarFeedback(gui: ScreenGui, button: TextButton, moreButt
 		end
 	end
 	bar:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(place)
 	place()
 end
 
