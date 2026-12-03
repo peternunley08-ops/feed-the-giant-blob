@@ -1007,6 +1007,32 @@ local Config = {
 	-- The card's "away for" text stops counting here (30 days).
 	OfflineShownMaxSeconds = 30 * 24 * 3600,
 
+	-- Picture boards and plaza props (issue #335, MapBoards.luau / MapBell.luau). Plaza spots sit on
+	-- the leaderboards' ring (r 38) between the 45° paths; 67.5/112.5/157.5° hold the update sign and boards.
+	MapBoards = table.freeze({
+		PlazaRadius = 38,
+		Angles = table.freeze({
+			Bounce = 22.5,
+			HowTo = -22.5,
+			NextWorld = -67.5,
+			Tasks = -112.5,
+			Fun = -157.5,
+		}),
+		BoardSize = Vector3.new(10, 6.5, 0.5),
+		BoardLift = 2.5, -- ground to the board's bottom edge
+		ViewDistance = 110,
+		GateSideStuds = 14, -- gate boards: beside the arch (half width 6.3) and the lodge stair corridor (8)
+		GateForwardStuds = 3, -- toward arriving players
+		FunSideStuds = 4, -- bell and confetti button stand this far either side of the Fun spot
+		BounceSize = 8,
+		BouncePower = 90, -- FlopController launch speed; the MegaPad is 205
+		BellReach = 14, -- server distance check (prompt range is 10)
+		BellCooldownSeconds = 10,
+		SparkleSeconds = 20,
+		ConfettiCount = 40,
+		ConfettiCooldownSeconds = 1.5,
+		BuildDelaySeconds = 3, -- after WorldGates appears, so the overlap check sees the gates
+	}),
 	PlazaLeaderboards = table.freeze({
 		Rows = 10,
 		WriteSeconds = 300,

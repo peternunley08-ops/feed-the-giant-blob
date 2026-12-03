@@ -51,4 +51,6 @@ return table.freeze({
 	ClaimTask = "ClaimTask",
 	-- Blob Pass (issue #302): tier + track claim request up, status reply down.
 	ClaimBlobPass = "ClaimBlobPass",
+	-- Plaza bell (issue #335): no args; the server checks reach + cooldown, then adds a short sparkle.
+	RingBell = "RingBell",
 })
