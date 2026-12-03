@@ -30,7 +30,11 @@ return function()
 		{ "village", season.Village.Center, season.Village.Radius + season.Village.SkipMargin },
 		{ "lake", season.Scenes.Lake.Center, season.Scenes.Lake.SkipRadius },
 		{ "market", season.Scenes.Market.Center, season.Scenes.Market.SkipRadius },
-		{ "sky deck", season.Islands.Deck.Center, season.Islands.Deck.SkipRadius },
+		{
+			"sky deck",
+			season.Islands.Deck.Center,
+			season.Islands.Deck.SkipRadius or season.Islands.Deck.Radius,
+		},
 		{ "bell tower", season.BellTower.Center, season.BellTower.SkipRadius },
 		{ "squish park", SQUISH_PARK, SQUISH_RADIUS },
 	}
@@ -95,6 +99,21 @@ return function()
 			assert(not LodgeMath.covers(p, season.Lodge), id .. ": on Hillside Lodge")
 			assert(not LodgeMath.covers(p, Config.Worlds.CandyCliffs), id .. ": on Candy Cliffs")
 			assert(not LodgeMath.covers(p, Config.Worlds.BubbleLagoon), id .. ": on Bubble Lagoon")
+		end
+	end
+	-- Bearings: east (Angle 0) to north (Angle 90) is 315 degrees, and back is 135.
+	local east = { Angle = 0, Ring = 100 } :: HomeAreasLayout.Area
+	local north = { Angle = 90, Ring = 100 } :: HomeAreasLayout.Area
+	local toNorth = HomeAreasLayout.bearing(east, north)
+	local toEast = HomeAreasLayout.bearing(north, east)
+	assert(math.abs(toNorth - 315) < 0.01, "bearing: east to north is 315")
+	assert(math.abs((toNorth - toEast) % 360 - 180) < 0.01, "bearing: opposite pairs differ by 180")
+	for _, from in cfg.List do
+		for _, to in cfg.List do
+			if from ~= to then
+				local b = HomeAreasLayout.bearing(from, to)
+				assert(b >= 0 and b < 360, from.Id .. ": bearing in [0, 360)")
+			end
 		end
 	end
 	assert(not HomeAreasLayout.covers(Vector3.zero), "plaza stays open")

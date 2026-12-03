@@ -37,6 +37,7 @@ return function(kit: AreaKit.Kit)
 		kit.box(Vector3.new(1.6, 1, 5), CFrame.new(x, 0.5, 2), Color3.fromRGB(190, 130, 70))
 	end
 	kit.sign(CFrame.new(-8, 0, -10))
+	kit.fingerpost()
 	kit.onUse(function()
 		kit.hop(wishes, 2)
 	end)
