@@ -16,7 +16,7 @@ saves or UI), AUDITED (documented, nothing changed), NEEDS OWNER (blocked on an 
 | 9 | Hold-to-feed | DONE | mouse verified in Play; gamepad R2 and touch not tested |
 | 10 | Auto-feed explained | DONE | hint under the Auto-Thrower toggle |
 | 11 | POP meter | DONE (unverified) | short captions, burst tick; states not hand-checked |
-| 12 | Breathing outline bug | TODO | not fixed; second edge source unidentified (see vault) |
+| 12 | Breathing outline bug | TODO | not fixed; bisect ruled out the glow Highlight and the sheen/shine/blush parts; cause still unknown (server Body is hidden only by LocalTransparencyModifier; one capture hinted it matters but was not conclusive) |
 | 13 | Shared animation state | DONE | BlobAnimState used by BlobLife |
 | 14 | 60-species registry | LOGIC ONLY | BlobRegistry; no models, placeholder lore |
 | 15 | Rarity framework | LOGIC ONLY | BlobRarity; not shown in UI yet |
