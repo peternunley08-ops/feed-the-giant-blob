@@ -147,4 +147,7 @@ function VillageStalls.Init()
 	folder.Parent = workspace
 end
 
+-- Shared with HomeAreas (#337): same distance check, cooldown and feedback limit.
+VillageStalls.AddStall = addStall
+
 return table.freeze(VillageStalls)
