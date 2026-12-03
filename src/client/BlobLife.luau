@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local BlobAnimState = require(ReplicatedStorage.Shared.BlobAnimState)
 local Pressure = require(script.Parent.Dopamine.Pressure)
 local Juice = Config.Dopamine
 local Settings = Config.BlobLife
@@ -435,12 +436,19 @@ local function expression(
 	-- the lingering smile. Each chomp snaps shut even while more food flies in.
 	local sinceBite = now - rig.biteAt
 	local satisfied = sinceBite < Settings.SatisfiedDuration
-	if celebrating then
+	local state = BlobAnimState.Pick(
+		celebrating,
+		sinceBite,
+		Settings.BiteCloseDuration,
+		Settings.SatisfiedDuration,
+		open
+	)
+	if state == "Celebrate" then
 		return eyes * Settings.SatisfiedEyes,
 			Settings.Smile:Lerp(Settings.ClosedBite, math.max(0, spring))
-	elseif sinceBite < Settings.BiteCloseDuration then
+	elseif state == "Bite" then
 		return eyes * Settings.SatisfiedEyes, Settings.ClosedBite
-	elseif open > 0 then
+	elseif state == "Anticipate" then
 		local wideEyes = eyes * (1 + open * Settings.AnticipateEyes)
 		local openMouth =
 			Vector3.new(1 + open * Settings.OpenWidth, 1 + open * Settings.OpenHeight, 1)
@@ -455,7 +463,7 @@ local function expression(
 		local squint = eyes * Settings.SatisfiedEyes
 		return squint + (wideEyes - squint) * eyesBack,
 			Settings.ClosedBite:Lerp(openMouth, mouthBack)
-	elseif satisfied then
+	elseif state == "Satisfied" then
 		return eyes * Settings.SatisfiedEyes,
 			Settings.Smile:Lerp(Settings.ClosedBite, math.max(0, spring))
 	end
