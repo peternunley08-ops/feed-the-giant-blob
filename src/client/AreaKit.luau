@@ -10,7 +10,6 @@ local TweenService = game:GetService("TweenService")
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local UiStyle = require(script.Parent.UiStyle)
-local Config = require(ReplicatedStorage.Shared.Config)
 local GroundSnap = require(ReplicatedStorage.Shared.GroundSnap)
 local HomeAreasLayout = require(ReplicatedStorage.Shared.HomeAreasLayout)
 
@@ -35,21 +34,10 @@ export type Kit = {
 	) -> Part,
 	blob: (at: CFrame, size: number, color: Color3) -> { Part },
 	sign: (at: CFrame) -> (),
-	fingerpost: () -> (),
 	floor: (color: Color3, material: Enum.Material?) -> Part,
 	hop: (parts: { Part }, height: number) -> (),
 	onUse: (fn: () -> ()) -> (),
 }
-
--- Gives a board the SurfaceGui that signText writes into.
-local function pictureGui(board: Part)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front -- -Z, toward the plaza
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
-	gui.LightInfluence = 0
-	gui.Parent = board
-end
 
 local function signText(board: Part, text: string, top: number, height: number)
 	local gui = board:FindFirstChildOfClass("SurfaceGui")
@@ -115,47 +103,21 @@ function AreaKit.new(area: HomeAreasLayout.Area, folder: Instance, surfaces: { I
 		end
 		return parts
 	end
-	local signAt: CFrame? = nil -- where kit.sign stood; kit.fingerpost sits beside it
 	-- Picture sign: big icon + area name, on two posts, facing the plaza.
 	function kit.sign(at)
-		signAt = at
 		for _, x in { -3.4, 3.4 } do
 			kit.cyl(6, 0.5, at * CFrame.new(x, 0, 0.3), BlobmasParts.TRUNK)
 		end
 		local board =
 			kit.box(Vector3.new(8, 4.6, 0.4), at * CFrame.new(0, 5.6, 0), BlobmasParts.WHITE)
-		pictureGui(board)
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front -- -Z, toward the plaza
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		gui.LightInfluence = 0
+		gui.Parent = board
 		signText(board, area.Icon, 0.04, 0.58)
 		signText(board, area.Name, 0.64, 0.32)
-	end
-	-- Fingerpost (call after kit.sign): a pole beside the sign with one arm per other area,
-	-- each naming that area and pointing at it.
-	function kit.fingerpost()
-		assert(signAt, "fingerpost goes after sign")
-		local pole = signAt * CFrame.new(9, 0, 2)
-		kit.cyl(7, 0.5, pole, BlobmasParts.TRUNK)
-		local arm = 0
-		for _, other in Config.HomeAreas.List do
-			if other ~= area then
-				arm += 1
-				local angle = math.rad(HomeAreasLayout.bearing(area, other))
-				local dir =
-					origin:VectorToObjectSpace(Vector3.new(math.sin(angle), 0, math.cos(angle)))
-				local facing = Vector3.new(0, 1, 0):Cross(dir) -- the arm's text side
-				if facing.Z > 0 then -- turn it toward the plaza, like the sign
-					facing = -facing
-				end
-				local height = 3.2 + (arm - 1) * 1.4 -- arms stack so they don't overlap
-				local tip = pole.Position + Vector3.new(0, height, 0) + dir * 2.2
-				local board = kit.box(
-					Vector3.new(4, 1.2, 0.3),
-					CFrame.lookAt(tip, tip + facing),
-					BlobmasParts.WHITE
-				)
-				pictureGui(board)
-				signText(board, other.Icon .. " " .. other.Name, 0.1, 0.8)
-			end
-		end
 	end
 	-- A quick up-and-back bounce; skipped under Reduced Motion.
 	local hopping = false -- a second use mid-bounce would leave parts off their spots

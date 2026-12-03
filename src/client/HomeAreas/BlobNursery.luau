@@ -44,7 +44,6 @@ return function(kit: AreaKit.Kit)
 	end
 	kit.blob(CFrame.new(-5, 0, -2), 3.4, Color3.fromRGB(255, 160, 200))
 	kit.sign(CFrame.new(-8, 0, -10))
-	kit.fingerpost()
 	kit.onUse(function()
 		kit.hop(babies, 0.5)
 	end)

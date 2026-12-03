@@ -24,12 +24,6 @@ function HomeAreasLayout.baseCFrame(area: Area): CFrame
 	return CFrame.lookAt(HomeAreasLayout.center(area), Vector3.zero)
 end
 
--- Compass angle in degrees, [0, 360), from one area's center toward another's (0 = +Z, 90 = +X).
-function HomeAreasLayout.bearing(fromArea: Area, toArea: Area): number
-	local d = HomeAreasLayout.center(toArea) - HomeAreasLayout.center(fromArea)
-	return math.deg(math.atan2(d.X, d.Z)) % 360
-end
-
 function HomeAreasLayout.promptPosition(area: Area): Vector3
 	return HomeAreasLayout.baseCFrame(area) * area.PromptOffset
 end
