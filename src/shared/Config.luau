@@ -2088,8 +2088,8 @@ local Config = {
 					Ambient = Color3.fromRGB(130, 144, 162),
 					OutdoorAmbient = Color3.fromRGB(152, 168, 190),
 					Atmosphere = table.freeze({
-						Density = 0.25,
-						Haze = 1,
+						Density = 0.16,
+						Haze = 0.6,
 						Color = Color3.fromRGB(210, 230, 250),
 						Decay = Color3.fromRGB(92, 136, 188),
 					}),
@@ -2102,7 +2102,7 @@ local Config = {
 					}),
 					SunRaysIntensity = 0.05,
 					AuroraGlow = 0,
-					SnowPerSecond = 12,
+					SnowPerSecond = 5,
 					WindVolume = 0.25, -- not read yet; the indoor/outdoor audio PR plays wind with it
 				}),
 				table.freeze({
@@ -2113,8 +2113,8 @@ local Config = {
 					Ambient = Color3.fromRGB(150, 128, 140),
 					OutdoorAmbient = Color3.fromRGB(185, 155, 165),
 					Atmosphere = table.freeze({
-						Density = 0.32,
-						Haze = 1.6,
+						Density = 0.2,
+						Haze = 0.9,
 						Color = Color3.fromRGB(255, 185, 85),
 						Decay = Color3.fromRGB(215, 130, 140),
 					}),
@@ -2127,7 +2127,7 @@ local Config = {
 					}),
 					SunRaysIntensity = 0.35,
 					AuroraGlow = 0,
-					SnowPerSecond = 25,
+					SnowPerSecond = 8,
 					WindVolume = 0.35,
 				}),
 				table.freeze({
@@ -2138,8 +2138,8 @@ local Config = {
 					Ambient = Color3.fromRGB(75, 85, 130),
 					OutdoorAmbient = Color3.fromRGB(120, 130, 185),
 					Atmosphere = table.freeze({
-						Density = 0.3,
-						Haze = 1.2,
+						Density = 0.2,
+						Haze = 0.7,
 						Color = Color3.fromRGB(110, 160, 220),
 						Decay = Color3.fromRGB(22, 46, 92),
 					}),
@@ -2152,18 +2152,18 @@ local Config = {
 					}),
 					SunRaysIntensity = 0,
 					AuroraGlow = 1.25,
-					SnowPerSecond = 20,
+					SnowPerSecond = 6,
 					WindVolume = 0.3,
 				}),
 				table.freeze({
-					Name = "Cozy Blizzard",
+					Name = "Cozy Blizzard", -- toned down to a light flurry so players can see (#334)
 					ClockTime = 23,
 					Brightness = 1.2,
 					Ambient = Color3.fromRGB(110, 120, 140),
 					OutdoorAmbient = Color3.fromRGB(150, 160, 180),
 					Atmosphere = table.freeze({
-						Density = 0.6,
-						Haze = 4.5,
+						Density = 0.24,
+						Haze = 1.2,
 						Color = Color3.fromRGB(220, 228, 240),
 						Decay = Color3.fromRGB(150, 160, 180),
 					}),
@@ -2171,12 +2171,12 @@ local Config = {
 					BloomThreshold = 0.95,
 					ColorCorrection = table.freeze({
 						TintColor = Color3.fromRGB(225, 232, 245),
-						Saturation = -0.08,
-						Contrast = -0.2,
+						Saturation = 0.1,
+						Contrast = 0,
 					}),
 					SunRaysIntensity = 0,
 					AuroraGlow = 0,
-					SnowPerSecond = 260,
+					SnowPerSecond = 30,
 					WindVolume = 1,
 				}),
 				table.freeze({
