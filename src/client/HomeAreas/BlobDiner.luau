@@ -43,7 +43,7 @@ return function(kit: AreaKit.Kit)
 		kit.ball(Vector3.new(6, 1.4, 6), CFrame.new(x, 6.8, -4), UMBRELLAS[i])
 		kit.blob(CFrame.new(x + (if x < 0 then -2.6 else 2.6), 0, -5), 2.6, GUESTS[i])
 	end
-	kit.sign(CFrame.new(-10, 0, -11))
+	kit.sign(CFrame.new(-8, 0, -10))
 	kit.onUse(function()
 		kit.hop(chef, 1.2)
 	end)

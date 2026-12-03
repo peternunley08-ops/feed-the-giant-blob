@@ -47,7 +47,7 @@ return function(kit: AreaKit.Kit)
 			)
 		end
 	end
-	kit.sign(CFrame.new(-10, 0, -11))
+	kit.sign(CFrame.new(-8, 0, -10))
 	kit.onUse(function()
 		kit.hop(band, 1)
 	end)
