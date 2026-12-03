@@ -7,7 +7,7 @@ Evidence from code reads and greps; nothing here was load tested.
   (grep found no matches outside RemoteGuard), so every remote goes through the rate limiter.
 - Not reviewed: each handler's argument validation one by one, ProfileStore budget under load,
   and whether the new Throw hold (about 2.3 throws per second) stays under the Throw rate limit
-  in a crowded server. Hold-to-feed was measured at 8 throws in 3 s with no rejects seen.
+  in a crowded server. Hold-to-feed was measured at 8 throws in 3 s reaching the server; coins rose from 29,091 to 30,435 during that test, so the server accepted them (rate limit for Throw is 6 per second in Feeding.luau).
 
 ## Accessibility and settings (items 33, 34, 37)
 - Settings panel already has: Music slider, Sound-effects slider (both with - / + buttons for
