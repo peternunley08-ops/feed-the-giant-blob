@@ -370,11 +370,12 @@ function UiStyle.RightHudLayout(viewportW: number, viewportH: number)
 end
 
 type HudSlot = "coins" | "pop" | "tracker" | "nextWorld"
+type TopbarSlot = HudSlot | "feedback"
 
-function UiStyle.TopbarHudLayout(width: number, height: number): { [HudSlot]: PanelRect }
+function UiStyle.TopbarHudLayout(width: number, height: number): { [TopbarSlot]: PanelRect }
 	local gap = Settings.HudGapPx
 	local rowHeight = Settings.CloseButtonPx
-	local rects: { [HudSlot]: PanelRect } = {}
+	local rects: { [TopbarSlot]: PanelRect } = {}
 	if
 		height < rowHeight + 2 * gap
 		or width < Settings.TopbarCoinWidthPx + Settings.TopbarPopWidthPx + 3 * gap
@@ -409,6 +410,14 @@ function UiStyle.TopbarHudLayout(width: number, height: number): { [HudSlot]: Pa
 		}
 		left += entry.width + gap
 	end
+	if left + Settings.TopbarFeedbackWidthPx + gap <= width then
+		rects.feedback = {
+			left = left,
+			top = gap,
+			width = Settings.TopbarFeedbackWidthPx,
+			height = rowHeight,
+		}
+	end
 	return rects
 end
 
@@ -437,6 +446,23 @@ function UiStyle.BindRightHud(gui: ScreenGui, item: GuiObject, slot: HudSlot)
 		item.Size = UDim2.fromOffset(rect.width, rect.height)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	bar:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	place()
+end
+
+function UiStyle.BindTopbarFeedback(gui: ScreenGui, button: TextButton, moreButton: TextButton)
+	local bar = topbar(assert(gui.Parent, "Parent the HUD before binding Feedback"))
+	button.Parent = bar
+	local function place()
+		local size = bar.AbsoluteSize
+		local rect = UiStyle.TopbarHudLayout(size.X, size.Y).feedback
+		button.Visible = rect ~= nil
+		moreButton.Visible = rect == nil
+		if rect then
+			button.Position = UDim2.fromOffset(rect.left, rect.top)
+			button.Size = UDim2.fromOffset(rect.width, rect.height)
+		end
+	end
 	bar:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 	place()
 end

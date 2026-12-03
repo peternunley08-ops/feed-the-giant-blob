@@ -198,11 +198,16 @@ return function()
 		right = rect.left + rect.width
 	end
 	assert(bar.nextWorld and right < 586, "All four controls fit beside Roblox's buttons")
+	assert(
+		bar.feedback and bar.feedback.left > right and bar.feedback.left + bar.feedback.width < 586,
+		"Feedback fits beside status controls without covering them"
+	)
 	local narrowBar = UiStyle.TopbarHudLayout(260, 58)
 	assert(
 		narrowBar.coins and narrowBar.pop and not narrowBar.tracker and not narrowBar.nextWorld,
 		"Narrow topbars keep the most relevant controls"
 	)
+	assert(not narrowBar.feedback, "Feedback falls back to More in a narrow topbar")
 	assert(
 		next(UiStyle.TopbarHudLayout(200, 58)) == nil,
 		"Keep the normal HUD when Core UI fills the row"
