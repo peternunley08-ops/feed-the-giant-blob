@@ -11,6 +11,9 @@ local BUILDERS: { [string]: (AreaKit.Kit) -> () } = {
 	BlobDiner = require(script.Parent.HomeAreas.BlobDiner),
 	BounceGarden = require(script.Parent.HomeAreas.BounceGarden),
 	BandStage = require(script.Parent.HomeAreas.BandStage),
+	BlobNursery = require(script.Parent.HomeAreas.BlobNursery),
+	TeamPicnic = require(script.Parent.HomeAreas.TeamPicnic),
+	GooFountain = require(script.Parent.HomeAreas.GooFountain),
 }
 
 local map = Startup.Wait(workspace, "Map", "HomeAreasInit")
