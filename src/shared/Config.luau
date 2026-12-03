@@ -1859,6 +1859,62 @@ local Config = {
 		BeamColor = Color3.fromHex("5CE1FF"), -- cyan, distinct from the gold tutorial pointers
 	}),
 
+	-- Home map areas (issue #337, docs/design/2026-12-02-home-map-areas.md): small themed
+	-- spots between the plot lanes. Server prompt gives the reward; the client builds the look.
+	-- Angle = atan2(Z, X) in degrees, Ring = distance from the plaza, Radius = floor size.
+	-- PromptOffset is local to the area: -Z faces the plaza, +X is to the right.
+	HomeAreas = table.freeze({
+		CoinsPerTier = 15,
+		MinCoins = 15,
+		MaxCoins = 90,
+		YumSeconds = 20,
+		CooldownSeconds = 300,
+		DecorMargin = 8, -- winter decor fill stays this far outside each area
+		-- Keep both -Z corners clear: Bubble Lagoon (#332) and its spare twin corner.
+		Reserved = table.freeze({
+			table.freeze({ Center = Vector3.new(-214, 0, -214), Radius = 80 }),
+			table.freeze({ Center = Vector3.new(214, 0, -214), Radius = 80 }),
+		}),
+		List = table.freeze({
+			table.freeze({
+				Id = "BlobDiner",
+				Name = "Blob Diner",
+				Icon = "🍔",
+				Blurb = "Order a snack",
+				Action = "Order a snack",
+				Reward = "Yum",
+				Angle = 67.5,
+				Ring = 92,
+				Radius = 16,
+				PromptOffset = Vector3.new(0, 0, 2),
+			}),
+			table.freeze({
+				Id = "BounceGarden",
+				Name = "Bounce Garden",
+				Icon = "🍄",
+				Blurb = "Jelly mushrooms",
+				Action = "Smell the flowers",
+				Reward = "Coins",
+				Angle = 112.5,
+				Ring = 92,
+				Radius = 16,
+				PromptOffset = Vector3.new(0, 0, 0),
+			}),
+			table.freeze({
+				Id = "BandStage",
+				Name = "Blob Band Stage",
+				Icon = "🥁",
+				Blurb = "Play the drums",
+				Action = "Play the drums",
+				Reward = "Coins",
+				Angle = 337.5,
+				Ring = 92,
+				Radius = 16,
+				PromptOffset = Vector3.new(0, 0, 2),
+			}),
+		}),
+	}),
+
 	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).
 	-- Set Christmas = false after the holidays to bring back the green map.
 	Season = {

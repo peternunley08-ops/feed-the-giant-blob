@@ -3,6 +3,7 @@
 
 local Bonuses = require(script.Parent.Bonuses)
 local Config = require(script.Parent.Config)
+local HomeAreasLayout = require(script.Parent.HomeAreasLayout)
 local MegaPopMath = require(script.Parent.MegaPopMath)
 local WorldMath = require(script.Parent.WorldMath)
 
@@ -49,6 +50,16 @@ local HOLIDAY_PLACES: { Place } = table.freeze({
 	}),
 })
 
+-- Home map areas (issue #337), all year: one row per Config.HomeAreas entry.
+local AREA_PLACES: { Place } = {}
+for _, area in Config.HomeAreas.List do
+	table.insert(
+		AREA_PLACES,
+		table.freeze({ Id = area.Id, Name = area.Name, Icon = area.Icon, Blurb = area.Blurb })
+	)
+end
+table.freeze(AREA_PLACES)
+
 local BlobGuideMath = {}
 
 function BlobGuideMath.FlatDistance(a: Vector3, b: Vector3): number
@@ -70,6 +81,9 @@ function BlobGuideMath.KeyPlaces(christmas: boolean): { Place }
 		for _, place in HOLIDAY_PLACES do
 			table.insert(list, place)
 		end
+	end
+	for _, place in AREA_PLACES do
+		table.insert(list, place)
 	end
 	return list
 end
@@ -140,6 +154,9 @@ function BlobGuideMath.TargetPosition(
 		return Config.Season.Scenes.Lake.Center, "Frozen Lake"
 	elseif id == "Market" then
 		return Config.Season.Scenes.Market.Center, "Winter Market"
+	elseif HomeAreasLayout.byId(id) then
+		local area = HomeAreasLayout.byId(id) :: HomeAreasLayout.Area
+		return HomeAreasLayout.center(area), area.Name
 	else
 		local idx = WorldMath.IndexById(id)
 		local entry = if idx and idx >= 2 then WorldMath.ByIndex(idx) else nil

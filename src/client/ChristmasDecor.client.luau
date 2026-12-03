@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local ChristmasVillageLayout = require(ReplicatedStorage.Shared.ChristmasVillageLayout)
+local HomeAreasLayout = require(ReplicatedStorage.Shared.HomeAreasLayout)
 local Startup = require(script.Parent.Startup)
 local BellTower = require(script.Parent.BellTower)
 local BlobmasParts = require(script.Parent.BlobmasParts)
@@ -406,6 +407,7 @@ for ix = 0, cells - 1 do
 			and not HillsideLodge.covers(p)
 			and not CandyCliffs.covers(p)
 			and not BubbleLagoon.covers(p)
+			and not HomeAreasLayout.covers(p)
 			and isFree(p)
 		then
 			local base = CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
