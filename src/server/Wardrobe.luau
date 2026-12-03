@@ -5,12 +5,15 @@
 --   BlobName (string, "" = none), Hat (item id, "" = none), Theme (item id).
 -- No free text is ever accepted from a client.
 
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local PlayerData = require(script.Parent.PlayerData)
+local Purchases = require(script.Parent.Purchases)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 
 local Wardrobe = {}
@@ -93,7 +96,35 @@ function Wardrobe.Grant(player: Player, id: string): boolean
 	return true
 end
 
+-- Robux themes are game passes (PurchaseConfig.Themes); id 0 keeps one off sale.
+local function themePass(item: Item): number
+	return if item.Robux then (PurchaseConfig.Themes :: any)[item.Robux] or 0 else 0
+end
+
+-- Owning the pass is the source of truth, so a pass bought anywhere unlocks its theme on join.
+local function grantOwnedThemes(player: Player)
+	for _, item in SLOTS.Theme do
+		local passId = themePass(item)
+		if passId ~= 0 and Purchases.OwnsPass(player, passId) then
+			Wardrobe.Grant(player, item.Id)
+		end
+	end
+end
+
 function Wardrobe.Init()
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(
+		function(player: Player, passId: number, wasPurchased: boolean)
+			if not wasPurchased then
+				return
+			end
+			for _, item in SLOTS.Theme do
+				if passId ~= 0 and themePass(item) == passId then
+					Wardrobe.Grant(player, item.Id)
+				end
+			end
+		end
+	)
+
 	RemoteGuard.On(RemoteNames.SetName, 1, function(...)
 		if select("#", ...) ~= 2 then
 			return false
@@ -146,6 +177,7 @@ function Wardrobe.Init()
 		if data and not published[player] then
 			published[player] = true
 			publish(player, data)
+			task.spawn(grantOwnedThemes, player)
 		end
 	end
 	PlayerData.CashChanged:Connect(onReady)

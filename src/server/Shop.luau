@@ -43,6 +43,21 @@ function Shop.Init()
 		end)
 	end
 
+	for _, pack in Config.CoinPacks do
+		local id = (PurchaseConfig.CoinPacks :: any)[pack.Key] :: number
+		if id ~= 0 then
+			Purchases.RegisterProduct(id, function(player: Player): boolean
+				local data = PlayerData.Get(player)
+				if not data then
+					return false -- not loaded yet: Roblox retries the receipt later
+				end
+				local amount =
+					BlobMath.CoinPileAmount(data.Tier, data.FoodLevel, data.ArmLevel, pack.Seconds)
+				return PlayerData.AddCash(player, amount)
+			end)
+		end
+	end
+
 	if products.PartyPopper > 0 then
 		Purchases.RegisterProduct(products.PartyPopper, Weather.TriggerPartyPopper)
 	end

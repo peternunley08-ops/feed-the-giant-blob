@@ -897,6 +897,25 @@ local Config = {
 	SnackStormSeconds = 60,
 	SnackStormMassMultiplier = 3,
 	CoinPileIncomeSeconds = 300,
+	-- Robux coin packs (PurchaseConfig.CoinPacks): seconds of the buyer's current throw income
+	-- each grants, the fallback price shown if GetProductInfo fails, and an optional small tag.
+	CoinPacks = table.freeze({
+		{ Key = "SnackBag", Name = "Snack Bag", Seconds = 1200, Robux = 79 },
+		{
+			Key = "CoinBucket",
+			Name = "Coin Bucket",
+			Seconds = 3600,
+			Robux = 199,
+			Tag = "Good value",
+		},
+		{
+			Key = "TreasureChest",
+			Name = "Treasure Chest",
+			Seconds = 10800,
+			Robux = 449,
+			Tag = "Best deal",
+		},
+	}),
 	AutoThrowRequiresOnPlot = true,
 	-- Daily Streak 2.0 (M5): tier-scaling payout baseline, weekly streak savers, and Day 7 hat id.
 	DailyScaleBasePayout = 600,

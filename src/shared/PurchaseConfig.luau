@@ -14,8 +14,14 @@ local PurchaseConfig = {
 	}),
 	-- Direct-purchase plot themes for the Wardrobe (never random). Zero keeps them disabled.
 	Themes = table.freeze({
-		GalaxyTheme = 0,
-		SunsetTheme = 0,
+		GalaxyTheme = 2108932613,
+		SunsetTheme = 2109562376,
+	}),
+	-- Coin packs (developer products). Keys match Config.CoinPacks entries.
+	CoinPacks = table.freeze({
+		SnackBag = 3738788410,
+		CoinBucket = 3738788418,
+		TreasureChest = 3738788422,
 	}),
 }
 
