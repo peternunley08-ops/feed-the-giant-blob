@@ -40,7 +40,7 @@ return function(kit: AreaKit.Kit)
 		kit.box(Vector3.new(5.6, 1.6, 0.4), CFrame.new(x, 0.8, 12.5), STEM)
 	end
 	kit.blob(CFrame.new(-4, 0, -5), 3, Color3.fromRGB(200, 150, 255))
-	kit.sign(CFrame.new(-10, 0, -11))
+	kit.sign(CFrame.new(-8, 0, -10))
 	kit.onUse(function()
 		kit.hop(bouncy, 0.8)
 	end)
