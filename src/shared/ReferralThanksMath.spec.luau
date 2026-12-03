@@ -2,7 +2,7 @@
 --[[
 Run from the Studio command bar:
 
-	require(game.ReplicatedStorage.Shared["ReferralThanksMath.spec"])
+	require(game.ReplicatedStorage.Shared["ReferralThanksMath.spec"])()
 ]]
 
 local Config = require(script.Parent.Config)
@@ -74,12 +74,12 @@ local CASES: { { name: string, run: () -> () } } = {
 	},
 }
 
-local passed = 0
-for _, case in CASES do
-	case.run()
-	passed += 1
+return function(): number
+	local passed = 0
+	for _, case in CASES do
+		case.run()
+		passed += 1
+	end
+	print(`ReferralThanksMath.spec: {passed} passed`)
+	return passed
 end
-
-print(`ReferralThanksMath.spec: {passed} passed`)
-
-return passed
