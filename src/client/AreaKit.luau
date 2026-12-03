@@ -23,8 +23,8 @@ local HOP = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out,
 local AreaKit = {}
 
 -- Gloopstar: one shard per hub area, lit for this session only (no save data).
-local SHARD_DIM = Color3.fromRGB(120, 110, 90)
-local SHARD_DIM_TRANSPARENCY = 0.45
+local SHARD_DIM = Color3.fromRGB(190, 205, 235) -- pale ice glow until lit
+local SHARD_DIM_TRANSPARENCY = 0.2
 local SHARD_GOLD = Color3.fromRGB(255, 205, 70)
 local SHARD_LIGHT = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local SHARD_PULSE = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true)
@@ -190,10 +190,10 @@ function AreaKit.new(area: HomeAreasLayout.Area, folder: Instance, surfaces: { I
 				if facing.Z > 0 then -- turn it toward the plaza, like the sign
 					facing = -facing
 				end
-				local height = 3.2 + (arm - 1) * 1.4 -- arms stack so they don't overlap
+				local height = 3.2 + (arm - 1) * 2.0 -- arms stack so they don't overlap
 				local tip = pole.Position + Vector3.new(0, height, 0) + dir * 2.2
 				local board = kit.box(
-					Vector3.new(4, 1.2, 0.3),
+					Vector3.new(5.4, 1.7, 0.3),
 					CFrame.lookAt(tip, tip + facing),
 					BlobmasParts.WHITE
 				)
@@ -208,7 +208,7 @@ function AreaKit.new(area: HomeAreasLayout.Area, folder: Instance, surfaces: { I
 		local at = signAt * CFrame.new(-5, 0, 2) -- the sign's other side from the fingerpost
 		kit.cyl(3, 0.3, at, BlobmasParts.TRUNK)
 		local star = kit.box(
-			Vector3.new(1.4, 1.4, 0.3),
+			Vector3.new(2.4, 2.4, 0.3),
 			at * CFrame.new(0, 3.6, 0) * CFrame.Angles(0, 0, math.rad(45)), -- a diamond
 			SHARD_DIM,
 			Enum.Material.Neon
