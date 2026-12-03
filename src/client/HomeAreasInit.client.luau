@@ -20,6 +20,9 @@ local BUILDERS: { [string]: (AreaKit.Kit) -> () } = {
 	SlimeLab = require(script.Parent.HomeAreas.SlimeLab),
 	SplashPad = require(script.Parent.HomeAreas.SplashPad),
 	StarLookout = require(script.Parent.HomeAreas.StarLookout),
+	BerryGarden = require(script.Parent.HomeAreas.BerryGarden),
+	GooGolf = require(script.Parent.HomeAreas.GooGolf),
+	RaceTrack = require(script.Parent.HomeAreas.RaceTrack),
 }
 
 local map = Startup.Wait(workspace, "Map", "HomeAreasInit")
