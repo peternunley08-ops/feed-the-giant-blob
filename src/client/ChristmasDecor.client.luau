@@ -11,6 +11,7 @@ local ChristmasVillageLayout = require(ReplicatedStorage.Shared.ChristmasVillage
 local Startup = require(script.Parent.Startup)
 local BellTower = require(script.Parent.BellTower)
 local BlobmasParts = require(script.Parent.BlobmasParts)
+local BubbleLagoon = require(script.Parent.BubbleLagoon)
 local CandyCliffs = require(script.Parent.CandyCliffs)
 local ChristmasVillage = require(script.Parent.ChristmasVillage)
 local FloatingMagic = require(script.Parent.FloatingMagic)
@@ -370,7 +371,7 @@ VillageShopkeepers.start(folder)
 FloatingMagic.start(folder, lampTops)
 -- 6e. Village magic: snow-globe orbs, musical market-tree ornaments, night sleigh parade.
 WonderFx.start(folder)
--- Sky Islands, Hillside Lodge and Candy Cliffs build all year in WorldGatesInit.client.luau.
+-- Sky Islands, Hillside Lodge, Candy Cliffs and Bubble Lagoon build all year in WorldGatesInit.client.luau.
 
 -- 6f. Snow footprints and frosty breath puffs.
 SnowTrails.start(folder, ground)
@@ -404,6 +405,7 @@ for ix = 0, cells - 1 do
 			and not SkyIslands.covers(p)
 			and not HillsideLodge.covers(p)
 			and not CandyCliffs.covers(p)
+			and not BubbleLagoon.covers(p)
 			and isFree(p)
 		then
 			local base = CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)

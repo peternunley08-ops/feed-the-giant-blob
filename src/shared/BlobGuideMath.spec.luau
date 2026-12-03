@@ -9,7 +9,7 @@ local WorldMath = require(script.Parent.WorldMath)
 return function()
 	-- World cards progression for Spawn-only player with 450 coins (halfway to Sky Islands).
 	local c1 = BlobGuideMath.WorldCards(1, 450, true)
-	assert(#c1 == 4, "four worlds shown in holiday map")
+	assert(#c1 == 5, "five worlds shown in holiday map")
 	assert(c1[1].status == "unlocked" and c1[1].canGuide, "Spawn unlocked")
 	assert(c1[2].status == "saving" and c1[2].needMore == 450 and c1[2].canGuide, "Sky saving")
 	assert(math.abs(c1[2].progress - 0.5) < 0.001, "halfway progress")
@@ -61,6 +61,35 @@ return function()
 	)
 	local candyPos = BlobGuideMath.TargetPosition("CandyCliffs", 4, nil)
 	assert(candyPos == WorldMath.Destination("CandyCliffs"), "candy summit")
+
+	for _, christmas in { true, false } do
+		local locked = BlobGuideMath.WorldCards(3, 75000, christmas)[5]
+		local saving = BlobGuideMath.WorldCards(4, 74999, christmas)[5]
+		local ready = BlobGuideMath.WorldCards(4, 75000, christmas)[5]
+		local open = BlobGuideMath.WorldCards(5, 0, christmas)[5]
+		assert(
+			locked.status == "locked" and not locked.canGuide,
+			"Bubble Lagoon requires Candy Cliffs"
+		)
+		assert(
+			saving.status == "saving" and saving.needMore == 1,
+			"Bubble Lagoon needs one more coin"
+		)
+		assert(ready.status == "ready" and ready.canGuide, "Bubble Lagoon gate is available")
+		assert(open.status == "unlocked" and open.canGuide, "Bubble Lagoon deck is available")
+	end
+
+	local lagoonGate = assert(WorldMath.GateCFrame("BubbleLagoon"))
+	local lagoonGatePos, lagoonGateLabel = BlobGuideMath.TargetPosition("BubbleLagoon", 4, nil)
+	assert(
+		lagoonGatePos == lagoonGate.Position and lagoonGateLabel == "Bubble Lagoon Gate",
+		"bubble lagoon gate"
+	)
+	local lagoonPos, lagoonLabel = BlobGuideMath.TargetPosition("BubbleLagoon", 5, nil)
+	assert(
+		lagoonPos == WorldMath.Destination("BubbleLagoon") and lagoonLabel == "Bubble Lagoon",
+		"bubble lagoon deck"
+	)
 
 	-- Target positions point to gates while locked and interiors once unlocked.
 	local skyGate = assert(WorldMath.GateCFrame("SkyIslands"))

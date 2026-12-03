@@ -1,6 +1,6 @@
 --!strict
--- Pure rules and gate geometry for all-year Worlds (issues #301, #321):
--- Spawn (1x) -> Sky Islands (1.5x, 900) -> Hillside Lodge (2.25x, 4,500) -> Candy Cliffs (3.4x, 20,000).
+-- Pure rules and gate geometry for all-year Worlds (issues #301, #321, #332):
+-- Spawn (1x) -> Sky Islands (1.5x, 900) -> Hillside Lodge (2.25x, 4,500) -> Candy Cliffs (3.4x, 20,000) -> Bubble Lagoon (4.5x, 75,000).
 
 local Config = require(script.Parent.Config)
 local LodgeMath = require(script.Parent.LodgeMath)
@@ -152,6 +152,9 @@ function WorldMath.GateCFrame(worldId: string): CFrame?
 	elseif worldId == "CandyCliffs" then
 		return LodgeMath.baseCFrame(Config.Worlds.CandyCliffs)
 			* CFrame.new(0, 0, entry.GateOffsetZ or -31.5)
+	elseif worldId == "BubbleLagoon" then
+		return LodgeMath.baseCFrame(Config.Worlds.BubbleLagoon)
+			* CFrame.new(0, 0, entry.GateOffsetZ or -31.5)
 	end
 	return nil
 end
@@ -165,11 +168,14 @@ function WorldMath.Destination(worldId: string): Vector3?
 	elseif worldId == "CandyCliffs" then
 		local cfg = Config.Worlds.CandyCliffs
 		return cfg.Center + Vector3.new(0, cfg.HillHeight, 0)
+	elseif worldId == "BubbleLagoon" then
+		local cfg = Config.Worlds.BubbleLagoon
+		return cfg.Center + Vector3.new(0, cfg.HillHeight, 0)
 	end
 	return nil
 end
 
--- Returns which world zone `position` is physically inside (1 = Spawn, 2..4 = gated worlds).
+-- Returns which world zone `position` is physically inside (1 = Spawn, 2..5 = gated worlds).
 function WorldMath.ZoneIndexAt(position: Vector3): number
 	local sky = LIST[2]
 	if sky and flatDist(position, Config.Season.Islands.Deck.Center) <= (sky.ZoneRadius or 21) then
@@ -182,6 +188,10 @@ function WorldMath.ZoneIndexAt(position: Vector3): number
 	local candy = LIST[4]
 	if candy and inHillZone(position, Config.Worlds.CandyCliffs, candy.ZoneRadius or 24) then
 		return 4
+	end
+	local lagoon = LIST[5]
+	if lagoon and inHillZone(position, Config.Worlds.BubbleLagoon, lagoon.ZoneRadius or 25) then
+		return 5
 	end
 	return 1
 end

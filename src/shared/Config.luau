@@ -1324,7 +1324,7 @@ local Config = {
 		-- + Frenzy 1) = x13.5. Comet Cupcake + full combo = 1.5 x 10 = x15.
 		GrowthCap = 15,
 		-- (1 + Buddies 0.3 + Golden Hour 1 + Fizzy Soda 1) x 4 Big Bangs 2.0 = x6.6.
-		-- With Double Coins: x13.2. World multipliers (up to Candy Cliffs x3.4) also stack under this cap,
+		-- With Double Coins: x13.2. World multipliers (up to Bubble Lagoon x4.5) also stack under this cap,
 		-- so buffed players hit 8 (16 with Double Coins) — the cap is the intended ceiling.
 		CoinsCap = 8,
 		-- Starry 10 x 2 Big Bangs 1.5 x (1 + Sprinkles 1) = x30. With Double Coins: x60.
@@ -1661,7 +1661,7 @@ local Config = {
 		}),
 	}),
 
-	-- Worlds (issues #301, #321): all-year sequential coin gates and zones.
+	-- Worlds (issues #301, #321, #332): all-year sequential coin gates and zones.
 	-- Coin multipliers apply to feeding via BonusSources regardless of Config.Season.Christmas.
 	Worlds = table.freeze({
 		RateLimit = 2,
@@ -1703,6 +1703,14 @@ local Config = {
 				ZoneRadius = 24,
 				GateOffsetZ = -31.5, -- clear of stair foot (-28.5)
 			}),
+			table.freeze({
+				Id = "BubbleLagoon",
+				Name = "Bubble Lagoon",
+				Price = 75000,
+				CoinMultiplier = 4.5,
+				ZoneRadius = 25,
+				GateOffsetZ = -31.5, -- clear of boardwalk pier foot (-28.5)
+			}),
 		}),
 		-- Third world (issue #321, CandyCliffs.luau): far (-X, +Z) corner past Plot 4,
 		-- matching LodgeMath.LodgeCfg so base, stairs, ground-snap and decor exclusion share one math module.
@@ -1718,6 +1726,25 @@ local Config = {
 			SkipHillRadius = 26,
 			SkipStairHalfX = 8,
 			SkipStairExtraZ = 5,
+		}),
+		-- Fourth world (issue #332, BubbleLagoon.luau): far (-X, -Z) corner past Plot 6,
+		-- matching LodgeMath.LodgeCfg so base, boardwalk stairs, ground-snap and decor exclusion share one math module.
+		BubbleLagoon = table.freeze({
+			Center = Vector3.new(-214, 0, -214),
+			FaceAt = Vector3.new(0, 0, 0),
+			HillHeight = 4.8,
+			HillRadii = table.freeze({ 23.5, 15.5, 12.5 }),
+			StairStartZ = -28.5,
+			StairEndZ = -12.5,
+			StairWidth = 6,
+			StepCount = 8,
+			SkipHillRadius = 28,
+			SkipStairHalfX = 8,
+			SkipStairExtraZ = 5,
+			CullDistance = 240, -- studs from camera; farther lagoon pauses bubble motion
+			RingSpinSpeed = 0.45, -- rad/s for floating bubble rings
+			BobStuds = 0.45, -- vertical bob amplitude for floating bubbles and rings
+			BobHz = 0.35,
 		}),
 	}),
 
