@@ -85,6 +85,7 @@ export type Data = {
 	SfxVolume: number,
 	ReducedMotion: boolean,
 	WorldArrow: boolean, -- Settings toggle for the arrow to the next world gate (off by default)
+	LeashOff: boolean, -- Settings toggle (#361): true = pets float behind with no leash line
 	-- First-join starter blob look (issue #300): "" until picked (returning saves get Lime, their old green).
 	StarterBlob: string,
 	-- Worlds (issue #301): highest unlocked world index (1 = Spawn, 2 = Sky Islands, 3 = Hillside Lodge).
@@ -191,6 +192,7 @@ local TEMPLATE: Data = {
 	SfxVolume = Config.Settings.SfxDefault,
 	ReducedMotion = false,
 	WorldArrow = false,
+	LeashOff = false,
 	StarterBlob = "",
 	UnlockedWorld = 1,
 	DailyTasks = {

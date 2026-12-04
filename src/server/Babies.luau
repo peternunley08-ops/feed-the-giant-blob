@@ -89,8 +89,16 @@ end
 
 local function slotCount(player: Player): number
 	local data = PlayerData.Get(player)
-	local bigBangs = if data then (data :: any).BigBangs else nil
-	return Config.BabySlots + (if typeof(bigBangs) == "number" and bigBangs > 0 then 1 else 0)
+	if not data then
+		return Config.BabySlots
+	end
+	local dexRows = 0
+	if typeof(data.DexClaimedRows) == "table" then
+		for _ in data.DexClaimedRows do
+			dexRows += 1
+		end
+	end
+	return BabyMath.SlotCount(data.BigBangs, dexRows)
 end
 
 local function load(player: Player)
@@ -354,7 +362,7 @@ function Babies.Init(addMass: (Player, number) -> ())
 			and typeof(slot) == "number"
 			and slot % 1 == 0
 			and slot >= 1
-			and slot <= Config.BabySlots + 1
+			and slot <= Config.BabyMaxFollowers
 	end, function(player, id: string, slot: number)
 		local data = PlayerData.Get(player)
 		if not data or slot > slotCount(player) then

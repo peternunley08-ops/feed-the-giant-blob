@@ -29,28 +29,39 @@ local function publish(player: Player)
 	data.SfxVolume = SettingsMath.Volume(data.SfxVolume) or Config.Settings.SfxDefault
 	data.ReducedMotion = data.ReducedMotion == true
 	data.WorldArrow = data.WorldArrow == true -- off unless turned on
+	data.LeashOff = data.LeashOff == true -- leash shows unless turned off
 	player:SetAttribute("MusicVolume", data.MusicVolume)
 	player:SetAttribute("SfxVolume", data.SfxVolume)
 	player:SetAttribute("ReducedMotion", data.ReducedMotion)
 	player:SetAttribute("WorldArrow", data.WorldArrow)
+	player:SetAttribute("LeashOff", data.LeashOff)
 end
 
 function Settings.Init()
 	RemoteGuard.On(
 		RemoteNames.SaveSettings,
 		Config.Settings.MaxPerSecond,
-		function(music: any, sfx: any, reduced: any, arrow: any, ...: any)
-			return select("#", ...) == 0 and SettingsMath.Clean(music, sfx, reduced, arrow) ~= nil
+		function(music: any, sfx: any, reduced: any, arrow: any, leash: any, ...: any)
+			return select("#", ...) == 0
+				and SettingsMath.Clean(music, sfx, reduced, arrow, leash) ~= nil
 		end,
-		function(player: Player, music: any, sfx: any, reduced: any, arrow: any)
+		function(player: Player, music: any, sfx: any, reduced: any, arrow: any, leash: any)
 			local data = PlayerData.Get(player)
-			local musicVolume, sfxVolume, reducedMotion, goalArrow =
-				SettingsMath.Clean(music, sfx, reduced, arrow)
-			if data and musicVolume and sfxVolume and reducedMotion ~= nil and goalArrow ~= nil then
+			local musicVolume, sfxVolume, reducedMotion, goalArrow, leashOff =
+				SettingsMath.Clean(music, sfx, reduced, arrow, leash)
+			if
+				data
+				and musicVolume
+				and sfxVolume
+				and reducedMotion ~= nil
+				and goalArrow ~= nil
+				and leashOff ~= nil
+			then
 				data.MusicVolume = musicVolume
 				data.SfxVolume = sfxVolume
 				data.ReducedMotion = reducedMotion
 				data.WorldArrow = goalArrow
+				data.LeashOff = leashOff
 				publish(player)
 			end
 		end

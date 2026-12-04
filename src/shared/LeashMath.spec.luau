@@ -29,21 +29,25 @@ return function()
 	assert(near(middle.X, 10) and near(middle.Z, 24), "middle pet should sit straight behind")
 	assert(near(first.X - 10, -(last.X - 10)) and first.X ~= last.X, "arc should be mirrored")
 	assert(near(first.Z, last.Z) and first.Z < middle.Z, "outer pets curve in toward the owner")
+	local left = LeashMath.followTarget(root, look, 1, 2, 4, 30, -1)
+	local right = LeashMath.followTarget(root, look, 2, 2, 4, 30, -1)
+	assert(left.X < 10 and right.X > 10 and near(left.Z, right.Z), "two pets sit one each side")
 	-- Every slot of a full lineup stays 3-6 studs back from the owner.
-	local slots = Config.BabySlots + 1
-	for index = 1, slots do
-		local spot = LeashMath.followTarget(
-			root,
-			look,
-			index,
-			slots,
-			Config.LeashFollowDistance,
-			Config.LeashArcStepDegrees,
-			0
-		)
-		local gap = (spot - root).Magnitude
-		assert(gap >= 3 - 1e-5 and gap <= 6 + 1e-5, "pet should trail 3-6 studs back")
-		assert(spot.Z > root.Z, "every pet should stay behind the owner")
+	for slots = 1, Config.BabyMaxFollowers do
+		for index = 1, slots do
+			local spot = LeashMath.followTarget(
+				root,
+				look,
+				index,
+				slots,
+				Config.LeashFollowDistance,
+				Config.LeashArcStepDegrees,
+				0
+			)
+			local gap = (spot - root).Magnitude
+			assert(gap >= 3 - 1e-5 and gap <= 6 + 1e-5, "pet should trail 3-6 studs back")
+			assert(spot.Z > root.Z, "every pet should stay behind the owner")
+		end
 	end
 	-- Facing +X: behind is -X.
 	local east = LeashMath.followTarget(root, Vector3.xAxis, 1, 1, 4, 30, 0)

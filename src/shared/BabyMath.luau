@@ -146,6 +146,15 @@ function BabyMath.PaidRandomAllowed(ok: boolean, info: any): boolean
 	return ok and type(info) == "table" and info.ArePaidRandomItemsRestricted == false
 end
 
+-- Follower slots (#361): BabySlots, +1 after a Big Bang, +1 for BabyDexRowsForSlot filled
+-- Blob-dex rows, never more than BabyMaxFollowers.
+function BabyMath.SlotCount(bigBangs: any, dexRows: number): number
+	local slots = Config.BabySlots
+		+ (if typeof(bigBangs) == "number" and bigBangs > 0 then 1 else 0)
+		+ (if dexRows >= Config.BabyDexRowsForSlot then 1 else 0)
+	return math.min(slots, Config.BabyMaxFollowers)
+end
+
 -- Pets follow (#360): a player with no follower gets the new baby equipped for them. Only the
 -- empty case, so a player who already picked their lineup keeps it.
 function BabyMath.ShouldAutoEquip(equippedCount: number, slots: number): boolean

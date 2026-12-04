@@ -147,7 +147,8 @@ function SettingsUI.Init()
 					volume("MusicVolume"),
 					volume("SfxVolume"),
 					player:GetAttribute("ReducedMotion") == true,
-					player:GetAttribute("WorldArrow") == true
+					player:GetAttribute("WorldArrow") == true,
+					player:GetAttribute("LeashOff") == true
 				)
 			end
 		end)
@@ -189,6 +190,22 @@ function SettingsUI.Init()
 	end)
 	player:GetAttributeChangedSignal("WorldArrow"):Connect(refreshArrow)
 	refreshArrow()
+
+	-- Pet leash (#361): off = your Blob Babies float behind you with no leash line.
+	local leash = StoreUI.AddButton(panel, "")
+	leash.LayoutOrder = 7
+	leash.ZIndex = 4
+	local function refreshLeash()
+		leash.Text = if player:GetAttribute("LeashOff") == true
+			then "Pet leash: Off"
+			else "Pet leash: On"
+	end
+	leash.Activated:Connect(function()
+		player:SetAttribute("LeashOff", player:GetAttribute("LeashOff") ~= true)
+		queueSend()
+	end)
+	player:GetAttributeChangedSignal("LeashOff"):Connect(refreshLeash)
+	refreshLeash()
 
 	-- Mouse and touch drags. Only X matters, so the top bar inset does not.
 	local dragging: GuiObject? = nil
