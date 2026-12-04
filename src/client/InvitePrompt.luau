@@ -125,6 +125,7 @@ local function build()
 	panel.BackgroundTransparency = 0.1
 	panel.Visible = false
 	panel.Parent = stack
+	local grow = UiStyle.GrowWithHud(panel)
 	corner(panel, 14)
 
 	reasonLabel = Instance.new("TextLabel")
@@ -158,8 +159,11 @@ local function build()
 		local reasonY = if m.compact then 4 else 6
 		local reasonH = if m.compact then 20 else 24
 		local buttonY = if m.compact then 26 else 34
-		panel.Size =
-			UDim2.fromOffset(math.min(Config.Ui.InviteToastWidthPx, m.width), m.inviteHeight)
+		grow.Scale = UiStyle.CurrentScale()
+		panel.Size = UDim2.fromOffset(
+			math.min(Config.Ui.InviteToastWidthPx, m.width / grow.Scale),
+			m.inviteHeight / grow.Scale
+		)
 		reasonLabel.Position = UDim2.fromOffset(10, reasonY)
 		reasonLabel.Size = UDim2.new(1, -20, 0, reasonH)
 		invite.Position = UDim2.fromOffset(10, buttonY)

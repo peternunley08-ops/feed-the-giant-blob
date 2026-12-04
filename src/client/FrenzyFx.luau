@@ -186,10 +186,12 @@ function FrenzyFx.Init()
 	chip.LayoutOrder = 2
 	style(chip)
 	chip.Parent = stack
+	local grow = UiStyle.GrowWithHud(chip)
 
 	local function sizeChip()
 		local m = UiStyle.RightStackLayout(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
-		chip.Size = UDim2.fromOffset(Config.Ui.FriendChipWidthPx, m.friendHeight)
+		grow.Scale = UiStyle.CurrentScale()
+		chip.Size = UDim2.fromOffset(Config.Ui.FriendChipWidthPx, m.friendHeight / grow.Scale)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeChip)
 	sizeChip()

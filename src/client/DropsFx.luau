@@ -562,12 +562,14 @@ local function buildOddsPanel(): () -> ()
 	local toggle = Instance.new("TextButton")
 	toggle.Name = "DropOddsToggle"
 	toggle.LayoutOrder = 4
-	toggle.Size =
-		UDim2.fromOffset(Config.Ui.DropOddsToggleWidthPx, Config.Ui.DropOddsToggleHeightPx)
+	toggle.Size = UDim2.fromOffset(
+		UiStyle.Px(Config.Ui.DropOddsToggleWidthPx),
+		UiStyle.Px(Config.Ui.DropOddsToggleHeightPx)
+	)
 	toggle.BackgroundColor3 = INK
 	toggle.TextColor3 = Color3.new(1, 1, 1)
 	toggle.Font = Enum.Font.GothamBold
-	toggle.TextSize = 14
+	toggle.TextSize = UiStyle.Px(14)
 	toggle.Text = "🎁 Drop odds"
 	toggle.Visible = false
 	Instance.new("UICorner").Parent = toggle
@@ -586,6 +588,7 @@ local function buildOddsPanel(): () -> ()
 	panel.Visible = false
 	panel.ZIndex = 6
 	Instance.new("UICorner").Parent = panel
+	local oddsGrow = UiStyle.GrowWithHud(panel)
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.new(1, -20, 0, Config.Ui.DropOddsPanelHeightPx)
 	text.Position = UDim2.fromOffset(8, 0)
@@ -607,7 +610,8 @@ local function buildOddsPanel(): () -> ()
 		local rect =
 			UiStyle.DropOddsPanelLayout(size.X, size.Y, UserInputService.TouchEnabled, stackBottom)
 		panel.Position = UDim2.fromOffset(rect.left, rect.top)
-		panel.Size = UDim2.fromOffset(rect.width, rect.height)
+		oddsGrow.Scale = UiStyle.CurrentScale()
+		panel.Size = UDim2.fromOffset(rect.width / oddsGrow.Scale, rect.height / oddsGrow.Scale)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placePanel)
 	stack:GetPropertyChangedSignal("AbsoluteSize"):Connect(placePanel)

@@ -132,7 +132,7 @@ function HudController.Init()
 	coins.Position = UDim2.fromScale(0.5, (1 - Config.Ui.LipShare) * 0.5)
 	coins.Size = UDim2.fromScale(0.86, 0.66)
 	local coinsLimit = Instance.new("UITextSizeConstraint")
-	coinsLimit.MaxTextSize = UiStyle.Scaled(18, UiStyle.CurrentScale())
+	coinsLimit.MaxTextSize = UiStyle.Px(18)
 	coinsLimit.MinTextSize = 11
 	coinsLimit.Parent = coins
 
@@ -172,7 +172,7 @@ function HudController.Init()
 	caption.TextStrokeColor3 = UiStyle.Ink
 	caption.TextStrokeTransparency = 0
 	local captionLimit = Instance.new("UITextSizeConstraint")
-	captionLimit.MaxTextSize = UiStyle.Scaled(18, UiStyle.CurrentScale())
+	captionLimit.MaxTextSize = UiStyle.Px(18)
 	captionLimit.MinTextSize = 11
 	captionLimit.Parent = caption
 	local pulseScale = Instance.new("UIScale")

@@ -351,7 +351,7 @@ function TaskBoardUI.Init()
 	trackerText.TextStrokeTransparency = 0
 	trackerText.ZIndex = 6
 	local trackerTitleLimit = Instance.new("UITextSizeConstraint")
-	trackerTitleLimit.MaxTextSize = 13
+	trackerTitleLimit.MaxTextSize = UiStyle.Px(13)
 	trackerTitleLimit.MinTextSize = 9
 	trackerTitleLimit.Parent = trackerText
 	trackerText.Parent = tracker
@@ -370,7 +370,7 @@ function TaskBoardUI.Init()
 	trackerCount.Text = "0 / 0"
 	trackerCount.ZIndex = 6
 	local trackerCountLimit = Instance.new("UITextSizeConstraint")
-	trackerCountLimit.MaxTextSize = 12
+	trackerCountLimit.MaxTextSize = UiStyle.Px(12)
 	trackerCountLimit.MinTextSize = 9
 	trackerCountLimit.Parent = trackerCount
 	trackerCount.Parent = tracker
