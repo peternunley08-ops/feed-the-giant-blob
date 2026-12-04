@@ -856,6 +856,8 @@ local Config = {
 	LeashHopMinSpeed = 2, -- owner walking faster than this (studs/s) = hop instead of float
 	LeashIdleFaceSeconds = 2, -- owner stopped this long = pets turn to face them and hop
 	LeashIdleHopSpeed = 5, -- radians/s for that idle hop
+	BabyAnimSeconds = 1.2, -- one play of a species' signature move (BabyAnims)
+	BabyAnimEverySeconds = 8, -- one pet per player plays its move this often
 	LeashSmoothing = 8, -- higher = snappier follow
 	LeashSnapDistance = 60, -- farther than this (teleport, respawn) = jump, not glide
 	LeashOrbitNearStuds = 3, -- owner touching their own blob = pets orbit it instead

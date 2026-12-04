@@ -146,7 +146,7 @@ local function makeBaby(player: Player, id: string, rarity: string?, babyId: str
 	baby.CanQuery = false
 	baby.CastShadow = false
 	addFace(baby)
-	LeashPets.dress(baby, rarity)
+	LeashPets.dress(baby, rarity, if species then species.Anim else nil)
 	baby.Parent = workspace
 	return baby
 end
@@ -376,6 +376,19 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		end
 	end
 end)
+
+-- Delivery (#361): every pet of the delivering player plays its signature move.
+local function watchDeliveries(player: Player)
+	player:GetAttributeChangedSignal("LeashDeliveryId"):Connect(function()
+		for _, baby in visuals[player] or {} do
+			LeashPets.play(baby)
+		end
+	end)
+end
+Players.PlayerAdded:Connect(watchDeliveries)
+for _, player in Players:GetPlayers() do
+	watchDeliveries(player)
+end
 
 -- One loop moves every pet: orbit at home, leash-follow when the owner walks away.
 RunService.PreRender:Connect(function(dt)
