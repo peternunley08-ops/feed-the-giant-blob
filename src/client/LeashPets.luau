@@ -213,6 +213,8 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 			continue
 		end
 		local root = rootOf(player)
+		local pile = player:GetAttribute("SnackPileTarget")
+		local targetPile = if typeof(pile) == "Vector3" then pile else nil
 		local home = root == nil
 			or LeashMath.shouldOrbit(
 				root.Position,
@@ -223,7 +225,7 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 				Config.LeashOrbitHysteresisStuds
 			)
 		atHome[player] = home
-		local anchor = if root and not home then anchorFor(player, root) else nil
+		local anchor = if root and not home and not targetPile then anchorFor(player, root) else nil
 		-- Idle (#361): owner stopped for LeashIdleFaceSeconds = pets face them and hop.
 		local ownerSpeed = 0
 		if root then
@@ -261,7 +263,7 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 			local leashOn = player:GetAttribute("LeashOff") ~= true
 			setShown(state, anchor ~= nil and leashOn and not far, not far)
 			-- FoodFx reads this to skip throw visuals while the pet is out walking.
-			local leashed = anchor ~= nil
+			local leashed = anchor ~= nil or targetPile ~= nil
 			if baby:GetAttribute("Leashed") ~= leashed then
 				baby:SetAttribute("Leashed", leashed)
 			end
@@ -277,7 +279,15 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 			local lift = 0
 			local face: Vector3? = nil
 			local following = root ~= nil and not home
-			if root and following then
+			if targetPile then
+				local angle = index * 2 * math.pi / count
+				target = targetPile + Vector3.new(math.cos(angle) * 3, 0.5, math.sin(angle) * 3)
+				face = targetPile
+				following = true
+				if not PopImpact.ReducedMotion() then
+					lift = math.abs(math.sin(now * 7 + index)) * 0.5
+				end
+			elseif root and following then
 				target = LeashMath.followTarget(
 					root.Position,
 					root.CFrame.LookVector,
