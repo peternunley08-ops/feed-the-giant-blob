@@ -326,7 +326,7 @@ end
 
 local function cueNext()
 	local idle = decks[3 - live]
-	idle.SoundId = assetId(Music.Tracks[nextTrack(trackIndex)])
+	idle.SoundId = assetId(Music.Tracks[nextTrack(trackIndex)].Id)
 	preload({ idle }, "Music")
 end
 
@@ -342,6 +342,7 @@ local function finishCrossfade()
 	decks[live]:Stop()
 	live = 3 - live
 	trackIndex = nextTrack(trackIndex)
+	player:SetAttribute("NowPlaying", Music.Tracks[trackIndex].Name)
 	fadeStartedAt = nil
 	decks[live].Volume = 1
 	cueNext()
@@ -403,7 +404,8 @@ local function buildMusic()
 		end)
 		decks[index] = deck
 	end
-	decks[live].SoundId = assetId(Music.Tracks[trackIndex])
+	decks[live].SoundId = assetId(Music.Tracks[trackIndex].Id)
+	player:SetAttribute("NowPlaying", Music.Tracks[trackIndex].Name)
 	cueNext()
 end
 

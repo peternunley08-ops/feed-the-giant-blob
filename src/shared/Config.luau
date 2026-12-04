@@ -333,11 +333,11 @@ local Config = {
 	Music = table.freeze({
 		-- All APMOfficial. Played in order from a random start, crossfading between tracks.
 		Tracks = table.freeze({
-			9047837288, -- Playful Promenade (144 s)
-			9045344810, -- Bouncy Vision (154 s)
-			1842414898, -- Happy-Go-Lively (~119 s)
-			1841647421, -- Cartoon Capers (~269 s)
-			9047876673, -- Happy Adventure (~71 s)
+			table.freeze({ Id = 9047837288, Name = "Playful Promenade" }),
+			table.freeze({ Id = 9045344810, Name = "Bouncy Vision" }),
+			table.freeze({ Id = 1842414898, Name = "Happy-Go-Lively" }),
+			table.freeze({ Id = 1841647421, Name = "Cartoon Capers" }),
+			table.freeze({ Id = 9047876673, Name = "Happy Adventure" }),
 		}),
 		Volume = 0.12, -- owner: music got annoying at 0.25 (Dec 2 notes)
 		CrossfadeSeconds = 4,
