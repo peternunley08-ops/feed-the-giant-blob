@@ -13,6 +13,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 
 local Settings = {}
+local OLD_MUSIC_DEFAULT = 0.25
 
 local function publish(player: Player)
 	local data = PlayerData.Get(player)
@@ -21,6 +22,10 @@ local function publish(player: Player)
 	end
 	-- Old or damaged saves fall back to the defaults.
 	data.MusicVolume = SettingsMath.Volume(data.MusicVolume) or Config.Music.Volume
+	-- Saves still on the old 0.25 default never moved the slider, so they get the new quieter one.
+	if data.MusicVolume == OLD_MUSIC_DEFAULT then
+		data.MusicVolume = Config.Music.Volume
+	end
 	data.SfxVolume = SettingsMath.Volume(data.SfxVolume) or Config.Settings.SfxDefault
 	data.ReducedMotion = data.ReducedMotion == true
 	data.WorldArrow = data.WorldArrow == true -- off unless turned on

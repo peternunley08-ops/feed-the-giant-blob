@@ -880,6 +880,16 @@ function UiStyle.RegisterPanel(hud: ScreenGui, panel: GuiObject)
 		return
 	end
 	state.panels[panel] = true
+	-- Menu panels grow with the PC window like the HUD (1 on touch and at 1280x720).
+	-- Full-screen shades (Big Bang) already fill the window and are left alone.
+	if panel.Size ~= UDim2.fromScale(1, 1) then
+		local grow = Instance.new("UIScale")
+		grow.Scale = UiStyle.CurrentScale()
+		grow.Parent = panel
+		hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			grow.Scale = UiStyle.CurrentScale()
+		end)
+	end
 	panel:GetPropertyChangedSignal("Visible"):Connect(function()
 		if not panel.Visible then
 			return

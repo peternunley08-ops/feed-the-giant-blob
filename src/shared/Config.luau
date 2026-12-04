@@ -337,10 +337,9 @@ local Config = {
 			9045344810, -- Bouncy Vision (154 s)
 			1842414898, -- Happy-Go-Lively (~119 s)
 			1841647421, -- Cartoon Capers (~269 s)
-			1835924107, -- Happy Circus (~182 s)
 			9047876673, -- Happy Adventure (~71 s)
 		}),
-		Volume = 0.25,
+		Volume = 0.12, -- owner: music got annoying at 0.25 (Dec 2 notes)
 		CrossfadeSeconds = 4,
 		DuckVolume = 0.35, -- share of music volume left during the POP
 		DuckSeconds = 2.5,

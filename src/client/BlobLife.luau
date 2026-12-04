@@ -242,7 +242,9 @@ local function build(model: Model, template: Model, owner: Player, now: number):
 	end
 
 	local glow = Instance.new("Highlight")
-	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	-- AlwaysOnTop draws one outer silhouette. Occluded drew jagged seams where the face pieces
+	-- meet the breathing body (owner photo, Dec 2).
+	glow.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 	-- The whole shape, so the ready-to-POP glow traces the outer edge, not the belly seam.
 	glow.Adornee = shape
 	glow.Enabled = false
