@@ -92,6 +92,21 @@ local CASES: { { name: string, run: () -> () } } = {
 		end,
 	},
 	{
+		name = "PaidRandomAllowed only when the policy answered and allows paid random items",
+		run = function()
+			check(
+				BabyMath.PaidRandomAllowed(true, { ArePaidRandomItemsRestricted = false }),
+				"allowed"
+			)
+			check(
+				not BabyMath.PaidRandomAllowed(true, { ArePaidRandomItemsRestricted = true }),
+				"restricted"
+			)
+			check(not BabyMath.PaidRandomAllowed(false, "HTTP error"), "policy call failed")
+			check(not BabyMath.PaidRandomAllowed(true, {}), "missing field")
+		end,
+	},
+	{
 		name = "GoldenTap requires a second tap within ConfirmSeconds and resets after buying",
 		run = function()
 			local window = Config.GoldenEgg.ConfirmSeconds

@@ -264,6 +264,7 @@ function BabiesUI.Init()
 		full = "Nest is full! Hatch an egg first.",
 		coins = "Not enough coins yet!",
 		error = "Try again in a moment.",
+		policy = "Golden Eggs aren't available for you.",
 	}
 	goldenRemote.OnClientEvent:Connect(function(status)
 		local note = notes[status]

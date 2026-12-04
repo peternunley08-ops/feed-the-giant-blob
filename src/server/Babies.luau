@@ -2,6 +2,7 @@
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -234,6 +235,13 @@ local function buyGoldenEgg(player: Player): string
 	local data = PlayerData.Get(player)
 	if not data then
 		return "error"
+	end
+	if
+		not BabyMath.PaidRandomAllowed(
+			pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
+		)
+	then
+		return "policy"
 	end
 	-- The Golden Egg is laid in the nest and cracks right away, so the nest needs a free spot.
 	if #data.Eggs >= Config.MaxPendingEggs then
