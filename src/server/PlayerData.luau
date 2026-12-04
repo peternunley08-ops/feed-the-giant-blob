@@ -97,6 +97,10 @@ export type Data = {
 		BonusClaimed: boolean,
 		Visited: { [string]: boolean },
 	},
+	-- Starter chain (issue #363): current step (0 = not resolved yet, past the end = done) and
+	-- progress on it. TaskBoard resolves 0 on load: saves with POPs skip the chain.
+	StarterStep: number,
+	StarterProgress: number,
 	-- Blob Pass (issue #302): season XP and bitmasks of claimed Free / Premium tier rewards.
 	BlobPass: { SeasonId: string, Xp: number, FreeMask: number, PremiumMask: number },
 }
@@ -196,6 +200,8 @@ local TEMPLATE: Data = {
 		BonusClaimed = false,
 		Visited = {},
 	},
+	StarterStep = 0,
+	StarterProgress = 0,
 	BlobPass = { SeasonId = "", Xp = 0, FreeMask = 0, PremiumMask = 0 },
 }
 local Store = ProfileStore.New("PlayerData", TEMPLATE)

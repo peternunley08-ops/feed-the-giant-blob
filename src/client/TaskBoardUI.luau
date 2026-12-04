@@ -1,6 +1,7 @@
 --!strict
 -- Daily Task Board panel + compact right-side active goal tracker (issue #298).
 -- Display only: the server tracks all progress and pays every reward via ClaimTask.
+-- While the starter chain (issue #363) runs, the tracker shows its current step instead.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -29,7 +30,10 @@ type TaskRowData = {
 	claimed: boolean,
 }
 
+type ChainData = TaskRowData & { step: number, total: number }
+
 type BoardPayload = {
+	chain: ChainData?,
 	day: number,
 	resetAt: number,
 	bonusClaimed: boolean,
@@ -393,6 +397,7 @@ function TaskBoardUI.Init()
 
 	local currentPayload: BoardPayload? = nil
 	local lastActiveKey: string? = nil
+	local celebrateUntil = 0
 
 	local function refreshToggle(anyReady: boolean)
 		if panel.Visible then
@@ -472,8 +477,31 @@ function TaskBoardUI.Init()
 			tracker.Visible = false
 			return
 		end
+		if os.clock() < celebrateUntil then
+			return
+		end
+		local chain = data.chain
 		local active = if data.activeIndex then data.tasks[data.activeIndex] else nil
-		if active then
+		if chain then
+			local ratio = math.clamp(chain.progress / math.max(chain.target, 1), 0, 1)
+			trackerText.Text = chain.goal
+			trackerFill.Size = UDim2.fromScale(ratio, 1)
+			trackerFill.Visible = ratio > 0
+			UiStyle.SetGradient(trackerGrad, "blue")
+			trackerCount.Text = string.format(
+				"Step %d/%d · %s / %s",
+				chain.step,
+				chain.total,
+				MegaPopMath.Commas(chain.progress),
+				MegaPopMath.Commas(chain.target)
+			)
+			tracker.Visible = true
+			local key = "chain:" .. chain.id
+			if lastActiveKey ~= nil and lastActiveKey ~= key then
+				popBounce(trackerScale)
+			end
+			lastActiveKey = key
+		elseif active then
 			local ready = active.progress >= active.target and not active.claimed
 			local ratio = math.clamp(active.progress / math.max(active.target, 1), 0, 1)
 			trackerText.Text = active.title
@@ -530,6 +558,24 @@ function TaskBoardUI.Init()
 			return
 		end
 		if status ~= "ok" then
+			return
+		end
+		if typeof(targetId) == "string" and string.sub(targetId, 1, 6) == "chain:" then
+			-- Starter step paid by the server: flash it on the tracker, then show the next step.
+			SoundFx.Play("Daily")
+			if not tracker.Visible then
+				return
+			end
+			celebrateUntil = os.clock() + Config.TaskBoard.CelebrateSeconds
+			trackerText.Text = "Step done! ✓"
+			trackerFill.Size = UDim2.fromScale(1, 1)
+			trackerFill.Visible = true
+			UiStyle.SetGradient(trackerGrad, "gold")
+			trackerCount.Text = if typeof(coins) == "number" and coins > 0
+				then "+" .. MegaPopMath.Commas(coins) .. " coins"
+				else "Nice!"
+			popBounce(trackerScale)
+			task.delay(Config.TaskBoard.CelebrateSeconds, refresh)
 			return
 		end
 		if targetId == "bonus" then
