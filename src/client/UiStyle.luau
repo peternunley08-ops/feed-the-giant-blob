@@ -884,6 +884,7 @@ function UiStyle.RegisterPanel(hud: ScreenGui, panel: GuiObject)
 	-- Full-screen shades (Big Bang) already fill the window and are left alone.
 	if panel.Size ~= UDim2.fromScale(1, 1) then
 		local grow = Instance.new("UIScale")
+		grow.Name = "PanelScale" -- StoreUI's pop-in animates this same scale
 		grow.Scale = UiStyle.CurrentScale()
 		grow.Parent = panel
 		hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()

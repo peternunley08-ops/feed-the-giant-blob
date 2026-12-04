@@ -77,8 +77,8 @@ function StoreUI.CreatePanel(
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = panel
 	-- Pop in / shrink out. Opening another panel still hides this one instantly and silently.
-	local popScale = Instance.new("UIScale")
-	popScale.Parent = panel
+	-- One UIScale per panel: RegisterPanel's PC size, which the pop scales around.
+	local popScale = panel:FindFirstChild("PanelScale") :: UIScale
 	local closing: Tween? = nil
 	local function setOpen(open: boolean)
 		if closing then
@@ -87,10 +87,10 @@ function StoreUI.CreatePanel(
 		end
 		SoundFx.Play("Click", nil, nil, if open then 1 else Config.Ui.PanelCloseSpeed, true)
 		if PopImpact.ReducedMotion() then
-			popScale.Scale = 1
+			popScale.Scale = UiStyle.CurrentScale()
 			panel.Visible = open
 		elseif open then
-			popScale.Scale = Config.Ui.PanelStartScale
+			popScale.Scale = Config.Ui.PanelStartScale * UiStyle.CurrentScale()
 			panel.Visible = true
 			TweenService:Create(
 				popScale,
@@ -99,7 +99,7 @@ function StoreUI.CreatePanel(
 					Enum.EasingStyle.Back,
 					Enum.EasingDirection.Out
 				),
-				{ Scale = 1 }
+				{ Scale = UiStyle.CurrentScale() }
 			):Play()
 		else
 			local tween = TweenService:Create(
@@ -109,14 +109,14 @@ function StoreUI.CreatePanel(
 					Enum.EasingStyle.Quad,
 					Enum.EasingDirection.In
 				),
-				{ Scale = Config.Ui.PanelStartScale }
+				{ Scale = Config.Ui.PanelStartScale * UiStyle.CurrentScale() }
 			)
 			closing = tween
 			tween.Completed:Connect(function(state)
 				if state == Enum.PlaybackState.Completed then
 					closing = nil
 					panel.Visible = false
-					popScale.Scale = 1
+					popScale.Scale = UiStyle.CurrentScale()
 				end
 			end)
 			tween:Play()
