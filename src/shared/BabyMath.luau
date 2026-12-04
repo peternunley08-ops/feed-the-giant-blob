@@ -35,15 +35,59 @@ end
 
 local totalWeight = BabyMath.ValidateOdds()
 
+-- Free egg roll. Rarities with Odds 0 (Mythic) are skipped, even at the very top of the range.
 function BabyMath.RollEgg(rng: Random): (string, string)
 	local roll = rng:NextNumber(0, totalWeight)
-	for index, rarity in Config.BabyRarities do
-		if roll < rarity.Odds or index == #Config.BabyRarities then
-			return rarity.Id, rarity.Babies[rng:NextInteger(1, #rarity.Babies)]
+	local picked: typeof(Config.BabyRarities[1])? = nil
+	for _, rarity in Config.BabyRarities do
+		if rarity.Odds > 0 then
+			picked = rarity
+			if roll < rarity.Odds then
+				break
+			end
+			roll -= rarity.Odds
 		end
-		roll -= rarity.Odds
 	end
-	error("BabyRarities must contain at least one rarity")
+	assert(picked, "BabyRarities must give at least one rarity a chance")
+	return picked.Id, picked.Babies[rng:NextInteger(1, #picked.Babies)]
+end
+
+-- Free egg odds in the same { id, odds } shape GoldenOdds returns, for the egg card.
+function BabyMath.FreeOdds(): { { id: string, odds: number } }
+	local result = {}
+	for _, rarity in Config.BabyRarities do
+		table.insert(result, { id = rarity.Id, odds = rarity.Odds })
+	end
+	return result
+end
+
+-- Percent chance of one named species, when its rarity has the given percent chance.
+function BabyMath.SpeciesChance(rarityId: string, percent: number): number
+	local rarity = BabyMath.GetRarity(rarityId)
+	return if rarity then percent / #rarity.Babies else 0
+end
+
+-- Egg card text (#361): one line per rarity that can hatch, "Rare 10% · each baby 1%".
+function BabyMath.OddsLines(odds: { { id: string, odds: number } }): string
+	local total = 0
+	for _, entry in odds do
+		total += entry.odds
+	end
+	local lines = {}
+	for _, entry in odds do
+		if entry.odds > 0 then
+			local percent = entry.odds / total * 100
+			table.insert(
+				lines,
+				("%s %.3g%% · each baby %.3g%%"):format(
+					entry.id,
+					percent,
+					BabyMath.SpeciesChance(entry.id, percent)
+				)
+			)
+		end
+	end
+	return table.concat(lines, "\n")
 end
 
 -- True when the nth Golden Egg bought (counting from 1) is a guaranteed Epic-or-better one.
