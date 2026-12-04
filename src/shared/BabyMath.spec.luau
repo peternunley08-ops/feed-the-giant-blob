@@ -161,6 +161,11 @@ local CASES: { { name: string, run: () -> () } } = {
 					babyId .. " has a rarity"
 				)
 				check(species.Anim ~= "" and species.Look ~= "", babyId .. " has a move and a look")
+				local unhatchable = babyId == Config.DailyGoal.BabyId or seen[babyId] == "Mythic"
+				check(
+					(species.How ~= nil) == unhatchable,
+					babyId .. " shows a goal only if eggs can't hatch it"
+				)
 			end
 			check(count == 54 and looks == 54, ("%d species, %d looks"):format(count, looks))
 			check(BabyMath.FindBaby("Not A Blob") == nil, "unknown species")

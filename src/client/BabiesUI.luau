@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local BabyMath = require(ReplicatedStorage.Shared.BabyMath)
+local BabySpecies = require(ReplicatedStorage.Shared.BabySpecies)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local PopImpact = require(script.Parent.Dopamine.PopImpact)
@@ -332,19 +333,35 @@ function BabiesUI.Init()
 	local collection = section(panel, 4)
 	list(pending)
 	list(collection)
+	-- Babies book (#361): every species has a tile, greyed until hatched. A species hatched
+	-- since the book was last closed wears a NEW! stamp; what you own at join is not new.
+	local seenSpecies: { [string]: number }? = nil
 	local function refreshCollection()
 		clear(collection)
 		local counts: { [string]: number } = {}
+		local found = 0
 		for _, baby in decode(player, "BabiesJson") do
+			if not counts[baby.BabyId] then
+				found += 1
+			end
 			counts[baby.BabyId] = (counts[baby.BabyId] or 0) + 1
 		end
+		-- Latch only once the save has synced, so babies owned at join never look new.
+		if not seenSpecies and player:GetAttribute("BabiesJson") ~= nil then
+			seenSpecies = table.clone(counts)
+		end
+		local seen = seenSpecies or counts
+		local total = 1 -- the daily-goal baby lives outside every Babies list
+		for _, rarity in Config.BabyRarities do
+			total += #rarity.Babies
+		end
+		row(collection, ("Babies book · %d / %d found"):format(found, total), 26).LayoutOrder = 0
 		for order, rarity in Config.BabyRarities do
 			local group = section(collection, order)
 			list(group)
 			row(group, rarity.Id, 26).TextColor3 = colors[rarity.Id]
-			-- The daily-goal exclusive is never rollable, so it only gets a tile once owned.
 			local names = rarity.Babies
-			if rarity.Id == Config.DailyGoal.Rarity and counts[Config.DailyGoal.BabyId] then
+			if rarity.Id == Config.DailyGoal.Rarity then
 				names = table.clone(names)
 				table.insert(names, Config.DailyGoal.BabyId)
 			end
@@ -359,18 +376,42 @@ function BabiesUI.Init()
 			layout.Parent = grid
 			for index, name in names do
 				local count = counts[name]
+				local species = BabySpecies[name]
+				local how = if species and species.How then species.How else "Hatch it from an egg"
 				local card = row(
 					grid,
 					if count
 						then ("%s ×%d\n%s"):format(name, count, stats(rarity))
-						else "●\nUndiscovered",
+						else ("%s\n%s"):format(name, how),
 					68
 				)
 				card.LayoutOrder = index
 				card.TextColor3 = if count then colors[rarity.Id] else Color3.fromRGB(155, 147, 174)
+				card.BackgroundTransparency = if count then 0 else 0.45
+				if count and not seen[name] then
+					local stamp = Instance.new("TextLabel")
+					stamp.Name = "New"
+					stamp.AnchorPoint = Vector2.new(1, 0)
+					stamp.Position = UDim2.new(1, -4, 0, 4)
+					stamp.Size = UDim2.fromOffset(40, 18)
+					stamp.BackgroundColor3 = Color3.fromRGB(255, 92, 140)
+					stamp.TextColor3 = white
+					stamp.Font = Enum.Font.GothamBlack
+					stamp.TextSize = 12
+					stamp.Text = "NEW!"
+					stamp.Rotation = 8
+					round(stamp)
+					stamp.Parent = card
+				end
 			end
 		end
 	end
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not panel.Visible and seenSpecies then
+			seenSpecies = nil -- closing the book clears every NEW! stamp
+			refreshCollection()
+		end
+	end)
 
 	local eggs: { Egg } = {}
 	local buttons: { EggButton } = {}
