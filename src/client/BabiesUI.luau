@@ -32,6 +32,7 @@ local colors = {
 	Rare = Color3.fromRGB(137, 213, 255),
 	Epic = Color3.fromRGB(227, 166, 255),
 	Legendary = Color3.fromRGB(255, 219, 120),
+	Mythic = Color3.fromRGB(120, 255, 240),
 }
 
 local function round(parent: GuiObject)
@@ -188,17 +189,13 @@ function BabiesUI.Init()
 		end
 	end)
 
-	local odds = {}
-	for _, rarity in Config.BabyRarities do
-		table.insert(odds, ("%s %g%%"):format(rarity.Id, rarity.Odds))
-	end
 	row(
 		panel,
 		("Babies Dex\nFree every %gth POP!\n%s"):format(
 			Config.EggEveryPops,
-			table.concat(odds, " · ")
+			BabyMath.OddsLines(BabyMath.FreeOdds())
 		),
-		76
+		150
 	)
 	local equipRemote = Startup.Wait(
 		Startup.Wait(ReplicatedStorage, "Remotes", "BabiesUI"),
@@ -217,23 +214,9 @@ function BabiesUI.Init()
 		return
 	end
 	-- Golden Egg (issue #279, #290): odds live on a non-button label above a two-tap buy button.
-	local function oddsLine(pity: boolean): string
-		local goldenOdds = BabyMath.GoldenOdds(pity)
-		local total = 0
-		for _, entry in goldenOdds do
-			total += entry.odds
-		end
-		local parts = {}
-		for _, entry in goldenOdds do
-			if entry.odds > 0 then
-				table.insert(parts, ("%s %.3g%%"):format(entry.id, entry.odds / total * 100))
-			end
-		end
-		return table.concat(parts, " · ")
-	end
 	local goldenBox = section(panel, 1)
 	list(goldenBox)
-	local goldenOddsLabel = row(goldenBox, "", 68) :: TextLabel
+	local goldenOddsLabel = row(goldenBox, "", 130) :: TextLabel
 	goldenOddsLabel.LayoutOrder = 1
 	local golden = row(goldenBox, "", 56, true) :: TextButton
 	golden.LayoutOrder = 2
@@ -248,7 +231,10 @@ function BabiesUI.Init()
 		local pityText = if pityIn == 1
 			then "Next one is Epic+!"
 			else ("Epic+ in %d eggs"):format(pityIn)
-		goldenOddsLabel.Text = ("Golden Egg Odds\n%s\n%s"):format(oddsLine(pityIn == 1), pityText)
+		goldenOddsLabel.Text = ("Golden Egg Odds\n%s\n%s"):format(
+			BabyMath.OddsLines(BabyMath.GoldenOdds(pityIn == 1)),
+			pityText
+		)
 		local priceText = MegaPopMath.Commas(Config.GoldenEgg.Price)
 		local confirming = os.clock() < confirmUntil
 		if confirming then

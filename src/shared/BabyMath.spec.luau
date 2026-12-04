@@ -6,6 +6,7 @@ Run from the Studio command bar:
 ]]
 
 local BabyMath = require(script.Parent.BabyMath)
+local BabySpecies = require(script.Parent.BabySpecies)
 local Config = require(script.Parent.Config)
 
 local function check(condition: boolean, label: string)
@@ -89,6 +90,102 @@ local CASES: { { name: string, run: () -> () } } = {
 			local pity = Config.GoldenEgg.PityEvery
 			check(BabyMath.RollGoldenEgg(fixedRng(0), pity) == "Epic", "pity low edge")
 			check(BabyMath.RollGoldenEgg(fixedRng(12), pity) == "Legendary", "pity high edge")
+		end,
+	},
+	{
+		name = "free egg odds sum to 100 and never hatch a Mythic",
+		run = function()
+			check(BabyMath.ValidateOdds() == 100, "free odds total " .. BabyMath.ValidateOdds())
+			local mythic = BabyMath.GetRarity("Mythic")
+			check(mythic ~= nil and mythic.Odds == 0, "Mythic exists with Odds 0")
+			check(Config.GoldenEgg.Odds.Mythic == nil, "no Mythic in Golden Eggs")
+			check(BabyMath.RollEgg(fixedRng(0)) == "Common", "free low edge")
+			check(BabyMath.RollEgg(fixedRng(100)) == "Legendary", "free high edge skips Mythic")
+			check(BabyMath.RollEgg(fixedRng(99.9999)) == "Legendary", "free near-top edge")
+			local rng = Random.new(361)
+			for _ = 1, 5000 do
+				local rarity, babyId = BabyMath.RollEgg(rng)
+				check(rarity ~= "Mythic", "rolled a Mythic")
+				check(
+					BabyMath.FindBaby(babyId) == BabyMath.GetRarity(rarity),
+					"baby matches rarity"
+				)
+			end
+		end,
+	},
+	{
+		name = "per-species chances sum to 100 for free and Golden eggs",
+		run = function()
+			for _, odds in
+				{ BabyMath.FreeOdds(), BabyMath.GoldenOdds(false), BabyMath.GoldenOdds(true) }
+			do
+				local total, speciesTotal = 0, 0
+				for _, entry in odds do
+					total += entry.odds
+				end
+				for _, entry in odds do
+					local rarity = BabyMath.GetRarity(entry.id) :: typeof(Config.BabyRarities[1])
+					local percent = entry.odds / total * 100
+					speciesTotal += BabyMath.SpeciesChance(entry.id, percent) * #rarity.Babies
+				end
+				check(math.abs(speciesTotal - 100) < 1e-9, "species total " .. speciesTotal)
+			end
+			check(BabyMath.SpeciesChance("Rare", 10) == 1, "Rare 10% over 10 species is 1% each")
+			check(BabyMath.SpeciesChance("Nope", 10) == 0, "unknown rarity")
+			local text = BabyMath.OddsLines(BabyMath.FreeOdds())
+			check(text:find("Rare 10% · each baby 1%", 1, true) ~= nil, text)
+			check(text:find("Mythic", 1, true) == nil, "Mythic is not on the egg card")
+		end,
+	},
+	{
+		name = "54 unique species, each in exactly one rarity and with a look",
+		run = function()
+			local seen: { [string]: string } = {}
+			local count = 0
+			for _, rarity in Config.BabyRarities do
+				for _, babyId in rarity.Babies do
+					check(seen[babyId] == nil, babyId .. " is listed twice")
+					seen[babyId] = rarity.Id
+					count += 1
+					check(BabySpecies[babyId] ~= nil, babyId .. " has a BabySpecies entry")
+					check(BabyMath.FindBaby(babyId) == rarity, babyId .. " lookup")
+				end
+			end
+			check(seen[Config.DailyGoal.BabyId] == nil, "goal baby is not in any egg list")
+			count += 1
+			local looks = 0
+			for babyId, species in BabySpecies do
+				looks += 1
+				check(
+					seen[babyId] ~= nil or babyId == Config.DailyGoal.BabyId,
+					babyId .. " has a rarity"
+				)
+				check(species.Anim ~= "" and species.Look ~= "", babyId .. " has a move and a look")
+			end
+			check(count == 54 and looks == 54, ("%d species, %d looks"):format(count, looks))
+			check(BabyMath.FindBaby("Not A Blob") == nil, "unknown species")
+		end,
+	},
+	{
+		name = "save migration: every baby that existed before #361 keeps its rarity",
+		run = function()
+			local before = {
+				Dewdrop = "Common",
+				Puddle = "Common",
+				Sprout = "Common",
+				Gumball = "Uncommon",
+				Fizzlet = "Uncommon",
+				Mochi = "Rare",
+				Glimmer = "Rare",
+				Bubblebuns = "Epic",
+				Starbit = "Epic",
+				["Nova Bean"] = "Legendary",
+				["Sunbeam Blob"] = "Legendary",
+			}
+			for babyId, rarityId in before do
+				local rarity = BabyMath.FindBaby(babyId)
+				check(rarity ~= nil and rarity.Id == rarityId, babyId .. " still " .. rarityId)
+			end
 		end,
 	},
 	{
