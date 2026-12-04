@@ -623,6 +623,9 @@ local function buildHat(id: string): Model?
 	return if builder then buildModel("BlobHat", builder) else nil
 end
 
+-- Baby pets wear the same hats (#361). Size 1 = a 1-stud-tall body; ScaleTo the wearer.
+WardrobeFx.BuildHat = buildHat
+
 -- Back corner of the plot, away from the gift box, the eggs and the POP button.
 local DECOR_BACK = 15
 local DECOR_SIDE = 14

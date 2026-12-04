@@ -7,8 +7,10 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BabyDress = require(ReplicatedStorage.Shared.BabyDress)
 local BabySpecies = require(ReplicatedStorage.Shared.BabySpecies)
 local Config = require(ReplicatedStorage.Shared.Config)
+local BabyClothes = require(script.Parent.BabyClothes)
 local LeashPets = require(script.Parent.LeashPets)
 local SoundFx = require(script.Parent.SoundFx)
 
@@ -24,6 +26,7 @@ local visuals: { [Player]: { Part } } = {}
 local bodies: { [Player]: BasePart } = {}
 type BabyInfo = { Rarity: string, BabyId: string }
 local babyRarities: { [Player]: { [string]: BabyInfo } } = {}
+local babyOutfits: { [Player]: { [string]: BabyDress.Outfit } } = {}
 local dirtyPlayers: { [Player]: boolean } = {}
 local playerConnections: { [Player]: { RBXScriptConnection } } = {}
 local plotConnections: { [Instance]: { RBXScriptConnection } } = {}
@@ -62,6 +65,16 @@ local function refreshBabyRarities(player: Player)
 	else
 		babyRarities[player] = nil
 	end
+end
+
+local function refreshOutfits(player: Player)
+	local raw = player:GetAttribute("BabyOutfitsJson")
+	local ok, decoded = pcall(HttpService.JSONDecode, HttpService, raw)
+	babyOutfits[player] = if typeof(raw) == "string"
+			and ok
+			and typeof(decoded) == "table"
+		then decoded
+		else nil
 end
 
 -- A round Frame on the face canvas: centre (x, y) and size (w, h) as fractions of the face.
@@ -107,7 +120,13 @@ local function addFace(baby: Part)
 	line.Parent = arc
 end
 
-local function makeBaby(player: Player, id: string, rarity: string?, babyId: string?): Part
+local function makeBaby(
+	player: Player,
+	id: string,
+	rarity: string?,
+	babyId: string?,
+	outfit: BabyDress.Outfit?
+): Part
 	local baby = Instance.new("Part")
 	baby.Name = "BabyHelper"
 	baby:SetAttribute("OwnerUserId", player.UserId)
@@ -118,10 +137,12 @@ local function makeBaby(player: Player, id: string, rarity: string?, babyId: str
 	baby.Size = Vector3.new(2, 1.7, 2)
 	local look = Config.LeashLooks[rarity or ""]
 	local species = BabySpecies[babyId or ""]
-	baby.Color = if species
-		then species.Color
-		elseif look then look.LeashColor
-		else Color3.fromRGB(196, 169, 255)
+	baby:SetAttribute("Outfit", BabyDress.Key(outfit))
+	baby.Color = BabyClothes.Tint(outfit)
+		or if species
+			then species.Color
+			elseif look then look.LeashColor
+			else Color3.fromRGB(196, 169, 255)
 	baby.Material = Enum.Material.SmoothPlastic
 	if rarity == "Legendary" or rarity == "Mythic" then
 		local a = Instance.new("Attachment")
@@ -147,6 +168,7 @@ local function makeBaby(player: Player, id: string, rarity: string?, babyId: str
 	baby.CastShadow = false
 	addFace(baby)
 	LeashPets.dress(baby, rarity, if species then species.Anim else nil)
+	BabyClothes.Wear(baby, outfit)
 	baby.Parent = workspace
 	return baby
 end
@@ -232,6 +254,7 @@ local function refreshVisuals(player: Player)
 	end
 
 	local rarities = babyRarities[player] or {}
+	local outfits = babyOutfits[player] or {}
 	for index = 1, count do
 		local id = ids[index]
 		local info = rarities[id]
@@ -241,13 +264,14 @@ local function refreshVisuals(player: Player)
 			baby
 			and baby:GetAttribute("BabyInstanceId") == id
 			and baby:GetAttribute("BabyRarity") == (rarity or "")
+			and baby:GetAttribute("Outfit") == BabyDress.Key(outfits[id])
 		then
 			continue
 		end
 		if baby then
 			baby:Destroy()
 		end
-		babies[index] = makeBaby(player, id, rarity, if info then info.BabyId else nil)
+		babies[index] = makeBaby(player, id, rarity, if info then info.BabyId else nil, outfits[id])
 		local body = bodies[player]
 		if player == Players.LocalPlayer and body then
 			SoundFx.Play("BabyHop", body.Position)
@@ -266,8 +290,13 @@ local function watchPlayer(player: Player)
 			refreshBabyRarities(player)
 			invalidateEquipment()
 		end),
+		player:GetAttributeChangedSignal("BabyOutfitsJson"):Connect(function()
+			refreshOutfits(player)
+			invalidateEquipment()
+		end),
 	}
 	refreshBabyRarities(player)
+	refreshOutfits(player)
 	invalidatePlots()
 end
 
@@ -286,6 +315,7 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 	bodies[player] = nil
 	babyRarities[player] = nil
+	babyOutfits[player] = nil
 	dirtyPlayers[player] = nil
 	refreshVisuals(player)
 	LeashPets.forget(player)
@@ -327,7 +357,7 @@ local function showTag(owner: Player, baby: Part)
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "NameTag"
 	tag.Size = UDim2.fromOffset(180, 44)
-	tag.StudsOffset = Vector3.new(0, 2.2, 0)
+	tag.StudsOffset = Vector3.new(0, 3, 0) -- above the outfit name tag
 	tag.AlwaysOnTop = true
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)

@@ -40,6 +40,13 @@ return function()
 		"clear values"
 	)
 
+	-- Pets rebuild only when the outfit really changes, whatever order slots were set in.
+	assert(
+		BabyDress.Key({ Hat = "Crown", Tint = 1 }) == BabyDress.Key({ Tint = 1, Hat = "Crown" }),
+		"key order"
+	)
+	assert(BabyDress.Key(nil) == "" and BabyDress.Key({}) == "", "no outfit key")
+
 	-- Save migration: an old save has no outfits at all and loads as empty.
 	local babies = {
 		{ InstanceId = "a", Rarity = "Common" },

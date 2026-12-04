@@ -56,6 +56,19 @@ function BabyDress.IsEmpty(value: any): boolean
 	return value == "" or value == 0 or value == true
 end
 
+-- Same outfit = same string, whatever order its slots were set in. Pets rebuild when it changes.
+function BabyDress.Key(outfit: any): string
+	if typeof(outfit) ~= "table" then
+		return ""
+	end
+	local parts = {}
+	for slot, value in outfit do
+		table.insert(parts, tostring(slot) .. "=" .. tostring(value))
+	end
+	table.sort(parts)
+	return table.concat(parts, ";")
+end
+
 -- A fresh, checked copy of saved outfits: only babies the player still owns, only slots their
 -- rarity allows, only values that are still valid. Anything else is dropped, never kept.
 function BabyDress.Clean(
