@@ -779,15 +779,20 @@ local Config = {
 		ConfirmSeconds = 3,
 	}),
 	-- Leash pets (#244): cosmetic only. Equipped babies trail behind their owner on a Beam.
-	LeashFollowDistance = 4, -- studs behind the owner's root
-	LeashSideSpacing = 2.5, -- studs between pets standing side by side
+	-- Pets follow (#360): the first baby a player gets is equipped for them; the cap is BabySlots.
+	LeashFollowDistance = 4.5, -- studs from the owner's root to every pet on the arc
+	LeashArcStepDegrees = 32, -- angle between neighbours on the arc behind the owner
 	LeashFloatOffset = -1.2, -- pet height relative to the owner's root
-	LeashBobHeight = 0.4,
+	LeashBobHeight = 0.4, -- idle float while the owner stands still
 	LeashBobSpeed = 3,
+	LeashHopHeight = 0.9, -- hop while the owner walks
+	LeashHopSpeed = 9, -- radians/s; abs(sin) gives about 3 hops a second
+	LeashHopMinSpeed = 2, -- owner walking faster than this (studs/s) = hop instead of float
 	LeashSmoothing = 8, -- higher = snappier follow
-	LeashSnapDistance = 40, -- farther than this (teleport, respawn) = jump, not glide
-	LeashOrbitNearStuds = 8, -- owner this close to their own blob = pets orbit it instead
-	LeashOrbitHysteresisStuds = 4, -- extra room before leaving orbit, stops edge flicker
+	LeashSnapDistance = 60, -- farther than this (teleport, respawn) = jump, not glide
+	LeashOrbitNearStuds = 3, -- owner touching their own blob = pets orbit it instead
+	LeashThrowVisibleStuds = 30, -- following pets this close to the blob still show their throws
+	LeashOrbitHysteresisStuds = 3, -- extra room before leaving orbit, stops edge flicker
 	LeashMaxVisibleStuds = 60, -- other players' pets past this from the camera go cheap
 	LeashFarUpdateHz = 10,
 	LeashBeamWidth = 0.25,

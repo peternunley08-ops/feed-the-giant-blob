@@ -128,6 +128,18 @@ local CASES: { { name: string, run: () -> () } } = {
 			check(untilExpired == until3 + window, "expired tap re-arms window")
 		end,
 	},
+	{
+		name = "ShouldAutoEquip only fills an empty lineup",
+		run = function()
+			check(BabyMath.ShouldAutoEquip(0, Config.BabySlots), "first baby follows by default")
+			check(not BabyMath.ShouldAutoEquip(1, Config.BabySlots), "existing follower kept")
+			check(
+				not BabyMath.ShouldAutoEquip(Config.BabySlots, Config.BabySlots),
+				"full lineup kept"
+			)
+			check(not BabyMath.ShouldAutoEquip(0, 0), "no slots, nothing to equip")
+		end,
+	},
 }
 
 for _, case in CASES do

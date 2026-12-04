@@ -18,25 +18,52 @@ return function()
 	assert(near(1 - (1 - a1) * (1 - a1), a2), "two small steps should equal one big step")
 	assert(LeashMath.smoothAlpha(-5, -1) == 0, "negative inputs clamp to no move")
 
-	-- Formation: facing -Z, pets sit behind (+Z) and spread evenly left/right of the owner.
+	-- Formation: facing -Z, pets sit on an arc behind (+Z), mirrored left/right of the owner.
 	local root = Vector3.new(10, 5, 20)
 	local look = Vector3.new(0, 0, -1)
-	local one = LeashMath.followTarget(root, look, 1, 1, 4, 2.5, -1)
+	local one = LeashMath.followTarget(root, look, 1, 1, 4, 30, -1)
 	assert(near(one.X, 10) and near(one.Y, 4) and near(one.Z, 24), "single pet should sit behind")
-	local first = LeashMath.followTarget(root, look, 1, 3, 4, 2.5, -1)
-	local middle = LeashMath.followTarget(root, look, 2, 3, 4, 2.5, -1)
-	local last = LeashMath.followTarget(root, look, 3, 3, 4, 2.5, -1)
-	assert(near(first.X, 7.5) and near(middle.X, 10) and near(last.X, 12.5), "pets should spread")
-	assert(near(first.Z, 24) and near(last.Z, 24), "side by side means the same distance behind")
+	local first = LeashMath.followTarget(root, look, 1, 3, 4, 30, -1)
+	local middle = LeashMath.followTarget(root, look, 2, 3, 4, 30, -1)
+	local last = LeashMath.followTarget(root, look, 3, 3, 4, 30, -1)
+	assert(near(middle.X, 10) and near(middle.Z, 24), "middle pet should sit straight behind")
+	assert(near(first.X - 10, -(last.X - 10)) and first.X ~= last.X, "arc should be mirrored")
+	assert(near(first.Z, last.Z) and first.Z < middle.Z, "outer pets curve in toward the owner")
+	-- Every slot of a full lineup stays 3-6 studs back from the owner.
+	local slots = Config.BabySlots + 1
+	for index = 1, slots do
+		local spot = LeashMath.followTarget(
+			root,
+			look,
+			index,
+			slots,
+			Config.LeashFollowDistance,
+			Config.LeashArcStepDegrees,
+			0
+		)
+		local gap = (spot - root).Magnitude
+		assert(gap >= 3 - 1e-5 and gap <= 6 + 1e-5, "pet should trail 3-6 studs back")
+		assert(spot.Z > root.Z, "every pet should stay behind the owner")
+	end
 	-- Facing +X: behind is -X.
-	local east = LeashMath.followTarget(root, Vector3.xAxis, 1, 1, 4, 2.5, 0)
+	local east = LeashMath.followTarget(root, Vector3.xAxis, 1, 1, 4, 30, 0)
 	assert(near(east.X, 6) and near(east.Z, 20), "facing +X should put the pet at -X")
 	-- Looking straight up (zero flat heading) must not make NaNs.
-	local up = LeashMath.followTarget(root, Vector3.yAxis, 1, 2, 4, 2.5, 0)
+	local up = LeashMath.followTarget(root, Vector3.yAxis, 1, 2, 4, 30, 0)
 	assert(up.X == up.X and up.Y == up.Y and up.Z == up.Z, "vertical look should not give NaN")
 	-- A tilted look keeps the pet at the owner's height (only floatOffset moves Y).
-	local tilted = LeashMath.followTarget(root, Vector3.new(0, 0.7, -0.7), 1, 1, 4, 2.5, 0)
+	local tilted = LeashMath.followTarget(root, Vector3.new(0, 0.7, -0.7), 1, 1, 4, 30, 0)
 	assert(near(tilted.Y, 5), "pitch should not change height")
+
+	-- Lift: walking hops (never below the ground spot), standing floats gently.
+	for step = 0, 20 do
+		local t = step * 0.05
+		local hop = LeashMath.lift(t, 0, 10, 2, 0.9, 9, 0.4, 3)
+		assert(hop >= 0 and hop <= 0.9 + 1e-5, "hop should stay between 0 and hop height")
+		local bob = LeashMath.lift(t, 0, 0, 2, 0.9, 9, 0.4, 3)
+		assert(math.abs(bob) <= 0.4 + 1e-5, "idle float should stay within bob height")
+	end
+	assert(near(LeashMath.lift(0.1, 0, 2, 2, 0.9, 9, 0.4, 3), math.sin(0.3) * 0.4), "edge floats")
 
 	-- Orbit: stays on the circle, evenly spaced, sits at the blob's base plus a hop.
 	local size = Vector3.new(10, 8, 10)
@@ -58,7 +85,8 @@ return function()
 	assert(LeashMath.shouldOrbit(Vector3.new(0, 300, 0), body, 5, 8, false, 4), "height is ignored")
 
 	-- Snap, cull and far-rate decisions.
-	assert(not LeashMath.shouldSnap(40, 40) and LeashMath.shouldSnap(40.1, 40), "snap edge")
+	assert(not LeashMath.shouldSnap(60, 60) and LeashMath.shouldSnap(60.1, 60), "snap edge")
+	assert(Config.LeashSnapDistance >= 60, "pets past 60 studs should jump back to the owner")
 	assert(not LeashMath.isFar(60, 60) and LeashMath.isFar(60.1, 60), "cull edge")
 	assert(not LeashMath.rateDue(0.05, 10) and LeashMath.rateDue(0.1, 10), "10 Hz edge")
 	assert(LeashMath.rateDue(0, 0), "hz of 0 should update every frame")

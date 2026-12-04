@@ -314,13 +314,13 @@ function BabiesUI.Init()
 	list(equipment)
 	local function refreshEquipment()
 		clear(equipment)
-		row(equipment, "Tap a baby to equip or remove it", 30)
+		row(equipment, "Tap a baby to make it follow you", 30)
 		local equipped = decode(player, "EquippedBabiesJson")
 		for index, baby in decode(player, "BabiesJson") do
 			local slot = table.find(equipped, baby.InstanceId)
 			local button = row(
 				equipment,
-				baby.BabyId .. (if slot then " - Remove" else " - Equip"),
+				baby.BabyId .. (if slot then " - Send home" else " - Follow me"),
 				48,
 				true
 			) :: TextButton
