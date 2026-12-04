@@ -3,6 +3,7 @@
 -- by MapStructures.client and MapStructuresLayout.spec.
 
 local Config = require(script.Parent.Config)
+local MapRegionsMath = require(script.Parent.MapRegionsMath)
 
 local cfg = Config.MapStructures
 
@@ -46,6 +47,43 @@ function MapStructuresLayout.plotSpots(anchor: Vector3, spawn: Vector3): PlotSpo
 		},
 		lantern = frame * CFrame.new(0, 0, -back),
 	}
+end
+
+-- Rim cliffs: `base` sits at the middle of the cliff's inner face on RimBaseY, -Z pointing
+-- away from the map. Seeded, so every client builds the same rim.
+export type Cliff = { base: CFrame, width: number, height: number, depth: number, fall: boolean }
+
+function MapStructuresLayout.rimCliffs(): { Cliff }
+	local rng = Random.new(cfg.RimSeed)
+	local cliffs: { Cliff } = {}
+	local step = cfg.RimSpan * 2 / cfg.RimCliffsPerSide
+	for side = 0, 3 do
+		local a = math.rad(side * 90)
+		local edge = CFrame.lookAt(Vector3.zero, Vector3.new(math.cos(a), 0, math.sin(a)))
+		for i = 1, cfg.RimCliffsPerSide do
+			local x = -cfg.RimSpan + (i - 0.5) * step + rng:NextNumber(-4, 4)
+			table.insert(cliffs, {
+				base = edge * CFrame.new(x, cfg.RimBaseY, -cfg.RimInner - rng:NextNumber(0, 8)),
+				width = step + rng:NextNumber(4, 14), -- a little overlap so no gaps show
+				height = rng:NextNumber(cfg.RimHeightMin, cfg.RimHeightMax),
+				depth = cfg.RimDepth,
+				fall = #cliffs % cfg.RimFallEvery == 0,
+			})
+		end
+	end
+	return cliffs
+end
+
+-- District square lantern posts around a MapRegions landmark, on the ground, set between the
+-- winter string-light bulbs (which sit every 45 degrees).
+function MapStructuresLayout.districtPosts(region: MapRegionsMath.Region): { CFrame }
+	local base, posts = MapRegionsMath.baseCFrame(region), {}
+	local r = region.Radius + cfg.DistrictPostMargin
+	for i = 1, cfg.DistrictPosts do
+		local a = (i + 0.25) / cfg.DistrictPosts * math.pi * 2
+		table.insert(posts, base * CFrame.new(math.cos(a) * r, 0, math.sin(a) * r))
+	end
+	return posts
 end
 
 return table.freeze(MapStructuresLayout)
