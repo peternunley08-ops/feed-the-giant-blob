@@ -2054,6 +2054,73 @@ local Config = {
 		}),
 	}),
 
+	-- Map regions (issue #365, MapRegions.client.luau): the map reads as five big areas. Blob Plaza is
+	-- the center (the Great Gloop is its landmark); each quadrant gets a tinted ground patch and one
+	-- big landmark in a free gap between plot lanes. Angle/Ring place the landmark like HomeAreas,
+	-- Radius is its footprint (MapRegions.spec keeps it clear), TintAngle points at the patch center.
+	MapRegions = table.freeze({
+		TintRing = 200, -- patch center distance from the plaza
+		TintRadius = 115, -- patch size: clear of the plaza, the map edge and the next patch
+		DecorMargin = 6, -- the winter decor fill stays this far outside each landmark
+		List = table.freeze({
+			table.freeze({
+				Id = "BlobPlaza",
+				Name = "Blob Plaza",
+				Icon = "🫧",
+				Angle = 0,
+				Ring = 0, -- the center: no patch, no new landmark
+				Radius = 0,
+				TintAngle = 0,
+				Ground = Color3.fromRGB(122, 219, 102),
+				Material = Enum.Material.Grass,
+			}),
+			table.freeze({
+				Id = "SunnyHills",
+				Name = "Sunny Hills",
+				Icon = "☀️",
+				Angle = 67.5,
+				Ring = 125,
+				Radius = 16,
+				TintAngle = 45,
+				Ground = Color3.fromRGB(176, 216, 92),
+				Material = Enum.Material.Grass,
+			}),
+			table.freeze({
+				Id = "FlowerValley",
+				Name = "Flower Valley",
+				Icon = "🌷",
+				Angle = 157.5,
+				Ring = 140,
+				Radius = 16,
+				TintAngle = 135,
+				Ground = Color3.fromRGB(150, 226, 140),
+				Material = Enum.Material.Grass,
+			}),
+			table.freeze({
+				Id = "BubbleLake",
+				Name = "Bubble Lake",
+				Icon = "💧",
+				Angle = 202.5,
+				Ring = 140,
+				Radius = 20,
+				TintAngle = 225,
+				Ground = Color3.fromRGB(98, 204, 150),
+				Material = Enum.Material.Grass,
+			}),
+			table.freeze({
+				Id = "WhisperWoods",
+				Name = "Whisper Woods",
+				Icon = "🌳",
+				Angle = 337.5,
+				Ring = 135,
+				Radius = 18,
+				TintAngle = 315,
+				Ground = Color3.fromRGB(78, 168, 84),
+				Material = Enum.Material.LeafyGrass,
+			}),
+		}),
+	}),
+
 	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).
 	-- Set Christmas = false after the holidays to bring back the green map.
 	Season = {

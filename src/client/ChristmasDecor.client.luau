@@ -1,5 +1,5 @@
 --!strict
--- Blobmas (Christmas) theme: snowfall, a snowy map, festive props on every empty patch
+-- Blobmas (Christmas) theme: snowfall, festive props on every empty patch
 -- of grass, string lights on the plots, candy-cane lamps on the paths and a Santa hat
 -- for the Great Gloop. Cosmetic only and built on each client, so gameplay is untouched.
 
@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local ChristmasVillageLayout = require(ReplicatedStorage.Shared.ChristmasVillageLayout)
 local HomeAreasLayout = require(ReplicatedStorage.Shared.HomeAreasLayout)
+local MapRegionsMath = require(ReplicatedStorage.Shared.MapRegionsMath)
 local Startup = require(script.Parent.Startup)
 local BellTower = require(script.Parent.BellTower)
 local BlobmasParts = require(script.Parent.BlobmasParts)
@@ -237,11 +238,7 @@ local function isFree(p: Vector3): boolean
 	return true
 end
 
--- 1. Snowy ground. Falling snow comes from WinterSky, so each sky mood sets how much falls.
-if ground and ground:IsA("BasePart") then
-	ground.Color = SNOW
-	ground.Material = Enum.Material.Snow
-end
+-- 1. The ground stays green all year (issue #365); falling snow comes from WinterSky.
 
 -- 2. The plaza: a ring of lights, little trees between the paths, and a banner.
 for i = 0, 47 do
@@ -408,6 +405,7 @@ for ix = 0, cells - 1 do
 			and not CandyCliffs.covers(p)
 			and not BubbleLagoon.covers(p)
 			and not HomeAreasLayout.covers(p)
+			and not MapRegionsMath.covers(p)
 			and isFree(p)
 		then
 			local base = CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
