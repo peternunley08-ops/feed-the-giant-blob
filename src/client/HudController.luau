@@ -164,9 +164,10 @@ function HudController.Init()
 	-- Tick where the burst zone starts (the same threshold that turns on the pressure stripes).
 	local burstTick = Instance.new("Frame")
 	burstTick.Name = "BurstTick"
-	burstTick.AnchorPoint = Vector2.new(0.5, 0)
-	burstTick.Position = UDim2.fromScale(Config.Dopamine.PressureStarts, 0.12)
-	burstTick.Size = UDim2.new(0, 3, 0.76, 0)
+	-- A short notch on the bottom edge, below the caption, so it never crosses the numbers (#401).
+	burstTick.AnchorPoint = Vector2.new(0.5, 1)
+	burstTick.Position = UDim2.fromScale(Config.Dopamine.PressureStarts, 1)
+	burstTick.Size = UDim2.new(0, 3, 0.18, 0)
 	burstTick.BackgroundColor3 = UiStyle.Cream
 	burstTick.BorderSizePixel = 0
 	burstTick.ZIndex = 2

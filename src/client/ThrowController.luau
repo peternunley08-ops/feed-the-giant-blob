@@ -73,27 +73,24 @@ local function addCooldownBar(playerGui: PlayerGui)
 	screen.Name = "ThrowCooldown"
 	screen.ResetOnSpawn = false
 
-	-- Follow the POP layout so the cooldown never crosses either status label.
-	local anchor = Instance.new("Frame")
-	anchor.BackgroundTransparency = 1
-	anchor.Parent = screen
-
+	-- Just under the screen centre: the HUD pills have no free gap between them (#401).
 	local track = Instance.new("Frame")
 	track.AnchorPoint = Vector2.new(0.5, 0)
-	track.Position = UDim2.new(0.5, 0, 1, Config.Ui.StrokePx)
-	track.Size = UDim2.new(0.76, 0, 0, 4)
+	track.Position = UDim2.new(0.5, 0, 0.5, 36)
+	track.Size = UDim2.fromOffset(84, 6)
 	track.BackgroundColor3 = Color3.fromRGB(24, 45, 31)
 	track.BorderSizePixel = 0
 	track.Visible = false
-	track.Parent = anchor
+	track.Parent = screen
+	UiStyle.Round(track)
 
 	local fill = Instance.new("Frame")
 	fill.BackgroundColor3 = Color3.fromRGB(109, 232, 145)
 	fill.BorderSizePixel = 0
 	fill.Parent = track
+	UiStyle.Round(fill)
 
 	screen.Parent = playerGui
-	UiStyle.BindRightHud(screen, anchor, "pop")
 	RunService.RenderStepped:Connect(function()
 		local cooldown = getArmCooldown() or Config.ArmCooldowns[1]
 		local progress = math.clamp((os.clock() - lastThrow) / cooldown, 0, 1)
