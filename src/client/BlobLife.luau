@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local Pressure = require(script.Parent.Dopamine.Pressure)
 local Juice = Config.Dopamine
 local Settings = Config.BlobLife
@@ -57,6 +58,11 @@ type Rig = {
 	phase: number,
 	blinkAt: number,
 	biteAt: number,
+	gulpAt: number,
+	gulpRipple: Vector3,
+	gulpCarry: Vector3,
+	gulpSquash: number,
+	gulpSquashCarry: number,
 	tierAt: number,
 	shownColor: Color3,
 	fromColor: Color3,
@@ -283,6 +289,11 @@ local function build(model: Model, template: Model, owner: Player, now: number):
 		phase = random:NextNumber(0, tau),
 		blinkAt = nextBlink(now),
 		biteAt = -math.huge,
+		gulpAt = -math.huge,
+		gulpRipple = Vector3.zero,
+		gulpCarry = Vector3.zero,
+		gulpSquash = 0,
+		gulpSquashCarry = 0,
 		tierAt = -math.huge,
 		shownColor = body.Color,
 		fromColor = body.Color,
@@ -494,6 +505,7 @@ local function placePieces(
 	mouth: Vector3
 )
 	local bodyColor, bellyFlash = bodyColors(rig, now)
+	local belly, cheeks, eyeRipple = rig.gulpRipple.X, rig.gulpRipple.Y, rig.gulpRipple.Z
 	for index, piece in rig.pieces do
 		local part = piece.visual
 		local kind = piece.kind
@@ -504,6 +516,8 @@ local function placePieces(
 			color = bodyColor
 		elseif kind == "Belly" then
 			color = color:Lerp(Settings.SweepColor, bellyFlash)
+			stretch = Vector3.new(1 + belly, 1 + belly, 1 + belly)
+			offset += Vector3.new(0, -piece.size.Y * belly / 4, offset.Z * belly / 2)
 		elseif kind == "Eye" then
 			stretch = Vector3.new(1, eyes, 1)
 		elseif kind == "Pupil" then
@@ -516,6 +530,11 @@ local function placePieces(
 		elseif kind == "Mouth" then
 			stretch = mouth
 			offset = rig.mouthOffset + (offset - rig.mouthOffset) * mouth
+			-- The mouth, rim and tongue form the cheek region on this template.
+			offset += Vector3.new(0, rig.templateHeight * cheeks, rig.mouthOffset.Z * cheeks)
+		end
+		if kind == "Eye" or kind == "Pupil" then
+			offset += Vector3.yAxis * (rig.templateHeight * eyeRipple)
 		end
 		part.Color = color
 		part.Size = piece.size * squeeze * stretch
@@ -581,9 +600,47 @@ local function updateRing(rig: Rig, tier: number)
 	end
 end
 
+local function gulpWave(progress: number): number
+	if progress <= 0 or progress >= 1 then
+		return 0
+	end
+	return math.sin(progress * tau * Settings.GulpCycles)
+		* math.exp(-Settings.GulpDecay * progress)
+		* (1 - progress)
+end
+
+if RunService:IsStudio() then
+	assert(
+		gulpWave(0) == 0 and math.abs(gulpWave(0.99)) < 0.01 and gulpWave(1) == 0,
+		"Gulp must start and settle at neutral"
+	)
+	for sample = 1, 99 do
+		assert(math.abs(gulpWave(sample / 100)) <= 1, "Gulp wave exceeded its amplitude bound")
+	end
+end
+
 local function render(rig: Rig, now: number, fullness: number)
-	local bite = math.clamp((now - rig.biteAt) / Settings.BiteDuration, 0, 1)
+	local elapsed = now - rig.gulpAt
+	-- The bite squash stays under Reduced Motion, as before; only the gulp blend and ripple are gated.
+	local bite = math.clamp(elapsed / Settings.BiteDuration, 0, 1)
 	local spring = math.sin(bite * tau * Settings.BiteCycles) * (1 - bite)
+	rig.gulpRipple = Vector3.zero
+	if elapsed < Settings.GulpDuration and not PopImpact.ReducedMotion() then
+		local carry = 1 - math.clamp(elapsed / Settings.GulpBlendDuration, 0, 1)
+		spring = rig.gulpSquashCarry * carry + spring * (1 - carry)
+		local progress = (elapsed - Settings.BiteCloseDuration)
+			/ (Settings.GulpDuration - Settings.BiteCloseDuration)
+		local delay = Settings.GulpRippleDelay
+		rig.gulpRipple = rig.gulpCarry:Lerp(
+			Vector3.new(
+				gulpWave(progress),
+				gulpWave((progress - delay) / (1 - delay)),
+				gulpWave((progress - 2 * delay) / (1 - 2 * delay))
+			) * Settings.GulpBulge,
+			1 - carry
+		)
+	end
+	rig.gulpSquash = spring
 	local tier = math.clamp((now - rig.tierAt) / Settings.TierDuration, 0, 1)
 	local bounce = if tier < 1 then math.sin(tier * math.pi) else 0
 	local pose, squeeze = bodyPose(rig, now, fullness, spring, bounce)
@@ -789,6 +846,9 @@ function BlobLife.Land(model: Model, food: BasePart, arrived: boolean)
 		return
 	end
 	rig.biteAt = os.clock()
+	rig.gulpAt = rig.biteAt
+	rig.gulpCarry = rig.gulpRipple
+	rig.gulpSquashCarry = rig.gulpSquash
 	if rig.visible then
 		rig.crumbs.Color = ColorSequence.new(food.Color)
 		emit(
