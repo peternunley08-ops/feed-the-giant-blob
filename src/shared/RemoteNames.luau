@@ -10,6 +10,7 @@ return table.freeze({
 	ClaimAdvent = "ClaimAdvent",
 	HatchEgg = "HatchEgg",
 	EquipBaby = "EquipBaby",
+	MergeBaby = "MergeBaby",
 	FoodThrown = "FoodThrown",
 	AdminFeast = "AdminFeast",
 	Shout = "Shout",
