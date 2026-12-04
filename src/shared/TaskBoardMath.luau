@@ -15,6 +15,8 @@ export type TaskDef = {
 	Coins: number,
 }
 
+export type ChainStep = TaskDef & { Egg: boolean }
+
 export type TaskState = {
 	Day: number,
 	Progress: { [string]: number },
@@ -157,6 +159,34 @@ function TaskBoardMath.ActiveTaskIndex(tasks: { TaskDef }, state: TaskState): nu
 		end
 	end
 	return nil
+end
+
+-- Starter chain (issue #363). Saved step 0 (or junk) means unresolved: a save that has POPped
+-- skips the chain, a brand-new one starts at step 1. #steps + 1 means the chain is done.
+function TaskBoardMath.ResolveChainStep(saved: any, pops: number, steps: { ChainStep }?): number
+	local count = #(steps or Config.TaskBoard.Starter)
+	if typeof(saved) == "number" and saved >= 1 and saved < math.huge then
+		return math.min(math.floor(saved), count + 1)
+	end
+	return if pops > 0 then count + 1 else 1
+end
+
+function TaskBoardMath.ChainStepDef(step: number, steps: { ChainStep }?): ChainStep?
+	return (steps or Config.TaskBoard.Starter :: any)[step]
+end
+
+-- New progress on the current step after `amount` of `kind`, and whether the step is now done.
+function TaskBoardMath.AddChainProgress(
+	def: ChainStep?,
+	progress: number,
+	kind: string,
+	amount: number
+): (number, boolean)
+	if not def or def.Kind ~= kind or amount <= 0 then
+		return progress, false
+	end
+	local after = math.clamp(progress + math.floor(amount), 0, def.Target)
+	return after, after >= def.Target
 end
 
 function TaskBoardMath.FormatReset(seconds: number): string

@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local PopupQueue = require(script.Parent.PopupQueue)
 local SoundFx = require(script.Parent.SoundFx)
 local StoreUI = require(script.Parent.StoreUI)
@@ -309,6 +310,12 @@ function BlobDex.Init()
 	)
 	panel:GetPropertyChangedSignal("Visible"):Connect(function()
 		if panel.Visible then
+			-- Starter chain (issue #363): the server only counts this while "Open the Blob-dex" is the step.
+			local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+			local claimTask = remotes and remotes:FindFirstChild(RemoteNames.ClaimTask)
+			if claimTask and claimTask:IsA("RemoteEvent") then
+				claimTask:FireServer("dex")
+			end
 			ContextActionService:BindAction(closeAction, function(_, state)
 				if state == Enum.UserInputState.Begin then
 					panel.Visible = false

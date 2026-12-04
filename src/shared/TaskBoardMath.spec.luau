@@ -58,6 +58,27 @@ return function(): number
 	assert(secs == 86400 - 3600, "Reset timer matches real UTC midnight")
 	assert(TaskBoardMath.FormatReset(secs) == "Resets in 23h 0m 0s", "Reset timer formats cleanly")
 
-	print("TaskBoardMath.spec: 5 passed")
-	return 5
+	-- Starter chain: new saves start at step 1, old saves with POPs skip it, junk is safe.
+	local steps = Config.TaskBoard.Starter :: any
+	local doneStep = #steps + 1
+	assert(TaskBoardMath.ResolveChainStep(0, 0) == 1, "New save starts the chain")
+	assert(TaskBoardMath.ResolveChainStep(0, 12) == doneStep, "Old save with POPs skips the chain")
+	assert(TaskBoardMath.ResolveChainStep(3, 12) == 3, "Saved step is kept")
+	assert(TaskBoardMath.ResolveChainStep(999, 0) == doneStep, "Step past the end clamps to done")
+	assert(TaskBoardMath.ResolveChainStep("x", 0) == 1, "Junk step resolves safely")
+	assert(TaskBoardMath.ChainStepDef(doneStep) == nil, "Finished chain has no current step")
+
+	-- Progress only counts the step's own kind, clamps at its target, and reports completion.
+	local first = assert(TaskBoardMath.ChainStepDef(1))
+	local p1, done1 = TaskBoardMath.AddChainProgress(first, 0, "not-a-kind", 5)
+	assert(p1 == 0 and not done1, "Other kinds do not count")
+	local p2, done2 = TaskBoardMath.AddChainProgress(first, 0, first.Kind, 1)
+	assert(p2 == 1 and done2 == (first.Target <= 1), "Matching kind counts")
+	local p3, done3 = TaskBoardMath.AddChainProgress(first, 0, first.Kind, first.Target + 50)
+	assert(p3 == first.Target and done3, "Progress clamps and completes the step")
+	local p4, done4 = TaskBoardMath.AddChainProgress(nil, 0, first.Kind, 1)
+	assert(p4 == 0 and not done4, "Finished chain ignores progress")
+
+	print("TaskBoardMath.spec: 7 passed")
+	return 7
 end

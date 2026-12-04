@@ -1,6 +1,8 @@
 --!strict
 -- Daily Task Board server (issue #298): tracks 3 daily tasks per UTC day on the server,
 -- persists state in PlayerData, and pays coins + a free egg via RemoteGuard.
+-- Starter chain (issue #363): new players get Config.TaskBoard.Starter steps one at a time;
+-- each pays automatically on completion, then the tracker falls back to the daily tasks.
 
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
@@ -10,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local HomeAreasLayout = require(ReplicatedStorage.Shared.HomeAreasLayout)
 local TaskBoardMath = require(ReplicatedStorage.Shared.TaskBoardMath)
 local Babies = require(script.Parent.Babies)
 local PlayerData = require(script.Parent.PlayerData)
@@ -21,6 +24,7 @@ local lastCash: { [Player]: number } = {}
 local paying: { [Player]: boolean } = {}
 local claiming: { [Player]: boolean } = {}
 local watchers: { [Player]: { RBXScriptConnection } } = {}
+local claimRemote: RemoteEvent? = nil
 
 local function ensureToday(data: PlayerData.Data, now: number): (TaskBoardMath.TaskState, boolean)
 	local today = TaskBoardMath.DayId(now)
@@ -48,7 +52,20 @@ local function sync(player: Player, data: PlayerData.Data, now: number)
 			claimed = state.Claimed[def.Id] == true,
 		}
 	end
+	local step = TaskBoardMath.ChainStepDef(data.StarterStep)
 	local payload = {
+		chain = if step
+			then {
+				id = step.Id,
+				title = step.Title,
+				goal = step.Goal,
+				progress = data.StarterProgress,
+				target = step.Target,
+				coins = TaskBoardMath.RewardCoins(step, data.Tier),
+				step = data.StarterStep,
+				total = #Config.TaskBoard.Starter,
+			}
+			else nil,
 		day = state.Day,
 		resetAt = TaskBoardMath.ResetAt(state.Day),
 		bonusClaimed = state.BonusClaimed,
@@ -61,6 +78,44 @@ local function sync(player: Player, data: PlayerData.Data, now: number)
 	if ok then
 		player:SetAttribute("TaskBoardJson", encoded)
 	end
+end
+
+-- Pays a finished starter step and moves to the next one. Same pay pattern as handleClaim, so
+-- reward coins never count toward a "coins" task.
+local function payChainStep(player: Player, data: PlayerData.Data, def: TaskBoardMath.ChainStep)
+	local coins = TaskBoardMath.RewardCoins(def, data.Tier)
+	paying[player] = true
+	local paid = PlayerData.AddCash(player, coins)
+	paying[player] = nil
+	lastCash[player] = data.Cash
+	-- shortcut: a full nest skips the step's egg, fine while the egg step comes this early.
+	if def.Egg then
+		Babies.GrantFreeEgg(player)
+	end
+	data.StarterStep += 1
+	data.StarterProgress = 0
+	PlayerData.Save(player)
+	if claimRemote then
+		claimRemote:FireClient(player, "ok", "chain:" .. def.Id, if paid then coins else 0)
+	end
+end
+
+local function advanceChain(
+	player: Player,
+	data: PlayerData.Data,
+	kind: string,
+	amount: number
+): boolean
+	local def = TaskBoardMath.ChainStepDef(data.StarterStep)
+	local after, done = TaskBoardMath.AddChainProgress(def, data.StarterProgress, kind, amount)
+	if after == data.StarterProgress and not done then
+		return false
+	end
+	data.StarterProgress = after
+	if done and def then
+		payChainStep(player, data, def)
+	end
+	return true
 end
 
 local function addProgress(player: Player, kind: string, amount: number)
@@ -84,6 +139,9 @@ local function addProgress(player: Player, kind: string, amount: number)
 			end
 		end
 	end
+	if advanceChain(player, data, kind, amount) then
+		changed = true
+	end
 	if changed then
 		sync(player, data, now)
 	end
@@ -99,6 +157,10 @@ local function checkPlotVisits(player: Player, data: PlayerData.Data, now: numbe
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 then
 		return
+	end
+	local chainStep = TaskBoardMath.ChainStepDef(data.StarterStep)
+	if chainStep and chainStep.Kind == "area" and HomeAreasLayout.covers(root.Position) then
+		addProgress(player, "area", 1)
 	end
 	local state, rolled = ensureToday(data, now)
 	local tasks = TaskBoardMath.PickTasks(state.Day)
@@ -160,6 +222,11 @@ end
 
 local function handleClaim(player: Player, targetId: string, remote: RemoteEvent)
 	if claiming[player] then
+		return
+	end
+	-- Opening the Blob-dex is client-only UI; it can only finish the cheap one-time dex step.
+	if targetId == "dex" then
+		addProgress(player, "dex", 1)
 		return
 	end
 	local data = PlayerData.Get(player)
@@ -227,6 +294,13 @@ local function bindPlayer(player: Player)
 	end
 	local now = os.time()
 	data.DailyTasks = TaskBoardMath.SanitizeState(data.DailyTasks, now)
+	data.StarterStep = TaskBoardMath.ResolveChainStep(data.StarterStep, data.Pops)
+	local savedProgress = data.StarterProgress
+	data.StarterProgress = if typeof(savedProgress) == "number"
+			and savedProgress >= 0
+			and savedProgress < math.huge
+		then math.floor(savedProgress)
+		else 0
 	lastCash[player] = data.Cash
 	sync(player, data, now)
 
@@ -286,6 +360,7 @@ end
 
 function TaskBoard.Init()
 	local remote = ReplicatedStorage.Remotes[RemoteNames.ClaimTask] :: RemoteEvent
+	claimRemote = remote
 	RemoteGuard.On(RemoteNames.ClaimTask, Config.TaskBoard.RateLimit, function(id: any, ...: any)
 		return select("#", ...) == 0 and typeof(id) == "string" and #id > 0 and #id <= 32
 	end, function(player: Player, id: string)
