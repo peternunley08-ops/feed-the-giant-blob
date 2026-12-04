@@ -16,4 +16,13 @@ return function()
 	assert(show and state.area == "SunnyHills", "stable area triggers once")
 	state, show = step(state, "SunnyHills", 1.5, 0.5)
 	assert(not show, "staying in the area stays quiet")
+
+	local due = AreaBannerMath.due
+	assert(due({}, "SunnyHills", 0, 600), "first visit shows")
+	assert(
+		not due({ SunnyHills = 0 }, "SunnyHills", 599, 600),
+		"revisit inside the cooldown stays quiet"
+	)
+	assert(due({ SunnyHills = 0 }, "SunnyHills", 600, 600), "revisit after the cooldown shows")
+	assert(due({ SunnyHills = 0 }, "FlowerValley", 1, 600), "each area has its own cooldown")
 end
