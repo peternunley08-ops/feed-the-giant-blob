@@ -212,7 +212,7 @@ function SettingsUI.Init()
 
 	-- Pet leash (#361): off = your Blob Babies float behind you with no leash line.
 	local leash = StoreUI.AddButton(panel, "")
-	leash.LayoutOrder = 7
+	leash.LayoutOrder = 8
 	leash.ZIndex = 4
 	local function refreshLeash()
 		leash.Text = if player:GetAttribute("LeashOff") == true

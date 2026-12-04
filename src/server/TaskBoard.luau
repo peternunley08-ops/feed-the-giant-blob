@@ -19,6 +19,8 @@ local PlayerData = require(script.Parent.PlayerData)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 local SafeTick = require(script.Parent.SafeTick)
 
+local Wardrobe = require(script.Parent.Wardrobe)
+
 local TaskBoard = {}
 local lastCash: { [Player]: number } = {}
 local paying: { [Player]: boolean } = {}
@@ -249,6 +251,7 @@ local function handleClaim(player: Player, targetId: string, remote: RemoteEvent
 			remote:FireClient(player, "nest-full", "bonus", 0)
 			return
 		end
+		Wardrobe.Grant(player, Config.TaskBoard.BonusHatId)
 		state.BonusClaimed = true
 		claiming[player] = nil
 		PlayerData.Save(player)

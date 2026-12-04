@@ -264,7 +264,7 @@ function TaskBoardUI.Init()
 	bonusTitle.TextSize = 17
 	bonusTitle.TextColor3 = UiStyle.Ink
 	bonusTitle.TextXAlignment = Enum.TextXAlignment.Left
-	bonusTitle.Text = "🥚 All 3 Tasks = Free Egg!"
+	bonusTitle.Text = "🥚 Free Egg + Task Rosette"
 	bonusTitle.ZIndex = 5
 	bonusTitle.Parent = bonusCard
 
@@ -459,8 +459,8 @@ function TaskBoardUI.Init()
 			bonusButton.Text = "Claimed ✓"
 			UiStyle.SetKind(bonusButton, "grey")
 		elseif bonusCanClaim then
-			bonusStatus.Text = "All 3 done — claim your free egg!"
-			bonusButton.Text = "Claim Egg!"
+			bonusStatus.Text = "All 3 done. Claim both rewards!"
+			bonusButton.Text = "Claim!"
 			UiStyle.SetKind(bonusButton, "gold")
 		else
 			bonusStatus.Text = string.format("%d / %d tasks finished", data.doneCount, total)

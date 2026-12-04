@@ -1084,6 +1084,7 @@ local Config = {
 
 	-- Daily Task Board (issue #298): 3 daily tasks from Pool; finish all 3 for a free egg.
 	TaskBoard = table.freeze({
+		BonusHatId = "TaskRosette",
 		Count = 3,
 		RateLimit = 2,
 		VisitRadius = 28, -- studs from another plot's spawn/pad to count as a visit
@@ -1797,6 +1798,7 @@ local Config = {
 		-- and carry a short How line shown when a player taps a locked tile (#291).
 		Hats = {
 			{ Id = "Sprout", Name = "Sprout", Free = true },
+			{ Id = "TaskRosette", Name = "Task Rosette", How = "Claim the daily Task Board bonus" },
 			{ Id = "StreakStar", Name = "Streak Star", How = "7-day daily streak" },
 			{ Id = "BuddyCap", Name = "Buddy Cap", How = "Join through a friend's invite" },
 			{ Id = "GlitterBow", Name = "Glitter Bow", How = "Fill Sparkly row in Blob-dex" },
