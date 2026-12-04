@@ -542,6 +542,32 @@ local Config = {
 	-- Mega POP (src/client/MegaPop.luau + MegaPopPieces.luau, math in shared/MegaPopMath.luau).
 	-- Client-only and purely cosmetic: the server already paid the coins before any of this runs.
 	-- "Size scale" is the popped blob's height / SizeUnit, clamped to 1..MaxSizeScale.
+	Trailer = table.freeze({
+		OwnerUserId = 12075430691,
+		PlazaCenter = Vector3.zero,
+		Smoothing = 5,
+		MaxDeltaTime = 1 / 15,
+		PopFovBoost = 10,
+		PopPulseSeconds = 0.45,
+		Shots = table.freeze({
+			[Enum.KeyCode.KeypadOne] = table.freeze({
+				Position = Vector3.new(0, 60, 115),
+				LookAt = Vector3.new(0, 8, 0),
+				Fov = 55,
+			}),
+			[Enum.KeyCode.KeypadTwo] = table.freeze({
+				Position = Vector3.new(35, 13, 42),
+				LookAt = Vector3.new(0, 8, 0),
+				Fov = 45,
+			}),
+			[Enum.KeyCode.KeypadThree] = table.freeze({
+				Position = Vector3.new(-75, 35, -55),
+				LookAt = Vector3.new(0, 10, 0),
+				Fov = 60,
+			}),
+		}),
+	}),
+
 	PopCamera = table.freeze({
 		MinTier = 4,
 		Seconds = 1.5,
