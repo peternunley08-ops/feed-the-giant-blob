@@ -38,10 +38,10 @@ local function footprints(): { { any } }
 	return discs
 end
 
-local function assertClear(p: Vector3, radius: number, what: string)
+local function assertClear(p: Vector3, radius: number, what: string, own: string?)
 	for _, disc in footprints() do
 		local name, center, r = disc[1] :: string, disc[2] :: Vector3, disc[3] :: number
-		assert(flatDist(p, center) >= r + radius, what .. " overlaps " .. name)
+		assert(name == own or flatDist(p, center) >= r + radius, what .. " overlaps " .. name)
 	end
 end
 
@@ -64,6 +64,89 @@ return function()
 		local a, b = MapStructuresLayout.archPosts(k)
 		assertClear(a, POST_RADIUS, "spoke " .. k .. " gate post")
 		assertClear(b, POST_RADIUS, "spoke " .. k .. " gate post")
+	end
+
+	-- Plot compounds (Plot1: BlobAnchor (140, 0, 0), PlotSpawn (188, 0, 0)) stay out of the drop
+	-- apron, off the pad's spoke and on the map.
+	local drops = Config.SurpriseDrops
+	local anchor, spawn = Vector3.new(140, 1.2, 0), Vector3.new(188, 0.3, 0)
+	local spots = MapStructuresLayout.plotSpots(anchor, spawn)
+	local function outOfApron(cf: CFrame, what: string)
+		local d = cf.Position - Vector3.new(anchor.X, 0, anchor.Z)
+		local off = math.deg(math.acos(math.clamp(d.Unit:Dot(Vector3.xAxis), -1, 1)))
+		assert(
+			d.Magnitude > drops.ApronOuter + 1 or off > drops.ApronHalfAngle,
+			what .. " in drop apron"
+		)
+	end
+	for _, cf in spots.pergolas do
+		outOfApron(cf, "pergola post")
+		assert(math.abs(cf.Position.Z) > cfg.SpokeHalfWidth + 2, "pergola post on the spoke")
+		assert(math.abs(cf.Position.X - anchor.X) > 20, "pergola post on the pad")
+	end
+	for _, cf in { spots.crates[1], spots.crates[2], spots.lantern } do
+		outOfApron(cf, "spawn prop")
+		assert(cf.Position.X > spawn.X + 4 + 1, "spawn prop on PlotSpawn")
+		assert(cf.Position.X < 276, "spawn prop off the map")
+	end
+
+	-- Rim cliffs stay outside the ground (half width 280) on every side, and are seeded.
+	local cliffs = MapStructuresLayout.rimCliffs()
+	assert(#cliffs == cfg.RimCliffsPerSide * 4, "cliffs on all four edges")
+	for i, cliff in cliffs do
+		local p = cliff.base.Position
+		assert(math.max(math.abs(p.X), math.abs(p.Z)) >= 282, "cliff " .. i .. " on the map")
+		assert(
+			cliff.base.LookVector:Dot(Vector3.new(p.X, 0, p.Z).Unit) > 0.5,
+			"cliff " .. i .. " faces out"
+		)
+	end
+	assert(MapStructuresLayout.rimCliffs()[5].height == cliffs[5].height, "rim is seeded")
+
+	-- District squares stay inside the landmark's winter-fill skip and off every spoke, pad and
+	-- drop apron (checked at each lantern post and around the cobble square's edge).
+	local function offLanes(p: Vector3, what: string)
+		for k = 1, cfg.Spokes do
+			local q = MapStructuresLayout.spokeFrame(k):PointToObjectSpace(p)
+			local along = -q.Z
+			local onSpoke = along > 30 and along < 124 and math.abs(q.X) < cfg.SpokeHalfWidth + 2
+			assert(not onSpoke, what .. " on spoke " .. k)
+			assert(not (math.abs(along - 140) < 21 and math.abs(q.X) < 21), what .. " on pad " .. k)
+			local d = Vector3.new(q.X, 0, along - 140) -- +Z is outward here, like the apron
+			local off = math.deg(math.acos(math.clamp(d.Unit:Dot(Vector3.zAxis), -1, 1)))
+			assert(
+				d.Magnitude > drops.ApronOuter + 1 or off > drops.ApronHalfAngle,
+				what .. " in apron " .. k
+			)
+		end
+	end
+	for _, region in Config.MapRegions.List do
+		if region.Ring > 0 then
+			local center = MapRegionsMath.center(region)
+			assert(
+				region.Radius + cfg.DistrictPaveMargin
+					<= region.Radius + Config.MapRegions.DecorMargin,
+				region.Id .. " square past the winter-fill skip"
+			)
+			assertClear(
+				center,
+				region.Radius + cfg.DistrictPaveMargin,
+				region.Id .. " square",
+				region.Id
+			)
+			for _, post in MapStructuresLayout.districtPosts(region) do
+				assertClear(post.Position, POST_RADIUS, region.Id .. " post", region.Id)
+				offLanes(post.Position, region.Id .. " post")
+			end
+			for i = 1, 16 do
+				local a = i / 16 * math.pi * 2
+				local r = region.Radius + cfg.DistrictPaveMargin
+				offLanes(
+					center + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r),
+					region.Id .. " square"
+				)
+			end
+		end
 	end
 	print("MapStructuresLayout.spec passed")
 end

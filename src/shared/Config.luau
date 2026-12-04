@@ -2278,6 +2278,30 @@ local Config = {
 		ArchHeight = 12,
 		PlazaStepRadii = table.freeze({ 46, 43 }), -- low stone steps outside the plaza ring (r 40)
 		RuneRingRadius = 32, -- gold inlay band on the plaza floor (r 36), just inside the leaderboards
+		-- Plot compounds: kept out of the drop apron (DropMath: up to ApronOuter from BlobAnchor,
+		-- +-ApronHalfAngle around the outward direction), where off-pad drops sit on the ground.
+		PergolaCorner = 21.5, -- inner pergola posts, studs from BlobAnchor along and across the plot
+		PergolaHeight = 8,
+		PopPipeSide = 4, -- brass pressure pipes either side of the POP button
+		SpawnPropsBehind = 8, -- spawn crates and lantern sit this far behind PlotSpawn (outward)
+		SpawnCrateSide = 4.5,
+		-- Cliff rim: terraced cliffs just outside the 560-stud ground (and its invisible edge wall),
+		-- inside the r 420 winter mountains, so the horizon has depth all year.
+		RimInner = 300, -- cliff inner face, studs from the center along each map axis
+		RimSpan = 330, -- cliffs run this far either side along each edge (covers the corners)
+		RimCliffsPerSide = 8,
+		RimHeightMin = 30, -- cliff top above the ground (y 0); winter drifts reach 22
+		RimHeightMax = 52,
+		RimDepth = 44,
+		RimBaseY = -20, -- below the ground so no gap shows under the cliffs
+		RimFallEvery = 3, -- every 3rd cliff pours a goo waterfall
+		RimSeed = 3940,
+		-- District squares: a cobble square and lantern posts around each MapRegions landmark, kept
+		-- inside its DecorMargin so the winter decor fill already leaves the spot clear.
+		DistrictPaveMargin = 3.5, -- cobble square radius past the landmark Radius (Goo Fountain is 40 from Flower Valley)
+		DistrictPostMargin = 4, -- lantern posts sit this far past the landmark Radius
+		DistrictPosts = 4,
+		DistrictPostHeight = 7,
 	}),
 
 	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).
