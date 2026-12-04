@@ -11,6 +11,8 @@ return table.freeze({
 	HatchEgg = "HatchEgg",
 	EquipBaby = "EquipBaby",
 	MergeBaby = "MergeBaby",
+	TargetSnackPile = "TargetSnackPile",
+	SnackPileReward = "SnackPileReward",
 	FoodThrown = "FoodThrown",
 	AdminFeast = "AdminFeast",
 	Shout = "Shout",

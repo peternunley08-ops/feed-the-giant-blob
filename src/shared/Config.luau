@@ -2329,6 +2329,65 @@ local Config = {
 		}),
 	}),
 
+	SnackPiles = table.freeze({
+		Reach = 19,
+		Tick = 0.25,
+		Respawn = 18,
+		DecorClear = 12,
+		Areas = table.freeze({
+			BlobPlaza = {
+				Name = "Candy Crate",
+				Color = Color3.fromRGB(249, 109, 128),
+				Shape = Enum.PartType.Block,
+				Power = 0,
+				HP = 28,
+				Coins = 16,
+				Food = 0.035,
+				Spots = { Vector3.new(-24, 0, 51), Vector3.new(24, 0, -51) },
+			},
+			SunnyHills = {
+				Name = "Cookie Stack",
+				Color = Color3.fromRGB(222, 153, 88),
+				Shape = Enum.PartType.Cylinder,
+				Power = 0,
+				HP = 55,
+				Coins = 28,
+				Food = 0.045,
+				Spots = { Vector3.new(70, 0, 140), Vector3.new(70, 0, 90) },
+			},
+			FlowerValley = {
+				Name = "Berry Jelly",
+				Color = Color3.fromRGB(232, 112, 212),
+				Shape = Enum.PartType.Ball,
+				Power = 16,
+				HP = 100,
+				Coins = 45,
+				Food = 0.055,
+				Spots = { Vector3.new(-160, 0, 40), Vector3.new(-150, 0, 80) },
+			},
+			BubbleLake = {
+				Name = "Bubble Jelly",
+				Color = Color3.fromRGB(63, 184, 236),
+				Shape = Enum.PartType.Ball,
+				Power = 30,
+				HP = 180,
+				Coins = 72,
+				Food = 0.075,
+				Spots = { Vector3.new(-140, 0, -90), Vector3.new(-160, 0, -30) },
+			},
+			WhisperWoods = {
+				Name = "Forest Cookie Stack",
+				Color = Color3.fromRGB(156, 100, 221),
+				Shape = Enum.PartType.Cylinder,
+				Power = 52,
+				HP = 300,
+				Coins = 115,
+				Food = 0.095,
+				Spots = { Vector3.new(90, 0, -50), Vector3.new(160, 0, -50) },
+			},
+		}),
+	}),
+
 	-- Map structures (issue #394, MapStructures.client.luau): client-only stone and brass detail
 	-- around the live map parts. Nothing here moves a tagged part; MapStructuresLayout.spec keeps it clear.
 	MapStructures = table.freeze({
