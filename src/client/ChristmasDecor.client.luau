@@ -1,5 +1,5 @@
 --!strict
--- Blobmas (Christmas) theme: snowfall, a snowy map, festive props on every empty patch
+-- Blobmas (Christmas) theme: snowfall, festive props on every empty patch
 -- of grass, string lights on the plots, candy-cane lamps on the paths and a Santa hat
 -- for the Great Gloop. Cosmetic only and built on each client, so gameplay is untouched.
 
@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local ChristmasVillageLayout = require(ReplicatedStorage.Shared.ChristmasVillageLayout)
 local HomeAreasLayout = require(ReplicatedStorage.Shared.HomeAreasLayout)
+local MapRegionsMath = require(ReplicatedStorage.Shared.MapRegionsMath)
 local Startup = require(script.Parent.Startup)
 local BellTower = require(script.Parent.BellTower)
 local BlobmasParts = require(script.Parent.BlobmasParts)
@@ -41,7 +42,7 @@ local PLAZA_CLEAR = 52 -- The plaza ring is 80 wide; grid props stay outside it.
 local PLOT_CLEAR = 30 -- Keeps props off each pad, the walk to its spawn and the growing blob.
 local CELL_JITTER = 0.3 -- How far (in cells) a prop drifts, so rows do not look gridded.
 local BUILD_BATCH = 30 -- Props per frame, so joining does not hitch.
-local FOREST_CELLS = 2 -- Cells along the map edge that grow a wall of big pines.
+local FOREST_CELLS = 1 -- Cells along the map edge that grow a wall of big pines (cells are 48 wide).
 
 local WHITE = BlobmasParts.WHITE
 local SNOW = BlobmasParts.SNOW
@@ -237,11 +238,7 @@ local function isFree(p: Vector3): boolean
 	return true
 end
 
--- 1. Snowy ground. Falling snow comes from WinterSky, so each sky mood sets how much falls.
-if ground and ground:IsA("BasePart") then
-	ground.Color = SNOW
-	ground.Material = Enum.Material.Snow
-end
+-- 1. The ground stays green all year (issue #365); falling snow comes from WinterSky.
 
 -- 2. The plaza: a ring of lights, little trees between the paths, and a banner.
 for i = 0, 47 do
@@ -378,22 +375,23 @@ WonderFx.start(folder)
 SnowTrails.start(folder, ground)
 
 -- 7. Fill every free cell of grass. Each cell has its own seed, so every player sees
--- the same layout.
+-- the same layout. Only until Config.MapRegions.WinterUntil; after that the map is plain green.
+-- shortcut: checked once at join, so props stay until rejoin; re-check live if players notice.
 local cell = SEASON.DecorCellSize
 local village = SEASON.Village
 local villageSkip =
 	ChristmasVillageLayout.gridExclusionRadius(village.Radius, village.SkipMargin or 8)
-local cells = math.floor(MAP_HALF * 2 / cell)
-local forestEdge = MAP_HALF - cell * FOREST_CELLS
+local cells = if MapRegionsMath.isWinter(os.time()) then math.floor(MAP_HALF * 2 / cell) else 0
+local gridStart = -cells * cell / 2 -- centred, so every side gets a full pine wall
 local jitter = cell * CELL_JITTER
 local built = 0
 for ix = 0, cells - 1 do
 	for iz = 0, cells - 1 do
 		local rng = Random.new(SEASON.DecorSeed * 1000 + ix * 100 + iz)
 		local p = Vector3.new(
-			-MAP_HALF + (ix + 0.5) * cell + rng:NextNumber(-jitter, jitter),
+			gridStart + (ix + 0.5) * cell + rng:NextNumber(-jitter, jitter),
 			0,
-			-MAP_HALF + (iz + 0.5) * cell + rng:NextNumber(-jitter, jitter)
+			gridStart + (iz + 0.5) * cell + rng:NextNumber(-jitter, jitter)
 		)
 		if
 			flat(p).Magnitude >= PLAZA_CLEAR
@@ -408,11 +406,12 @@ for ix = 0, cells - 1 do
 			and not CandyCliffs.covers(p)
 			and not BubbleLagoon.covers(p)
 			and not HomeAreasLayout.covers(p)
+			and not MapRegionsMath.covers(p)
 			and isFree(p)
 		then
 			local base = CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
 			local roll = rng:NextNumber()
-			if math.max(math.abs(p.X), math.abs(p.Z)) > forestEdge then
+			if math.min(ix, iz, cells - 1 - ix, cells - 1 - iz) < FOREST_CELLS then
 				pineTree(base, rng, rng:NextNumber(1.6, 2.2))
 			elseif roll < 0.36 then
 				pineTree(base, rng, rng:NextNumber(0.85, 1.5))
