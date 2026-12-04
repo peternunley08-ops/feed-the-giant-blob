@@ -88,7 +88,7 @@ local function payChainStep(player: Player, data: PlayerData.Data, def: TaskBoar
 	local paid = PlayerData.AddCash(player, coins)
 	paying[player] = nil
 	lastCash[player] = data.Cash
-	-- shortcut: a full nest skips the step's egg, fine while the egg step comes this early.
+	-- shortcut: a full nest (6 eggs) skips the step's egg; the hatch step then waits for any egg.
 	if def.Egg then
 		Babies.GrantFreeEgg(player)
 	end

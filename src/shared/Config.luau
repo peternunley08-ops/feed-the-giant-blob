@@ -1038,11 +1038,11 @@ local Config = {
 			table.freeze({
 				Id = "s_pop2",
 				Kind = "pop",
-				Title = "Egg Reward!",
-				Goal = "POP 2 more times for an egg",
+				Title = "POP Streak!",
+				Goal = "POP 2 more times",
 				Target = 2,
 				Coins = 150,
-				Egg = true,
+				Egg = false,
 			}),
 			table.freeze({
 				Id = "s_area",
@@ -1066,10 +1066,11 @@ local Config = {
 				Id = "s_coins",
 				Kind = "coins",
 				Title = "Coin Rush!",
-				Goal = "Earn 500 coins",
+				Goal = "Earn 500 coins for an egg",
 				Target = 500,
 				Coins = 150,
-				Egg = false,
+				-- Egg right before the hatch step, so an earlier hatch can never strand the chain.
+				Egg = true,
 			}),
 			table.freeze({
 				Id = "s_hatch",
