@@ -103,7 +103,7 @@ function HudController.Init()
 	snackStorm.LayoutOrder = 23
 	snackStorm.Size = UDim2.fromOffset(96, 16)
 	snackStorm.TextScaled = false
-	snackStorm.TextSize = UiStyle.Px(12)
+	snackStorm.TextSize = 12
 	snackStorm.TextXAlignment = Enum.TextXAlignment.Left
 	local snackPadding = Instance.new("UIPadding")
 	snackPadding.PaddingLeft = UDim.new(0, 4)
@@ -112,7 +112,7 @@ function HudController.Init()
 	snackStorm.BackgroundTransparency = 0.1
 	snackStorm.BorderSizePixel = 0
 	snackStorm.TextScaled = false
-	snackStorm.TextSize = UiStyle.Px(12)
+	snackStorm.TextSize = 12
 	snackStorm.Visible = false
 
 	local coinPill = Instance.new("Frame")
@@ -229,7 +229,7 @@ function HudController.Init()
 	worldText.Size = UDim2.new(1, -8, 0, 23)
 	worldText.Position = UDim2.fromOffset(4, 0)
 	worldText.TextScaled = false
-	worldText.TextSize = UiStyle.Px(13)
+	worldText.TextSize = 13
 	worldText.BackgroundColor3 = HUD_INK
 	worldText.BackgroundTransparency = 0.1
 	local worldPop = Instance.new("TextButton")
@@ -253,7 +253,7 @@ function HudController.Init()
 	padPop.Visible = true
 	padPop.Text = "POP!"
 	padPop.Font = Enum.Font.GothamBold
-	padPop.TextSize = UiStyle.Px(15)
+	padPop.TextSize = 15
 	padPop.TextColor3 = HUD_INK
 	padPop.TextStrokeColor3 = Color3.fromRGB(30, 24, 56)
 	padPop.TextStrokeTransparency = 0.35
@@ -294,7 +294,7 @@ function HudController.Init()
 	popMarker.BackgroundTransparency = 0.1
 	popMarker.BorderSizePixel = 0
 	popMarker.TextScaled = false
-	popMarker.TextSize = UiStyle.Px(13)
+	popMarker.TextSize = 13
 	popMarker.TextColor3 = Color3.fromRGB(255, 211, 65)
 	popMarker.TextXAlignment = Enum.TextXAlignment.Right
 	popMarker.Visible = false
@@ -306,7 +306,7 @@ function HudController.Init()
 	popArrow.Position = UDim2.fromOffset(5, 2)
 	popArrow.Size = UDim2.fromOffset(20, 20)
 	popArrow.TextScaled = false
-	popArrow.TextSize = UiStyle.Px(14)
+	popArrow.TextSize = 14
 
 	local lastPops = player:GetAttribute("Pops")
 	local tierAnnouncementEndsAt = 0

@@ -92,6 +92,7 @@ function BoostsChip.Init()
 	chip.Text = ""
 	chip.Visible = false
 	chip.Parent = stack
+	local grow = UiStyle.GrowWithHud(chip)
 	local corner = UiStyle.Round(chip)
 	UiStyle.Outline(chip)
 
@@ -107,7 +108,7 @@ function BoostsChip.Init()
 	summaryLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	summaryLabel.Parent = chip
 	local summaryLimit = Instance.new("UITextSizeConstraint")
-	summaryLimit.MaxTextSize = UiStyle.Px(15)
+	summaryLimit.MaxTextSize = 15
 	summaryLimit.MinTextSize = 11
 	summaryLimit.Parent = summaryLabel
 
@@ -124,7 +125,7 @@ function BoostsChip.Init()
 		row.TextTruncate = Enum.TextTruncate.AtEnd
 		row.Visible = false
 		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = UiStyle.Px(12)
+		limit.MaxTextSize = 12
 		limit.MinTextSize = 10
 		limit.Parent = row
 		row.Parent = chip
@@ -168,7 +169,8 @@ function BoostsChip.Init()
 			expanded = false
 		end
 
-		local pillHeight = m.boostsHeight
+		grow.Scale = UiStyle.CurrentScale()
+		local pillHeight = m.boostsHeight / grow.Scale
 		summaryLabel.Size = UDim2.new(1, -16, 0, pillHeight - 4)
 		summaryLabel.Text = "⚡ " .. table.concat(parts, " · ")
 		local items = summary.items
@@ -184,7 +186,7 @@ function BoostsChip.Init()
 			row.Visible = index <= shown
 		end
 		chip.Size = UDim2.fromOffset(
-			math.min(pillWidth, m.width),
+			math.min(pillWidth, m.width / grow.Scale),
 			if shown > 0 then pillHeight + shown * ROW_HEIGHT + 6 else pillHeight
 		)
 		corner.CornerRadius = if shown > 0

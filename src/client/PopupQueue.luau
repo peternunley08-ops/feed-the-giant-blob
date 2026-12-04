@@ -135,7 +135,8 @@ function PopupQueue.TopBanners(): Frame
 			UserInputService.TouchEnabled,
 			UiStyle.TopbarHasStatus()
 		)
-		local contentHeight = layout.AbsoluteContentSize.Y
+		-- The auto-sized stack's AbsoluteSize already includes the UIScale (screen pixels).
+		local contentHeight = stack.AbsoluteSize.Y
 		grow.Scale = UiStyle.CurrentScale()
 		stack.Size = UDim2.fromOffset(rect.width / grow.Scale, 0)
 		scroll.Position = UDim2.fromOffset(rect.left, rect.top)
@@ -148,6 +149,7 @@ function PopupQueue.TopBanners(): Frame
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitStack)
 	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitStack)
+	stack:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitStack)
 	UiStyle.OnTopbarChanged(fitStack)
 	fitStack()
 

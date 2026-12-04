@@ -588,6 +588,7 @@ local function buildOddsPanel(): () -> ()
 	panel.Visible = false
 	panel.ZIndex = 6
 	Instance.new("UICorner").Parent = panel
+	local oddsGrow = UiStyle.GrowWithHud(panel)
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.new(1, -20, 0, Config.Ui.DropOddsPanelHeightPx)
 	text.Position = UDim2.fromOffset(8, 0)
@@ -609,7 +610,8 @@ local function buildOddsPanel(): () -> ()
 		local rect =
 			UiStyle.DropOddsPanelLayout(size.X, size.Y, UserInputService.TouchEnabled, stackBottom)
 		panel.Position = UDim2.fromOffset(rect.left, rect.top)
-		panel.Size = UDim2.fromOffset(rect.width, rect.height)
+		oddsGrow.Scale = UiStyle.CurrentScale()
+		panel.Size = UDim2.fromOffset(rect.width / oddsGrow.Scale, rect.height / oddsGrow.Scale)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placePanel)
 	stack:GetPropertyChangedSignal("AbsoluteSize"):Connect(placePanel)

@@ -86,11 +86,12 @@ function StoreUI.CreatePanel(
 			closing = nil
 		end
 		SoundFx.Play("Click", nil, nil, if open then 1 else Config.Ui.PanelCloseSpeed, true)
+		local fit = UiStyle.PanelScale(panel) -- read before the pop changes Scale
 		if PopImpact.ReducedMotion() then
-			popScale.Scale = UiStyle.PanelScale(panel)
+			popScale.Scale = fit
 			panel.Visible = open
 		elseif open then
-			popScale.Scale = Config.Ui.PanelStartScale * UiStyle.PanelScale(panel)
+			popScale.Scale = Config.Ui.PanelStartScale * fit
 			panel.Visible = true
 			TweenService:Create(
 				popScale,
@@ -99,7 +100,7 @@ function StoreUI.CreatePanel(
 					Enum.EasingStyle.Back,
 					Enum.EasingDirection.Out
 				),
-				{ Scale = UiStyle.PanelScale(panel) }
+				{ Scale = fit }
 			):Play()
 		else
 			local tween = TweenService:Create(
@@ -109,14 +110,14 @@ function StoreUI.CreatePanel(
 					Enum.EasingStyle.Quad,
 					Enum.EasingDirection.In
 				),
-				{ Scale = Config.Ui.PanelStartScale * UiStyle.PanelScale(panel) }
+				{ Scale = Config.Ui.PanelStartScale * fit }
 			)
 			closing = tween
 			tween.Completed:Connect(function(state)
 				if state == Enum.PlaybackState.Completed then
 					closing = nil
 					panel.Visible = false
-					popScale.Scale = UiStyle.PanelScale(panel)
+					popScale.Scale = fit
 				end
 			end)
 			tween:Play()

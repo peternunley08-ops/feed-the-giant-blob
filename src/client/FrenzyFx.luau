@@ -38,7 +38,7 @@ local function style(label: TextLabel)
 	UiStyle.Round(label)
 	UiStyle.Outline(label)
 	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = UiStyle.Px(15)
+	limit.MaxTextSize = 15
 	limit.Parent = label
 	local padding = Instance.new("UIPadding")
 	padding.PaddingLeft = UDim.new(0, 8)
@@ -186,10 +186,12 @@ function FrenzyFx.Init()
 	chip.LayoutOrder = 2
 	style(chip)
 	chip.Parent = stack
+	local grow = UiStyle.GrowWithHud(chip)
 
 	local function sizeChip()
 		local m = UiStyle.RightStackLayout(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
-		chip.Size = UDim2.fromOffset(UiStyle.Px(Config.Ui.FriendChipWidthPx), m.friendHeight)
+		grow.Scale = UiStyle.CurrentScale()
+		chip.Size = UDim2.fromOffset(Config.Ui.FriendChipWidthPx, m.friendHeight / grow.Scale)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeChip)
 	sizeChip()

@@ -100,6 +100,15 @@ function UiStyle.Px(px: number): number
 	return UiStyle.Scaled(px, UiStyle.CurrentScale())
 end
 
+-- A UIScale that grows a right-stack item with the PC HUD; size the item in 720p pixels / Scale.
+function UiStyle.GrowWithHud(item: GuiObject): UIScale
+	local grow = Instance.new("UIScale")
+	grow.Name = "HudGrow"
+	grow.Scale = UiStyle.CurrentScale()
+	grow.Parent = item
+	return grow
+end
+
 -- A registered menu panel's scale: the PC HUD scale, shrunk so the panel still fits the window.
 function UiStyle.PanelScale(panel: GuiObject): number
 	local scale = UiStyle.CurrentScale()
@@ -643,8 +652,9 @@ function UiStyle.DropOddsPanelLayout(
 	local stack = UiStyle.RightStackLayout(w, h)
 	local edge = Settings.RightStackEdgePx
 	local gap = Settings.DropOddsGapPx
-	local panelW = Settings.DropOddsPanelWidthPx
-	local panelH = Settings.DropOddsPanelHeightPx
+	local scale = UiStyle.HudScale(w, h)
+	local panelW = UiStyle.Scaled(Settings.DropOddsPanelWidthPx, scale)
+	local panelH = UiStyle.Scaled(Settings.DropOddsPanelHeightPx, scale)
 	local maxTop = math.max(edge, h - panelH - edge)
 	local leftOfStack = w - stack.edge - stack.width - gap
 	-- Reserve the bottom 124 px for small-phone THROW/Jump controls in safe-area coordinates.
@@ -928,9 +938,18 @@ function UiStyle.RegisterPanel(hud: ScreenGui, panel: GuiObject)
 		grow.Name = "PanelScale" -- StoreUI's pop-in animates this same scale
 		grow.Scale = 1
 		grow.Parent = panel
-		grow.Scale = UiStyle.PanelScale(panel)
-		hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-			grow.Scale = UiStyle.PanelScale(panel)
+		-- Deferred so AbsoluteSize has settled before PanelScale reads it.
+		local function refit()
+			task.defer(function()
+				grow.Scale = UiStyle.PanelScale(panel)
+			end)
+		end
+		refit()
+		hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit)
+		panel:GetPropertyChangedSignal("Visible"):Connect(function()
+			if panel.Visible then
+				refit()
+			end
 		end)
 	end
 	panel:GetPropertyChangedSignal("Visible"):Connect(function()
