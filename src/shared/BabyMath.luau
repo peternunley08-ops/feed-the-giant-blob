@@ -96,4 +96,10 @@ function BabyMath.GoldenTap(confirmUntil: number, now: number): (boolean, number
 	return false, now + Config.GoldenEgg.ConfirmSeconds
 end
 
+-- Paid random items (#368): the Golden Egg is random and coins can be bought with Robux, so
+-- a player may buy one only when PolicyService answered and does not restrict it. Fails closed.
+function BabyMath.PaidRandomAllowed(ok: boolean, info: any): boolean
+	return ok and type(info) == "table" and info.ArePaidRandomItemsRestricted == false
+end
+
 return table.freeze(BabyMath)
