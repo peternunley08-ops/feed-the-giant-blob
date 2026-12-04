@@ -918,6 +918,7 @@ local Config = {
 	LeashBeamWidth = 0.25,
 	LeashBeamCurve = 1.5, -- droop of the leash
 	LeashGlowRange = 10,
+	BabyHatchMoveSeconds = 1,
 	LeashLooks = table.freeze({
 		Common = table.freeze({
 			SizeScale = 1,

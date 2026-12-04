@@ -15,10 +15,6 @@ local BabyClothes = require(script.Parent.BabyClothes)
 local LeashPets = require(script.Parent.LeashPets)
 local SoundFx = require(script.Parent.SoundFx)
 
-local FACE_INK = Color3.fromRGB(30, 39, 56)
-local FACE_SHINE = Color3.new(1, 1, 1)
-local FACE_CHEEK = Color3.fromRGB(255, 118, 158)
-local FACE_SMILE_PIXELS = 14 -- stroke width on the 800 px wide face canvas
 local TAG_TAP_PIXELS = 48 -- a tap this close to a pet on screen shows its name tag
 local TAG_SECONDS = 3
 local TAGGED_RARITIES = { Legendary = true, Mythic = true }
@@ -78,49 +74,6 @@ local function refreshOutfits(player: Player)
 		else nil
 end
 
--- A round Frame on the face canvas: centre (x, y) and size (w, h) as fractions of the face.
-local function dot(parent: Instance, x: number, y: number, w: number, h: number, color: Color3)
-	local frame = Instance.new("Frame")
-	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.Position = UDim2.fromScale(x, y)
-	frame.Size = UDim2.fromScale(w, h)
-	frame.BackgroundColor3 = color
-	frame.BorderSizePixel = 0
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = frame
-	frame.Parent = parent
-	return frame
-end
-
--- Built once. The face sits on the baby's front (the way it walks), so it turns with the baby,
--- and everything is sized in fractions of the part, so it grows with the rarity size.
-local function addFace(baby: Part)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.Parent = baby
-	for _, side in { -1, 1 } do
-		dot(gui, 0.5 + side * 0.14, 0.4, 0.14, 0.17, FACE_INK)
-		dot(gui, 0.5 + side * 0.14 + 0.02, 0.35, 0.05, 0.06, FACE_SHINE)
-		local cheek = dot(gui, 0.5 + side * 0.25, 0.6, 0.12, 0.1, FACE_CHEEK)
-		cheek.BackgroundTransparency = 0.25
-	end
-	-- Smile: the lower half of an outlined oval, clipped by a box half its height.
-	local box = Instance.new("Frame")
-	box.AnchorPoint = Vector2.new(0.5, 0)
-	box.Position = UDim2.fromScale(0.5, 0.56)
-	box.Size = UDim2.fromScale(0.18, 0.08)
-	box.BackgroundTransparency = 1
-	box.ClipsDescendants = true
-	box.Parent = gui
-	local arc = dot(box, 0.5, 0, 1, 2, FACE_INK)
-	arc.BackgroundTransparency = 1
-	local line = Instance.new("UIStroke")
-	line.Color = FACE_INK
-	line.Thickness = FACE_SMILE_PIXELS
-	line.Parent = arc
-end
-
 local function makeBaby(
 	player: Player,
 	id: string,
@@ -167,7 +120,7 @@ local function makeBaby(
 	baby.CanTouch = false
 	baby.CanQuery = false
 	baby.CastShadow = false
-	addFace(baby)
+	BabyLooks.AddFace(baby)
 	LeashPets.dress(baby, rarity, if species then species.Anim else nil)
 	BabyLooks.Apply(baby, babyId or "")
 	BabyClothes.Wear(baby, outfit)
