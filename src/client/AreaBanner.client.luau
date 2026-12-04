@@ -37,7 +37,7 @@ local function showBanner(region: MapRegionsMath.Region)
 	local slot = Instance.new("Frame")
 	slot.Name = "AreaBanner"
 	slot.BackgroundTransparency = 1
-	slot.LayoutOrder = 100
+	slot.LayoutOrder = 0 -- first row, so chips never push it out of view
 	slot.Size = UDim2.new(1, 0, 0, 76)
 
 	local motion = Instance.new("CanvasGroup")
@@ -60,7 +60,7 @@ local function showBanner(region: MapRegionsMath.Region)
 	motion.GroupTransparency = if reduced then 1 else 0
 	currentBanner = slot
 	slot.Parent = PopupQueue.TopBanners()
-	SoundFx.Play("Daily", nil, timing.ChimeVolume)
+	SoundFx.Play("Click", nil, timing.ChimeVolume) -- not the daily-reward sting
 
 	task.spawn(function()
 		local enter = TweenService:Create(
