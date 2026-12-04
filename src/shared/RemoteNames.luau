@@ -23,6 +23,8 @@ return table.freeze({
 	DropGrabbed = "DropGrabbed",
 	DropReward = "DropReward",
 	GiftBaby = "GiftBaby",
+	-- Baby clothes (#361): InstanceId, slot name, value ("" / 0 / true takes it off).
+	DressBaby = "DressBaby",
 	-- The Great Gloop (issue #80).
 	AdminGloop = "AdminGloop",
 	GloopFed = "GloopFed",

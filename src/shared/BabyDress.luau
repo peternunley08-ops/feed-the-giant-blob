@@ -1,0 +1,92 @@
+--!strict
+-- Baby clothes (#361): which slots a rarity may dress, and whether a value fits a slot.
+-- Looks only, never power. The server runs every check here before saving an outfit.
+-- An outfit is { [slot]: value }; a missing slot means "nothing / default".
+
+local Config = require(script.Parent.Config)
+
+export type Outfit = { [string]: string | number | boolean }
+
+local Dress = Config.BabyDress
+
+local function inList(list: { { Id: string } }, id: string): boolean
+	for _, item in list do
+		if item.Id == id then
+			return true
+		end
+	end
+	return false
+end
+
+local function wholeUpTo(value: any, count: number): boolean
+	return typeof(value) == "number" and value % 1 == 0 and value >= 1 and value <= count
+end
+
+local BabyDress = {}
+
+function BabyDress.Allows(rarity: string, slot: string): boolean
+	local slots = Dress.Slots[rarity]
+	return slots ~= nil and table.find(slots, slot) ~= nil
+end
+
+-- A real (non-empty) value for the slot. ownsHat says if the player owns a Wardrobe hat id.
+function BabyDress.ValidValue(slot: string, value: any, ownsHat: (string) -> boolean): boolean
+	if slot == "Hat" then
+		return typeof(value) == "string" and ownsHat(value)
+	elseif slot == "Face" then
+		return typeof(value) == "string" and inList(Dress.Faces, value)
+	elseif slot == "Back" then
+		return typeof(value) == "string" and inList(Dress.Backs, value)
+	elseif slot == "Tint" then
+		return wholeUpTo(value, #Dress.Tints)
+	elseif slot == "Leash" then
+		return wholeUpTo(value, #Dress.LeashColors)
+	elseif slot == "NamePrefix" then
+		return wholeUpTo(value, #Config.NamePrefixes)
+	elseif slot == "NameSuffix" then
+		return wholeUpTo(value, #Config.NameSuffixes)
+	elseif slot == "Sparkle" then
+		return value == false -- only "off" is stored; on is the default
+	end
+	return false
+end
+
+-- The "take it off" value a client sends for a slot.
+function BabyDress.IsEmpty(value: any): boolean
+	return value == "" or value == 0 or value == true
+end
+
+-- A fresh, checked copy of saved outfits: only babies the player still owns, only slots their
+-- rarity allows, only values that are still valid. Anything else is dropped, never kept.
+function BabyDress.Clean(
+	outfits: any,
+	babies: { { InstanceId: string, Rarity: string } },
+	ownsHat: (string) -> boolean
+): { [string]: Outfit }
+	local result: { [string]: Outfit } = {}
+	if typeof(outfits) ~= "table" then
+		return result
+	end
+	for _, baby in babies do
+		local saved = outfits[baby.InstanceId]
+		if typeof(saved) ~= "table" then
+			continue
+		end
+		local outfit: Outfit = {}
+		for slot, value in saved do
+			if
+				typeof(slot) == "string"
+				and BabyDress.Allows(baby.Rarity, slot)
+				and BabyDress.ValidValue(slot, value, ownsHat)
+			then
+				outfit[slot] = value
+			end
+		end
+		if next(outfit) then
+			result[baby.InstanceId] = outfit
+		end
+	end
+	return result
+end
+
+return table.freeze(BabyDress)
