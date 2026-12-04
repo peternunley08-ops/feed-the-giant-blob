@@ -7,8 +7,10 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BabyAnims = require(ReplicatedStorage.Shared.BabyAnims)
 local Config = require(ReplicatedStorage.Shared.Config)
 local LeashMath = require(ReplicatedStorage.Shared.LeashMath)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 
 type Look = {
 	SizeScale: number,
@@ -23,6 +25,9 @@ type PetState = {
 	acc: number, -- seconds since this pet last moved (only matters for far pets)
 	beam: Beam,
 	fx: { Fx },
+	baseSize: Vector3,
+	move: string, -- signature move from BabySpecies (#361)
+	playAt: number?, -- os.clock() when the move started, nil = not playing
 }
 
 local looks = Config.LeashLooks :: { [string]: Look }
@@ -31,6 +36,7 @@ local states = setmetatable({}, { __mode = "k" }) :: { [Part]: PetState }
 local anchors: { [Player]: Attachment } = {}
 local atHome: { [Player]: boolean } = {}
 local stoppedAt: { [Player]: number } = {} -- when the owner last stood still, for the idle hop
+local nextShow: { [Player]: number } = {} -- when one of this player's pets next plays its move
 
 -- Both leash ends point their curve axis down so the leash sags instead of arching up.
 local DROOP = Vector3.new(0, 0, -90)
@@ -41,7 +47,7 @@ local MIN_HEADING_SQ = 1e-4
 local LeashPets = {}
 
 -- Adds the rarity tells (size, glow, sparkles) and the leash beam to a pet part.
-function LeashPets.dress(baby: Part, rarity: string?)
+function LeashPets.dress(baby: Part, rarity: string?, move: string?)
 	local look = looks[rarity or ""] or looks.Common
 	baby.Size *= look.SizeScale
 
@@ -90,7 +96,24 @@ function LeashPets.dress(baby: Part, rarity: string?)
 	beam.Enabled = false
 	beam.Parent = baby
 
-	states[baby] = { pos = nil, dir = Vector3.zAxis, acc = 0, beam = beam, fx = fx }
+	states[baby] = {
+		pos = nil,
+		dir = Vector3.zAxis,
+		acc = 0,
+		beam = beam,
+		fx = fx,
+		baseSize = baby.Size,
+		move = move or "",
+	}
+	LeashPets.play(baby) -- a new pet part = just equipped (or hatched into an empty slot)
+end
+
+-- Starts the pet's signature move. Reduced Motion players never see it.
+function LeashPets.play(baby: Part)
+	local state = states[baby]
+	if state and not PopImpact.ReducedMotion() then
+		state.playAt = os.clock()
+	end
 end
 
 function LeashPets.forget(player: Player)
@@ -101,6 +124,7 @@ function LeashPets.forget(player: Player)
 	anchors[player] = nil
 	atHome[player] = nil
 	stoppedAt[player] = nil
+	nextShow[player] = nil
 end
 
 local function rootOf(player: Player): BasePart?
@@ -148,7 +172,8 @@ local function movePet(
 	elapsed: number,
 	glide: boolean,
 	lift: number,
-	face: Vector3?
+	face: Vector3?,
+	pose: BabyAnims.Pose?
 )
 	local from = state.pos
 	local nextPos = target
@@ -170,8 +195,11 @@ local function movePet(
 		end
 	end
 	state.pos = nextPos
-	local shown = nextPos + Vector3.new(0, lift, 0)
+	local shown = nextPos + Vector3.new(0, lift + (if pose then pose.Lift else 0), 0)
 	baby.CFrame = CFrame.lookAt(shown, shown + state.dir)
+	if pose then
+		baby.CFrame *= CFrame.Angles(pose.Pitch, pose.Yaw, pose.Roll)
+	end
 end
 
 -- Call once per frame for every player's pets.
@@ -208,6 +236,13 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 			stoppedAt[player] = now
 		end
 		local idle = now - (stoppedAt[player] or now) >= Config.LeashIdleFaceSeconds
+		-- Every BabyAnimEverySeconds one random pet of this player plays its signature move.
+		if now >= (nextShow[player] or now + Config.BabyAnimEverySeconds) and #babies > 0 then
+			LeashPets.play(babies[math.random(#babies)])
+		end
+		if not nextShow[player] or now >= nextShow[player] then
+			nextShow[player] = now + Config.BabyAnimEverySeconds
+		end
 
 		local count = #babies
 		for index, baby in babies do
@@ -266,7 +301,19 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 			else
 				target = body.Position + LeashMath.orbitOffset(now, index, count, body.Size)
 			end
-			movePet(baby, state, target, elapsed, following, lift, face)
+			local pose: BabyAnims.Pose? = nil
+			local playAt = state.playAt
+			if playAt then
+				local t = (now - playAt) / Config.BabyAnimSeconds
+				if t >= 1 or far then
+					state.playAt = nil
+					baby.Size = state.baseSize
+				else
+					pose = BabyAnims.pose(state.move, t)
+					baby.Size = state.baseSize * Vector3.new(pose.Wide, pose.Tall, pose.Wide)
+				end
+			end
+			movePet(baby, state, target, elapsed, following, lift, face, pose)
 		end
 	end
 end
