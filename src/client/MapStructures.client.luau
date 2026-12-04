@@ -145,6 +145,54 @@ local function plotCompound(b: Builder, plot: Instance)
 	lanternPost(b, spots.lantern, 5)
 end
 
+local CLIFF_TIERS = { -- top as a share of the cliff height, color, material
+	{ 0.55, Color3.fromRGB(150, 142, 140), Enum.Material.Slate },
+	{ 0.8, Color3.fromRGB(176, 166, 160), Enum.Material.Slate },
+	{ 1, Color3.fromRGB(240, 178, 192), Enum.Material.Rock }, -- candy-pink crown
+}
+local TIER_STEP_BACK = 7 -- each tier sits this much farther from the map than the one below
+local GRASS = Color3.fromRGB(122, 200, 98)
+local GOO = Color3.fromRGB(168, 112, 255)
+
+-- One rim cliff: three stepped tiers, a grass cap and sometimes a goo waterfall with a pool.
+local function cliff(b: Builder, c: MapStructuresLayout.Cliff)
+	local top = 0
+	for i, tier in CLIFF_TIERS do
+		top = c.height * tier[1] - cfg.RimBaseY
+		local back = (i - 1) * TIER_STEP_BACK
+		local width, depth = c.width * (1 - (i - 1) * 0.12), c.depth - back
+		local at = c.base * CFrame.new(0, top / 2, -back - depth / 2)
+		b.part(Block, Vector3.new(width, top, depth), at, tier[2], tier[3])
+		if i == #CLIFF_TIERS then
+			b.part(
+				Block,
+				Vector3.new(width - 2, 1, depth - 2),
+				c.base * CFrame.new(0, top + 0.5, -back - depth / 2),
+				GRASS,
+				Enum.Material.Grass
+			)
+		end
+	end
+	if c.fall then
+		local fallTop = c.height * CLIFF_TIERS[1][1]
+		local face = c.base * CFrame.new(0, -cfg.RimBaseY, 0)
+		b.part(
+			Block,
+			Vector3.new(6, fallTop, 0.6),
+			face * CFrame.new(0, fallTop / 2, 0.4),
+			GOO,
+			Enum.Material.Neon
+		)
+		b.part(
+			Block,
+			Vector3.new(12, 0.3, 6),
+			face * CFrame.new(0, 0.15, 3),
+			GOO,
+			Enum.Material.Neon
+		)
+	end
+end
+
 local folder = Instance.new("Folder")
 folder.Name = "MapStructures"
 folder.Parent = workspace
@@ -153,6 +201,10 @@ local b = BlobmasParts.makeBuilder(folder)
 plaza(b)
 for k = 1, cfg.Spokes do
 	spoke(b, k)
+end
+
+for _, c in MapStructuresLayout.rimCliffs() do
+	cliff(b, c)
 end
 
 local map = Startup.Wait(workspace, "Map", "MapStructures")

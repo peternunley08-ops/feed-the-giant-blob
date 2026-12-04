@@ -89,5 +89,18 @@ return function()
 		assert(cf.Position.X > spawn.X + 4 + 1, "spawn prop on PlotSpawn")
 		assert(cf.Position.X < 276, "spawn prop off the map")
 	end
+
+	-- Rim cliffs stay outside the ground (half width 280) on every side, and are seeded.
+	local cliffs = MapStructuresLayout.rimCliffs()
+	assert(#cliffs == cfg.RimCliffsPerSide * 4, "cliffs on all four edges")
+	for i, cliff in cliffs do
+		local p = cliff.base.Position
+		assert(math.max(math.abs(p.X), math.abs(p.Z)) >= 282, "cliff " .. i .. " on the map")
+		assert(
+			cliff.base.LookVector:Dot(Vector3.new(p.X, 0, p.Z).Unit) > 0.5,
+			"cliff " .. i .. " faces out"
+		)
+	end
+	assert(MapStructuresLayout.rimCliffs()[5].height == cliffs[5].height, "rim is seeded")
 	print("MapStructuresLayout.spec passed")
 end

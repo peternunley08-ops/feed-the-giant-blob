@@ -2285,6 +2285,17 @@ local Config = {
 		PopPipeSide = 4, -- brass pressure pipes either side of the POP button
 		SpawnPropsBehind = 8, -- spawn crates and lantern sit this far behind PlotSpawn (outward)
 		SpawnCrateSide = 4.5,
+		-- Cliff rim: terraced cliffs just outside the 560-stud ground (and its invisible edge wall),
+		-- inside the r 420 winter mountains, so the horizon has depth all year.
+		RimInner = 300, -- cliff inner face, studs from the center along each map axis
+		RimSpan = 330, -- cliffs run this far either side along each edge (covers the corners)
+		RimCliffsPerSide = 8,
+		RimHeightMin = 30, -- cliff top above the ground (y 0); winter drifts reach 22
+		RimHeightMax = 52,
+		RimDepth = 44,
+		RimBaseY = -20, -- below the ground so no gap shows under the cliffs
+		RimFallEvery = 3, -- every 3rd cliff pours a goo waterfall
+		RimSeed = 3940,
 	}),
 
 	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).
