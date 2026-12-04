@@ -728,6 +728,48 @@ local Config = {
 	BabySlots = 3,
 	BabyMaxFollowers = 4, -- slots never go past this, to keep phones smooth
 	BabyDexRowsForSlot = 3, -- filled Blob-dex rows that unlock one extra slot (#361)
+	-- Baby clothes (#361): looks only. Rarer babies get more slots (BabyDress checks them).
+	-- Hats are the Wardrobe hats the player owns. Name tags use NamePrefixes/NameSuffixes only.
+	-- shortcut: faces and backs are free for everyone; make some earned when rewards need them.
+	BabyDress = table.freeze({
+		Slots = table.freeze({
+			Common = { "Hat" },
+			Uncommon = { "Hat", "Tint" },
+			Rare = { "Hat", "Face", "Tint", "Sparkle" },
+			Epic = { "Hat", "Face", "Back", "Tint", "Sparkle", "Leash" },
+			Legendary = {
+				"Hat",
+				"Face",
+				"Back",
+				"Tint",
+				"Sparkle",
+				"Leash",
+				"NamePrefix",
+				"NameSuffix",
+			},
+			Mythic = { "Hat", "Face", "Back", "Tint", "NamePrefix", "NameSuffix" }, -- own aura and leash
+		}),
+		Tints = {
+			{ Name = "Peach", Color = Color3.fromRGB(255, 196, 160) },
+			{ Name = "Mint", Color = Color3.fromRGB(170, 240, 200) },
+			{ Name = "Lilac", Color = Color3.fromRGB(205, 180, 255) },
+		},
+		Faces = {
+			{ Id = "RoundGlasses", Name = "Round Glasses" },
+			{ Id = "TinyBow", Name = "Tiny Bow" },
+		},
+		Backs = {
+			{ Id = "PuffWings", Name = "Puff Wings" },
+			{ Id = "HeroCape", Name = "Hero Cape" },
+			{ Id = "SnackPack", Name = "Snack Pack" },
+		},
+		LeashColors = {
+			{ Name = "Bubblegum", Color = Color3.fromRGB(255, 140, 200) },
+			{ Name = "Ocean", Color = Color3.fromRGB(90, 170, 255) },
+			{ Name = "Lime", Color = Color3.fromRGB(170, 240, 90) },
+			{ Name = "Sunny", Color = Color3.fromRGB(255, 215, 90) },
+		},
+	}),
 	BabyRarities = table.freeze({
 		table.freeze({
 			Id = "Common",

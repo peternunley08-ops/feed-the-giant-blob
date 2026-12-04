@@ -26,6 +26,8 @@ export type Data = {
 	Eggs: { EggEntry },
 	Babies: { BabyEntry },
 	EquippedBabies: { string },
+	-- Baby clothes (#361): InstanceId -> { [slot]: value }, checked by Shared.BabyDress.
+	BabyOutfits: { [string]: { [string]: string | number | boolean } },
 	-- Golden Eggs bought (issue #279); every Config.GoldenEgg.PityEvery-th one is Epic or better.
 	GoldenEggs: number,
 	ArmLevel: number,
@@ -135,6 +137,7 @@ local TEMPLATE: Data = {
 	Eggs = {},
 	Babies = {},
 	EquippedBabies = {},
+	BabyOutfits = {},
 	GoldenEggs = 0,
 	ArmLevel = 1,
 	Pops = 0,
@@ -348,6 +351,7 @@ local function newStudioProfile(): Profile
 	data.Eggs = {}
 	data.Babies = {}
 	data.EquippedBabies = {}
+	data.BabyOutfits = {}
 	data.DexCells = table.clone(TEMPLATE.DexCells)
 	data.DexClaimedRows = table.clone(TEMPLATE.DexClaimedRows)
 	data.DexClaimedCols = table.clone(TEMPLATE.DexClaimedCols)

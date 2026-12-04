@@ -6,6 +6,7 @@ local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local BabyDress = require(ReplicatedStorage.Shared.BabyDress)
 local BabyMath = require(ReplicatedStorage.Shared.BabyMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
@@ -85,6 +86,28 @@ local function sync(player: Player, data: PlayerData.Data)
 	syncJson(player, "EggsJson", data.Eggs)
 	syncJson(player, "BabiesJson", data.Babies)
 	syncJson(player, "EquippedBabiesJson", data.EquippedBabies)
+	syncJson(player, "BabyOutfitsJson", data.BabyOutfits)
+end
+
+-- Babies wear the Wardrobe hats their owner has: free ones, or ones in Cosmetics.
+local function hatOwner(data: PlayerData.Data): (string) -> boolean
+	return function(id: string): boolean
+		for _, hat in Config.Wardrobe.Hats do
+			if hat.Id == id then
+				return hat.Free == true or data.Cosmetics[id] == true
+			end
+		end
+		return false
+	end
+end
+
+local function findOwned(data: PlayerData.Data, id: string): BabyEntry?
+	for _, baby in data.Babies do
+		if baby.InstanceId == id then
+			return baby
+		end
+	end
+	return nil
 end
 
 local function slotCount(player: Player): number
@@ -165,6 +188,8 @@ local function load(player: Player)
 	data.Eggs = eggs
 	data.Babies = owned
 	data.EquippedBabies = equipped
+	-- Old saves have no BabyOutfits (Reconcile adds {}); Clean also drops outfits of gone babies.
+	data.BabyOutfits = BabyDress.Clean(data.BabyOutfits, owned, hatOwner(data))
 	if type(data.GoldenEggs) ~= "number" or data.GoldenEggs < 0 or data.GoldenEggs % 1 ~= 0 then
 		data.GoldenEggs = 0
 	end
@@ -391,6 +416,34 @@ function Babies.Init(addMass: (Player, number) -> ())
 		end
 		refreshHelpers(player, data)
 		sync(player, data)
+	end)
+	RemoteGuard.On(RemoteNames.DressBaby, 4, function(id, slot, value, ...)
+		return select("#", ...) == 0
+			and typeof(id) == "string"
+			and #id <= 64
+			and typeof(slot) == "string"
+			and #slot <= 16
+			and (
+				typeof(value) == "string" and #value <= 32
+				or typeof(value) == "number"
+				or typeof(value) == "boolean"
+			)
+	end, function(player, id: string, slot: string, value: string | number | boolean)
+		local data = PlayerData.Get(player)
+		local baby = data and findOwned(data, id)
+		if not data or not baby or not BabyDress.Allows(baby.Rarity, slot) then
+			return
+		end
+		local empty = BabyDress.IsEmpty(value)
+		if not empty and not BabyDress.ValidValue(slot, value, hatOwner(data)) then
+			return
+		end
+		local outfit = table.clone(data.BabyOutfits[id] or {})
+		outfit[slot] = if empty then nil else value
+		local outfits = table.clone(data.BabyOutfits)
+		outfits[id] = if next(outfit) then outfit else nil
+		data.BabyOutfits = outfits
+		syncJson(player, "BabyOutfitsJson", outfits)
 	end)
 	PlayerData.ProfileLoaded:Connect(load)
 	for _, player in Players:GetPlayers() do
