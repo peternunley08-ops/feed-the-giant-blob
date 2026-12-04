@@ -479,11 +479,7 @@ function SnackStandUI.Init()
 	buff.Visible = false
 	local function positionHotbar()
 		-- Lift hotbar and active buff above THROW and JumpButton on narrow touch screens.
-		if
-			UserInputService.TouchEnabled
-			and gui.AbsoluteSize.X > 0
-			and gui.AbsoluteSize.X < 580
-		then
+		if UiStyle.TouchLayout() and gui.AbsoluteSize.X > 0 and gui.AbsoluteSize.X < 580 then
 			bar.Position = UDim2.new(0.5, 0, 1, -144)
 			buff.Position = UDim2.new(0.5, 0, 1, -206)
 		else

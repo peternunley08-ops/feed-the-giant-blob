@@ -5,7 +5,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local BlobGuideMath = require(ReplicatedStorage.Shared.BlobGuideMath)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -82,7 +81,7 @@ function BlobGuideUI.Init()
 	if limit then
 		limit.MaxSize = GUIDE.MaxSize
 	end
-	if not UserInputService.TouchEnabled then
+	if not UiStyle.TouchLayout() then
 		panel.Size = UDim2.new(0.92, 0, 0.78, -40)
 	end
 

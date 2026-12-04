@@ -47,7 +47,7 @@ function UpgradeUI.Init()
 	panel.AnchorPoint = Vector2.new(0.5, 1)
 	panel.Position = UDim2.new(0.5, 0, 1, -12)
 	panel.Size = UDim2.new(0.9, 0, 0, PANEL_HEIGHT)
-	if UserInputService.TouchEnabled then
+	if UiStyle.TouchLayout() then
 		UiStyle.FitTouchPanel(panel)
 	end
 	panel.ZIndex = 2

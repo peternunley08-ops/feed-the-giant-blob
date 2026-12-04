@@ -7,7 +7,6 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
@@ -208,7 +207,7 @@ function TaskBoardUI.Init()
 	if limit then
 		limit.MaxSize = Vector2.new(430, 460)
 	end
-	if not UserInputService.TouchEnabled then
+	if not UiStyle.TouchLayout() then
 		panel.Position = UDim2.new(0.5, 0, 0, 56)
 		panel.Size = UDim2.new(0.92, 0, 0.8, -56)
 	end
@@ -351,7 +350,7 @@ function TaskBoardUI.Init()
 	trackerText.TextStrokeTransparency = 0
 	trackerText.ZIndex = 6
 	local trackerTitleLimit = Instance.new("UITextSizeConstraint")
-	trackerTitleLimit.MaxTextSize = UiStyle.Px(13)
+	trackerTitleLimit.MaxTextSize = 13
 	trackerTitleLimit.MinTextSize = 9
 	trackerTitleLimit.Parent = trackerText
 	trackerText.Parent = tracker
@@ -370,7 +369,7 @@ function TaskBoardUI.Init()
 	trackerCount.Text = "0 / 0"
 	trackerCount.ZIndex = 6
 	local trackerCountLimit = Instance.new("UITextSizeConstraint")
-	trackerCountLimit.MaxTextSize = UiStyle.Px(12)
+	trackerCountLimit.MaxTextSize = 12
 	trackerCountLimit.MinTextSize = 9
 	trackerCountLimit.Parent = trackerCount
 	trackerCount.Parent = tracker

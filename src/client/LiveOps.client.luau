@@ -7,7 +7,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local NewYearMath = require(ReplicatedStorage.Shared.NewYearMath)
@@ -44,7 +43,7 @@ local function label(parent: Instance, value: string, size: UDim2, position: UDi
 end
 
 -- The feast banner shares the top stack with the other notices.
-local touch = UserInputService.TouchEnabled
+local touch = UiStyle.TouchLayout()
 local bannerHeight = if touch then Config.Ui.TouchEventChipPx else 38
 local banner = Instance.new("Frame")
 banner.Name = "FeastBanner"

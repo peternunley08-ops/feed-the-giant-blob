@@ -153,7 +153,7 @@ function BabiesUI.Init()
 	panel.AnchorPoint = Vector2.new(0.5, 0)
 	panel.Position = UDim2.new(0.5, 0, 0, 164)
 	panel.Size = UDim2.new(1, -24, 0.46, 0)
-	if UserInputService.TouchEnabled then
+	if UiStyle.TouchLayout() then
 		UiStyle.FitTouchPanel(panel)
 	end
 	panel.AutomaticCanvasSize = Enum.AutomaticSize.Y

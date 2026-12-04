@@ -5,7 +5,6 @@
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local BlobPassMath = require(ReplicatedStorage.Shared.BlobPassMath)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -77,7 +76,7 @@ function BlobPassUI.Init()
 	if limit then
 		limit.MaxSize = PASS.MaxSize
 	end
-	if not UserInputService.TouchEnabled then
+	if not UiStyle.TouchLayout() then
 		panel.Size = UDim2.new(0.94, 0, 0.8, -40)
 	end
 	local header = panel:FindFirstChild("Header")

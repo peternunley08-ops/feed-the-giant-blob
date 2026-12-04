@@ -22,7 +22,7 @@ return function()
 	assert(not PopupQueue.MayOpen("Welcome", false, true), "A panel should hold the Welcome card")
 
 	assert(
-		RunService:IsStudio() and UserInputService.TouchEnabled,
+		RunService:IsStudio() and UserInputService.PreferredInput == Enum.PreferredInput.Touch,
 		"Run in Studio with a touch device"
 	)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")

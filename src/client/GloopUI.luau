@@ -9,7 +9,6 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local GloopMath = require(ReplicatedStorage.Shared.GloopMath)
@@ -38,7 +37,7 @@ local BOARD_MIN_VIEWPORT = 2 * (210 + 4 + BOARD_WIDTH + 4 + RIGHT_COLUMN_WIDTH)
 -- Phones in landscape: drop the two-line rewards text so the panel covers less of the blob.
 local COMPACT_HEIGHT = 500
 local REWARDS_HEIGHT = 34
-local TOUCH = UserInputService.TouchEnabled
+local TOUCH = UiStyle.TouchLayout()
 local TOUCH_TRACK_TOP = Config.Ui.CloseButtonPx
 local TOUCH_TRACK_HEIGHT = 16
 local TOUCH_CLOSED_HEIGHT = TOUCH_TRACK_TOP + TOUCH_TRACK_HEIGHT + 6

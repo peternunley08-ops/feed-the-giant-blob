@@ -17,7 +17,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Tutorial = require(script.Parent.Tutorial)
@@ -132,7 +131,7 @@ function PopupQueue.TopBanners(): Frame
 		local rect = UiStyle.TopBannerLayout(
 			gui.AbsoluteSize.X,
 			gui.AbsoluteSize.Y,
-			UserInputService.TouchEnabled,
+			UiStyle.TouchLayout(),
 			UiStyle.TopbarHasStatus()
 		)
 		-- The auto-sized stack's AbsoluteSize already includes the UIScale (screen pixels).
@@ -321,7 +320,7 @@ local function watchPanel(panel: Instance)
 	local function refresh()
 		local wasTop = PopupQueue.IsTopPanelOpen()
 		openPanels[panel] = if panel.Visible and panel.Parent then true else nil
-		if openPanels[panel] and UserInputService.TouchEnabled then
+		if openPanels[panel] and UiStyle.TouchLayout() then
 			for other in openPanels do
 				if other ~= panel then
 					other.Visible = false

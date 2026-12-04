@@ -82,6 +82,12 @@ function UiStyle.HudScale(viewportW: number, viewportH: number, pc: boolean?): n
 	)
 end
 
+-- Phone-style layout only while the player is actually using touch. A touchscreen PC
+-- with a mouse and keyboard gets the PC layout (TouchEnabled alone is true on those).
+function UiStyle.TouchLayout(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+end
+
 -- HUD scale for the current window (1 until a camera exists).
 function UiStyle.CurrentScale(): number
 	local camera = workspace.CurrentCamera
@@ -271,7 +277,7 @@ function UiStyle.Candy(button: TextButton, kind: string)
 	paintFace(face, kind)
 	local limit = Instance.new("UITextSizeConstraint")
 	-- shortcut: cap is set once at build time; rebuild on resize if windows change a lot.
-	limit.MaxTextSize = UiStyle.Px(18)
+	limit.MaxTextSize = 18
 	limit.MinTextSize = 14
 	limit.Parent = face
 	face.Text = button.Text
@@ -697,7 +703,7 @@ local function dockTile(button: TextButton, kind: string, icon: string)
 	face.Size = UDim2.fromScale(0.92, body * 0.4)
 	local limit = face:FindFirstChildOfClass("UITextSizeConstraint")
 	if limit then
-		limit.MaxTextSize = UiStyle.Px(12)
+		limit.MaxTextSize = 12
 		limit.MinTextSize = 8
 	end
 	local glyph = Instance.new("TextLabel")
@@ -821,7 +827,7 @@ local function getState(hud: ScreenGui): DockState
 
 	local function refresh()
 		local size = hud.AbsoluteSize
-		local m = UiStyle.DockLayout(size.X, size.Y, UserInputService.TouchEnabled)
+		local m = UiStyle.DockLayout(size.X, size.Y, UiStyle.TouchLayout())
 		dock.Position = UDim2.fromOffset(m.left, m.top)
 		dock.Size = UDim2.fromOffset(m.width, m.height)
 		grid.CellSize = UDim2.fromOffset(m.cell, m.cell)
@@ -1012,7 +1018,7 @@ end
 -- Horizontal pixel offset right of the left dock, so adjacent popovers (Shouts) never overlap it.
 function UiStyle.DockClearLeft(hud: ScreenGui): number
 	local size = hud.AbsoluteSize
-	return UiStyle.DockLayout(size.X, size.Y, UserInputService.TouchEnabled).clearLeft
+	return UiStyle.DockLayout(size.X, size.Y, UiStyle.TouchLayout()).clearLeft
 end
 
 -- Touch panels center in the open space right of the left dock, updating if the screen rotates.
