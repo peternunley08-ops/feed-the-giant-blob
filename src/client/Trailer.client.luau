@@ -130,7 +130,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 	if input.KeyCode == Enum.KeyCode.F8 then
 		toggleCapture()
-	elseif input.KeyCode == Enum.KeyCode.F9 then
+	elseif input.KeyCode == Enum.KeyCode.F7 then -- F9 is Roblox's dev console
 		toggleCamera()
 	elseif camera then
 		shot = settings.Shots[input.KeyCode] or shot

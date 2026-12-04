@@ -539,9 +539,7 @@ local Config = {
 
 	-- Closest the normal camera may come, in studs. Stops a throw-click from sliding into your head.
 	CameraMinZoom = 12,
-	-- Mega POP (src/client/MegaPop.luau + MegaPopPieces.luau, math in shared/MegaPopMath.luau).
-	-- Client-only and purely cosmetic: the server already paid the coins before any of this runs.
-	-- "Size scale" is the popped blob's height / SizeUnit, clamped to 1..MaxSizeScale.
+	-- Owner-only trailer tools (src/client/Trailer.client.luau): F8 clean capture, F7 camera.
 	Trailer = table.freeze({
 		OwnerUserId = 12075430691,
 		PlazaCenter = Vector3.zero,
@@ -568,6 +566,9 @@ local Config = {
 		}),
 	}),
 
+	-- Mega POP (src/client/MegaPop.luau + MegaPopPieces.luau, math in shared/MegaPopMath.luau).
+	-- Client-only and purely cosmetic: the server already paid the coins before any of this runs.
+	-- "Size scale" is the popped blob's height / SizeUnit, clamped to 1..MaxSizeScale.
 	PopCamera = table.freeze({
 		MinTier = 4,
 		Seconds = 1.5,
