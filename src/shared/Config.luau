@@ -2229,6 +2229,7 @@ local Config = {
 		Banner = table.freeze({
 			Poll = 0.25,
 			Debounce = 0.5,
+			Cooldown = 600, -- seconds before the same area's banner may show again
 			Enter = 0.3,
 			Hold = 2.5,
 			Exit = 0.2,

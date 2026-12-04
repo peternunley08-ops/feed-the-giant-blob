@@ -26,4 +26,15 @@ function AreaBannerMath.step(
 	return state, false
 end
 
+-- Each area's banner shows the first time, then waits out the cooldown before it shows again.
+function AreaBannerMath.due(
+	lastShown: { [string]: number },
+	area: string,
+	now: number,
+	cooldown: number
+): boolean
+	local last = lastShown[area]
+	return last == nil or now - last >= cooldown
+end
+
 return AreaBannerMath

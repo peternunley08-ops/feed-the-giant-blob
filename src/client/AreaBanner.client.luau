@@ -16,6 +16,7 @@ local player = Players.LocalPlayer
 local cfg = Config.MapRegions
 local timing = cfg.Banner
 local currentBanner: Frame?
+local lastShown: { [string]: number } = {}
 
 local function label(parent: GuiObject, text: string, y: number, size: number)
 	local line = Instance.new("TextLabel")
@@ -110,7 +111,9 @@ while true do
 		local region = MapRegionsMath.atPosition(root.Position)
 		local changed
 		state, changed = AreaBannerMath.step(state, region.Id, os.clock(), timing.Debounce)
-		if changed then
+		local now = os.clock()
+		if changed and AreaBannerMath.due(lastShown, region.Id, now, timing.Cooldown) then
+			lastShown[region.Id] = now
 			showBanner(region)
 		end
 	end
