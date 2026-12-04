@@ -156,7 +156,7 @@ local function build()
 	fit.MaxSize = Vector2.new(330, 470)
 	fit.Parent = panel
 	panel.Size = UDim2.fromScale(0.92, 0.84)
-	if UserInputService.TouchEnabled then
+	if UiStyle.TouchLayout() then
 		UiStyle.FitTouchPanel(panel)
 	end
 	if hud and hud:IsA("ScreenGui") then

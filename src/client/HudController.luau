@@ -132,7 +132,7 @@ function HudController.Init()
 	coins.Position = UDim2.fromScale(0.5, (1 - Config.Ui.LipShare) * 0.5)
 	coins.Size = UDim2.fromScale(0.86, 0.66)
 	local coinsLimit = Instance.new("UITextSizeConstraint")
-	coinsLimit.MaxTextSize = UiStyle.Px(18)
+	coinsLimit.MaxTextSize = 18
 	coinsLimit.MinTextSize = 11
 	coinsLimit.Parent = coins
 
@@ -172,7 +172,7 @@ function HudController.Init()
 	caption.TextStrokeColor3 = UiStyle.Ink
 	caption.TextStrokeTransparency = 0
 	local captionLimit = Instance.new("UITextSizeConstraint")
-	captionLimit.MaxTextSize = UiStyle.Px(18)
+	captionLimit.MaxTextSize = 18
 	captionLimit.MinTextSize = 11
 	captionLimit.Parent = caption
 	local pulseScale = Instance.new("UIScale")
@@ -366,9 +366,7 @@ function HudController.Init()
 			local barLabel =
 				BlobMath.PopLabel(mass, tierNow, player:GetAttribute("BigBangs") :: number?)
 			if popButton.Visible then
-				caption.Text = if UserInputService.TouchEnabled
-					then "Tap to POP!"
-					else "Click to POP!"
+				caption.Text = if UiStyle.TouchLayout() then "Tap to POP!" else "Click to POP!"
 			else
 				-- Short words fit at full size; the "!" and the tick mark the burst zone without colour.
 				caption.Text = if ready

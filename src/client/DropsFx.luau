@@ -12,7 +12,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local DropMath = require(ReplicatedStorage.Shared.DropMath)
@@ -607,8 +606,7 @@ local function buildOddsPanel(): () -> ()
 	local function placePanel()
 		local size = gui.AbsoluteSize
 		local stackBottom = stack.AbsolutePosition.Y - gui.AbsolutePosition.Y + stack.AbsoluteSize.Y
-		local rect =
-			UiStyle.DropOddsPanelLayout(size.X, size.Y, UserInputService.TouchEnabled, stackBottom)
+		local rect = UiStyle.DropOddsPanelLayout(size.X, size.Y, UiStyle.TouchLayout(), stackBottom)
 		panel.Position = UDim2.fromOffset(rect.left, rect.top)
 		oddsGrow.Scale = UiStyle.CurrentScale()
 		panel.Size = UDim2.fromOffset(rect.width / oddsGrow.Scale, rect.height / oddsGrow.Scale)

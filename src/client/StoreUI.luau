@@ -61,7 +61,7 @@ function StoreUI.CreatePanel(
 
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(300, 300)
-	if UserInputService.TouchEnabled then
+	if UiStyle.TouchLayout() then
 		UiStyle.FitTouchPanel(panel)
 	end
 	limit.Parent = panel

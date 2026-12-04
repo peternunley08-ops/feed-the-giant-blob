@@ -4,7 +4,6 @@ local ContextActionService = game:GetService("ContextActionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
@@ -82,7 +81,7 @@ function BlobDex.Init()
 	if not panel then
 		return
 	end
-	if not UserInputService.TouchEnabled then
+	if not UiStyle.TouchLayout() then
 		panel.Size = UDim2.new(0.94, 0, 1, -102)
 	end
 	local limit = panel:FindFirstChildOfClass("UISizeConstraint")

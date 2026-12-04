@@ -160,8 +160,12 @@ local function positionTray()
 		clearance = (touchGui.AbsolutePosition.Y + touchGui.AbsoluteSize.Y)
 			- jump.AbsolutePosition.Y
 	end
-	local bottom =
-		ToolTrayMath.BottomOffset(gui.AbsoluteSize.X, UserInputService.TouchEnabled, clearance, cfg)
+	local bottom = ToolTrayMath.BottomOffset(
+		gui.AbsoluteSize.X,
+		UserInputService.PreferredInput == Enum.PreferredInput.Touch,
+		clearance,
+		cfg
+	)
 	tray.Position = UDim2.new(1, -cfg.RightMargin, 1, -bottom)
 	trayBottom = bottom
 	sizeTray()

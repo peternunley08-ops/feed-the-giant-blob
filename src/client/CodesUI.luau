@@ -57,7 +57,7 @@ function CodesUI.Init(gui: ScreenGui)
 	if not panel or not toggle then
 		return
 	end
-	if not UserInputService.TouchEnabled then
+	if not UiStyle.TouchLayout() then
 		panel.Size = UDim2.new(0.9, 0, 1, -100)
 	end
 	panel.Selectable = false
