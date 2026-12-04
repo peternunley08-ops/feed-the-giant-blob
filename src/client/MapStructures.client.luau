@@ -199,7 +199,7 @@ end
 local function districtSquare(b: Builder, region: MapRegionsMath.Region)
 	local base = MapRegionsMath.baseCFrame(region)
 	local r = region.Radius + cfg.DistrictPaveMargin
-	b.disc(base, 0.02, 0.06, r * 2 + 1.6, STONE_DARK, Concrete) -- above the region tint (0.04)
+	b.disc(base, 0, 0.06, r * 2 + 1.6, STONE_DARK, Concrete) -- 0.02 over the region tint (0.04), 0.03 under the cobble
 	b.disc(base, 0.03, 0.06, r * 2, STONE_LIGHT, Cobble)
 	for _, post in MapStructuresLayout.districtPosts(region) do
 		lanternPost(b, post, cfg.DistrictPostHeight)

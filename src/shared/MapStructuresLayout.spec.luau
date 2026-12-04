@@ -112,8 +112,8 @@ return function()
 			local onSpoke = along > 30 and along < 124 and math.abs(q.X) < cfg.SpokeHalfWidth + 2
 			assert(not onSpoke, what .. " on spoke " .. k)
 			assert(not (math.abs(along - 140) < 21 and math.abs(q.X) < 21), what .. " on pad " .. k)
-			local d = Vector3.new(q.X, 0, along - 140)
-			local off = math.deg(math.acos(math.clamp(d.Unit:Dot(-Vector3.zAxis), -1, 1)))
+			local d = Vector3.new(q.X, 0, along - 140) -- +Z is outward here, like the apron
+			local off = math.deg(math.acos(math.clamp(d.Unit:Dot(Vector3.zAxis), -1, 1)))
 			assert(
 				d.Magnitude > drops.ApronOuter + 1 or off > drops.ApronHalfAngle,
 				what .. " in apron " .. k
