@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local BabyDressUI = require(script.Parent.BabyDressUI)
 local BabyMath = require(ReplicatedStorage.Shared.BabyMath)
+local BabyHatchLook = require(script.Parent.BabyHatchLook)
 local BabySpecies = require(ReplicatedStorage.Shared.BabySpecies)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
@@ -614,6 +615,18 @@ function BabiesUI.Init()
 							stats(rarity)
 						)
 						card.TextColor3 = ink
+						local species = BabySpecies[baby]
+						if species then
+							local caption = card:Clone()
+							caption:ClearAllChildren()
+							caption.AnchorPoint = Vector2.zero
+							caption.Position = UDim2.fromScale(0.27, 0)
+							caption.Size = UDim2.fromScale(0.73, 1)
+							caption.BackgroundTransparency = 1
+							caption.Parent = card
+							card.Text = ""
+							BabyHatchLook.Show(card, baby, species, reduced)
+						end
 						if reduced then
 							card.BackgroundColor3 = colors[rarity.Id]
 							return
