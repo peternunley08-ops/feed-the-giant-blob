@@ -3,11 +3,13 @@
 -- client all year. Cosmetic only: every part comes from BlobmasParts (no collide, no query, no
 -- shadow), so nothing here blocks a path, a plot, the POP button, a spawn or a throw.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapStructuresLayout = require(ReplicatedStorage.Shared.MapStructuresLayout)
 local BlobmasParts = require(script.Parent.BlobmasParts)
+local Startup = require(script.Parent.Startup)
 
 local cfg = Config.MapStructures
 local Block = Enum.PartType.Block
@@ -84,6 +86,65 @@ local function spoke(b: Builder, k: number)
 	light.Parent = beam
 end
 
+-- A lantern post: timber post, brass cap and a glowing neon lantern (no PointLight).
+local function lanternPost(b: Builder, base: CFrame, height: number)
+	b.part(Block, Vector3.new(1.4, height, 1.4), base * CFrame.new(0, height / 2, 0), TIMBER, Wood)
+	b.part(
+		Block,
+		Vector3.new(2, 0.5, 2),
+		base * CFrame.new(0, height + 0.25, 0),
+		BRASS,
+		Enum.Material.Metal
+	)
+	b.bulb(base * CFrame.new(0, height + 1.3, 0), LAMP_GLOW, 1.6)
+end
+
+-- One plot: a brass gear ring and pressure pipes at the POP button, timber posts on the two
+-- plaza-side pad corners and crates with a lantern behind PlotSpawn. All of it stays out of
+-- the drop apron (MapStructuresLayout.spec).
+local function plotCompound(b: Builder, plot: Instance)
+	local anchor, pop, spawn =
+		plot:FindFirstChild("BlobAnchor"),
+		plot:FindFirstChild("PopButton"),
+		plot:FindFirstChild("PlotSpawn")
+	if
+		not (
+			anchor
+			and pop
+			and spawn
+			and anchor:IsA("BasePart")
+			and pop:IsA("BasePart")
+			and spawn:IsA("BasePart")
+		)
+	then
+		warn(
+			"MapStructures: "
+				.. plot:GetFullName()
+				.. " is missing BlobAnchor, PopButton or PlotSpawn"
+		)
+		return
+	end
+	local spots = MapStructuresLayout.plotSpots(anchor.Position, spawn.Position)
+	local outward = spots.lantern - spots.lantern.Position
+	local popBase = CFrame.new(pop.Position.X, pop.Position.Y - pop.Size.Y / 2, pop.Position.Z)
+		* outward
+	b.disc(popBase, 0, 0.1, 9, STONE_DARK, Concrete)
+	b.disc(popBase, 0, 0.16, 7.4, BRASS, Enum.Material.Metal)
+	for _, side in { -1, 1 } do
+		local pipe = popBase * CFrame.new(side * cfg.PopPipeSide, 0, 0)
+		b.disc(pipe, 0, 3.2, 0.7, BRASS, Enum.Material.Metal)
+		b.bulb(pipe * CFrame.new(0, 3.5, 0), CORAL, 1)
+	end
+	for _, post in spots.pergolas do
+		lanternPost(b, post, cfg.PergolaHeight)
+	end
+	for i, crate in spots.crates do
+		local size = if i == 1 then 2.6 else 2.2
+		b.part(Block, Vector3.one * size, crate * CFrame.new(0, size / 2, 0), CORAL, Wood)
+	end
+	lanternPost(b, spots.lantern, 5)
+end
+
 local folder = Instance.new("Folder")
 folder.Name = "MapStructures"
 folder.Parent = workspace
@@ -92,4 +153,13 @@ local b = BlobmasParts.makeBuilder(folder)
 plaza(b)
 for k = 1, cfg.Spokes do
 	spoke(b, k)
+end
+
+local map = Startup.Wait(workspace, "Map", "MapStructures")
+if map and Startup.Wait(map, "Plots", "MapStructures") then
+	for _, plot in CollectionService:GetTagged("Plot") do
+		if plot:IsDescendantOf(map) then
+			plotCompound(b, plot)
+		end
+	end
 end

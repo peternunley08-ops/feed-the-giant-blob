@@ -2278,6 +2278,13 @@ local Config = {
 		ArchHeight = 12,
 		PlazaStepRadii = table.freeze({ 46, 43 }), -- low stone steps outside the plaza ring (r 40)
 		RuneRingRadius = 32, -- gold inlay band on the plaza floor (r 36), just inside the leaderboards
+		-- Plot compounds: kept out of the drop apron (DropMath: up to ApronOuter from BlobAnchor,
+		-- +-ApronHalfAngle around the outward direction), where off-pad drops sit on the ground.
+		PergolaCorner = 21.5, -- inner pergola posts, studs from BlobAnchor along and across the plot
+		PergolaHeight = 8,
+		PopPipeSide = 4, -- brass pressure pipes either side of the POP button
+		SpawnPropsBehind = 8, -- spawn crates and lantern sit this far behind PlotSpawn (outward)
+		SpawnCrateSide = 4.5,
 	}),
 
 	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).

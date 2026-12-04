@@ -26,4 +26,26 @@ function MapStructuresLayout.archPosts(k: number): (Vector3, Vector3)
 		MapStructuresLayout.spokePoint(k, cfg.ArchRing, cfg.ArchHalfWidth)
 end
 
+-- Plot compound spots, built from a plot's live BlobAnchor and PlotSpawn positions.
+-- Frames are on the ground (y 0) and face outward (toward PlotSpawn).
+export type PlotSpots = {
+	pergolas: { CFrame }, -- the two inward (plaza-side) pad corners
+	crates: { CFrame }, -- behind PlotSpawn, beyond the drop apron
+	lantern: CFrame, -- behind PlotSpawn
+}
+
+function MapStructuresLayout.plotSpots(anchor: Vector3, spawn: Vector3): PlotSpots
+	local a, s = Vector3.new(anchor.X, 0, anchor.Z), Vector3.new(spawn.X, 0, spawn.Z)
+	local frame = CFrame.lookAt(a, s)
+	local c, back = cfg.PergolaCorner, (s - a).Magnitude + cfg.SpawnPropsBehind
+	return {
+		pergolas = { frame * CFrame.new(-c, 0, c), frame * CFrame.new(c, 0, c) },
+		crates = {
+			frame * CFrame.new(-cfg.SpawnCrateSide, 0, -back),
+			frame * CFrame.new(cfg.SpawnCrateSide, 0, -back),
+		},
+		lantern = frame * CFrame.new(0, 0, -back),
+	}
+end
+
 return table.freeze(MapStructuresLayout)

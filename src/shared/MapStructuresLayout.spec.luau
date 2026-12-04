@@ -65,5 +65,29 @@ return function()
 		assertClear(a, POST_RADIUS, "spoke " .. k .. " gate post")
 		assertClear(b, POST_RADIUS, "spoke " .. k .. " gate post")
 	end
+
+	-- Plot compounds (Plot1: BlobAnchor (140, 0, 0), PlotSpawn (188, 0, 0)) stay out of the drop
+	-- apron, off the pad's spoke and on the map.
+	local drops = Config.SurpriseDrops
+	local anchor, spawn = Vector3.new(140, 1.2, 0), Vector3.new(188, 0.3, 0)
+	local spots = MapStructuresLayout.plotSpots(anchor, spawn)
+	local function outOfApron(cf: CFrame, what: string)
+		local d = cf.Position - Vector3.new(anchor.X, 0, anchor.Z)
+		local off = math.deg(math.acos(math.clamp(d.Unit:Dot(Vector3.xAxis), -1, 1)))
+		assert(
+			d.Magnitude > drops.ApronOuter + 1 or off > drops.ApronHalfAngle,
+			what .. " in drop apron"
+		)
+	end
+	for _, cf in spots.pergolas do
+		outOfApron(cf, "pergola post")
+		assert(math.abs(cf.Position.Z) > cfg.SpokeHalfWidth + 2, "pergola post on the spoke")
+		assert(math.abs(cf.Position.X - anchor.X) > 20, "pergola post on the pad")
+	end
+	for _, cf in { spots.crates[1], spots.crates[2], spots.lantern } do
+		outOfApron(cf, "spawn prop")
+		assert(cf.Position.X > spawn.X + 4 + 1, "spawn prop on PlotSpawn")
+		assert(cf.Position.X < 276, "spawn prop off the map")
+	end
 	print("MapStructuresLayout.spec passed")
 end
