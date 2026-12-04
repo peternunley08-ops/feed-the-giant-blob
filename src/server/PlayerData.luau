@@ -357,6 +357,8 @@ local function newStudioProfile(): Profile
 	data.Eggs = {}
 	data.Babies = {}
 	data.EquippedBabies = {}
+	data.MythicEarned = {}
+	data.HubAreasDone = {}
 	data.BabyOutfits = {}
 	data.DexCells = table.clone(TEMPLATE.DexCells)
 	data.DexClaimedRows = table.clone(TEMPLATE.DexClaimedRows)
