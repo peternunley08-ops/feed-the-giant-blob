@@ -374,7 +374,10 @@ local Config = {
 		DockLandscapeWidthPx = 540,
 		DockCompactHeightPx = 500,
 		-- Right-edge HUD. Short landscape screens put utilities just inside the progress rail.
-		HudScaleMax = 1.5, -- PC HUD grows with the window up to this (UiStyle.HudScale)
+		HudScaleMax = 2.25, -- PC HUD grows with the window up to this (UiStyle.HudScale)
+		HudBaseWidthPx = 960, -- PC scale is 1 at this window size and 2 at 1920x1080
+		HudBaseHeightPx = 540,
+		PanelFitShare = 0.92, -- a scaled-up menu panel never covers more of the window than this
 		HudScaleTopbarMin = 1.15, -- above this the status pills move below Roblox's 44 px topbar
 		HudPillWidthPx = 124,
 		HudCoinHeightPx = 44,

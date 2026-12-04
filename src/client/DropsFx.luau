@@ -562,12 +562,14 @@ local function buildOddsPanel(): () -> ()
 	local toggle = Instance.new("TextButton")
 	toggle.Name = "DropOddsToggle"
 	toggle.LayoutOrder = 4
-	toggle.Size =
-		UDim2.fromOffset(Config.Ui.DropOddsToggleWidthPx, Config.Ui.DropOddsToggleHeightPx)
+	toggle.Size = UDim2.fromOffset(
+		UiStyle.Px(Config.Ui.DropOddsToggleWidthPx),
+		UiStyle.Px(Config.Ui.DropOddsToggleHeightPx)
+	)
 	toggle.BackgroundColor3 = INK
 	toggle.TextColor3 = Color3.new(1, 1, 1)
 	toggle.Font = Enum.Font.GothamBold
-	toggle.TextSize = 14
+	toggle.TextSize = UiStyle.Px(14)
 	toggle.Text = "🎁 Drop odds"
 	toggle.Visible = false
 	Instance.new("UICorner").Parent = toggle

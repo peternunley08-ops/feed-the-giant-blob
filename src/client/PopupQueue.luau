@@ -117,6 +117,10 @@ function PopupQueue.TopBanners(): Frame
 	stack.Visible = not PopupQueue.IsTopPanelOpen()
 	scroll.Visible = stack.Visible
 	stack.Parent = scroll
+	-- Banners are built in 720p pixels; this grows them with the PC HUD.
+	local grow = Instance.new("UIScale")
+	grow.Scale = UiStyle.CurrentScale()
+	grow.Parent = stack
 
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 4)
@@ -132,7 +136,8 @@ function PopupQueue.TopBanners(): Frame
 			UiStyle.TopbarHasStatus()
 		)
 		local contentHeight = layout.AbsoluteContentSize.Y
-		stack.Size = UDim2.fromOffset(rect.width, 0)
+		grow.Scale = UiStyle.CurrentScale()
+		stack.Size = UDim2.fromOffset(rect.width / grow.Scale, 0)
 		scroll.Position = UDim2.fromOffset(rect.left, rect.top)
 		scroll.Size = UDim2.fromOffset(rect.width, math.min(contentHeight, rect.height))
 		scroll.CanvasSize = UDim2.fromOffset(0, contentHeight)

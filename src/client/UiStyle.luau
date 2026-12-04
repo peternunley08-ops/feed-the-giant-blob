@@ -66,7 +66,7 @@ end
 
 local UiStyle = {}
 
--- PC-only HUD scale: 1 at 1280x720, up to HudScaleMax on big windows, never below 1.
+-- PC-only HUD scale: grows past 1 from 960x540 (2 at 1080p), up to HudScaleMax, never below 1.
 -- Mobile and gamepad keep 1. `pc` is a parameter so layouts stay testable.
 function UiStyle.HudScale(viewportW: number, viewportH: number, pc: boolean?): number
 	local isPc = if pc ~= nil
@@ -75,7 +75,11 @@ function UiStyle.HudScale(viewportW: number, viewportH: number, pc: boolean?): n
 	if not isPc or viewportW <= 0 or viewportH <= 0 then
 		return 1
 	end
-	return math.clamp(math.min(viewportW / 1280, viewportH / 720), 1, Settings.HudScaleMax)
+	return math.clamp(
+		math.min(viewportW / Settings.HudBaseWidthPx, viewportH / Settings.HudBaseHeightPx),
+		1,
+		Settings.HudScaleMax
+	)
 end
 
 -- HUD scale for the current window (1 until a camera exists).
@@ -88,6 +92,30 @@ end
 -- Scale a pixel size, rounded so text caps and tiles stay on whole pixels.
 function UiStyle.Scaled(px: number, scale: number): number
 	return math.floor(px * scale + 0.5)
+end
+
+-- A text size or cap at the current PC scale.
+-- shortcut: read once when the label is built, so resizing the window keeps the old text size; refresh on AbsoluteSize if players resize a lot.
+function UiStyle.Px(px: number): number
+	return UiStyle.Scaled(px, UiStyle.CurrentScale())
+end
+
+-- A registered menu panel's scale: the PC HUD scale, shrunk so the panel still fits the window.
+function UiStyle.PanelScale(panel: GuiObject): number
+	local scale = UiStyle.CurrentScale()
+	local grow = panel:FindFirstChild("PanelScale")
+	local gui = panel:FindFirstAncestorWhichIsA("LayerCollector")
+	if not (grow and grow:IsA("UIScale") and grow.Scale > 0 and gui and gui:IsA("ScreenGui")) then
+		return scale
+	end
+	local base = panel.AbsoluteSize / grow.Scale
+	local view = gui.AbsoluteSize
+	if base.X <= 0 or base.Y <= 0 then
+		return scale
+	end
+	local fit =
+		math.min(view.X * Settings.PanelFitShare / base.X, view.Y * Settings.PanelFitShare / base.Y)
+	return math.max(1, math.min(scale, fit))
 end
 
 UiStyle.Ink = INK
@@ -234,7 +262,7 @@ function UiStyle.Candy(button: TextButton, kind: string)
 	paintFace(face, kind)
 	local limit = Instance.new("UITextSizeConstraint")
 	-- shortcut: cap is set once at build time; rebuild on resize if windows change a lot.
-	limit.MaxTextSize = UiStyle.Scaled(18, UiStyle.CurrentScale())
+	limit.MaxTextSize = UiStyle.Px(18)
 	limit.MinTextSize = 14
 	limit.Parent = face
 	face.Text = button.Text
@@ -301,12 +329,14 @@ function UiStyle.DockLayout(viewportW: number, viewportH: number, touch: boolean
 	}
 end
 
-local function utilityHeight(gap: number, friendHeight: number, inviteHeight: number): number
-	return Settings.CloseButtonPx
-		+ friendHeight
-		+ inviteHeight
-		+ Settings.DropOddsToggleHeightPx
-		+ 3 * gap
+local function utilityHeight(
+	gap: number,
+	friendHeight: number,
+	inviteHeight: number,
+	boostsHeight: number,
+	S: (number) -> number
+): number
+	return boostsHeight + friendHeight + inviteHeight + S(Settings.DropOddsToggleHeightPx) + 3 * gap
 end
 
 -- Rects use ScreenGui's safe-area coordinates, shared by the HUD and banner ScreenGuis.
@@ -372,9 +402,11 @@ function UiStyle.RightHudLayout(viewportW: number, viewportH: number)
 	local progressTop = pop.top + pop.height + gap
 	if w < Settings.DockLandscapeWidthPx then
 		local stackHeight = utilityHeight(
-			Settings.RightStackGapPx,
-			Settings.FriendChipHeightPx,
-			Settings.InviteToastHeightPx
+			S(Settings.RightStackGapPx),
+			S(Settings.FriendChipHeightPx),
+			S(Settings.InviteToastHeightPx),
+			S(Settings.CloseButtonPx),
+			S
 		)
 		local tail = S(Settings.HudTrackerHeightPx)
 			+ S(Settings.HudWorldHeightPx)
@@ -398,7 +430,7 @@ function UiStyle.RightHudLayout(viewportW: number, viewportH: number)
 		tracker.top + tracker.height + gap,
 		S(Settings.HudWorldHeightPx)
 	)
-	return { coins = coins, pop = pop, tracker = tracker, nextWorld = nextWorld }
+	return { coins = coins, pop = pop, tracker = tracker, nextWorld = nextWorld, scale = s }
 end
 
 type HudSlot = "coins" | "pop" | "tracker" | "nextWorld"
@@ -536,26 +568,30 @@ end
 function UiStyle.RightStackLayout(viewportW: number, viewportH: number): RightStackMetrics
 	local compact = viewportH > 0 and viewportH < Settings.RightStackShortPx
 	local beside = compact and viewportW >= Settings.DockLandscapeWidthPx
-	local gap = if compact then Settings.RightStackCompactGapPx else Settings.RightStackGapPx
-	local friendHeight = if compact
-		then Settings.FriendChipCompactHeightPx
-		else Settings.FriendChipHeightPx
-	local inviteHeight = if compact
-		then Settings.InviteToastCompactHeightPx
-		else Settings.InviteToastHeightPx
-	local height = utilityHeight(gap, friendHeight, inviteHeight)
+	local s = UiStyle.HudScale(viewportW, viewportH)
+	local function S(px: number): number
+		return UiStyle.Scaled(px, s)
+	end
+	local gap = S(if compact then Settings.RightStackCompactGapPx else Settings.RightStackGapPx)
+	local friendHeight =
+		S(if compact then Settings.FriendChipCompactHeightPx else Settings.FriendChipHeightPx)
+	local inviteHeight =
+		S(if compact then Settings.InviteToastCompactHeightPx else Settings.InviteToastHeightPx)
+	local boostsHeight = S(Settings.CloseButtonPx)
+	local height = utilityHeight(gap, friendHeight, inviteHeight, boostsHeight, S)
 	local world = UiStyle.RightHudLayout(viewportW, viewportH).nextWorld
 	return {
 		beside = beside,
 		height = height,
 		top = if beside
 			then math.max(Settings.HudTopPx, viewportH - height - Settings.RightStackEdgePx)
-			else world.top + world.height + Settings.HudGapPx,
+			else world.top + world.height + S(Settings.HudGapPx),
 		gap = gap,
 		compact = compact,
-		width = if beside then Settings.RightStackCompactWidthPx else Settings.RightStackWidthPx,
-		edge = Settings.RightStackEdgePx + (if beside then world.width + Settings.HudGapPx else 0),
-		boostsHeight = Settings.CloseButtonPx,
+		width = S(if beside then Settings.RightStackCompactWidthPx else Settings.RightStackWidthPx),
+		edge = Settings.RightStackEdgePx
+			+ (if beside then world.width + S(Settings.HudGapPx) else 0),
+		boostsHeight = boostsHeight,
 		friendHeight = friendHeight,
 		inviteHeight = inviteHeight,
 	}
@@ -573,7 +609,8 @@ function UiStyle.TopBannerLayout(
 	local right = if narrow or topbarActive
 		then w - Settings.RightStackEdgePx
 		else hud.tracker.left - Settings.HudGapPx
-	local width = math.max(0, math.min(Settings.HudBannerMaxWidthPx, right - left))
+	local width =
+		math.max(0, math.min(UiStyle.Scaled(Settings.HudBannerMaxWidthPx, hud.scale), right - left))
 	-- Banners sit at the top edge once Coins/POP move into Roblox's topbar, else under the coin row.
 	local rowOnTop = not topbarActive and hud.pop.left + hud.pop.width <= hud.tracker.left
 	local top = if topbarActive
@@ -646,7 +683,7 @@ local function dockTile(button: TextButton, kind: string, icon: string)
 	face.Size = UDim2.fromScale(0.92, body * 0.4)
 	local limit = face:FindFirstChildOfClass("UITextSizeConstraint")
 	if limit then
-		limit.MaxTextSize = 12
+		limit.MaxTextSize = UiStyle.Px(12)
 		limit.MinTextSize = 8
 	end
 	local glyph = Instance.new("TextLabel")
@@ -885,10 +922,11 @@ function UiStyle.RegisterPanel(hud: ScreenGui, panel: GuiObject)
 	if panel.Size ~= UDim2.fromScale(1, 1) then
 		local grow = Instance.new("UIScale")
 		grow.Name = "PanelScale" -- StoreUI's pop-in animates this same scale
-		grow.Scale = UiStyle.CurrentScale()
+		grow.Scale = 1
 		grow.Parent = panel
+		grow.Scale = UiStyle.PanelScale(panel)
 		hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-			grow.Scale = UiStyle.CurrentScale()
+			grow.Scale = UiStyle.PanelScale(panel)
 		end)
 	end
 	panel:GetPropertyChangedSignal("Visible"):Connect(function()

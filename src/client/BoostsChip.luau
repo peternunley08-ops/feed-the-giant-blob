@@ -107,7 +107,7 @@ function BoostsChip.Init()
 	summaryLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	summaryLabel.Parent = chip
 	local summaryLimit = Instance.new("UITextSizeConstraint")
-	summaryLimit.MaxTextSize = 15
+	summaryLimit.MaxTextSize = UiStyle.Px(15)
 	summaryLimit.MinTextSize = 11
 	summaryLimit.Parent = summaryLabel
 
@@ -124,7 +124,7 @@ function BoostsChip.Init()
 		row.TextTruncate = Enum.TextTruncate.AtEnd
 		row.Visible = false
 		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = 12
+		limit.MaxTextSize = UiStyle.Px(12)
 		limit.MinTextSize = 10
 		limit.Parent = row
 		row.Parent = chip
