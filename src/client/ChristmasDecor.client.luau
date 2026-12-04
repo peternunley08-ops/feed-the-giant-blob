@@ -207,17 +207,6 @@ local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
 end
 
-local function nearPlot(p: Vector3): boolean
-	for _, seg in plotSegments do
-		local ab, ap = flat(seg.b - seg.a), flat(p - seg.a)
-		local t = math.clamp(ap:Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
-		if (ap - ab * t).Magnitude < PLOT_CLEAR then
-			return true
-		end
-	end
-	return false
-end
-
 local gatePosts: { Vector3 } = {}
 for i = 1, Config.MapStructures.Spokes do
 	local left, right = MapStructuresLayout.archPosts(i)
@@ -228,6 +217,17 @@ end
 local function nearGate(p: Vector3): boolean
 	for _, post in gatePosts do
 		if (p - post).Magnitude < POST_CLEAR then
+			return true
+		end
+	end
+	return false
+end
+
+local function nearPlot(p: Vector3): boolean
+	for _, seg in plotSegments do
+		local ab, ap = flat(seg.b - seg.a), flat(p - seg.a)
+		local t = math.clamp(ap:Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
+		if (ap - ab * t).Magnitude < PLOT_CLEAR then
 			return true
 		end
 	end
