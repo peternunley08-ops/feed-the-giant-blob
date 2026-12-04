@@ -138,15 +138,22 @@ function HudController.Init()
 
 	local meter = Instance.new("Frame")
 	meter.BackgroundColor3 = UiStyle.Ink
-	meter.ClipsDescendants = true
+	meter.BorderSizePixel = 0
 	meter.Parent = gui
 	UiStyle.BindRightHud(gui, meter, "pop")
 	UiStyle.Round(meter)
 	UiStyle.Outline(meter)
+	-- ClipsDescendants only clips to a rectangle. Mask the fill to the pill's curve.
+	local fillMask = Instance.new("CanvasGroup")
+	fillMask.Size = UDim2.fromScale(1, 1)
+	fillMask.BackgroundTransparency = 1
+	fillMask.BorderSizePixel = 0
+	UiStyle.Round(fillMask)
+	fillMask.Parent = meter
 	local fill = Instance.new("Frame")
 	fill.BackgroundColor3 = Color3.new(1, 1, 1)
 	fill.BorderSizePixel = 0
-	fill.Parent = meter
+	fill.Parent = fillMask
 	UiStyle.Round(fill)
 	local fillGradient = UiStyle.Gradient(fill, "popFill")
 	local updatePressure = Pressure.Meter(fill)
