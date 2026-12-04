@@ -157,11 +157,30 @@ function SettingsUI.Init()
 	local drags: { [GuiObject]: (number) -> () } = {}
 	local track, set = addSlider(panel, 1, "Music", "MusicVolume", queueSend)
 	drags[track] = set
-	track, set = addSlider(panel, 3, "Sound effects", "SfxVolume", queueSend)
+	local nowPlaying = Instance.new("TextLabel")
+	nowPlaying.Size = UDim2.new(1, 0, 0, 20)
+	nowPlaying.BackgroundTransparency = 1
+	nowPlaying.Font = UiStyle.Font
+	nowPlaying.TextSize = 14
+	nowPlaying.TextColor3 = UiStyle.Ink
+	nowPlaying.TextXAlignment = Enum.TextXAlignment.Left
+	nowPlaying.LayoutOrder = 3
+	nowPlaying.ZIndex = 4
+	nowPlaying.Parent = panel
+	local function refreshNowPlaying()
+		local name = player:GetAttribute("NowPlaying")
+		nowPlaying.Text = if typeof(name) == "string" then "Now playing: " .. name else ""
+		nowPlaying.Visible = nowPlaying.Text ~= "" and volume("MusicVolume") > 0
+	end
+	player:GetAttributeChangedSignal("NowPlaying"):Connect(refreshNowPlaying)
+	player:GetAttributeChangedSignal("MusicVolume"):Connect(refreshNowPlaying)
+	refreshNowPlaying()
+
+	track, set = addSlider(panel, 4, "Sound effects", "SfxVolume", queueSend)
 	drags[track] = set
 
 	local motion = StoreUI.AddButton(panel, "")
-	motion.LayoutOrder = 5
+	motion.LayoutOrder = 6
 	motion.ZIndex = 4
 	local function refreshMotion()
 		motion.Text = if player:GetAttribute("ReducedMotion") == true
@@ -177,7 +196,7 @@ function SettingsUI.Init()
 
 	-- World arrow: off unless the player turns it on; points at the next world's gate.
 	local arrow = StoreUI.AddButton(panel, "")
-	arrow.LayoutOrder = 6
+	arrow.LayoutOrder = 7
 	arrow.ZIndex = 4
 	local function refreshArrow()
 		arrow.Text = if player:GetAttribute("WorldArrow") == true
