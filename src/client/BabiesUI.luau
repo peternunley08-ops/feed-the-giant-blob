@@ -151,7 +151,7 @@ function BabiesUI.Init()
 		UiStyle.DockMenu(hud, toggle, "Babies", "pink")
 	end
 
-	local panel = Instance.new("ScrollingFrame")
+	local panel = Instance.new("Frame")
 	-- PopupQueue hides the Daily, Invite and other cards while a panel with this name is open.
 	panel.Name = "Panel"
 	panel.AnchorPoint = Vector2.new(0.5, 0)
@@ -160,9 +160,6 @@ function BabiesUI.Init()
 	if UiStyle.TouchLayout() then
 		UiStyle.FitTouchPanel(panel)
 	end
-	panel.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	panel.CanvasSize = UDim2.new()
-	panel.ScrollBarThickness = 5
 	panel.Visible = false
 	UiStyle.Card(panel)
 	panel.Parent = gui
@@ -172,17 +169,26 @@ function BabiesUI.Init()
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(420, 420)
 	limit.Parent = panel
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 8)
-	padding.PaddingBottom = UDim.new(0, 8)
-	padding.PaddingLeft = UDim.new(0, 8)
-	padding.PaddingRight = UDim.new(0, 12)
-	padding.Parent = panel
-	list(panel)
+	-- The header stays put; only the body below it scrolls (#388).
 	local header = UiStyle.Header(panel, "Babies", "pink", function()
 		panel.Visible = false
 	end)
-	header.LayoutOrder = -1
+	header.Position = UDim2.fromOffset(8, 8)
+	header.Size = UDim2.new(1, -16, 0, Config.Ui.HeaderPx)
+	local body = Instance.new("ScrollingFrame")
+	body.Name = "Body"
+	body.BackgroundTransparency = 1
+	body.BorderSizePixel = 0
+	body.Position = UDim2.fromOffset(8, Config.Ui.HeaderPx + 14)
+	body.Size = UDim2.new(1, -12, 1, -(Config.Ui.HeaderPx + 22))
+	body.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	body.CanvasSize = UDim2.new()
+	body.ScrollingDirection = Enum.ScrollingDirection.Y
+	body.ScrollBarThickness = 6
+	body.VerticalScrollBarInset = Enum.ScrollBarInset.Always
+	body.Selectable = false
+	body.Parent = panel
+	list(body)
 	toggle.Activated:Connect(function()
 		panel.Visible = not panel.Visible
 	end)
@@ -193,7 +199,7 @@ function BabiesUI.Init()
 	end)
 
 	row(
-		panel,
+		body,
 		("Babies Dex\nFree every %gth POP!\n%s"):format(
 			Config.EggEveryPops,
 			BabyMath.OddsLines(BabyMath.FreeOdds())
@@ -217,7 +223,7 @@ function BabiesUI.Init()
 		return
 	end
 	-- Golden Egg (issue #279, #290): odds live on a non-button label above a two-tap buy button.
-	local goldenBox = section(panel, 1)
+	local goldenBox = section(body, 1)
 	list(goldenBox)
 	local goldenOddsLabel = row(goldenBox, "", 130) :: TextLabel
 	goldenOddsLabel.LayoutOrder = 1
@@ -309,7 +315,7 @@ function BabiesUI.Init()
 	if not dressRemote or not dressRemote:IsA("RemoteEvent") then
 		return
 	end
-	local equipment = section(panel, 2)
+	local equipment = section(body, 2)
 	list(equipment)
 	local dressing: string? = nil -- the baby whose Dress rows are open
 	local function refreshEquipment()
@@ -356,8 +362,8 @@ function BabiesUI.Init()
 			end)
 		end
 	end
-	local pending = section(panel, 3)
-	local collection = section(panel, 4)
+	local pending = section(body, 3)
+	local collection = section(body, 4)
 	list(pending)
 	list(collection)
 	-- Babies book (#361): every species has a tile, greyed until hatched. A species hatched
