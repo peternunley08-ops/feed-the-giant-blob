@@ -7,6 +7,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local MapRegionsMath = require(ReplicatedStorage.Shared.MapRegionsMath)
 local MapStructuresLayout = require(ReplicatedStorage.Shared.MapStructuresLayout)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local Startup = require(script.Parent.Startup)
@@ -193,6 +194,18 @@ local function cliff(b: Builder, c: MapStructuresLayout.Cliff)
 	end
 end
 
+-- District square: a stone-edged cobble square under a MapRegions landmark and lantern posts
+-- around it. Flat and inside the landmark's DecorMargin, so the winter fill leaves it clear.
+local function districtSquare(b: Builder, region: MapRegionsMath.Region)
+	local base = MapRegionsMath.baseCFrame(region)
+	local r = region.Radius + cfg.DistrictPaveMargin
+	b.disc(base, 0.02, 0.06, r * 2 + 1.6, STONE_DARK, Concrete) -- above the region tint (0.04)
+	b.disc(base, 0.03, 0.06, r * 2, STONE_LIGHT, Cobble)
+	for _, post in MapStructuresLayout.districtPosts(region) do
+		lanternPost(b, post, cfg.DistrictPostHeight)
+	end
+end
+
 local folder = Instance.new("Folder")
 folder.Name = "MapStructures"
 folder.Parent = workspace
@@ -205,6 +218,12 @@ end
 
 for _, c in MapStructuresLayout.rimCliffs() do
 	cliff(b, c)
+end
+
+for _, region in Config.MapRegions.List do
+	if region.Ring > 0 then
+		districtSquare(b, region)
+	end
 end
 
 local map = Startup.Wait(workspace, "Map", "MapStructures")

@@ -38,10 +38,10 @@ local function footprints(): { { any } }
 	return discs
 end
 
-local function assertClear(p: Vector3, radius: number, what: string)
+local function assertClear(p: Vector3, radius: number, what: string, own: string?)
 	for _, disc in footprints() do
 		local name, center, r = disc[1] :: string, disc[2] :: Vector3, disc[3] :: number
-		assert(flatDist(p, center) >= r + radius, what .. " overlaps " .. name)
+		assert(name == own or flatDist(p, center) >= r + radius, what .. " overlaps " .. name)
 	end
 end
 
@@ -102,5 +102,51 @@ return function()
 		)
 	end
 	assert(MapStructuresLayout.rimCliffs()[5].height == cliffs[5].height, "rim is seeded")
+
+	-- District squares stay inside the landmark's winter-fill skip and off every spoke, pad and
+	-- drop apron (checked at each lantern post and around the cobble square's edge).
+	local function offLanes(p: Vector3, what: string)
+		for k = 1, cfg.Spokes do
+			local q = MapStructuresLayout.spokeFrame(k):PointToObjectSpace(p)
+			local along = -q.Z
+			local onSpoke = along > 30 and along < 124 and math.abs(q.X) < cfg.SpokeHalfWidth + 2
+			assert(not onSpoke, what .. " on spoke " .. k)
+			assert(not (math.abs(along - 140) < 21 and math.abs(q.X) < 21), what .. " on pad " .. k)
+			local d = Vector3.new(q.X, 0, along - 140)
+			local off = math.deg(math.acos(math.clamp(d.Unit:Dot(-Vector3.zAxis), -1, 1)))
+			assert(
+				d.Magnitude > drops.ApronOuter + 1 or off > drops.ApronHalfAngle,
+				what .. " in apron " .. k
+			)
+		end
+	end
+	for _, region in Config.MapRegions.List do
+		if region.Ring > 0 then
+			local center = MapRegionsMath.center(region)
+			assert(
+				region.Radius + cfg.DistrictPaveMargin
+					<= region.Radius + Config.MapRegions.DecorMargin,
+				region.Id .. " square past the winter-fill skip"
+			)
+			assertClear(
+				center,
+				region.Radius + cfg.DistrictPaveMargin,
+				region.Id .. " square",
+				region.Id
+			)
+			for _, post in MapStructuresLayout.districtPosts(region) do
+				assertClear(post.Position, POST_RADIUS, region.Id .. " post", region.Id)
+				offLanes(post.Position, region.Id .. " post")
+			end
+			for i = 1, 16 do
+				local a = i / 16 * math.pi * 2
+				local r = region.Radius + cfg.DistrictPaveMargin
+				offLanes(
+					center + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r),
+					region.Id .. " square"
+				)
+			end
+		end
+	end
 	print("MapStructuresLayout.spec passed")
 end
