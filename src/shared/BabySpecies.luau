@@ -4,10 +4,22 @@
 -- Which rarity a species is, and whether eggs can hatch it, lives in Config.BabyRarities.
 -- Never rename or remove a species, or move it to another rarity: saves store the name.
 
-export type Species = { Color: Color3, Anim: string, Look: string }
+export type Species = { Color: Color3, Anim: string, Look: string, How: string? }
 
 local function s(r: number, g: number, b: number, anim: string, look: string): Species
 	return table.freeze({ Color = Color3.fromRGB(r, g, b), Anim = anim, Look = look })
+end
+
+-- A baby no egg can hatch: How is the goal shown on its Babies book tile.
+local function goal(
+	r: number,
+	g: number,
+	b: number,
+	anim: string,
+	look: string,
+	how: string
+): Species
+	return table.freeze({ Color = Color3.fromRGB(r, g, b), Anim = anim, Look = look, How = how })
 end
 
 local species: { [string]: Species } = {
@@ -61,16 +73,51 @@ local species: { [string]: Species } = {
 	Rumbles = s(110, 115, 130, "Pop", "Storm-grey with a tiny thundercloud"),
 	-- Legendary (Sunbeam Blob is the 28-day goal baby, never in eggs)
 	["Nova Bean"] = s(255, 240, 180, "Pulse", "Bean-shaped with a bright star core"),
-	["Sunbeam Blob"] = s(255, 210, 70, "Spin", "Sunny gold with soft rays"),
+	["Sunbeam Blob"] = goal(
+		255,
+		210,
+		70,
+		"Spin",
+		"Sunny gold with soft rays",
+		"Finish the 28-day goal"
+	),
 	Rainbowl = s(255, 150, 200, "Tumble", "Rainbow-striped blob in a cereal bowl"),
 	Orbiton = s(120, 130, 220, "Spin", "Planet blob with a little ring"),
 	Moonjelly = s(200, 180, 255, "Float", "Glowing see-through jelly, soft tendrils"),
 	["Sundae Supreme"] = s(255, 230, 220, "Hop", "Blob on top of a sundae with a cherry"),
 	-- Mythic (free goals only, never from eggs or Robux)
-	["Gloopstar Jr"] = s(120, 90, 220, "Spin", "Small starry blob with four coloured shards"),
-	["Bitty Bang"] = s(255, 120, 200, "Pulse", "Tiny dot that swells into a blob"),
-	Everbloom = s(250, 170, 210, "Spin", "Flower-crowned blob that changes season"),
-	Greatling = s(120, 200, 140, "Hop", "Mini Great Gloop with earmuffs"),
+	["Gloopstar Jr"] = goal(
+		120,
+		90,
+		220,
+		"Spin",
+		"Small starry blob with four coloured shards",
+		"Finish a task in all 4 hub areas"
+	),
+	["Bitty Bang"] = goal(
+		255,
+		120,
+		200,
+		"Pulse",
+		"Tiny dot that swells into a blob",
+		"Do your 3rd Big Bang"
+	),
+	Everbloom = goal(
+		250,
+		170,
+		210,
+		"Spin",
+		"Flower-crowned blob that changes season",
+		"Fill 50 species in this book"
+	),
+	Greatling = goal(
+		120,
+		200,
+		140,
+		"Hop",
+		"Mini Great Gloop with earmuffs",
+		"Help POP the Great Gloop 10 times"
+	),
 }
 
 return table.freeze(species)
