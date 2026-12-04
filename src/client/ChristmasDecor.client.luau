@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local ChristmasVillageLayout = require(ReplicatedStorage.Shared.ChristmasVillageLayout)
 local HomeAreasLayout = require(ReplicatedStorage.Shared.HomeAreasLayout)
 local MapRegionsMath = require(ReplicatedStorage.Shared.MapRegionsMath)
+local MapStructuresLayout = require(ReplicatedStorage.Shared.MapStructuresLayout)
 local Startup = require(script.Parent.Startup)
 local BellTower = require(script.Parent.BellTower)
 local BlobmasParts = require(script.Parent.BlobmasParts)
@@ -39,7 +40,8 @@ end
 
 local MAP_HALF = 276 -- Ground is 560 wide; stay just inside the edge.
 local PLAZA_CLEAR = 52 -- The plaza ring is 80 wide; grid props stay outside it.
-local PLOT_CLEAR = 30 -- Keeps props off each pad, the walk to its spawn and the growing blob.
+local PLOT_CLEAR = 38 -- The outer pergola posts are 30.4 studs from the plot anchor.
+local POST_CLEAR = 8 -- The prop's 7-stud footprint plus the gate post's radius.
 local CELL_JITTER = 0.3 -- How far (in cells) a prop drifts, so rows do not look gridded.
 local BUILD_BATCH = 30 -- Props per frame, so joining does not hitch.
 local FOREST_CELLS = 1 -- Cells along the map edge that grow a wall of big pines (cells are 48 wide).
@@ -210,6 +212,22 @@ local function nearPlot(p: Vector3): boolean
 		local ab, ap = flat(seg.b - seg.a), flat(p - seg.a)
 		local t = math.clamp(ap:Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
 		if (ap - ab * t).Magnitude < PLOT_CLEAR then
+			return true
+		end
+	end
+	return false
+end
+
+local gatePosts: { Vector3 } = {}
+for i = 1, Config.MapStructures.Spokes do
+	local left, right = MapStructuresLayout.archPosts(i)
+	table.insert(gatePosts, left)
+	table.insert(gatePosts, right)
+end
+
+local function nearGate(p: Vector3): boolean
+	for _, post in gatePosts do
+		if (p - post).Magnitude < POST_CLEAR then
 			return true
 		end
 	end
@@ -396,6 +414,7 @@ for ix = 0, cells - 1 do
 		if
 			flat(p).Magnitude >= PLAZA_CLEAR
 			and not nearPlot(p)
+			and not nearGate(p)
 			and not ChristmasVillageLayout.cellInVillage(p, village.Center, villageSkip)
 			and not WinterScenes.covers(p)
 			and not VillageHomes.covers(p)
