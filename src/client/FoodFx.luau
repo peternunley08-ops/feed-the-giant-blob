@@ -394,9 +394,17 @@ function FoodFx.Init()
 			if not hand or hand.Name ~= "BabyHelper" then
 				return
 			end
-			-- A leashed baby out walking with its owner (#244) throws nothing visible; a
-			-- 0.38 s throw from across the map would streak through buildings.
-			if hand:GetAttribute("Leashed") == true then
+			-- A leashed baby out walking with its owner (#244) throws nothing visible far away; a
+			-- 0.38 s throw from across the map would streak through buildings. Near the blob it
+			-- still throws from behind its owner, so feeding stays visible (#360).
+			if
+				hand:GetAttribute("Leashed") == true
+				and (
+					not mouth
+					or (hand.Position - mouth.Position).Magnitude
+						> Config.LeashThrowVisibleStuds
+				)
+			then
 				return
 			end
 		end

@@ -791,6 +791,7 @@ local Config = {
 	LeashSmoothing = 8, -- higher = snappier follow
 	LeashSnapDistance = 60, -- farther than this (teleport, respawn) = jump, not glide
 	LeashOrbitNearStuds = 3, -- owner touching their own blob = pets orbit it instead
+	LeashThrowVisibleStuds = 30, -- following pets this close to the blob still show their throws
 	LeashOrbitHysteresisStuds = 3, -- extra room before leaving orbit, stops edge flicker
 	LeashMaxVisibleStuds = 60, -- other players' pets past this from the camera go cheap
 	LeashFarUpdateHz = 10,
