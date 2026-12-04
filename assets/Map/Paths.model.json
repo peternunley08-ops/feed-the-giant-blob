@@ -4,42 +4,42 @@
     {
       "Name": "Path1",
       "ClassName": "Part",
-      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.96, 0.8, 0.46], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [77.0, 0.25, 0.0, 0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0]}
+      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.91, 0.84, 0.7], "Material": "Cobblestone", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [77.0, 0.25, 0.0, 0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0]}
     },
     {
       "Name": "Path2",
       "ClassName": "Part",
-      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.96, 0.8, 0.46], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [54.447, 0.25, 54.447, 0.707, 0, 0.707, 0, 1, 0, -0.707, 0, 0.707]}
+      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.91, 0.84, 0.7], "Material": "Cobblestone", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [54.447, 0.25, 54.447, 0.707, 0, 0.707, 0, 1, 0, -0.707, 0, 0.707]}
     },
     {
       "Name": "Path3",
       "ClassName": "Part",
-      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.96, 0.8, 0.46], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [0.0, 0.25, 77.0, 1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0]}
+      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.91, 0.84, 0.7], "Material": "Cobblestone", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [0.0, 0.25, 77.0, 1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0]}
     },
     {
       "Name": "Path4",
       "ClassName": "Part",
-      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.96, 0.8, 0.46], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [-54.447, 0.25, 54.447, 0.707, 0, -0.707, 0, 1, 0, 0.707, 0, 0.707]}
+      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.91, 0.84, 0.7], "Material": "Cobblestone", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [-54.447, 0.25, 54.447, 0.707, 0, -0.707, 0, 1, 0, 0.707, 0, 0.707]}
     },
     {
       "Name": "Path5",
       "ClassName": "Part",
-      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.96, 0.8, 0.46], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [-77.0, 0.25, 0.0, 0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0]}
+      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.91, 0.84, 0.7], "Material": "Cobblestone", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [-77.0, 0.25, 0.0, 0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0]}
     },
     {
       "Name": "Path6",
       "ClassName": "Part",
-      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.96, 0.8, 0.46], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [-54.447, 0.25, -54.447, -0.707, 0, -0.707, 0, 1, 0, 0.707, 0, -0.707]}
+      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.91, 0.84, 0.7], "Material": "Cobblestone", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [-54.447, 0.25, -54.447, -0.707, 0, -0.707, 0, 1, 0, 0.707, 0, -0.707]}
     },
     {
       "Name": "Path7",
       "ClassName": "Part",
-      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.96, 0.8, 0.46], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [-0.0, 0.25, -77.0, -1.0, 0, -0.0, 0, 1, 0, 0.0, 0, -1.0]}
+      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.91, 0.84, 0.7], "Material": "Cobblestone", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [-0.0, 0.25, -77.0, -1.0, 0, -0.0, 0, 1, 0, 0.0, 0, -1.0]}
     },
     {
       "Name": "Path8",
       "ClassName": "Part",
-      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.96, 0.8, 0.46], "Material": "SmoothPlastic", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [54.447, 0.25, -54.447, -0.707, 0, 0.707, 0, 1, 0, -0.707, 0, -0.707]}
+      "Properties": {"Anchored": true, "CanCollide": true, "Size": [14, 0.4, 86], "Color": [0.91, 0.84, 0.7], "Material": "Cobblestone", "TopSurface": "Smooth", "BottomSurface": "Smooth", "Transparency": 0, "CFrame": [54.447, 0.25, -54.447, -0.707, 0, 0.707, 0, 1, 0, -0.707, 0, -0.707]}
     }
   ]
 }

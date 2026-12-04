@@ -2267,6 +2267,19 @@ local Config = {
 		}),
 	}),
 
+	-- Map structures (issue #394, MapStructures.client.luau): client-only stone and brass detail
+	-- around the live map parts. Nothing here moves a tagged part; MapStructuresLayout.spec keeps it clear.
+	MapStructures = table.freeze({
+		Spokes = 8, -- the plot lanes (Map.Paths), every 45 degrees from +X
+		SpokeHalfWidth = 7, -- Map.Paths are 14 wide
+		CurbOffset = 7.4, -- curb center from the spoke centerline
+		ArchRing = 100, -- spoke gate distance from the center; at r 80 the posts would hit Squish Park
+		ArchHalfWidth = 10.5, -- post offset from the centerline; the winter candy-cane lamps sit at 8.5
+		ArchHeight = 12,
+		PlazaStepRadii = table.freeze({ 46, 43 }), -- low stone steps outside the plaza ring (r 40)
+		RuneRingRadius = 32, -- gold inlay band on the plaza floor (r 36), just inside the leaderboards
+	}),
+
 	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).
 	-- Set Christmas = false after the holidays to bring back the green map.
 	Season = {

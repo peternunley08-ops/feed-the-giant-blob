@@ -1,0 +1,29 @@
+--!strict
+-- Map structures (issue #394): where the client-only stone and brass detail sits. Pure math shared
+-- by MapStructures.client and MapStructuresLayout.spec.
+
+local Config = require(script.Parent.Config)
+
+local cfg = Config.MapStructures
+
+local MapStructuresLayout = {}
+
+-- Ground frame on spoke `k` (1..Spokes, spoke 1 points at +X like Map.Paths.Path1).
+-- -Z (LookVector) points outward along the spoke, +X is to the side.
+function MapStructuresLayout.spokeFrame(k: number): CFrame
+	local a = math.rad((k - 1) * 360 / cfg.Spokes)
+	return CFrame.lookAt(Vector3.zero, Vector3.new(math.cos(a), 0, math.sin(a)))
+end
+
+-- Ground point `ring` studs out along spoke `k`, `side` studs off its centerline.
+function MapStructuresLayout.spokePoint(k: number, ring: number, side: number): Vector3
+	return (MapStructuresLayout.spokeFrame(k) * CFrame.new(side, 0, -ring)).Position
+end
+
+-- The two gate posts of spoke `k`.
+function MapStructuresLayout.archPosts(k: number): (Vector3, Vector3)
+	return MapStructuresLayout.spokePoint(k, cfg.ArchRing, -cfg.ArchHalfWidth),
+		MapStructuresLayout.spokePoint(k, cfg.ArchRing, cfg.ArchHalfWidth)
+end
+
+return table.freeze(MapStructuresLayout)
