@@ -118,6 +118,7 @@ function PopupQueue.TopBanners(): Frame
 	stack.Parent = scroll
 	-- Banners are built in 720p pixels; this grows them with the PC HUD.
 	local grow = Instance.new("UIScale")
+	grow.Name = "HudGrow"
 	grow.Scale = UiStyle.CurrentScale()
 	grow.Parent = stack
 
