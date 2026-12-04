@@ -23,6 +23,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local GloopMath = require(ReplicatedStorage.Shared.GloopMath)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local Babies = require(script.Parent.Babies)
 local BonusSources = require(script.Parent.BonusSources)
 local GreatGloop = require(script.Parent.GreatGloop)
 local PlayerData = require(script.Parent.PlayerData)
@@ -87,6 +88,11 @@ local function payHelper(helper: GreatGloop.Helper, result: GreatGloop.Result, h
 	local earnsTokens = GloopMath.EarnsTokens(result.popped, helper.hits)
 	if player.Parent ~= Players or (seconds <= 0 and not earnsTokens) then
 		return
+	end
+	local data = PlayerData.Get(player)
+	if data and result.popped and helper.hits >= settings.MinHits then
+		data.GloopHelps += 1
+		Babies.CheckMythic(player, data)
 	end
 	local tokens, prizeName = 0, ""
 	if earnsTokens then

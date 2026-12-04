@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local BabyDress = require(ReplicatedStorage.Shared.BabyDress)
 local BabyMath = require(ReplicatedStorage.Shared.BabyMath)
 local Config = require(ReplicatedStorage.Shared.Config)
+local MythicGoals = require(ReplicatedStorage.Shared.MythicGoals)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local PlayerData = require(script.Parent.PlayerData)
 local RemoteGuard = require(script.Parent.RemoteGuard)
@@ -124,6 +125,8 @@ local function slotCount(player: Player): number
 	return BabyMath.SlotCount(data.BigBangs, dexRows)
 end
 
+local checkMythic: (Player, PlayerData.Data) -> ()
+
 local function load(player: Player)
 	local data = PlayerData.Get(player)
 	if not data then
@@ -196,6 +199,7 @@ local function load(player: Player)
 	player:SetAttribute("GoldenEggs", data.GoldenEggs)
 	refreshHelpers(player, data)
 	sync(player, data)
+	checkMythic(player, data)
 end
 
 local function dropEgg(player: Player, hatchSeconds: number): number?
@@ -247,6 +251,26 @@ local function grantBaby(player: Player, data: PlayerData.Data, rarity: string, 
 	player:SetAttribute("LastHatchedEventId", (player:GetAttribute("LastHatchedEventId") or 0) + 1)
 end
 
+checkMythic = function(player, data)
+	-- A Mythic reward can itself complete the collection goal.
+	local due = MythicGoals.Due(data)
+	while #due > 0 do
+		for _, goal in due do
+			data.MythicEarned[goal.BabyId] = true
+			grantBaby(player, data, "Mythic", goal.BabyId)
+		end
+		due = MythicGoals.Due(data)
+	end
+	local stats = MythicGoals.Stats(data)
+	for _, goal in Config.MythicGoals do
+		player:SetAttribute("Mythic" .. goal.Stat, (stats :: any)[goal.Stat])
+	end
+end
+
+function Babies.CheckMythic(player: Player, data: PlayerData.Data)
+	checkMythic(player, data)
+end
+
 -- Grants a server-decided exclusive baby directly (e.g. 28-day daily login milestone).
 function Babies.GrantExclusiveBaby(player: Player, babyId: string, rarityId: string): boolean
 	local data = PlayerData.Get(player)
@@ -255,6 +279,7 @@ function Babies.GrantExclusiveBaby(player: Player, babyId: string, rarityId: str
 		return false
 	end
 	grantBaby(player, data, rarity.Id, babyId)
+	checkMythic(player, data)
 	return true
 end
 
@@ -267,6 +292,7 @@ local function hatchEgg(player: Player, eggIndex: number)
 
 	table.remove(data.Eggs, eggIndex)
 	grantBaby(player, data, egg.Rarity, egg.BabyId)
+	checkMythic(player, data)
 end
 
 -- Golden Egg (issue #279): coins only, hatches at once with the same reveal as a nest egg.
@@ -295,6 +321,7 @@ local function buyGoldenEgg(player: Player): string
 		PlayerData.AddCash(player, Config.GoldenEgg.Price)
 		return "error"
 	end
+	checkMythic(player, data)
 	data.GoldenEggs = eggNumber
 	player:SetAttribute("GoldenEggs", eggNumber)
 	PlayerData.Save(player)

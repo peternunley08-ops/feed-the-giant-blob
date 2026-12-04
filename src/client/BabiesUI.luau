@@ -402,6 +402,12 @@ function BabiesUI.Init()
 				local count = counts[name]
 				local species = BabySpecies[name]
 				local how = if species and species.How then species.How else "Hatch it from an egg"
+				for _, goal in Config.MythicGoals do
+					if goal.BabyId == name and not count then
+						local progress = player:GetAttribute("Mythic" .. goal.Stat) or 0
+						how ..= (" (%d/%d)"):format(math.min(progress, goal.Need), goal.Need)
+					end
+				end
 				local card = row(
 					grid,
 					if count
@@ -588,7 +594,11 @@ function BabiesUI.Init()
 				cap.MaxSize = Vector2.new(340, 90)
 				cap.Parent = card
 				local reduced = PopImpact.ReducedMotion()
-				SoundFx.Play("EggCrack")
+				if rarity.Id == "Mythic" then
+					card.Text = "Mythic goal complete!"
+				else
+					SoundFx.Play("EggCrack")
+				end
 				if not reduced then
 					card.Rotation = -6
 					TweenService
@@ -647,6 +657,9 @@ function BabiesUI.Init()
 	end)
 
 	player:GetAttributeChangedSignal("EggsJson"):Connect(refreshEggs)
+	for _, goal in Config.MythicGoals do
+		player:GetAttributeChangedSignal("Mythic" .. goal.Stat):Connect(refreshCollection)
+	end
 	player:GetAttributeChangedSignal("BabiesJson"):Connect(refreshCollection)
 	player:GetAttributeChangedSignal("BabiesJson"):Connect(refreshEquipment)
 	player:GetAttributeChangedSignal("EquippedBabiesJson"):Connect(refreshEquipment)

@@ -72,6 +72,9 @@ export type Data = {
 	BuddyBurgerGiven: boolean,
 	LastSeenVersion: string,
 	LastOnline: number,
+	MythicEarned: { [string]: boolean },
+	HubAreasDone: { [string]: boolean },
+	GloopHelps: number,
 	BigBangs: number,
 	RainbowPops: number,
 	Shapes: { [string]: boolean },
@@ -181,6 +184,9 @@ local TEMPLATE: Data = {
 	LastSeenVersion = "",
 	-- os.time() of the last leave or periodic stamp; 0 means a brand-new profile (no offline fill).
 	LastOnline = 0,
+	MythicEarned = {},
+	HubAreasDone = {},
+	GloopHelps = 0,
 	BigBangs = 0,
 	RainbowPops = 0,
 	Shapes = { Round = true },
@@ -351,6 +357,8 @@ local function newStudioProfile(): Profile
 	data.Eggs = {}
 	data.Babies = {}
 	data.EquippedBabies = {}
+	data.MythicEarned = {}
+	data.HubAreasDone = {}
 	data.BabyOutfits = {}
 	data.DexCells = table.clone(TEMPLATE.DexCells)
 	data.DexClaimedRows = table.clone(TEMPLATE.DexClaimedRows)
