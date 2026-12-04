@@ -140,6 +140,8 @@ end
 
 local BabyClothes = {}
 
+BabyClothes.Piece = piece
+
 function BabyClothes.Tint(outfit: BabyDress.Outfit?): Color3?
 	local tint = outfit and Dress.Tints[outfit.Tint :: any]
 	return if tint then tint.Color else nil
