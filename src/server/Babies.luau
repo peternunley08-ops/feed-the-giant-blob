@@ -88,6 +88,7 @@ local function sync(player: Player, data: PlayerData.Data)
 	syncJson(player, "BabiesJson", data.Babies)
 	syncJson(player, "EquippedBabiesJson", data.EquippedBabies)
 	syncJson(player, "BabyOutfitsJson", data.BabyOutfits)
+	player:SetAttribute("BabyTeamPower", BabyMath.TeamPower(data.Babies, data.EquippedBabies))
 end
 
 -- Babies wear the Wardrobe hats their owner has: free ones, or ones in Cosmetics.
@@ -181,10 +182,13 @@ local function load(player: Player)
 			and not ownedIds[baby.InstanceId]
 		then
 			ownedIds[baby.InstanceId] = true
-			table.insert(
-				owned,
-				{ InstanceId = baby.InstanceId, Rarity = baby.Rarity, BabyId = baby.BabyId }
-			)
+			table.insert(owned, {
+				InstanceId = baby.InstanceId,
+				Rarity = baby.Rarity,
+				BabyId = baby.BabyId,
+				Feedings = BabyMath.FeedCount(baby.Feedings),
+				Golden = if baby.Golden == true then true else nil,
+			})
 		end
 	end
 
@@ -373,6 +377,27 @@ function Babies.StudioFastForwardEggs(player: Player)
 	sync(player, data)
 end
 
+-- A completed walk-fed delivery levels the babies that helped.
+function Babies.OnDelivery(player: Player)
+	local data = PlayerData.Get(player)
+	if not data then
+		return
+	end
+	local changed = false
+	for _, baby in data.Babies do
+		if table.find(data.EquippedBabies, baby.InstanceId) then
+			local feedings = BabyMath.FeedCount(BabyMath.FeedCount(baby.Feedings) + 1)
+			if feedings ~= baby.Feedings then
+				baby.Feedings = feedings
+				changed = true
+			end
+		end
+	end
+	if changed then
+		sync(player, data)
+	end
+end
+
 function Babies.PopBonus(player: Player): number
 	local bonus = 0
 	local helpers = pendingHelpers[player] or activeHelpers[player]
@@ -452,6 +477,35 @@ function Babies.Init(addMass: (Player, number) -> ())
 			data.EquippedBabies[slot] = id
 		end
 		refreshHelpers(player, data)
+		sync(player, data)
+	end)
+
+	RemoteGuard.On(RemoteNames.MergeBaby, 1, function(id, ...)
+		return select("#", ...) == 0 and typeof(id) == "string" and #id <= 64
+	end, function(player, id: string)
+		local data = PlayerData.Get(player)
+		local keeper = data and findOwned(data, id)
+		if not data or not keeper then
+			return
+		end
+		local donors = BabyMath.GoldenDonors(data.Babies, data.EquippedBabies, keeper)
+		if #donors ~= Config.BabyPower.GoldenCopies - 1 then
+			return
+		end
+		local consumed = {}
+		local feedings = BabyMath.FeedCount(keeper.Feedings)
+		for _, donor in donors do
+			consumed[donor.InstanceId] = true
+			data.BabyOutfits[donor.InstanceId] = nil
+			feedings = math.max(feedings, BabyMath.FeedCount(donor.Feedings))
+		end
+		for i = #data.Babies, 1, -1 do
+			if consumed[data.Babies[i].InstanceId] then
+				table.remove(data.Babies, i)
+			end
+		end
+		keeper.Feedings = feedings
+		keeper.Golden = true
 		sync(player, data)
 	end)
 	RemoteGuard.On(RemoteNames.DressBaby, 4, function(id, slot, value, ...)

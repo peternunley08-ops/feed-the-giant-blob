@@ -21,7 +21,7 @@ local TAGGED_RARITIES = { Legendary = true, Mythic = true }
 
 local visuals: { [Player]: { Part } } = {}
 local bodies: { [Player]: BasePart } = {}
-type BabyInfo = { Rarity: string, BabyId: string }
+type BabyInfo = { Rarity: string, BabyId: string, Golden: boolean }
 local babyRarities: { [Player]: { [string]: BabyInfo } } = {}
 local babyOutfits: { [Player]: { [string]: BabyDress.Outfit } } = {}
 local dirtyPlayers: { [Player]: boolean } = {}
@@ -52,7 +52,8 @@ local function refreshBabyRarities(player: Player)
 					and typeof(baby.Rarity) == "string"
 					and typeof(baby.BabyId) == "string"
 				then
-					map[baby.InstanceId] = { Rarity = baby.Rarity, BabyId = baby.BabyId }
+					map[baby.InstanceId] =
+						{ Rarity = baby.Rarity, BabyId = baby.BabyId, Golden = baby.Golden == true }
 				end
 			end
 		end
@@ -79,6 +80,7 @@ local function makeBaby(
 	id: string,
 	rarity: string?,
 	babyId: string?,
+	golden: boolean,
 	outfit: BabyDress.Outfit?
 ): Part
 	local baby = Instance.new("Part")
@@ -87,6 +89,7 @@ local function makeBaby(
 	baby:SetAttribute("BabyInstanceId", id)
 	baby:SetAttribute("BabyRarity", rarity or "")
 	baby:SetAttribute("BabyId", babyId or "")
+	baby:SetAttribute("Golden", golden)
 	baby.Shape = Enum.PartType.Ball
 	baby.Size = Vector3.new(2, 1.7, 2)
 	local look = Config.LeashLooks[rarity or ""]
@@ -97,7 +100,10 @@ local function makeBaby(
 			then species.Color
 			elseif look then look.LeashColor
 			else Color3.fromRGB(196, 169, 255)
-	baby.Material = Enum.Material.SmoothPlastic
+	baby.Material = if golden then Enum.Material.Metal else Enum.Material.SmoothPlastic
+	if golden then
+		baby.Color = Color3.fromRGB(255, 199, 76)
+	end
 	if rarity == "Legendary" or rarity == "Mythic" then
 		local a = Instance.new("Attachment")
 		a.Position = Vector3.new(0, 0.7, 0)
@@ -214,11 +220,13 @@ local function refreshVisuals(player: Player)
 		local id = ids[index]
 		local info = rarities[id]
 		local rarity = if info then info.Rarity else nil
+		local golden = info ~= nil and info.Golden
 		local baby = babies[index]
 		if
 			baby
 			and baby:GetAttribute("BabyInstanceId") == id
 			and baby:GetAttribute("BabyRarity") == (rarity or "")
+			and baby:GetAttribute("Golden") == golden
 			and baby:GetAttribute("Outfit") == BabyDress.Key(outfits[id])
 		then
 			continue
@@ -226,7 +234,8 @@ local function refreshVisuals(player: Player)
 		if baby then
 			baby:Destroy()
 		end
-		babies[index] = makeBaby(player, id, rarity, if info then info.BabyId else nil, outfits[id])
+		babies[index] =
+			makeBaby(player, id, rarity, if info then info.BabyId else nil, golden, outfits[id])
 		local body = bodies[player]
 		if player == Players.LocalPlayer and body then
 			SoundFx.Play("BabyHop", body.Position)

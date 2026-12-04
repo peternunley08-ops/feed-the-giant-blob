@@ -115,6 +115,24 @@ function HudController.Init()
 	snackStorm.TextSize = 12
 	snackStorm.Visible = false
 
+	local teamPower = HudController.Label(banners, "")
+	teamPower.Name = "BabyTeamPower"
+	teamPower.LayoutOrder = 24
+	teamPower.Size = UDim2.fromOffset(110, 24)
+	teamPower.TextScaled = false
+	teamPower.TextSize = 14
+	teamPower.BackgroundColor3 = HUD_INK
+	teamPower.BackgroundTransparency = 0.1
+	teamPower.BorderSizePixel = 0
+	UiStyle.Round(teamPower)
+	local function refreshTeamPower()
+		local power = player:GetAttribute("BabyTeamPower")
+		teamPower.Visible = typeof(power) == "number" and power > 0
+		teamPower.Text = ("Team Power  %d"):format(power or 0)
+	end
+	player:GetAttributeChangedSignal("BabyTeamPower"):Connect(refreshTeamPower)
+	refreshTeamPower()
+
 	local coinPill = Instance.new("Frame")
 	coinPill.Name = "CoinPill"
 	coinPill.BackgroundColor3 = Color3.new(1, 1, 1)

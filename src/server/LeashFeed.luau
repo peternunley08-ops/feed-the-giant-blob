@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local LeashFeedMath = require(ReplicatedStorage.Shared.LeashFeedMath)
+local Babies = require(script.Parent.Babies)
 local Blobs = require(script.Parent.Blobs)
 local PlayerData = require(script.Parent.PlayerData)
 local SafeTick = require(script.Parent.SafeTick)
@@ -54,6 +55,7 @@ local function tryDeliver(player: Player, state: State, position: Vector3, now: 
 	Blobs.AddMass(player, food.Mass * settings.DeliveryMassMultiplier)
 	state.deliveries = LeashFeedMath.Record(recent, now)
 	state.charge = 0
+	Babies.OnDelivery(player)
 	player:SetAttribute("LeashDeliveryId", (player:GetAttribute("LeashDeliveryId") or 0) + 1)
 	return true
 end
