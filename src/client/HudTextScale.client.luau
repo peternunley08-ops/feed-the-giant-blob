@@ -26,13 +26,25 @@ local function shouldScale(c: Instance): boolean
 	end
 	local node = c.Parent
 	while node and node ~= gui do
-		local grow = node:FindFirstChildWhichIsA("UIScale")
-		if grow and HUD_GROW_NAMES[grow.Name] then
-			return false
+		for _, child in node:GetChildren() do
+			if child:IsA("UIScale") and HUD_GROW_NAMES[child.Name] then
+				return false
+			end
 		end
 		node = node.Parent
 	end
 	return true
+end
+
+-- Write order keeps Min <= Max at every step (growing: Max first; shrinking: Min first).
+local function setCaps(c: UITextSizeConstraint, max: number, min: number)
+	if max >= c.MaxTextSize then
+		c.MaxTextSize = max
+		c.MinTextSize = min
+	else
+		c.MinTextSize = min
+		c.MaxTextSize = max
+	end
 end
 
 local function apply(c: UITextSizeConstraint)
@@ -44,8 +56,7 @@ local function apply(c: UITextSizeConstraint)
 	local max = math.min(MAX_TEXT, UiStyle.Scaled(baseMax, scale))
 	local min = math.min(max, UiStyle.Scaled(baseMin, scale))
 	tracked[c] = { max = max, min = min }
-	c.MaxTextSize = max
-	c.MinTextSize = min
+	setCaps(c, max, min)
 end
 
 local function track(inst: Instance)
@@ -96,8 +107,7 @@ local function release(grow: Instance)
 			local baseMax, baseMin = d:GetAttribute(BASE_MAX), d:GetAttribute(BASE_MIN)
 			tracked[d] = nil -- before the writes, so rebase ignores them
 			if type(baseMax) == "number" and type(baseMin) == "number" then
-				d.MaxTextSize = baseMax
-				d.MinTextSize = baseMin
+				setCaps(d, baseMax, baseMin)
 			end
 		end
 	end
