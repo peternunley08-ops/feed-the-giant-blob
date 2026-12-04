@@ -216,6 +216,17 @@ local function nearPlot(p: Vector3): boolean
 	return false
 end
 
+local function nearSnackPile(p: Vector3): boolean
+	for _, area in Config.SnackPiles.Areas do
+		for _, spot in area.Spots do
+			if (p - spot).Magnitude < Config.SnackPiles.DecorClear then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 -- Snow piles are built by the server (Snowballs.luau), so the map check cannot see them.
 local function nearSnowPile(p: Vector3): boolean
 	for _, pile in SEASON.Snowballs.Piles do
@@ -401,6 +412,7 @@ for ix = 0, cells - 1 do
 			and not VillageHomes.covers(p)
 			and not BellTower.covers(p)
 			and not nearSnowPile(p)
+			and not nearSnackPile(p)
 			and not SkyIslands.covers(p)
 			and not HillsideLodge.covers(p)
 			and not CandyCliffs.covers(p)
