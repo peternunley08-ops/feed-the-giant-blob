@@ -13,6 +13,7 @@ local Startup = require(script.Parent.Startup)
 local cfg = Config.MapRegions
 local Ball, Block = Enum.PartType.Ball, Enum.PartType.Block
 local TRUNK, WHITE, COAL = BlobmasParts.TRUNK, BlobmasParts.WHITE, BlobmasParts.COAL
+local SNOW, BULBS = BlobmasParts.SNOW, BlobmasParts.BULBS
 local LEAF, LEAF_DARK = BlobmasParts.PINE, BlobmasParts.PINE_DARK
 local TINT_TOP = 0.04 -- just above the ground top (y = 0), under the paths (bottom 0.05)
 local PETALS = {
@@ -122,6 +123,57 @@ local function wishingTree(b: Builder, base: CFrame)
 	end
 end
 
+-- A big floating name sign (icon + name) that reads from anywhere on the map.
+local function label(b: Builder, model: Model, region: MapRegionsMath.Region, height: number)
+	local anchor = b.part(
+		Block,
+		Vector3.one,
+		CFrame.new(MapRegionsMath.center(region)) + Vector3.yAxis * height,
+		WHITE
+	)
+	anchor.Name = "LabelAnchor"
+	anchor.Transparency = 1
+	local sign = Instance.new("BillboardGui")
+	sign.Name = "AreaLabel"
+	sign.Size = UDim2.fromScale(cfg.LabelSize.X, cfg.LabelSize.Y)
+	sign.LightInfluence = 0
+	sign.MaxDistance = cfg.LabelMaxDistance
+	sign.Parent = anchor
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Text = region.Icon .. " " .. region.Name
+	text.TextScaled = true
+	text.Font = Enum.Font.FredokaOne
+	text.TextColor3 = WHITE
+	text.TextStrokeColor3 = region.Ground:Lerp(COAL, 0.5) -- each area's own color, dark enough to read
+	text.TextStrokeTransparency = 0
+	text.Parent = sign
+	model:SetAttribute("Label", text.Text)
+end
+
+-- Light winter touches: a snow cap on the landmark, a ring of bulbs and a few snowy patches.
+local function winterDressing(b: Builder, model: Model, region: MapRegionsMath.Region)
+	local box, size = model:GetBoundingBox() -- only its top is used; the flat patch adds width
+	local top = box.Position.Y + size.Y / 2
+	local center = MapRegionsMath.center(region)
+	b.part(
+		Ball,
+		Vector3.new(cfg.WinterCapSize, 2, cfg.WinterCapSize),
+		CFrame.new(center.X, top, center.Z),
+		SNOW,
+		Enum.Material.Snow
+	)
+	local base = MapRegionsMath.baseCFrame(region)
+	for i, spot in ring(cfg.WinterBulbs, region.Radius + 2) do
+		b.bulb(base * spot * CFrame.new(0, 0.8, 0), BULBS[i % #BULBS + 1], 1.2)
+	end
+	local patch = CFrame.new(MapRegionsMath.tintCenter(region))
+	for _, spot in ring(cfg.WinterPatches, cfg.TintRadius * 0.55, 0.25) do
+		b.disc(patch * spot, TINT_TOP, 0.06, cfg.WinterPatchSize, SNOW, Enum.Material.Snow)
+	end
+end
+
 local LANDMARKS: { [string]: (Builder, CFrame, MapRegionsMath.Region) -> () } = {
 	SunnyHills = windmill,
 	FlowerValley = sunflower,
@@ -135,12 +187,16 @@ end
 local folder = Instance.new("Folder")
 folder.Name = "MapRegions"
 folder.Parent = workspace
+-- shortcut: the date is checked once at join, so the dressing stays until rejoin; fine for a cosmetic.
+local winter = MapRegionsMath.isWinter(os.time())
 for _, region in cfg.List do
-	if region.Ring > 0 then
-		local model = Instance.new("Model")
-		model.Name = region.Id
-		model.Parent = folder
-		local b = BlobmasParts.makeBuilder(model)
+	local model = Instance.new("Model")
+	model.Name = region.Id
+	model.Parent = folder
+	local b = BlobmasParts.makeBuilder(model)
+	if region.Ring == 0 then
+		label(b, model, region, cfg.PlazaLabelHeight)
+	else
 		local patch = CFrame.new(MapRegionsMath.tintCenter(region))
 		b.disc(patch, TINT_TOP - 0.1, 0.1, cfg.TintRadius * 2, region.Ground, region.Material)
 		local build = LANDMARKS[region.Id]
@@ -149,6 +205,10 @@ for _, region in cfg.List do
 		else
 			warn("MapRegions: no landmark for " .. region.Id)
 		end
+		if winter then
+			winterDressing(b, model, region)
+		end
+		label(b, model, region, cfg.LabelHeight)
 		task.wait() -- spread the part creation over a few frames
 	end
 end

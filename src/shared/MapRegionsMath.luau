@@ -3,6 +3,7 @@
 -- by MapRegions.client, the winter decor fill and MapRegionsMath.spec.
 
 local Config = require(script.Parent.Config)
+local Schedule = require(script.Parent.Schedule)
 
 local cfg = Config.MapRegions
 
@@ -39,6 +40,12 @@ function MapRegionsMath.covers(p: Vector3): boolean
 		end
 	end
 	return false
+end
+
+-- True before WinterUntil (a Pacific time): the light winter touches still show.
+function MapRegionsMath.isWinter(nowUtc: number): boolean
+	local u = cfg.WinterUntil
+	return nowUtc < Schedule.PacificToUtc(u.Year, u.Month, u.Day, u.Hour, u.Minute)
 end
 
 return table.freeze(MapRegionsMath)
