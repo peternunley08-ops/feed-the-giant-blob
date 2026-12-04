@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local BabyDressUI = require(script.Parent.BabyDressUI)
 local BabyMath = require(ReplicatedStorage.Shared.BabyMath)
 local BabySpecies = require(ReplicatedStorage.Shared.BabySpecies)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -297,8 +298,17 @@ function BabiesUI.Init()
 	end)
 	player:GetAttributeChangedSignal("GoldenEggs"):Connect(refreshGolden)
 	refreshGolden()
+	local dressRemote = Startup.Wait(
+		Startup.Wait(ReplicatedStorage, "Remotes", "BabiesUI"),
+		RemoteNames.DressBaby,
+		"BabiesUI"
+	)
+	if not dressRemote or not dressRemote:IsA("RemoteEvent") then
+		return
+	end
 	local equipment = section(panel, 2)
 	list(equipment)
+	local dressing: string? = nil -- the baby whose Dress rows are open
 	local function refreshEquipment()
 		clear(equipment)
 		row(equipment, "Tap a baby to make it follow you", 30)
@@ -312,7 +322,19 @@ function BabiesUI.Init()
 				true
 			) :: TextButton
 			UiStyle.Candy(button, if slot then "green" else "purple")
-			button.LayoutOrder = index
+			button.LayoutOrder = index * 100
+			local open = dressing == baby.InstanceId
+			local dress =
+				row(equipment, if open then "Done dressing" else "Dress", 30, true) :: TextButton
+			UiStyle.Candy(dress, "pink")
+			dress.LayoutOrder = index * 100 + 1
+			dress.Activated:Connect(function()
+				dressing = if open then nil else baby.InstanceId
+				refreshEquipment()
+			end)
+			if open then
+				BabyDressUI.Rows(equipment, baby, index * 100 + 1, dressRemote)
+			end
 			button.Activated:Connect(function()
 				local current = decode(player, "EquippedBabiesJson")
 				local currentSlot = table.find(current, baby.InstanceId)
@@ -628,6 +650,8 @@ function BabiesUI.Init()
 	player:GetAttributeChangedSignal("BabiesJson"):Connect(refreshCollection)
 	player:GetAttributeChangedSignal("BabiesJson"):Connect(refreshEquipment)
 	player:GetAttributeChangedSignal("EquippedBabiesJson"):Connect(refreshEquipment)
+	player:GetAttributeChangedSignal("BabyOutfitsJson"):Connect(refreshEquipment)
+	player:GetAttributeChangedSignal("Cosmetics"):Connect(refreshEquipment)
 	refreshEquipment()
 	refreshEggs()
 	refreshCollection()

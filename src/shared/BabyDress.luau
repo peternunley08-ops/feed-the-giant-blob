@@ -56,6 +56,81 @@ function BabyDress.IsEmpty(value: any): boolean
 	return value == "" or value == 0 or value == true
 end
 
+local function indexes(count: number): { any }
+	local result: { any } = { 0 }
+	for i = 1, count do
+		table.insert(result, i)
+	end
+	return result
+end
+
+local function ids(list: { { Id: string } }): { any }
+	local result: { any } = { "" }
+	for _, item in list do
+		table.insert(result, item.Id)
+	end
+	return result
+end
+
+-- Every value the Dress picker cycles through for a slot, starting with "none".
+function BabyDress.Options(slot: string, ownsHat: (string) -> boolean): { any }
+	if slot == "Hat" then
+		local result: { any } = { "" }
+		for _, hat in Config.Wardrobe.Hats do
+			if ownsHat(hat.Id) then
+				table.insert(result, hat.Id)
+			end
+		end
+		return result
+	elseif slot == "Face" then
+		return ids(Dress.Faces)
+	elseif slot == "Back" then
+		return ids(Dress.Backs)
+	elseif slot == "Tint" then
+		return indexes(#Dress.Tints)
+	elseif slot == "Leash" then
+		return indexes(#Dress.LeashColors)
+	elseif slot == "NamePrefix" then
+		return indexes(#Config.NamePrefixes)
+	elseif slot == "NameSuffix" then
+		return indexes(#Config.NameSuffixes)
+	elseif slot == "Sparkle" then
+		return { true, false }
+	end
+	return {}
+end
+
+local function nameOf(list: { any }, id: any): string
+	for _, item in list do
+		if item.Id == id then
+			return item.Name
+		end
+	end
+	return "?"
+end
+
+-- What the picker shows for a value.
+function BabyDress.Label(slot: string, value: any): string
+	if BabyDress.IsEmpty(value) then
+		return if slot == "Sparkle" then "On" else "None"
+	elseif slot == "Hat" then
+		return nameOf(Config.Wardrobe.Hats, value)
+	elseif slot == "Face" then
+		return nameOf(Dress.Faces, value)
+	elseif slot == "Back" then
+		return nameOf(Dress.Backs, value)
+	elseif slot == "Tint" then
+		return Dress.Tints[value] and Dress.Tints[value].Name or "?"
+	elseif slot == "Leash" then
+		return Dress.LeashColors[value] and Dress.LeashColors[value].Name or "?"
+	elseif slot == "NamePrefix" then
+		return Config.NamePrefixes[value] or "?"
+	elseif slot == "NameSuffix" then
+		return Config.NameSuffixes[value] or "?"
+	end
+	return if value == false then "Off" else "?"
+end
+
 -- Same outfit = same string, whatever order its slots were set in. Pets rebuild when it changes.
 function BabyDress.Key(outfit: any): string
 	if typeof(outfit) ~= "table" then
