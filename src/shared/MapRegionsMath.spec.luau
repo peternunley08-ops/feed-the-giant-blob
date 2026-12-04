@@ -6,6 +6,7 @@ local Config = require(script.Parent.Config)
 local HomeAreasLayout = require(script.Parent.HomeAreasLayout)
 local LodgeMath = require(script.Parent.LodgeMath)
 local MapRegionsMath = require(script.Parent.MapRegionsMath)
+local Schedule = require(script.Parent.Schedule)
 local VillageHomesLayout = require(script.Parent.VillageHomesLayout)
 
 local PLAZA_RADIUS = 52
@@ -94,5 +95,20 @@ return function()
 		end
 	end
 	assert(not MapRegionsMath.covers(Vector3.zero), "plaza stays open")
+
+	-- Winter touches: on through all of Dec 26 (Pacific), off from Dec 27.
+	local u = cfg.WinterUntil
+	local cutoff = Schedule.PacificToUtc(u.Year, u.Month, u.Day, u.Hour, u.Minute)
+	assert(
+		MapRegionsMath.isWinter(Schedule.PacificToUtc(2026, 12, 3, 12, 0)),
+		"winter in early December"
+	)
+	assert(MapRegionsMath.isWinter(Schedule.PacificToUtc(2026, 12, 26, 23, 59)), "winter on Dec 26")
+	assert(MapRegionsMath.isWinter(cutoff - 1), "winter just before the cutoff")
+	assert(not MapRegionsMath.isWinter(cutoff), "green at the cutoff")
+	assert(
+		not MapRegionsMath.isWinter(Schedule.PacificToUtc(2027, 1, 15, 12, 0)),
+		"green in January"
+	)
 	print("MapRegionsMath.spec passed")
 end

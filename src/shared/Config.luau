@@ -2062,6 +2062,18 @@ local Config = {
 		TintRing = 200, -- patch center distance from the plaza
 		TintRadius = 115, -- patch size: clear of the plaza, the map edge and the next patch
 		DecorMargin = 6, -- the winter decor fill stays this far outside each landmark
+		-- Area name signs: a floating label over each landmark (and high over the Gloop for the plaza).
+		LabelHeight = 50, -- studs above the ground, over a corner landmark
+		PlazaLabelHeight = 100, -- high over the Great Gloop so it reads from far away
+		LabelSize = Vector2.new(34, 8), -- studs wide and tall
+		LabelMaxDistance = 900, -- whole-map distance, so the overhead view shows all five
+		-- Light winter touches (snow caps, a few lights, small snowy patches and the Blobmas prop
+		-- fill) show until this Pacific time, then the map is plain green. 27 Dec 00:00 = Dec 26 included.
+		WinterUntil = table.freeze({ Year = 2026, Month = 12, Day = 27, Hour = 0, Minute = 0 }),
+		WinterCapSize = 8, -- snow cap width on top of each landmark
+		WinterBulbs = 8, -- string-light bulbs around each landmark
+		WinterPatches = 3, -- small snowy patches on each area's ground
+		WinterPatchSize = 18, -- snowy patch width in studs
 		List = table.freeze({
 			table.freeze({
 				Id = "BlobPlaza",
@@ -2164,7 +2176,7 @@ local Config = {
 		}),
 		-- One prop per free grid cell fills the empty grass. Raise to cut the part count (~3.9k at 24).
 		-- 34 (was 28): about a third fewer props, so the blob stays the hero (simple-bold look).
-		DecorCellSize = 34,
+		DecorCellSize = 48, -- wider cells = fewer winter props (light touches, issue #365)
 		PlotLightSpacing = 7, -- studs between string-light bulbs on plot borders (was 3.5)
 		DecorSeed = 1225,
 		Village = {

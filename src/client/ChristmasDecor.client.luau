@@ -42,7 +42,7 @@ local PLAZA_CLEAR = 52 -- The plaza ring is 80 wide; grid props stay outside it.
 local PLOT_CLEAR = 30 -- Keeps props off each pad, the walk to its spawn and the growing blob.
 local CELL_JITTER = 0.3 -- How far (in cells) a prop drifts, so rows do not look gridded.
 local BUILD_BATCH = 30 -- Props per frame, so joining does not hitch.
-local FOREST_CELLS = 2 -- Cells along the map edge that grow a wall of big pines.
+local FOREST_CELLS = 1 -- Cells along the map edge that grow a wall of big pines (cells are 48 wide).
 
 local WHITE = BlobmasParts.WHITE
 local SNOW = BlobmasParts.SNOW
@@ -375,12 +375,13 @@ WonderFx.start(folder)
 SnowTrails.start(folder, ground)
 
 -- 7. Fill every free cell of grass. Each cell has its own seed, so every player sees
--- the same layout.
+-- the same layout. Only until Config.MapRegions.WinterUntil; after that the map is plain green.
+-- shortcut: checked once at join, so props stay until rejoin; re-check live if players notice.
 local cell = SEASON.DecorCellSize
 local village = SEASON.Village
 local villageSkip =
 	ChristmasVillageLayout.gridExclusionRadius(village.Radius, village.SkipMargin or 8)
-local cells = math.floor(MAP_HALF * 2 / cell)
+local cells = if MapRegionsMath.isWinter(os.time()) then math.floor(MAP_HALF * 2 / cell) else 0
 local forestEdge = MAP_HALF - cell * FOREST_CELLS
 local jitter = cell * CELL_JITTER
 local built = 0
