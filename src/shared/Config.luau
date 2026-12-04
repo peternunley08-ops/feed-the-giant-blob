@@ -2199,6 +2199,14 @@ local Config = {
 	-- big landmark in a free gap between plot lanes. Angle/Ring place the landmark like HomeAreas,
 	-- Radius is its footprint (MapRegions.spec keeps it clear), TintAngle points at the patch center.
 	MapRegions = table.freeze({
+		Banner = table.freeze({
+			Poll = 0.25,
+			Debounce = 0.5,
+			Enter = 0.3,
+			Hold = 2.5,
+			Exit = 0.2,
+			ChimeVolume = 0.35,
+		}),
 		TintRing = 200, -- patch center distance from the plaza
 		TintRadius = 115, -- patch size: clear of the plaza, the map edge and the next patch
 		DecorMargin = 6, -- the winter decor fill stays this far outside each landmark
@@ -2218,6 +2226,7 @@ local Config = {
 			table.freeze({
 				Id = "BlobPlaza",
 				Name = "Blob Plaza",
+				Tagline = "Home of the Great Gloop",
 				Icon = "🫧",
 				Angle = 0,
 				Ring = 0, -- the center: no patch, no new landmark
@@ -2229,6 +2238,7 @@ local Config = {
 			table.freeze({
 				Id = "SunnyHills",
 				Name = "Sunny Hills",
+				Tagline = "Catch a breeze by the windmill",
 				Icon = "☀️",
 				Angle = 67.5,
 				Ring = 125,
@@ -2240,6 +2250,7 @@ local Config = {
 			table.freeze({
 				Id = "FlowerValley",
 				Name = "Flower Valley",
+				Tagline = "Find the giant sunflower",
 				Icon = "🌷",
 				Angle = 157.5,
 				Ring = 140,
@@ -2251,6 +2262,7 @@ local Config = {
 			table.freeze({
 				Id = "BubbleLake",
 				Name = "Bubble Lake",
+				Tagline = "Follow the lily pads",
 				Icon = "💧",
 				Angle = 202.5,
 				Ring = 140,
@@ -2262,6 +2274,7 @@ local Config = {
 			table.freeze({
 				Id = "WhisperWoods",
 				Name = "Whisper Woods",
+				Tagline = "Make a wish beneath the trees",
 				Icon = "🌳",
 				Angle = 337.5,
 				Ring = 135,

@@ -30,6 +30,19 @@ function MapRegionsMath.tintCenter(region: Region): Vector3
 	return polar(region.TintAngle, cfg.TintRing)
 end
 
+-- Area boundaries follow the visible ground patches. Unpainted ground is Blob Plaza.
+function MapRegionsMath.atPosition(p: Vector3): Region
+	for _, region in cfg.List do
+		if region.Ring > 0 then
+			local center = MapRegionsMath.tintCenter(region)
+			if Vector3.new(p.X - center.X, 0, p.Z - center.Z).Magnitude <= cfg.TintRadius then
+				return region
+			end
+		end
+	end
+	return cfg.List[1]
+end
+
 -- True on any landmark footprint (plus DecorMargin), so the winter decor fill leaves it clear.
 function MapRegionsMath.covers(p: Vector3): boolean
 	for _, region in cfg.List do
