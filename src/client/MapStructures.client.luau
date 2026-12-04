@@ -67,8 +67,9 @@ local function spoke(b: Builder, k: number)
 		)
 		b.bulb(gate * CFrame.new(side * hw, h + 1.4, 0), LAMP_GLOW, 1.4)
 	end
+	-- Beam is deeper than the 1.6 posts so their front faces never share a plane (z-fighting).
 	local beam =
-		b.part(Block, Vector3.new(hw * 2 + 3, 1.4, 1.6), gate * CFrame.new(0, h - 1, 0), CORAL)
+		b.part(Block, Vector3.new(hw * 2 + 3, 1.4, 2), gate * CFrame.new(0, h - 1, 0), CORAL)
 	b.part(
 		Block,
 		Vector3.new(hw * 2 + 1, 0.5, 1.8),
