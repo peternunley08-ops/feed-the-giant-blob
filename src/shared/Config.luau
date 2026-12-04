@@ -770,6 +770,14 @@ local Config = {
 			{ Name = "Sunny", Color = Color3.fromRGB(255, 215, 90) },
 		},
 	}),
+	-- Mythic goals (#361): free, never random, never sold. Reaching Need on Stat grants the baby
+	-- once. Stats are counted by MythicGoals.Stats.
+	MythicGoals = table.freeze({
+		table.freeze({ BabyId = "Bitty Bang", Stat = "BigBangs", Need = 3 }),
+		table.freeze({ BabyId = "Greatling", Stat = "GloopHelps", Need = 10 }),
+		table.freeze({ BabyId = "Gloopstar Jr", Stat = "HubAreas", Need = 4 }),
+		table.freeze({ BabyId = "Everbloom", Stat = "Species", Need = 50 }),
+	}),
 	BabyRarities = table.freeze({
 		table.freeze({
 			Id = "Common",

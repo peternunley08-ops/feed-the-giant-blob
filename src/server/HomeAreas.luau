@@ -9,6 +9,7 @@ local GroundSnap = require(ReplicatedStorage.Shared.GroundSnap)
 local HomeAreasLayout = require(ReplicatedStorage.Shared.HomeAreasLayout)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local VillageStallMath = require(ReplicatedStorage.Shared.VillageStallMath)
+local Babies = require(script.Parent.Babies)
 local BonusSources = require(script.Parent.BonusSources)
 local PlayerData = require(script.Parent.PlayerData)
 local VillageStalls = require(script.Parent.VillageStalls)
@@ -56,7 +57,14 @@ function HomeAreas.Init()
 			groundAt(HomeAreasLayout.promptPosition(area), surfaces),
 			cfg.CooldownSeconds,
 			if isYum then "GoldenSnack" else "CoinBag",
-			grant
+			function(player, data)
+				local granted, message = grant(player, data)
+				if granted and area.Shard and not data.HubAreasDone[area.Id] then
+					data.HubAreasDone[area.Id] = true
+					Babies.CheckMythic(player, data)
+				end
+				return granted, message
+			end
 		)
 	end
 	folder.Parent = workspace
