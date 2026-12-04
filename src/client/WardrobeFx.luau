@@ -74,6 +74,19 @@ local HATS: { [string]: (add: Add) -> () } = {
 			)
 		)
 	end,
+	TaskRosette = function(add)
+		local mint = Color3.fromRGB(91, 209, 163)
+		for _, side in { -1, 1 } do
+			add(
+				Enum.PartType.Block,
+				Vector3.new(0.09, 0.22, 0.04),
+				CFrame.new(side * 0.055, 0.09, -0.1) * CFrame.Angles(0, 0, side * 0.25),
+				mint
+			)
+		end
+		add(Enum.PartType.Ball, Vector3.new(0.27, 0.27, 0.12), CFrame.new(0, 0.23, -0.11), mint)
+		add(Enum.PartType.Ball, Vector3.new(0.11, 0.11, 0.04), CFrame.new(0, 0.23, -0.18), GOLD)
+	end,
 	StreakStar = function(add)
 		for index = 0, 2 do
 			local arm = add(

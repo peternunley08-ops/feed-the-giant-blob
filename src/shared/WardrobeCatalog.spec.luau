@@ -45,6 +45,7 @@ return function()
 		"BuddyCap is a referral reward"
 	)
 	check(hats.BuddyCap == true, "BuddyCap is a hat")
+	check(hats[Config.TaskBoard.BonusHatId] == true, "daily board bonus is a hat")
 	check(hats[Config.DailyDay7HatId] == true, "the day-7 streak hat is a hat")
 	-- The Great Gloop prizes are Wardrobe items (issue #80).
 	for _, prize in Config.GreatGloop.Prizes do

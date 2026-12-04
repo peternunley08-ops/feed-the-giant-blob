@@ -228,6 +228,7 @@ function BabiesUI.Init()
 	local confirmUntil = 0
 	local confirmToken = 0
 	local function refreshGolden()
+		goldenBox.Visible = player:GetAttribute("GoldenEggAllowed") == true
 		local bought = player:GetAttribute("GoldenEggs")
 		local count = if typeof(bought) == "number" then bought else 0
 		local pityIn = Config.GoldenEgg.PityEvery - count % Config.GoldenEgg.PityEvery
@@ -297,6 +298,7 @@ function BabiesUI.Init()
 			refreshGolden()
 		end
 	end)
+	player:GetAttributeChangedSignal("GoldenEggAllowed"):Connect(refreshGolden)
 	player:GetAttributeChangedSignal("GoldenEggs"):Connect(refreshGolden)
 	refreshGolden()
 	local dressRemote = Startup.Wait(

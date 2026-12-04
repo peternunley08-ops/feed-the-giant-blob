@@ -127,6 +127,16 @@ end
 
 local checkMythic: (Player, PlayerData.Data) -> ()
 
+local function goldenAllowed(player: Player): boolean
+	local allowed = BabyMath.PaidRandomAllowed(
+		pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
+	)
+	if player.Parent == Players then
+		player:SetAttribute("GoldenEggAllowed", allowed)
+	end
+	return allowed
+end
+
 local function load(player: Player)
 	local data = PlayerData.Get(player)
 	if not data then
@@ -200,6 +210,7 @@ local function load(player: Player)
 	refreshHelpers(player, data)
 	sync(player, data)
 	checkMythic(player, data)
+	task.defer(goldenAllowed, player)
 end
 
 local function dropEgg(player: Player, hatchSeconds: number): number?
@@ -301,12 +312,11 @@ local function buyGoldenEgg(player: Player): string
 	if not data then
 		return "error"
 	end
-	if
-		not BabyMath.PaidRandomAllowed(
-			pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
-		)
-	then
+	if not goldenAllowed(player) then
 		return "policy"
+	end
+	if PlayerData.Get(player) ~= data then
+		return "error"
 	end
 	-- The Golden Egg is laid in the nest and cracks right away, so the nest needs a free spot.
 	if #data.Eggs >= Config.MaxPendingEggs then
