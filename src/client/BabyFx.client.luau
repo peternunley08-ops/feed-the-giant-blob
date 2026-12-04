@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BabyDress = require(ReplicatedStorage.Shared.BabyDress)
 local BabySpecies = require(ReplicatedStorage.Shared.BabySpecies)
 local Config = require(ReplicatedStorage.Shared.Config)
+local BabyLooks = require(script.Parent.BabyLooks)
 local BabyClothes = require(script.Parent.BabyClothes)
 local LeashPets = require(script.Parent.LeashPets)
 local SoundFx = require(script.Parent.SoundFx)
@@ -168,6 +169,7 @@ local function makeBaby(
 	baby.CastShadow = false
 	addFace(baby)
 	LeashPets.dress(baby, rarity, if species then species.Anim else nil)
+	BabyLooks.Apply(baby, babyId or "")
 	BabyClothes.Wear(baby, outfit)
 	baby.Parent = workspace
 	return baby
