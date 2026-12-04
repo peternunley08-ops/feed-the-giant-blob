@@ -621,13 +621,13 @@ end
 
 local function render(rig: Rig, now: number, fullness: number)
 	local elapsed = now - rig.gulpAt
-	local spring = 0
+	-- The bite squash stays under Reduced Motion, as before; only the gulp blend and ripple are gated.
+	local bite = math.clamp(elapsed / Settings.BiteDuration, 0, 1)
+	local spring = math.sin(bite * tau * Settings.BiteCycles) * (1 - bite)
 	rig.gulpRipple = Vector3.zero
 	if elapsed < Settings.GulpDuration and not PopImpact.ReducedMotion() then
-		local bite = math.clamp(elapsed / Settings.BiteDuration, 0, 1)
 		local carry = 1 - math.clamp(elapsed / Settings.GulpBlendDuration, 0, 1)
-		spring = rig.gulpSquashCarry * carry
-			+ math.sin(bite * tau * Settings.BiteCycles) * (1 - bite) * (1 - carry)
+		spring = rig.gulpSquashCarry * carry + spring * (1 - carry)
 		local progress = (elapsed - Settings.BiteCloseDuration)
 			/ (Settings.GulpDuration - Settings.BiteCloseDuration)
 		local delay = Settings.GulpRippleDelay
