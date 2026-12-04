@@ -40,7 +40,16 @@ return function()
 		"clear values"
 	)
 
-	-- Pets rebuild only when the outfit really changes, whatever order slots were set in.
+	-- Every picker option is either "take it off" or a value the server accepts, with a label.
+	for _, slot in Config.BabyDress.Slots.Legendary do
+		local options = BabyDress.Options(slot, ownsCrown)
+		assert(#options >= 2, slot .. " needs a choice")
+		assert(BabyDress.IsEmpty(options[1]), slot .. " starts with none")
+		for i, value in options do
+			assert(i == 1 or BabyDress.ValidValue(slot, value, ownsCrown), slot .. " bad option")
+			assert(BabyDress.Label(slot, value) ~= "?", slot .. " option has no label")
+		end
+	end
 	assert(
 		BabyDress.Key({ Hat = "Crown", Tint = 1 }) == BabyDress.Key({ Tint = 1, Hat = "Crown" }),
 		"key order"
