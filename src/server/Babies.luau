@@ -197,11 +197,17 @@ function Babies.GrantFreeEgg(player: Player): boolean
 end
 
 local function grantBaby(player: Player, data: PlayerData.Data, rarity: string, babyId: string)
+	local instanceId = HttpService:GenerateGUID(false)
 	table.insert(data.Babies, {
-		InstanceId = HttpService:GenerateGUID(false),
+		InstanceId = instanceId,
 		BabyId = babyId,
 		Rarity = rarity,
 	})
+	-- Pets follow (#360): with nobody following yet, the new baby follows at once.
+	if BabyMath.ShouldAutoEquip(#data.EquippedBabies, slotCount(player)) then
+		table.insert(data.EquippedBabies, instanceId)
+		refreshHelpers(player, data)
+	end
 	sync(player, data)
 	player:SetAttribute("LastHatchedBabyId", babyId)
 	player:SetAttribute("LastHatchedRarity", rarity)

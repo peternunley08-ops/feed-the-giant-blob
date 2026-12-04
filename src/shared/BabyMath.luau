@@ -102,4 +102,10 @@ function BabyMath.PaidRandomAllowed(ok: boolean, info: any): boolean
 	return ok and type(info) == "table" and info.ArePaidRandomItemsRestricted == false
 end
 
+-- Pets follow (#360): a player with no follower gets the new baby equipped for them. Only the
+-- empty case, so a player who already picked their lineup keeps it.
+function BabyMath.ShouldAutoEquip(equippedCount: number, slots: number): boolean
+	return equippedCount == 0 and slots > 0
+end
+
 return table.freeze(BabyMath)

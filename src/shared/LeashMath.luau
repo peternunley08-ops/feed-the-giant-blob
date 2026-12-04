@@ -14,22 +14,43 @@ function LeashMath.smoothAlpha(k: number, dt: number): number
 	return 1 - math.exp(-math.max(k, 0) * math.max(dt, 0))
 end
 
--- World spot for pet `index` of `count`: behind the owner, spread side by side, floating at
--- `floatOffset` from the owner's root height. `look` only supplies the heading (flattened).
+-- World spot for pet `index` of `count`: on an arc behind the owner, `followDistance` from the
+-- root, neighbours `arcStepDegrees` apart, floating at `floatOffset` from the root height.
+-- `look` only supplies the heading (flattened).
 function LeashMath.followTarget(
 	rootPos: Vector3,
 	look: Vector3,
 	index: number,
 	count: number,
 	followDistance: number,
-	sideSpacing: number,
+	arcStepDegrees: number,
 	floatOffset: number
 ): Vector3
 	local flat = Vector3.new(look.X, 0, look.Z)
 	local forward = if flat.Magnitude > EPSILON then flat.Unit else Vector3.new(0, 0, -1)
 	local right = forward:Cross(Vector3.yAxis)
-	local lateral = (index - (count + 1) / 2) * sideSpacing
-	return rootPos - forward * followDistance + right * lateral + Vector3.new(0, floatOffset, 0)
+	local angle = math.rad((index - (count + 1) / 2) * arcStepDegrees)
+	return rootPos
+		- forward * (math.cos(angle) * followDistance)
+		+ right * (math.sin(angle) * followDistance)
+		+ Vector3.new(0, floatOffset, 0)
+end
+
+-- Height added on top of the smoothed spot: hops while the owner walks, a gentle float at rest.
+function LeashMath.lift(
+	t: number,
+	phase: number,
+	ownerSpeed: number,
+	minSpeed: number,
+	hopHeight: number,
+	hopSpeed: number,
+	bobHeight: number,
+	bobSpeed: number
+): number
+	if ownerSpeed > minSpeed then
+		return math.abs(math.sin(t * hopSpeed + phase)) * hopHeight
+	end
+	return math.sin(t * bobSpeed + phase) * bobHeight
 end
 
 -- Offset from the blob Body centre for pet `index` of `count` circling it with a small hop.

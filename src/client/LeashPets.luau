@@ -1,6 +1,7 @@
 --!strict
--- Equipped Blob Babies of every player (#244): orbit the owner's blob while the owner is home,
--- otherwise trail behind the owner on a Beam leash. Cosmetic and client-only. BabyFx builds the
+-- Equipped Blob Babies of every player (#244, #360): orbit the owner's blob while the owner
+-- stands right at it, otherwise trail in an arc behind the owner on a Beam leash, hopping
+-- while the owner walks. Cosmetic and client-only. BabyFx builds the
 -- pet parts and calls dress() once per part, step() every frame and forget() when a player leaves.
 
 local Players = game:GetService("Players")
@@ -136,13 +137,15 @@ local function setShown(state: PetState, beamOn: boolean, fxOn: boolean)
 	end
 end
 
--- `glide` false places the pet on the target (orbit keeps the old exact hop).
+-- `glide` false places the pet on the target (orbit keeps the old exact hop). `lift` is added
+-- after smoothing so the hop stays crisp instead of being flattened by the glide.
 local function movePet(
 	baby: Part,
 	state: PetState,
 	target: Vector3,
 	elapsed: number,
-	glide: boolean
+	glide: boolean,
+	lift: number
 )
 	local from = state.pos
 	local nextPos = target
@@ -158,7 +161,8 @@ local function movePet(
 		end
 	end
 	state.pos = nextPos
-	baby.CFrame = CFrame.lookAt(nextPos, nextPos + state.dir)
+	local shown = nextPos + Vector3.new(0, lift, 0)
+	baby.CFrame = CFrame.lookAt(shown, shown + state.dir)
 end
 
 -- Call once per frame for every player's pets.
@@ -213,22 +217,33 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 			state.acc = 0
 
 			local target: Vector3
+			local lift = 0
 			local following = root ~= nil and not home
 			if root and following then
-				local bob = math.sin(now * Config.LeashBobSpeed + index * BOB_PHASE)
 				target = LeashMath.followTarget(
 					root.Position,
 					root.CFrame.LookVector,
 					index,
 					count,
 					Config.LeashFollowDistance,
-					Config.LeashSideSpacing,
+					Config.LeashArcStepDegrees,
 					Config.LeashFloatOffset
-				) + Vector3.new(0, bob * Config.LeashBobHeight, 0)
+				)
+				local velocity = root.AssemblyLinearVelocity
+				lift = LeashMath.lift(
+					now,
+					index * BOB_PHASE,
+					Vector3.new(velocity.X, 0, velocity.Z).Magnitude,
+					Config.LeashHopMinSpeed,
+					Config.LeashHopHeight,
+					Config.LeashHopSpeed,
+					Config.LeashBobHeight,
+					Config.LeashBobSpeed
+				)
 			else
 				target = body.Position + LeashMath.orbitOffset(now, index, count, body.Size)
 			end
-			movePet(baby, state, target, elapsed, following)
+			movePet(baby, state, target, elapsed, following, lift)
 		end
 	end
 end
