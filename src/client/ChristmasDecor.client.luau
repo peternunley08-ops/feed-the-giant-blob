@@ -382,16 +382,16 @@ local village = SEASON.Village
 local villageSkip =
 	ChristmasVillageLayout.gridExclusionRadius(village.Radius, village.SkipMargin or 8)
 local cells = if MapRegionsMath.isWinter(os.time()) then math.floor(MAP_HALF * 2 / cell) else 0
-local forestEdge = MAP_HALF - cell * FOREST_CELLS
+local gridStart = -cells * cell / 2 -- centred, so every side gets a full pine wall
 local jitter = cell * CELL_JITTER
 local built = 0
 for ix = 0, cells - 1 do
 	for iz = 0, cells - 1 do
 		local rng = Random.new(SEASON.DecorSeed * 1000 + ix * 100 + iz)
 		local p = Vector3.new(
-			-MAP_HALF + (ix + 0.5) * cell + rng:NextNumber(-jitter, jitter),
+			gridStart + (ix + 0.5) * cell + rng:NextNumber(-jitter, jitter),
 			0,
-			-MAP_HALF + (iz + 0.5) * cell + rng:NextNumber(-jitter, jitter)
+			gridStart + (iz + 0.5) * cell + rng:NextNumber(-jitter, jitter)
 		)
 		if
 			flat(p).Magnitude >= PLAZA_CLEAR
@@ -411,7 +411,7 @@ for ix = 0, cells - 1 do
 		then
 			local base = CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
 			local roll = rng:NextNumber()
-			if math.max(math.abs(p.X), math.abs(p.Z)) > forestEdge then
+			if math.min(ix, iz, cells - 1 - ix, cells - 1 - iz) < FOREST_CELLS then
 				pineTree(base, rng, rng:NextNumber(1.6, 2.2))
 			elseif roll < 0.36 then
 				pineTree(base, rng, rng:NextNumber(0.85, 1.5))

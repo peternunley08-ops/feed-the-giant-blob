@@ -107,6 +107,10 @@ return function()
 	assert(MapRegionsMath.isWinter(cutoff - 1), "winter just before the cutoff")
 	assert(not MapRegionsMath.isWinter(cutoff), "green at the cutoff")
 	assert(
+		not MapRegionsMath.isWinter(Schedule.PacificToUtc(2026, 12, 27, 0, 1)),
+		"green on Dec 27"
+	)
+	assert(
 		not MapRegionsMath.isWinter(Schedule.PacificToUtc(2027, 1, 15, 12, 0)),
 		"green in January"
 	)
