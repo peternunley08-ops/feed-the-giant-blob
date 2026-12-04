@@ -10,6 +10,14 @@ local BabyLooks = require(script.Parent.BabyLooks)
 
 local BabyHatchLook = {}
 
+local function portraitY(camera: Camera, position: Vector3): number
+	-- A ViewportFrame camera has no useful workspace ViewportSize. Project into
+	-- normalized portrait coordinates using its vertical field of view.
+	local point = camera.CFrame:PointToObjectSpace(position)
+	local halfHeight = -point.Z * math.tan(math.rad(camera.FieldOfView) / 2)
+	return 0.5 - point.Y / (2 * halfHeight)
+end
+
 function BabyHatchLook.Show(
 	card: GuiObject,
 	id: string,
@@ -43,7 +51,7 @@ function BabyHatchLook.Show(
 	local canvas = Instance.new("Frame")
 	canvas.BackgroundTransparency = 1
 	canvas.AnchorPoint = Vector2.new(0.5, 0.5)
-	canvas.Position = UDim2.fromScale(0.5, 0.55)
+	canvas.Position = UDim2.fromScale(0.5, portraitY(camera, body.Position))
 	canvas.Size = UDim2.fromScale(0.56, 0.57)
 	canvas.ZIndex = viewport.ZIndex + 1
 	for _, child in face:GetChildren() do
@@ -66,7 +74,7 @@ function BabyHatchLook.Show(
 			body.Size = size * Vector3.new(pose.Wide, pose.Tall, pose.Wide)
 			local lift = pose.Lift * 0.53
 			pet:PivotTo(CFrame.new(0, lift, 0) * CFrame.Angles(pose.Pitch, pose.Yaw, pose.Roll))
-			canvas.Position = UDim2.fromScale(0.5, 0.55 - lift * 0.3)
+			canvas.Position = UDim2.fromScale(0.5, portraitY(camera, body.Position))
 			canvas.Rotation = math.deg(-pose.Roll)
 			canvas.Visible = math.cos(pose.Yaw) * math.cos(pose.Pitch) > 0.4
 			if progress == 1 then
