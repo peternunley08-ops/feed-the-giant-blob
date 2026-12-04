@@ -2296,6 +2296,12 @@ local Config = {
 		RimBaseY = -20, -- below the ground so no gap shows under the cliffs
 		RimFallEvery = 3, -- every 3rd cliff pours a goo waterfall
 		RimSeed = 3940,
+		-- District squares: a cobble square and lantern posts around each MapRegions landmark, kept
+		-- inside its DecorMargin so the winter decor fill already leaves the spot clear.
+		DistrictPaveMargin = 3.5, -- cobble square radius past the landmark Radius (Goo Fountain is 40 from Flower Valley)
+		DistrictPostMargin = 4, -- lantern posts sit this far past the landmark Radius
+		DistrictPosts = 4,
+		DistrictPostHeight = 7,
 	}),
 
 	-- Blobmas: cosmetic winter decor built on each client (ChristmasDecor.client.luau).

@@ -3,6 +3,7 @@
 -- by MapStructures.client and MapStructuresLayout.spec.
 
 local Config = require(script.Parent.Config)
+local MapRegionsMath = require(script.Parent.MapRegionsMath)
 
 local cfg = Config.MapStructures
 
@@ -71,6 +72,18 @@ function MapStructuresLayout.rimCliffs(): { Cliff }
 		end
 	end
 	return cliffs
+end
+
+-- District square lantern posts around a MapRegions landmark, on the ground, set between the
+-- winter string-light bulbs (which sit every 45 degrees).
+function MapStructuresLayout.districtPosts(region: MapRegionsMath.Region): { CFrame }
+	local base, posts = MapRegionsMath.baseCFrame(region), {}
+	local r = region.Radius + cfg.DistrictPostMargin
+	for i = 1, cfg.DistrictPosts do
+		local a = (i + 0.25) / cfg.DistrictPosts * math.pi * 2
+		table.insert(posts, base * CFrame.new(math.cos(a) * r, 0, math.sin(a) * r))
+	end
+	return posts
 end
 
 return table.freeze(MapStructuresLayout)
