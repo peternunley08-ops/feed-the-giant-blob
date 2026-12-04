@@ -726,6 +726,8 @@ local Config = {
 	EggHatchSeconds = 600,
 	MaxPendingEggs = 6,
 	BabySlots = 3,
+	BabyMaxFollowers = 4, -- slots never go past this, to keep phones smooth
+	BabyDexRowsForSlot = 3, -- filled Blob-dex rows that unlock one extra slot (#361)
 	BabyRarities = table.freeze({
 		table.freeze({
 			Id = "Common",
@@ -852,6 +854,8 @@ local Config = {
 	LeashHopHeight = 0.9, -- hop while the owner walks
 	LeashHopSpeed = 9, -- radians/s; abs(sin) gives about 3 hops a second
 	LeashHopMinSpeed = 2, -- owner walking faster than this (studs/s) = hop instead of float
+	LeashIdleFaceSeconds = 2, -- owner stopped this long = pets turn to face them and hop
+	LeashIdleHopSpeed = 5, -- radians/s for that idle hop
 	LeashSmoothing = 8, -- higher = snappier follow
 	LeashSnapDistance = 60, -- farther than this (teleport, respawn) = jump, not glide
 	LeashOrbitNearStuds = 3, -- owner touching their own blob = pets orbit it instead
@@ -870,25 +874,25 @@ local Config = {
 			LeashColor = Color3.fromRGB(220, 202, 250),
 		}),
 		Uncommon = table.freeze({
-			SizeScale = 1,
+			SizeScale = 1.1,
 			GlowBrightness = 0,
 			ParticleRate = 0,
 			LeashColor = Color3.fromRGB(144, 255, 199),
 		}),
 		Rare = table.freeze({
-			SizeScale = 1.1,
+			SizeScale = 1.2,
 			GlowBrightness = 1,
 			ParticleRate = 0,
 			LeashColor = Color3.fromRGB(137, 213, 255),
 		}),
 		Epic = table.freeze({
-			SizeScale = 1.2,
+			SizeScale = 1.35,
 			GlowBrightness = 1.5,
 			ParticleRate = 5,
 			LeashColor = Color3.fromRGB(227, 166, 255),
 		}),
 		Legendary = table.freeze({
-			SizeScale = 1.35,
+			SizeScale = 1.5,
 			GlowBrightness = 2.5,
 			ParticleRate = 10,
 			LeashColor = Color3.fromRGB(255, 219, 120),

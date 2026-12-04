@@ -194,6 +194,23 @@ local CASES: { { name: string, run: () -> () } } = {
 		end,
 	},
 	{
+		name = "SlotCount: +1 for a Big Bang, +1 for filled Blob-dex rows, capped",
+		run = function()
+			local base, rows = Config.BabySlots, Config.BabyDexRowsForSlot
+			check(BabyMath.SlotCount(0, 0) == base, "fresh player")
+			check(BabyMath.SlotCount(nil, rows - 1) == base, "missing Big Bangs, rows short")
+			check(
+				BabyMath.SlotCount(1, 0) == math.min(base + 1, Config.BabyMaxFollowers),
+				"Big Bang"
+			)
+			check(
+				BabyMath.SlotCount(0, rows) == math.min(base + 1, Config.BabyMaxFollowers),
+				"dex rows"
+			)
+			check(BabyMath.SlotCount(5, 99) == Config.BabyMaxFollowers, "never past the cap")
+		end,
+	},
+	{
 		name = "PaidRandomAllowed only when the policy answered and allows paid random items",
 		run = function()
 			check(

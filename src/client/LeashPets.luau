@@ -30,6 +30,7 @@ local looks = Config.LeashLooks :: { [string]: Look }
 local states = setmetatable({}, { __mode = "k" }) :: { [Part]: PetState }
 local anchors: { [Player]: Attachment } = {}
 local atHome: { [Player]: boolean } = {}
+local stoppedAt: { [Player]: number } = {} -- when the owner last stood still, for the idle hop
 
 -- Both leash ends point their curve axis down so the leash sags instead of arching up.
 local DROOP = Vector3.new(0, 0, -90)
@@ -99,6 +100,7 @@ function LeashPets.forget(player: Player)
 	end
 	anchors[player] = nil
 	atHome[player] = nil
+	stoppedAt[player] = nil
 end
 
 local function rootOf(player: Player): BasePart?
@@ -145,7 +147,8 @@ local function movePet(
 	target: Vector3,
 	elapsed: number,
 	glide: boolean,
-	lift: number
+	lift: number,
+	face: Vector3?
 )
 	local from = state.pos
 	local nextPos = target
@@ -158,6 +161,12 @@ local function movePet(
 		local dx, dz = nextPos.X - from.X, nextPos.Z - from.Z
 		if dx * dx + dz * dz > MIN_HEADING_SQ then
 			state.dir = Vector3.new(dx, 0, dz).Unit
+		end
+	end
+	if face then
+		local toward = Vector3.new(face.X - nextPos.X, 0, face.Z - nextPos.Z)
+		if toward.Magnitude > MIN_HEADING_SQ then
+			state.dir = toward.Unit
 		end
 	end
 	state.pos = nextPos
@@ -187,6 +196,18 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 			)
 		atHome[player] = home
 		local anchor = if root and not home then anchorFor(player, root) else nil
+		-- Idle (#361): owner stopped for LeashIdleFaceSeconds = pets face them and hop.
+		local ownerSpeed = 0
+		if root then
+			local velocity = root.AssemblyLinearVelocity
+			ownerSpeed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+		end
+		if ownerSpeed > Config.LeashHopMinSpeed then
+			stoppedAt[player] = nil
+		elseif not stoppedAt[player] then
+			stoppedAt[player] = now
+		end
+		local idle = now - (stoppedAt[player] or now) >= Config.LeashIdleFaceSeconds
 
 		local count = #babies
 		for index, baby in babies do
@@ -202,7 +223,8 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 				and cameraPos ~= nil
 				and current ~= nil
 				and LeashMath.isFar((current - cameraPos).Magnitude, Config.LeashMaxVisibleStuds)
-			setShown(state, anchor ~= nil and not far, not far)
+			local leashOn = player:GetAttribute("LeashOff") ~= true
+			setShown(state, anchor ~= nil and leashOn and not far, not far)
 			-- FoodFx reads this to skip throw visuals while the pet is out walking.
 			local leashed = anchor ~= nil
 			if baby:GetAttribute("Leashed") ~= leashed then
@@ -218,6 +240,7 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 
 			local target: Vector3
 			local lift = 0
+			local face: Vector3? = nil
 			local following = root ~= nil and not home
 			if root and following then
 				target = LeashMath.followTarget(
@@ -229,21 +252,21 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 					Config.LeashArcStepDegrees,
 					Config.LeashFloatOffset
 				)
-				local velocity = root.AssemblyLinearVelocity
 				lift = LeashMath.lift(
 					now,
 					index * BOB_PHASE,
-					Vector3.new(velocity.X, 0, velocity.Z).Magnitude,
+					if idle then math.huge else ownerSpeed,
 					Config.LeashHopMinSpeed,
 					Config.LeashHopHeight,
-					Config.LeashHopSpeed,
+					if idle then Config.LeashIdleHopSpeed else Config.LeashHopSpeed,
 					Config.LeashBobHeight,
 					Config.LeashBobSpeed
 				)
+				face = if idle then root.Position else nil
 			else
 				target = body.Position + LeashMath.orbitOffset(now, index, count, body.Size)
 			end
-			movePet(baby, state, target, elapsed, following, lift)
+			movePet(baby, state, target, elapsed, following, lift, face)
 		end
 	end
 end

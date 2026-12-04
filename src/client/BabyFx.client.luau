@@ -4,8 +4,10 @@ local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BabySpecies = require(ReplicatedStorage.Shared.BabySpecies)
 local Config = require(ReplicatedStorage.Shared.Config)
 local LeashPets = require(script.Parent.LeashPets)
 local SoundFx = require(script.Parent.SoundFx)
@@ -14,10 +16,14 @@ local FACE_INK = Color3.fromRGB(30, 39, 56)
 local FACE_SHINE = Color3.new(1, 1, 1)
 local FACE_CHEEK = Color3.fromRGB(255, 118, 158)
 local FACE_SMILE_PIXELS = 14 -- stroke width on the 800 px wide face canvas
+local TAG_TAP_PIXELS = 48 -- a tap this close to a pet on screen shows its name tag
+local TAG_SECONDS = 3
+local TAGGED_RARITIES = { Legendary = true, Mythic = true }
 
 local visuals: { [Player]: { Part } } = {}
 local bodies: { [Player]: BasePart } = {}
-local babyRarities: { [Player]: { [string]: string } } = {}
+type BabyInfo = { Rarity: string, BabyId: string }
+local babyRarities: { [Player]: { [string]: BabyInfo } } = {}
 local dirtyPlayers: { [Player]: boolean } = {}
 local playerConnections: { [Player]: { RBXScriptConnection } } = {}
 local plotConnections: { [Instance]: { RBXScriptConnection } } = {}
@@ -34,7 +40,7 @@ local function equippedIds(player: Player): { string }
 end
 
 local function refreshBabyRarities(player: Player)
-	local map: { [string]: string } = {}
+	local map: { [string]: BabyInfo } = {}
 	local raw = player:GetAttribute("BabiesJson")
 	if typeof(raw) == "string" then
 		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, raw)
@@ -44,8 +50,9 @@ local function refreshBabyRarities(player: Player)
 					typeof(baby) == "table"
 					and typeof(baby.InstanceId) == "string"
 					and typeof(baby.Rarity) == "string"
+					and typeof(baby.BabyId) == "string"
 				then
-					map[baby.InstanceId] = baby.Rarity
+					map[baby.InstanceId] = { Rarity = baby.Rarity, BabyId = baby.BabyId }
 				end
 			end
 		end
@@ -100,18 +107,23 @@ local function addFace(baby: Part)
 	line.Parent = arc
 end
 
-local function makeBaby(player: Player, id: string, rarity: string?): Part
+local function makeBaby(player: Player, id: string, rarity: string?, babyId: string?): Part
 	local baby = Instance.new("Part")
 	baby.Name = "BabyHelper"
 	baby:SetAttribute("OwnerUserId", player.UserId)
 	baby:SetAttribute("BabyInstanceId", id)
 	baby:SetAttribute("BabyRarity", rarity or "")
+	baby:SetAttribute("BabyId", babyId or "")
 	baby.Shape = Enum.PartType.Ball
 	baby.Size = Vector3.new(2, 1.7, 2)
 	local look = Config.LeashLooks[rarity or ""]
-	baby.Color = if look then look.LeashColor else Color3.fromRGB(196, 169, 255)
+	local species = BabySpecies[babyId or ""]
+	baby.Color = if species
+		then species.Color
+		elseif look then look.LeashColor
+		else Color3.fromRGB(196, 169, 255)
 	baby.Material = Enum.Material.SmoothPlastic
-	if rarity == "Legendary" then
+	if rarity == "Legendary" or rarity == "Mythic" then
 		local a = Instance.new("Attachment")
 		a.Position = Vector3.new(0, 0.7, 0)
 		a.Parent = baby
@@ -206,7 +218,7 @@ end
 
 local function refreshVisuals(player: Player)
 	local ids = if bodies[player] then equippedIds(player) else {}
-	local count = math.min(#ids, 4)
+	local count = math.min(#ids, Config.BabyMaxFollowers)
 	local babies = visuals[player] or {}
 	while #babies > count do
 		local removed = table.remove(babies)
@@ -222,7 +234,8 @@ local function refreshVisuals(player: Player)
 	local rarities = babyRarities[player] or {}
 	for index = 1, count do
 		local id = ids[index]
-		local rarity = rarities[id]
+		local info = rarities[id]
+		local rarity = if info then info.Rarity else nil
 		local baby = babies[index]
 		if
 			baby
@@ -234,7 +247,7 @@ local function refreshVisuals(player: Player)
 		if baby then
 			baby:Destroy()
 		end
-		babies[index] = makeBaby(player, id, rarity)
+		babies[index] = makeBaby(player, id, rarity, if info then info.BabyId else nil)
 		local body = bodies[player]
 		if player == Players.LocalPlayer and body then
 			SoundFx.Play("BabyHop", body.Position)
@@ -304,6 +317,64 @@ RunService.Heartbeat:Connect(function()
 		refreshVisuals(player)
 	end
 	table.clear(dirtyPlayers)
+end)
+
+-- Show-off (#361): tap another player's Legendary or Mythic pet to see its name for a moment.
+local function showTag(owner: Player, baby: Part)
+	if baby:FindFirstChild("NameTag") then
+		return
+	end
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "NameTag"
+	tag.Size = UDim2.fromOffset(180, 44)
+	tag.StudsOffset = Vector3.new(0, 2.2, 0)
+	tag.AlwaysOnTop = true
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Font = Enum.Font.GothamBold
+	text.TextScaled = true
+	text.TextColor3 = Color3.new(1, 1, 1)
+	text.TextStrokeTransparency = 0.3
+	text.Text = ("%s · %s\n%s's baby"):format(
+		tostring(baby:GetAttribute("BabyId")),
+		tostring(baby:GetAttribute("BabyRarity")),
+		owner.DisplayName
+	)
+	text.Parent = tag
+	tag.Parent = baby
+	task.delay(TAG_SECONDS, tag.Destroy, tag)
+end
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	local camera = workspace.CurrentCamera
+	if
+		processed
+		or not camera
+		or (
+			input.UserInputType ~= Enum.UserInputType.MouseButton1
+			and input.UserInputType ~= Enum.UserInputType.Touch
+		)
+	then
+		return
+	end
+	local tap = Vector2.new(input.Position.X, input.Position.Y)
+	for owner, babies in visuals do
+		if owner == Players.LocalPlayer then
+			continue
+		end
+		for _, baby in babies do
+			if TAGGED_RARITIES[baby:GetAttribute("BabyRarity")] then
+				local point, onScreen = camera:WorldToViewportPoint(baby.Position)
+				if
+					onScreen
+					and (Vector2.new(point.X, point.Y) - tap).Magnitude <= TAG_TAP_PIXELS
+				then
+					showTag(owner, baby)
+				end
+			end
+		end
+	end
 end)
 
 -- One loop moves every pet: orbit at home, leash-follow when the owner walks away.

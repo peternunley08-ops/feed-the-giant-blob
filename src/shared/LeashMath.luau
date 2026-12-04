@@ -8,14 +8,21 @@ local EPSILON = 1e-4
 local ORBIT_PADDING = 2
 local ORBIT_SPEED = 0.35
 local HOP_SPEED = 3
+-- Pet spots for small lineups as { side, back } in follow distances (#361): 1 right behind,
+-- 2 one each side, 3 a small triangle. 4 or more use the arc.
+local FORMATIONS = {
+	{ { 0, 1 } },
+	{ { -0.8, 0.45 }, { 0.8, 0.45 } },
+	{ { -0.75, 0.55 }, { 0, 1 }, { 0.75, 0.55 } },
+}
 
 -- Fraction of the gap to close this frame. Frame-rate independent (same result at 30 or 120 fps).
 function LeashMath.smoothAlpha(k: number, dt: number): number
 	return 1 - math.exp(-math.max(k, 0) * math.max(dt, 0))
 end
 
--- World spot for pet `index` of `count`: on an arc behind the owner, `followDistance` from the
--- root, neighbours `arcStepDegrees` apart, floating at `floatOffset` from the root height.
+-- World spot for pet `index` of `count` behind the owner: FORMATIONS for up to 3, else an arc
+-- `followDistance` from the root with neighbours `arcStepDegrees` apart. Floats at `floatOffset`.
 -- `look` only supplies the heading (flattened).
 function LeashMath.followTarget(
 	rootPos: Vector3,
@@ -29,10 +36,14 @@ function LeashMath.followTarget(
 	local flat = Vector3.new(look.X, 0, look.Z)
 	local forward = if flat.Magnitude > EPSILON then flat.Unit else Vector3.new(0, 0, -1)
 	local right = forward:Cross(Vector3.yAxis)
+	local formation = FORMATIONS[count]
+	local spot = formation and formation[index]
 	local angle = math.rad((index - (count + 1) / 2) * arcStepDegrees)
+	local side = if spot then spot[1] else math.sin(angle)
+	local back = if spot then spot[2] else math.cos(angle)
 	return rootPos
-		- forward * (math.cos(angle) * followDistance)
-		+ right * (math.sin(angle) * followDistance)
+		- forward * (back * followDistance)
+		+ right * (side * followDistance)
 		+ Vector3.new(0, floatOffset, 0)
 end
 

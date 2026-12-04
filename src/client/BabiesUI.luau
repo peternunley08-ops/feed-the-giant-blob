@@ -319,9 +319,11 @@ function BabiesUI.Init()
 				if currentSlot then
 					equipRemote:FireServer("", currentSlot)
 				else
-					local bang = player:GetAttribute("BigBangs")
-					local maxSlots = Config.BabySlots
-						+ (if typeof(bang) == "number" and bang > 0 then 1 else 0)
+					local dexRows = 0
+					for _ in decode(player, "DexRowsJson") :: any do
+						dexRows += 1
+					end
+					local maxSlots = BabyMath.SlotCount(player:GetAttribute("BigBangs"), dexRows)
 					if #current < maxSlots then
 						equipRemote:FireServer(baby.InstanceId, #current + 1)
 					end
