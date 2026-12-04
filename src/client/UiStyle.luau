@@ -366,9 +366,11 @@ function UiStyle.RightHudLayout(viewportW: number, viewportH: number)
 	local besideStackTop = h
 		- Settings.RightStackEdgePx
 		- utilityHeight(
-			Settings.RightStackCompactGapPx,
-			Settings.FriendChipCompactHeightPx,
-			Settings.InviteToastCompactHeightPx
+			S(Settings.RightStackCompactGapPx),
+			S(Settings.FriendChipCompactHeightPx),
+			S(Settings.InviteToastCompactHeightPx),
+			S(Settings.CloseButtonPx),
+			S
 		)
 	if
 		w >= Settings.DockLandscapeWidthPx
@@ -430,7 +432,7 @@ function UiStyle.RightHudLayout(viewportW: number, viewportH: number)
 		tracker.top + tracker.height + gap,
 		S(Settings.HudWorldHeightPx)
 	)
-	return { coins = coins, pop = pop, tracker = tracker, nextWorld = nextWorld, scale = s }
+	return { coins = coins, pop = pop, tracker = tracker, nextWorld = nextWorld }
 end
 
 type HudSlot = "coins" | "pop" | "tracker" | "nextWorld"
@@ -609,8 +611,10 @@ function UiStyle.TopBannerLayout(
 	local right = if narrow or topbarActive
 		then w - Settings.RightStackEdgePx
 		else hud.tracker.left - Settings.HudGapPx
-	local width =
-		math.max(0, math.min(UiStyle.Scaled(Settings.HudBannerMaxWidthPx, hud.scale), right - left))
+	local width = math.max(
+		0,
+		math.min(UiStyle.Scaled(Settings.HudBannerMaxWidthPx, UiStyle.HudScale(w, h)), right - left)
+	)
 	-- Banners sit at the top edge once Coins/POP move into Roblox's topbar, else under the coin row.
 	local rowOnTop = not topbarActive and hud.pop.left + hud.pop.width <= hud.tracker.left
 	local top = if topbarActive
