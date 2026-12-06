@@ -1,5 +1,5 @@
 --!strict
--- First-join starter blob picker (issue #300): right after the Welcome card on a player's first
+-- First-join starter blob picker (issue #300): after the first POP on a player's first
 -- join only, shows 4 starter looks with live previews, a check mark on the chosen one, a big
 -- green Ok! button, and a close/skip X (which picks Classic Pink).
 
