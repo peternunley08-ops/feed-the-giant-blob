@@ -271,21 +271,6 @@ local function buildGoalBanner(banners: Frame)
 	return card, show
 end
 
--- Keep the first cue next to the target. Once the player feeds it, the meter takes over.
-local function buildFeedTarget(mouth: BasePart): BillboardGui
-	local marker = Instance.new("BillboardGui")
-	marker.Name = "FirstFeedTarget"
-	marker.Size = UDim2.fromOffset(guide.FeedTargetSize.X, guide.FeedTargetSize.Y)
-	marker.StudsOffsetWorldSpace = guide.FeedTargetOffset
-	marker.MaxDistance = guide.FeedTargetMaxDistance
-	marker.AlwaysOnTop = true
-	marker.LightInfluence = 0
-	local label = makeText(marker, "Feed me!", 16, 22)
-	label.Size = UDim2.fromScale(1, 1)
-	marker.Parent = mouth
-	return marker
-end
-
 function Tutorial.Init()
 	if started then
 		return
@@ -303,6 +288,7 @@ function Tutorial.Init()
 			not playerGui
 			or not playerGui:IsA("PlayerGui")
 			or not gui
+			or not gui:IsA("ScreenGui")
 			or player:GetAttribute("TutorialDone") ~= false
 		then
 			firstPopStepsOver = true
@@ -318,6 +304,13 @@ function Tutorial.Init()
 		end)
 		local goalScreen, showGoalComplete = buildGoalBanner(banners)
 		local throwBubble = buildSpeechBubble("Tap THROW!", true, 10)
+		local feedTarget = makeText(gui, "Feed me!", 16, 22)
+		feedTarget.Name = "FirstFeedTarget"
+		feedTarget.Size = UDim2.fromOffset(guide.FeedTargetSize.X, guide.FeedTargetSize.Y)
+		feedTarget.BackgroundColor3 = UiStyle.Ink
+		feedTarget.BackgroundTransparency = 0.15
+		feedTarget.Visible = false
+		UiStyle.Round(feedTarget, 10)
 
 		local from = Instance.new("Attachment")
 		from.Parent = workspace.Terrain
@@ -334,7 +327,6 @@ function Tutorial.Init()
 		beam.Enabled = false
 		beam.Parent = target
 
-		local feedTarget: BillboardGui? = nil
 		local lastStep = 0
 		while player:GetAttribute("TutorialDone") ~= true and not skipped do
 			local blob = PlotSigns.FindOwnPlot(player.UserId)
@@ -353,16 +345,18 @@ function Tutorial.Init()
 			then
 				local mass = player:GetAttribute("Mass") :: number? or 0
 				local step = Tutorial.Step(mass, goal)
-				if mass == 0 and step == "Feed" then
-					if not feedTarget or feedTarget.Parent ~= mouth then
-						if feedTarget then
-							feedTarget:Destroy()
-						end
-						feedTarget = buildFeedTarget(mouth)
-					end
-				elseif feedTarget then
-					feedTarget:Destroy()
-					feedTarget = nil
+				local camera = workspace.CurrentCamera
+				feedTarget.Visible = false
+				if mass == 0 and step == "Feed" and camera and not PopupQueue.IsTopPanelOpen() then
+					local point, onScreen = camera:WorldToScreenPoint(mouth.Position)
+					local gap = guide.FeedTargetOffsetPx
+					local fitsRight = point.X + gap.X + guide.FeedTargetSize.X <= gui.AbsoluteSize.X
+					feedTarget.AnchorPoint = Vector2.new(if fitsRight then 0 else 1, 0.5)
+					feedTarget.Position = UDim2.fromOffset(
+						point.X + (if fitsRight then gap.X else -gap.X),
+						point.Y + gap.Y
+					)
+					feedTarget.Visible = onScreen and point.Z <= guide.FeedTargetMaxDistance
 				end
 				local stepIndex = STEP_ORDER[step]
 				if lastStep > 0 and stepIndex > lastStep then
@@ -403,6 +397,7 @@ function Tutorial.Init()
 				hintCard.Parent = banners
 			else
 				hintCard.Parent = nil
+				feedTarget.Visible = false
 				throwBubble.Visible = false
 				beam.Enabled = false
 			end
@@ -412,9 +407,7 @@ function Tutorial.Init()
 		from:Destroy()
 		target:Destroy()
 		throwBubble:Destroy()
-		if feedTarget then
-			feedTarget:Destroy()
-		end
+		feedTarget:Destroy()
 		if skipped then
 			firstPopStepsOver = true
 			-- shortcut: local-only, so the next visit shows the tutorial again until the first POP; add a rate-limited server remote if players ask.
