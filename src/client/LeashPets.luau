@@ -30,6 +30,7 @@ type PetState = {
 	playAt: number?, -- os.clock() when the move started, nil = not playing
 }
 
+local pileMotion = Config.SnackPiles
 local looks = Config.LeashLooks :: { [string]: Look }
 -- Weak keys: a destroyed pet part drops its state without any bookkeeping.
 local states = setmetatable({}, { __mode = "k" }) :: { [Part]: PetState }
@@ -281,11 +282,17 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 			local following = root ~= nil and not home
 			if targetPile then
 				local angle = index * 2 * math.pi / count
-				target = targetPile + Vector3.new(math.cos(angle) * 3, 0.5, math.sin(angle) * 3)
+				target = targetPile
+					+ Vector3.new(
+						math.cos(angle) * pileMotion.AttackRadius,
+						pileMotion.AttackOffsetY,
+						math.sin(angle) * pileMotion.AttackRadius
+					)
 				face = targetPile
 				following = true
 				if not PopImpact.ReducedMotion() then
-					lift = math.abs(math.sin(now * 7 + index)) * 0.5
+					lift = math.abs(math.sin(now * pileMotion.AttackHopSpeed + index))
+						* pileMotion.AttackHopHeight
 				end
 			elseif root and following then
 				target = LeashMath.followTarget(

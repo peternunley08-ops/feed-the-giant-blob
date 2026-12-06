@@ -3,7 +3,6 @@
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
@@ -40,31 +39,34 @@ end)
 
 reward.OnClientEvent:Connect(function(position: Vector3, foodId: string, coins: number)
 	SoundFx.Play(if coins > 0 then "CoinDing" else "BabySqueak", position)
-	local _, mouth = FoodFx.FindBlob(Players.LocalPlayer.UserId)
-	if not mouth or PopImpact.ReducedMotion() then
+	local blob, mouth = FoodFx.FindBlob(Players.LocalPlayer.UserId)
+	if not blob or not mouth or PopImpact.ReducedMotion() then
 		return
 	end
+	local start = position + Vector3.yAxis * 2
+	if coins <= 0 then
+		FoodFx.FlyTo(start, foodId, mouth, 1, { blob = blob })
+		return
+	end
+
 	local coin = Instance.new("Part")
 	coin.Shape = Enum.PartType.Cylinder
 	coin.Size = Config.MegaPop.CoinSize
 	coin.Color = Config.MegaPop.CoinColor
 	coin.Material = Enum.Material.Neon
-	coin.Position = position + Vector3.yAxis * 2
-	coin.Transparency = if coins > 0 then 0 else 1
+	coin.Position = start + Vector3.xAxis
 	coin.Anchored = true
 	coin.CanCollide = false
 	coin.CanTouch = false
 	coin.CanQuery = false
 	coin.Parent = workspace
-	local finish = mouth.Position
-	task.defer(FoodFx.FlyTo, coin, foodId, mouth, 1)
-	local tween = TweenService:Create(
-		coin,
-		TweenInfo.new(Config.BlobLife.FlightDuration),
-		{ Position = finish, Size = coin.Size * 0.25 }
-	)
-	tween:Play()
-	tween.Completed:Once(function()
-		coin:Destroy()
-	end)
+	FoodFx.FlyTo(start, foodId, mouth, 1, {
+		blob = blob,
+		onStep = function(point, progress)
+			local offset = Vector3.xAxis * (1 - progress)
+			coin.CFrame = CFrame.new(point + offset) * CFrame.Angles(0, progress * 9, 0)
+			coin.Size = Config.MegaPop.CoinSize * (1 - progress * 0.75)
+		end,
+	})
+	coin:Destroy()
 end)

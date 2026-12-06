@@ -321,9 +321,20 @@ end
 
 -- integration: the food-models chomp() was dropped; BlobLife.Land (juice pass) already chomps on landing.
 
--- Flies one food from `hand` to `target` in an arc and yields until it lands (the Great
--- Gloop uses this; plot blobs use the FoodThrown handler below). True if it arrived.
-function FoodFx.FlyTo(hand: BasePart, foodId: string, target: BasePart, scale: number): boolean
+type FlightOptions = {
+	blob: Model?,
+	onStep: ((position: Vector3, progress: number) -> ())?,
+}
+
+-- Flies one food in an arc and yields until landing. A visible blob rig can move the mouth
+-- independently of the server part, so sample its mouth every frame when flying to that blob.
+function FoodFx.FlyTo(
+	start: Vector3,
+	foodId: string,
+	target: BasePart,
+	scale: number,
+	options: FlightOptions?
+): boolean
 	local template = foodTemplate(foodId)
 	if not template then
 		return false
@@ -332,17 +343,24 @@ function FoodFx.FlyTo(hand: BasePart, foodId: string, target: BasePart, scale: n
 	if scale ~= 1 then
 		food:ScaleTo(scale)
 	end
-	local start = hand.Position
+	local blob = options and options.blob
+	local onStep = options and options.onStep
+	local function destination(): Vector3
+		return if blob then BlobLife.MouthPosition(blob, target) else target.Position
+	end
 	local duration = Config.BlobLife.FlightDuration
-	local arcHeight = math.clamp((target.Position - start).Magnitude * 0.25, 2, 12)
+	local arcHeight = math.clamp((destination() - start).Magnitude * 0.25, 2, 12)
 	local elapsed = 0
 	food:PivotTo(CFrame.new(start))
 	food.Parent = workspace
 	while elapsed < duration and target:IsDescendantOf(workspace) do
 		local progress = elapsed / duration
-		local position = start:Lerp(target.Position, progress)
+		local position = start:Lerp(destination(), progress)
 			+ Vector3.yAxis * (4 * arcHeight * progress * (1 - progress))
 		food:PivotTo(CFrame.new(position) * CFrame.Angles(0, progress * 9, 0))
+		if onStep then
+			onStep(position, progress)
+		end
 		elapsed += RunService.RenderStepped:Wait()
 	end
 	food:Destroy()
