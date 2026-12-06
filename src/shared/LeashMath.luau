@@ -47,6 +47,21 @@ function LeashMath.followTarget(
 		+ Vector3.new(0, floatOffset, 0)
 end
 
+-- When the server clears the pile, leave the target to the normal follow/orbit behavior.
+function LeashMath.pileTarget(
+	pile: Vector3?,
+	index: number,
+	count: number,
+	radius: number,
+	offsetY: number
+): Vector3?
+	if not pile then
+		return nil
+	end
+	local angle = index * 2 * math.pi / count
+	return pile + Vector3.new(math.cos(angle) * radius, offsetY, math.sin(angle) * radius)
+end
+
 -- Height added on top of the smoothed spot: hops while the owner walks, a gentle float at rest.
 function LeashMath.lift(
 	t: number,

@@ -30,6 +30,7 @@ type PetState = {
 	playAt: number?, -- os.clock() when the move started, nil = not playing
 }
 
+local pileMotion = Config.SnackPiles
 local looks = Config.LeashLooks :: { [string]: Look }
 -- Weak keys: a destroyed pet part drops its state without any bookkeeping.
 local states = setmetatable({}, { __mode = "k" }) :: { [Part]: PetState }
@@ -213,6 +214,8 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 			continue
 		end
 		local root = rootOf(player)
+		local pile = player:GetAttribute("SnackPileTarget")
+		local targetPile = if typeof(pile) == "Vector3" then pile else nil
 		local home = root == nil
 			or LeashMath.shouldOrbit(
 				root.Position,
@@ -223,7 +226,7 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 				Config.LeashOrbitHysteresisStuds
 			)
 		atHome[player] = home
-		local anchor = if root and not home then anchorFor(player, root) else nil
+		local anchor = if root and not home and not targetPile then anchorFor(player, root) else nil
 		-- Idle (#361): owner stopped for LeashIdleFaceSeconds = pets face them and hop.
 		local ownerSpeed = 0
 		if root then
@@ -261,7 +264,7 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 			local leashOn = player:GetAttribute("LeashOff") ~= true
 			setShown(state, anchor ~= nil and leashOn and not far, not far)
 			-- FoodFx reads this to skip throw visuals while the pet is out walking.
-			local leashed = anchor ~= nil
+			local leashed = anchor ~= nil or targetPile ~= nil
 			if baby:GetAttribute("Leashed") ~= leashed then
 				baby:SetAttribute("Leashed", leashed)
 			end
@@ -277,7 +280,22 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 			local lift = 0
 			local face: Vector3? = nil
 			local following = root ~= nil and not home
-			if root and following then
+			local attackTarget = LeashMath.pileTarget(
+				targetPile,
+				index,
+				count,
+				pileMotion.AttackRadius,
+				pileMotion.AttackOffsetY
+			)
+			if attackTarget then
+				target = attackTarget
+				face = targetPile
+				following = true
+				if not PopImpact.ReducedMotion() then
+					lift = math.abs(math.sin(now * pileMotion.AttackHopSpeed + index))
+						* pileMotion.AttackHopHeight
+				end
+			elseif root and following then
 				target = LeashMath.followTarget(
 					root.Position,
 					root.CFrame.LookVector,
