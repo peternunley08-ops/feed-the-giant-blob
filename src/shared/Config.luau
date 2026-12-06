@@ -2323,6 +2323,8 @@ local Config = {
 		ArchRing = 100, -- spoke gate distance from the center; at r 80 the posts would hit Squish Park
 		ArchHalfWidth = 10.5, -- post offset from the centerline; the winter candy-cane lamps sit at 8.5
 		ArchHeight = 12,
+		ArchDecorClear = 8, -- winter prop footprint plus gate-post radius
+		PlotDecorClear = 38, -- includes the outer pergola posts and prop footprint
 		RuneRingRadius = 32, -- gold inlay band on the plaza floor (r 36), just inside the leaderboards
 		-- Plot compounds: kept out of the drop apron (DropMath: up to ApronOuter from BlobAnchor,
 		-- +-ApronHalfAngle around the outward direction), where off-pad drops sit on the ground.
