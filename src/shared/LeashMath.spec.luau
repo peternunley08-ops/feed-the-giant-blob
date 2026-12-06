@@ -80,6 +80,17 @@ return function()
 	local p2 = LeashMath.orbitOffset(0, 2, 2, size)
 	assert(near(p1.X, -p2.X) and near(p1.Z, -p2.Z), "two pets should sit opposite each other")
 
+	local pile = Vector3.new(10, 2, -20)
+	local attackA = LeashMath.pileTarget(pile, 1, 2, 3, 0.5)
+	local attackB = LeashMath.pileTarget(pile, 2, 2, 3, 0.5)
+	assert(attackA and attackB, "an active pile supplies movement targets")
+	assert(near(attackA.Y, 2.5) and near(attackB.Y, 2.5), "attackers stay above the pile base")
+	assert(near((attackA - attackB).Magnitude, 6), "two attackers stand on opposite sides")
+	assert(
+		LeashMath.pileTarget(nil, 1, 2, 3, 0.5) == nil,
+		"clearing the pile restores normal movement"
+	)
+
 	-- Home/away: inside the limit orbits, outside follows, hysteresis keeps it from flickering.
 	local body = Vector3.new(0, 10, 0)
 	assert(LeashMath.shouldOrbit(Vector3.new(7, 3, 0), body, 5, 8, false, 4), "within 8 studs")

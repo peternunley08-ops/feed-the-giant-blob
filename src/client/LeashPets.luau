@@ -280,14 +280,15 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 			local lift = 0
 			local face: Vector3? = nil
 			local following = root ~= nil and not home
-			if targetPile then
-				local angle = index * 2 * math.pi / count
-				target = targetPile
-					+ Vector3.new(
-						math.cos(angle) * pileMotion.AttackRadius,
-						pileMotion.AttackOffsetY,
-						math.sin(angle) * pileMotion.AttackRadius
-					)
+			local attackTarget = LeashMath.pileTarget(
+				targetPile,
+				index,
+				count,
+				pileMotion.AttackRadius,
+				pileMotion.AttackOffsetY
+			)
+			if attackTarget then
+				target = attackTarget
 				face = targetPile
 				following = true
 				if not PopImpact.ReducedMotion() then
