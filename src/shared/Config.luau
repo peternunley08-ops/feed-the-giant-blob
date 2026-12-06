@@ -2323,7 +2323,8 @@ local Config = {
 		ArchRing = 100, -- spoke gate distance from the center; at r 80 the posts would hit Squish Park
 		ArchHalfWidth = 10.5, -- post offset from the centerline; the winter candy-cane lamps sit at 8.5
 		ArchHeight = 12,
-		PlazaStepRadii = table.freeze({ 46, 43 }), -- low stone steps outside the plaza ring (r 40)
+		ArchDecorClear = 8, -- winter prop footprint plus gate-post radius
+		PlotDecorClear = 38, -- includes the outer pergola posts and prop footprint
 		RuneRingRadius = 32, -- gold inlay band on the plaza floor (r 36), just inside the leaderboards
 		-- Plot compounds: kept out of the drop apron (DropMath: up to ApronOuter from BlobAnchor,
 		-- +-ApronHalfAngle around the outward direction), where off-pad drops sit on the ground.
@@ -2332,9 +2333,9 @@ local Config = {
 		PopPipeSide = 4, -- brass pressure pipes either side of the POP button
 		SpawnPropsBehind = 8, -- spawn crates and lantern sit this far behind PlotSpawn (outward)
 		SpawnCrateSide = 4.5,
-		-- Cliff rim: terraced cliffs just outside the 560-stud ground (and its invisible edge wall),
+		-- Cliff rim: terraced cliffs meet the edge of the 560-stud ground,
 		-- inside the r 420 winter mountains, so the horizon has depth all year.
-		RimInner = 300, -- cliff inner face, studs from the center along each map axis
+		RimInner = 279.9, -- just inside the 280-stud ground edge
 		RimSpan = 330, -- cliffs run this far either side along each edge (covers the corners)
 		RimCliffsPerSide = 8,
 		RimHeightMin = 30, -- cliff top above the ground (y 0); winter drifts reach 22
@@ -2345,6 +2346,7 @@ local Config = {
 		RimSeed = 3940,
 		-- District squares: a cobble square and lantern posts around each MapRegions landmark, kept
 		-- inside its DecorMargin so the winter decor fill already leaves the spot clear.
+		DistrictCurbWidth = 0.8,
 		DistrictPaveMargin = 3.5, -- cobble square radius past the landmark Radius (Goo Fountain is 40 from Flower Valley)
 		DistrictPostMargin = 4, -- lantern posts sit this far past the landmark Radius
 		DistrictPosts = 4,

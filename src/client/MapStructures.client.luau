@@ -18,7 +18,6 @@ local Cobble, Wood, Concrete =
 	Enum.Material.Cobblestone, Enum.Material.WoodPlanks, Enum.Material.Concrete
 
 local STONE_LIGHT = Color3.fromRGB(234, 229, 220)
-local STONE_MID = Color3.fromRGB(186, 180, 174)
 local STONE_DARK = Color3.fromRGB(118, 114, 122)
 local MARBLE = Color3.fromRGB(252, 246, 234)
 local BRASS = Color3.fromRGB(236, 186, 74)
@@ -31,12 +30,9 @@ local SPOKE_START, SPOKE_LENGTH = 34, 86 -- Map.Paths run from r 34 to r 120
 
 type Builder = BlobmasParts.Builder
 
--- Blob Plaza: two low stone steps outside the coral ring and a gold rune band in the floor.
+-- Blob Plaza: the physical steps live in Map.Plaza. Add the gold floor inlay here.
 local function plaza(b: Builder)
 	local base = CFrame.identity
-	local outer, inner = cfg.PlazaStepRadii[1], cfg.PlazaStepRadii[2]
-	b.disc(base, 0, 0.3, outer * 2, STONE_MID, Cobble)
-	b.disc(base, 0, 0.6, inner * 2, STONE_LIGHT, Cobble)
 	local r = cfg.RuneRingRadius
 	b.disc(base, PLAZA_FLOOR_TOP, 0.1, (r + 0.6) * 2, BRASS, Enum.Material.Neon)
 	b.disc(base, PLAZA_FLOOR_TOP, 0.12, (r - 0.6) * 2, MARBLE, Enum.Material.Marble)
@@ -199,7 +195,7 @@ end
 local function districtSquare(b: Builder, region: MapRegionsMath.Region)
 	local base = MapRegionsMath.baseCFrame(region)
 	local r = region.Radius + cfg.DistrictPaveMargin
-	b.disc(base, 0, 0.06, r * 2 + 1.6, STONE_DARK, Concrete) -- 0.02 over the region tint (0.04), 0.03 under the cobble
+	b.disc(base, 0, 0.06, (r + cfg.DistrictCurbWidth) * 2, STONE_DARK, Concrete) -- 0.02 over the region tint (0.04), 0.03 under the cobble
 	b.disc(base, 0.03, 0.06, r * 2, STONE_LIGHT, Cobble)
 	for _, post in MapStructuresLayout.districtPosts(region) do
 		lanternPost(b, post, cfg.DistrictPostHeight)
