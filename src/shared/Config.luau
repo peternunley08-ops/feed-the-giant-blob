@@ -1308,7 +1308,7 @@ local Config = {
 	Tutorial = table.freeze({
 		RefreshSeconds = 0.1,
 		BeamWidth = 0.8,
-		HintHeightPx = 56, -- >= 44 px tall so 16 px+ hint text fits cleanly on small phones
+		HintHeightPx = 64, -- room for the feed action and the POP payoff on small phones
 		HintMinTextPx = 16,
 		HintMaxTextPx = 22,
 		ChipWidthPx = 64,
@@ -1319,10 +1319,8 @@ local Config = {
 		BubbleMaxWidthPx = 156,
 		BubbleBobPx = 5,
 		BubbleBobSeconds = 0.55,
-		SignForwardStuds = 10, -- from PlotSpawn toward the blob
-		SignSideStuds = 10, -- opposite side from PlotSign
-		SignHeight = 5.5,
-		SignSize = Vector3.new(8, 5, 0.35),
+		FeedTargetSize = Vector2.new(104, 32),
+		FeedTargetOffset = Vector3.new(0, 4.5, 0),
 	}),
 
 	-- Inviter thank-you (issue #150): coins when a referred friend gets their first POP.
@@ -1374,7 +1372,7 @@ local Config = {
 		StartupGatherSeconds = 1,
 		Priority = {
 			Welcome = 0, -- the Welcome card (with the update notes) always goes first
-			PickBlob = 1, -- first join only, right after Welcome
+			PickBlob = 1, -- first join only, after the first POP tutorial
 			WelcomeBack = 2,
 			DailyGift = 3,
 			Invite = 4,
@@ -1382,7 +1380,6 @@ local Config = {
 		-- These cards open even while the first-POP tutorial holds the others back.
 		SkipsTutorialWait = {
 			Welcome = true,
-			PickBlob = true,
 		},
 		-- A card still waiting after this long is dropped (the moment has passed).
 		StaleSeconds = {
