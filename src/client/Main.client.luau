@@ -62,15 +62,17 @@ local function faceBlobOnSpawn(character: Model)
 		end
 		local blob, plotSpawn = PlotSigns.FindOwnPlot(player.UserId)
 		if blob and plotSpawn then
-			local offset = root.Position - plotSpawn.Position
+			local towardBlob = blob:GetPivot().Position - plotSpawn.Position
+			local look = Vector3.new(towardBlob.X, 0, towardBlob.Z).Unit
+			local firstPlay = player:GetAttribute("TutorialDone") == false
+			local spawnAdvance = if firstPlay then Config.Tutorial.SpawnAdvance else 0
+			local offset = root.Position - (plotSpawn.Position + look * spawnAdvance)
 			if Vector3.new(offset.X, 0, offset.Z).Magnitude < 10 then
-				local target = blob:GetPivot().Position
-				local toBlob = target - root.Position
-				local look = Vector3.new(toBlob.X, 0, toBlob.Z).Unit
 				local cameraPosition = root.Position - look * 16 + Vector3.yAxis * 7
 				local camera = workspace.CurrentCamera
 				if camera and camera.CameraType == Enum.CameraType.Custom then
-					local focus = root.Position + Vector3.yAxis * 2
+					local focusHeight = if firstPlay then Config.Tutorial.SpawnFocusHeight else 2
+					local focus = root.Position + Vector3.yAxis * focusHeight
 					camera.CFrame = CFrame.lookAt(cameraPosition, focus)
 					camera.Focus = CFrame.new(focus)
 				end

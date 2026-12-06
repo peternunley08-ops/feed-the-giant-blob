@@ -1320,7 +1320,10 @@ local Config = {
 		BubbleBobPx = 5,
 		BubbleBobSeconds = 0.55,
 		FeedTargetSize = Vector2.new(104, 32),
-		FeedTargetOffset = Vector3.new(0, 4.5, 0),
+		FeedTargetOffset = Vector3.new(0, -2, 0), -- below the face, clear of the top HUD
+		FeedTargetMaxDistance = 85, -- counts the camera's distance as well as the player's
+		SpawnAdvance = 18, -- toward the blob, ahead of the lantern behind PlotSpawn
+		SpawnFocusHeight = 4, -- keep the blob below the banner stack in the opening view
 	}),
 
 	-- Inviter thank-you (issue #150): coins when a referred friend gets their first POP.

@@ -478,6 +478,9 @@ local function spawnBlob(player: Player, template: Model, previousPlot: Plot?)
 			return
 		end
 		local ground = plot.spawn.Position + Vector3.yAxis * (plot.spawn.Size.Y / 2)
+		if not data.TutorialDone then
+			ground -= facing * Config.Tutorial.SpawnAdvance
+		end
 		local destination = Blobs.StandAt(character, ground, -facing)
 		task.defer(function()
 			if player.Character == character and blobs[player] == blob then

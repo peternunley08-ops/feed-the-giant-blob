@@ -12,7 +12,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local FeedMath = require(ReplicatedStorage.Shared.FeedMath)
 
@@ -278,8 +277,9 @@ local function buildFeedTarget(mouth: BasePart): BillboardGui
 	marker.Name = "FirstFeedTarget"
 	marker.Size = UDim2.fromOffset(guide.FeedTargetSize.X, guide.FeedTargetSize.Y)
 	marker.StudsOffsetWorldSpace = guide.FeedTargetOffset
-	marker.MaxDistance = Config.FeedRange
+	marker.MaxDistance = guide.FeedTargetMaxDistance
 	marker.AlwaysOnTop = true
+	marker.LightInfluence = 0
 	local label = makeText(marker, "Feed me!", 16, 22)
 	label.Size = UDim2.fromScale(1, 1)
 	marker.Parent = mouth
@@ -375,10 +375,7 @@ function Tutorial.Init()
 					then FeedMath.NearBody(root.Position, body, Config.FeedRange)
 					else (root.Position - mouth.Position).Magnitude <= Config.FeedRange
 				if step == "Feed" then
-					local tier = player:GetAttribute("Tier") :: number? or 1
-					local prog =
-						BlobMath.PopLabel(mass, tier, player:GetAttribute("BigBangs") :: number?)
-					setHint(Tutorial.FeedText(inFeedRange, input), prog, true, true)
+					setHint(Tutorial.FeedText(inFeedRange, input), nil, true, true)
 				else
 					setHint(Tutorial.PopText(popPromptInRange(blob, root), input), nil, true)
 				end
