@@ -5,3 +5,4 @@
 sourcemap.json
 assets/Animations/preview/
 *.blend1
+__pycache__/
