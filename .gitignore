@@ -3,3 +3,6 @@
 *.rbxl.lock
 *.rbxlx.lock
 sourcemap.json
+assets/Animations/preview/
+*.blend1
+__pycache__/
