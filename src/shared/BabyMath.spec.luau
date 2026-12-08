@@ -133,7 +133,7 @@ local CASES: { { name: string, run: () -> () } } = {
 			check(BabyMath.SpeciesChance("Rare", 10) == 1, "Rare 10% over 10 species is 1% each")
 			check(BabyMath.SpeciesChance("Nope", 10) == 0, "unknown rarity")
 			local text = BabyMath.OddsLines(BabyMath.FreeOdds())
-			check(text:find("Rare 10% · each baby 1%", 1, true) ~= nil, text)
+			check(text:find("Rare 10% · each Blob 1%", 1, true) ~= nil, text)
 			check(text:find("Mythic", 1, true) == nil, "Mythic is not on the egg card")
 		end,
 	},
