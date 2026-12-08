@@ -321,7 +321,7 @@ local function showTag(owner: Player, baby: Part)
 	text.TextScaled = true
 	text.TextColor3 = Color3.new(1, 1, 1)
 	text.TextStrokeTransparency = 0.3
-	text.Text = ("%s · %s\n%s's baby"):format(
+	text.Text = ("%s · %s\n%s's Blob"):format(
 		tostring(baby:GetAttribute("BabyId")),
 		tostring(baby:GetAttribute("BabyRarity")),
 		owner.DisplayName

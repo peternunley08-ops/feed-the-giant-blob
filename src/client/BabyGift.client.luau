@@ -48,7 +48,7 @@ end
 
 local function newPrompt(pad: BasePart): ProximityPrompt
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Gift a blob baby"
+	prompt.ActionText = "Gift a Blob"
 	prompt.KeyboardKeyCode = Enum.KeyCode.G
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
 	prompt.MaxActivationDistance = settings.PromptDistance
