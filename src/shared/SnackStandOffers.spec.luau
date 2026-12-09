@@ -52,7 +52,12 @@ local function run()
 	eq(Offers.BuyCaption(nil, false), "Buy", "placeholder row caption")
 	eq(Offers.LeftNote(single), "", "unique snack has no note")
 
-	print("SnackStandOffers.spec: 17 passed")
+	assert(Offers.JustBought(7, 1, 7, 3), "new bit in same window is a buy")
+	assert(not Offers.JustBought(7, 3, 7, 3), "same mask is not a buy")
+	assert(not Offers.JustBought(7, 3, 8, 1), "new stock window is not a buy")
+	assert(not Offers.JustBought(nil, nil, 7, 1), "first sync after join is not a buy")
+
+	print("SnackStandOffers.spec: 21 passed")
 end
 
 return run

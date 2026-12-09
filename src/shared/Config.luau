@@ -248,6 +248,18 @@ local Config = {
 			MaxConcurrent = 1,
 			Group = "UI",
 		},
+		-- Snack Stand buy (src/client/SnackStandUI.luau): the Upgrade register, a little higher
+		-- so it reads as a small snack, not a big upgrade. SFXMint swap: office-cash-register-05
+		-- (docs/research/2026-12-09-sfxmint-picks.md).
+		SnackBuy = {
+			Id = 9113728049, -- Cash Register 2
+			Volume = 0.5,
+			PlaybackSpeed = 1.2,
+			Jitter = 0.05,
+			MaxConcurrent = 1,
+			MinInterval = 0.2,
+			Group = "UI",
+		},
 		-- Alternatives: 1837715911 Bouncy Block (sting), 9119447936 Sparkle Bell Wind Chimes 1.
 		Daily = {
 			Id = 9040172794, -- Small Discoveries (sting a)
