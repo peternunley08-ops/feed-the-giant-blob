@@ -57,4 +57,18 @@ function SnackStandOffers.LeftNote(offer: Offer?): string
 	return string.format(" (%d left)", offer.remaining)
 end
 
+-- True when the server's bought mask gained a slot in the same stock window, i.e. this
+-- player just bought a snack. A new window or the first sync after joining is not a buy.
+function SnackStandOffers.JustBought(
+	prevWindow: number?,
+	prevMask: number?,
+	window: number?,
+	mask: number?
+): boolean
+	if prevWindow == nil or prevMask == nil or window == nil or mask == nil then
+		return false
+	end
+	return window == prevWindow and bit32.band(mask, bit32.bnot(prevMask)) ~= 0
+end
+
 return table.freeze(SnackStandOffers)
