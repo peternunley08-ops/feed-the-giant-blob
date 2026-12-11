@@ -13,6 +13,9 @@ Every game = one known genre + one twist + one instantly recognizable hook.
 4. **Never merge your own PR.** Claude Code reviews, the owner playtests, then it merges.
 5. **Explain in plain English** in the PR description: what changed, how to test it in Studio/UEFN.
 
+## Studio vault
+The studio's shared notes live in the `game-studio` repo, which is the owner's Obsidian vault. Before work, read its `STATUS.md`, `PRs/PR board.md` and the `Systems/` note for the area you touch. After work, update the PR's note, the board row, any `Systems/` note you learned something for, `DECISIONS.md`, and `Daily/YYYY-MM-DD.md` there (draft PR in `game-studio`). Rules: `Systems/Vault guide.md` in that repo.
+
 ## Lean code (Ponytail ruleset, MIT, (c) 2026 DietrichGebert, github.com/DietrichGebert/ponytail)
 Write the smallest complete change. Before writing, read the code it touches and list every place it must reach (callers, config, specs). Then take the first option that fully works:
 1. Does it need to exist? Skip features nobody asked for; name them in one line.
