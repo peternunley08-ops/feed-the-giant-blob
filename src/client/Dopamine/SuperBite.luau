@@ -5,6 +5,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local FloatLabel = require(script.Parent.FloatLabel)
 local SoundFx = require(script.Parent.Parent.SoundFx)
 local PopImpact = require(script.Parent.PopImpact)
+local CameraFx = require(script.Parent.CameraFx)
 local Settings = Config.Dopamine
 local SuperBite = {}
 
@@ -50,6 +51,7 @@ function SuperBite.Play(position: Vector3)
 		Settings.CritColor
 	)
 	SoundFx.Play("TierSparkle", position, nil, Settings.CritPitch)
+	CameraFx.Add(Config.CameraFx.Crit)
 end
 
 return table.freeze(SuperBite)

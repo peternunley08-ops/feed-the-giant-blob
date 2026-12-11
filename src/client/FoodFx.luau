@@ -9,11 +9,14 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local ThrowArc = require(ReplicatedStorage.Shared.ThrowArc)
 
 local BlobLife = require(script.Parent.BlobLife)
 local SoundFx = require(script.Parent.SoundFx)
 local FloatLabel = require(script.Parent.Dopamine.FloatLabel)
 local SuperBite = require(script.Parent.Dopamine.SuperBite)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
+local CameraFx = require(script.Parent.Dopamine.CameraFx)
 
 local FoodFx = {}
 -- Candy-bright procedural snacks, about 1 stud across at scale 1. Each is built once,
@@ -240,6 +243,10 @@ local builders: { [string]: { trail: Color3, build: Build } } = {
 }
 
 local templates: { [string]: Model } = {}
+local Juice = Config.ThrowJuice
+-- Spare food models per food id (overhaul 1.1): a throw reuses one instead of Clone + Destroy.
+local pools: { [string]: { Model } } = {}
+local lastComboHits = 0 -- this player's combo count at their previous landed bite
 
 local function makeVisual(part: Part)
 	part.Anchored = true
@@ -303,6 +310,42 @@ local function foodTemplate(foodId: string): Model?
 	return model
 end
 
+local function acquire(foodId: string, template: Model): Model
+	local pool = pools[foodId]
+	local food = pool and table.remove(pool)
+	return food or template:Clone()
+end
+
+local function release(foodId: string, food: Model)
+	food.Parent = nil
+	food:ScaleTo(1)
+	for _, item in food:GetDescendants() do
+		if item:IsA("Trail") then
+			item:Clear() -- no streak from the last landing spot on the next throw
+		end
+	end
+	local pool = pools[foodId]
+	if not pool then
+		pool = {}
+		pools[foodId] = pool
+	end
+	if #pool < Juice.PoolPerFood then
+		table.insert(pool, food)
+	else
+		food:Destroy()
+	end
+end
+
+-- Launch pop and swallow shrink on top of the throw's own size. Skipped mid-flight (scale 1)
+-- so ScaleTo only runs for the few frames at each end.
+local function applyScale(food: Model, base: number, t: number, reduced: boolean)
+	local factor = if reduced then 1 else ThrowArc.Scale(t, Juice)
+	local wanted = base * factor
+	if math.abs(food:GetScale() - wanted) > 1e-3 then
+		food:ScaleTo(wanted)
+	end
+end
+
 function FoodFx.FindBlob(ownerId: number): (Model?, BasePart?)
 	local map = workspace:FindFirstChild("Map")
 	for _, plot in CollectionService:GetTagged("Plot") do
@@ -328,24 +371,25 @@ function FoodFx.FlyTo(hand: BasePart, foodId: string, target: BasePart, scale: n
 	if not template then
 		return false
 	end
-	local food = template:Clone()
-	if scale ~= 1 then
-		food:ScaleTo(scale)
-	end
+	local food = acquire(foodId, template)
+	local reduced = PopImpact.ReducedMotion()
+	local ease = if reduced then 1 else Juice.Ease
 	local start = hand.Position
 	local duration = Config.BlobLife.FlightDuration
 	local arcHeight = math.clamp((target.Position - start).Magnitude * 0.25, 2, 12)
 	local elapsed = 0
+	applyScale(food, scale, 0, reduced)
 	food:PivotTo(CFrame.new(start))
 	food.Parent = workspace
 	while elapsed < duration and target:IsDescendantOf(workspace) do
-		local progress = elapsed / duration
-		local position = start:Lerp(target.Position, progress)
-			+ Vector3.yAxis * (4 * arcHeight * progress * (1 - progress))
+		local t = elapsed / duration
+		local progress = ThrowArc.Progress(t, ease)
+		local position = ThrowArc.Position(start, target.Position, arcHeight, progress)
+		applyScale(food, scale, t, reduced)
 		food:PivotTo(CFrame.new(position) * CFrame.Angles(0, progress * 9, 0))
 		elapsed += RunService.RenderStepped:Wait()
 	end
-	food:Destroy()
+	release(foodId, food)
 	return target:IsDescendantOf(workspace)
 end
 
@@ -423,7 +467,7 @@ function FoodFx.Init()
 			SoundFx.PlayIfQuiet("Throw", math.min(Config.BlobLife.FlightDuration, cooldown * 0.8))
 		end
 
-		local food = template:Clone()
+		local food = acquire(foodId, template)
 		local root = food.PrimaryPart :: Part
 		local scale = if babyId ~= nil then 0.45 else 1
 		local blobScale = blob:GetAttribute("Scale")
@@ -436,9 +480,9 @@ function FoodFx.Init()
 				scale *= Config.SnackStormMassMultiplier
 			end
 		end
-		if scale ~= 1 then
-			food:ScaleTo(scale)
-		end
+		local reduced = PopImpact.ReducedMotion()
+		local ease = if reduced then 1 else Juice.Ease
+		applyScale(food, scale, 0, reduced)
 		local start = hand.Position
 		local height: number? = nil
 		local elapsed = 0
@@ -449,9 +493,10 @@ function FoodFx.Init()
 			local mouthPosition = BlobLife.MouthPosition(blob, mouth)
 			local arcHeight = height or math.clamp((mouthPosition - start).Magnitude * 0.25, 2, 12)
 			height = arcHeight
-			local progress = elapsed / duration
-			local position = start:Lerp(mouthPosition, progress)
-				+ Vector3.yAxis * (4 * arcHeight * progress * (1 - progress))
+			local t = elapsed / duration
+			local progress = ThrowArc.Progress(t, ease)
+			local position = ThrowArc.Position(start, mouthPosition, arcHeight, progress)
+			applyScale(food, scale, t, reduced)
 			-- A gentle tumble: mostly a spin, with a small wobble.
 			food:PivotTo(
 				CFrame.new(position)
@@ -478,9 +523,12 @@ function FoodFx.Init()
 				if ownBite.crit then
 					SuperBite.Play(position)
 				end
+				-- Auto-throws report 0 hits; that resets the count instead of firing a kick.
+				CameraFx.Combo(lastComboHits, ownBite.hits)
+				lastComboHits = ownBite.hits
 			end
 		end
-		food:Destroy()
+		release(foodId, food)
 	end)
 end
 

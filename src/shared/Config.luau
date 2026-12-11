@@ -3463,6 +3463,35 @@ local Config = {
 		-- ButtonY is taken by BabyGift's ProximityPrompt; ButtonR1 is free with Backpack hidden.
 		GamepadToggleKey = Enum.KeyCode.ButtonR1,
 	}),
+	-- Game feel overhaul (Dec 2026). Every effect here is skipped or softened under Reduced Motion.
+	-- Throw flight shape (client/FoodFx.luau via shared/ThrowArc.luau).
+	ThrowJuice = table.freeze({
+		Ease = 1.35, -- progress power: slower out of the hand, fast into the mouth (1 = linear)
+		LaunchShare = 0.18, -- share of the flight spent popping out of the hand
+		LaunchFrom = 0.55,
+		LaunchOvershoot = 1.15,
+		SwallowShare = 0.14, -- share of the flight spent shrinking into the mouth
+		SwallowTo = 0.6,
+		PoolPerFood = 6, -- spare models kept per food id instead of Clone + Destroy
+	}),
+	-- Trauma camera shake (client/Dopamine/CameraFx.luau, shared/TraumaMath.luau).
+	-- Shake = trauma^2, so small hits stay subtle and stacked hits grow fast.
+	CameraFx = table.freeze({
+		MaxAngleDeg = 2.2, -- roll/pitch/yaw at trauma 1
+		MaxOffsetStuds = 0.35,
+		Frequency = 18, -- noise speed
+		DecayPerSecond = 1.6, -- trauma lost per second
+		Crit = 0.32, -- Super Bite
+		Combo = table.freeze({ [10] = 0.22, [25] = 0.34, [50] = 0.5 }), -- combo milestones
+		Pop = 0.6,
+	}),
+	-- Menu and button motion (client/UiStyle.luau).
+	UiMotion = table.freeze({
+		HoverScale = 1.05,
+		HoverSeconds = 0.1,
+		PanelPopFrom = 0.9, -- scale a registered panel opens from
+		PanelPopSeconds = 0.2,
+	}),
 }
 
 for _, food in Config.Foods do
