@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "roblox-datastore-safety": {
+      "commit": "43ba05dbad93e9ff4e4b06633d10260ca59f0602",
+      "computedHash": "59de3575675406e1890fd6576fdf870fcbb3c39ca349459c5c8416725ac8f2e7",
+      "skillPath": "skills/roblox-datastore-safety/SKILL.md",
+      "source": "lihfolk-cy/v2-vault",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
