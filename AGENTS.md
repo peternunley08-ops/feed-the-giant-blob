@@ -48,3 +48,15 @@ Write the smallest complete change. Before writing, read the code it touches and
 - Paid random rewards must display odds.
 - No links or instructions sending players off-platform. Never ask players for personal info.
 - Keep it all-ages: no gore, no gambling themes, no adult jokes.
+
+## Codex (cloud tasks)
+Codex reads this file automatically. These rules add to everything above.
+- **Environment.** rojo, StyLua and selene are preinstalled. Do not run `rokit install`. api.github.com is unreachable from Codex cloud, so don't call `gh`; the owner opens the PR from the task.
+- **Before the PR.** `stylua --check src` and `selene src` pass. New pure logic lives in a `src/shared/*Math.luau` module with a `*.spec.luau` next to it.
+- **Config.** Add new tunables as one new `table.freeze` block appended at the end of `src/shared/Config.luau`, named after the task. Don't edit other blocks unless the task lists them; open PRs edit Config constantly and appending keeps merges clean.
+- **Asset ids.** Animation, texture, sound and icon ids come from Config. `0` means "not uploaded yet" and the game must behave exactly as before with `0`. Only the owner uploads assets.
+- **Cosmetic effects** respect Reduced Motion (`PopImpact.ReducedMotion()`) and get cheaper at low graphics quality.
+- **Open PRs.** Before editing a file, check whether an open PR also edits it. If one does, say so in the PR and keep your diff small there.
+- **PR description sections:** What changed / How to test in Studio (numbered clicks) / Specs / Vault note (up to 6 lines for the `game-studio` Systems note) / Skipped or not checked.
+- **Never** publish the place, spend Robux, or add paid assets, plugins or API keys.
+- Prompt pack: `game-studio/docs/plans/2026-12-14-codex-prompt-pack.md`.

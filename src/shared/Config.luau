@@ -3463,6 +3463,34 @@ local Config = {
 		-- ButtonY is taken by BabyGift's ProximityPrompt; ButtonR1 is free with Backpack hidden.
 		GamepadToggleKey = Enum.KeyCode.ButtonR1,
 	}),
+	-- Skinned rig clips (Blender pipeline, PR #416). Uploaded by the owner from Roblox Studio on
+	-- Dec 13 2026; the rigs themselves are assets/Rigs/*.rbxm (ReplicatedStorage.Assets.Rigs).
+	-- 0 = not uploaded: callers fall back to the procedural BabyAnims / BlobLife motion.
+	Animations = table.freeze({
+		Blob = table.freeze({
+			Idle = 84636956016877, -- 2.0 s loop
+			Gulp = 71509679741617,
+			MegaPop = 85237703367349,
+			TierUp = 126369646880590,
+		}),
+		-- Keys match the signature moves in shared/BabyAnims.luau, plus Hatch.
+		Baby = table.freeze({
+			Hatch = 77737113325972, -- 2.0 s, egg rocks, shell pops, baby lands
+			Wobble = 95888726215382,
+			Squash = 132965489139549,
+			Spin = 127153356852617,
+			Roll = 72483402515126,
+			Pop = 91715123262681,
+			Shake = 75462429870923,
+			Jiggle = 105150852415178,
+			Hop = 72630621341357,
+			Float = 115491681695234,
+			Tumble = 137681435560951,
+			Stretch = 103402352825466,
+			Pulse = 72698196872714,
+		}),
+		FadeSeconds = 0.15,
+	}),
 	-- The button is 12 studs from the blob. Cover the spawn-facing side too.
 	PopReach = table.freeze({
 		PromptRange = 28,
