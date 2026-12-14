@@ -1,0 +1,111 @@
+--!strict
+-- Run from the repository root with Lune.
+local datetime = require("@lune/datetime")
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+
+-- Only reviewed engine dependencies belong here. Unexpected errors always fail.
+local studioOnly = {
+	["GloopSquad.spec"] = "HttpService:JSONDecode",
+}
+
+-- These specs test ranges and repeatability, not Roblox's exact random sequence.
+local function seededRandom(seed: number)
+	local state = seed % 2147483646 + 1
+	local function draw()
+		state = state * 16807 % 2147483647
+		return state / 2147483647
+	end
+	return {
+		NextNumber = function(_, low, high)
+			return (low or 0) + draw() * ((high or 1) - (low or 0))
+		end,
+		NextInteger = function(_, low, high)
+			return low + math.floor(draw() * (high - low + 1))
+		end,
+	}
+end
+
+local function fromUniversalTime(year, month, day, hour, minute, second)
+	local date = datetime.fromUniversalTime({
+		year = year,
+		month = month,
+		day = day,
+		hour = hour or 0,
+		minute = minute or 0,
+		second = second or 0,
+	})
+	return { UnixTimestamp = date.unixTimestamp }
+end
+
+local root = "src/shared/"
+local shared = {}
+local specs = {}
+for _, file in fs.readDir(root) do
+	local name = file:match("^(.*)%.luau$")
+	if name then
+		shared[name] = name
+		if name:match("%.spec$") then
+			table.insert(specs, name)
+		end
+	end
+end
+assert(#specs > 0, "No shared specs found")
+table.sort(specs)
+
+-- Mirror require(script.Parent.Name), caching modules separately for each spec.
+local function runSpec(name: string)
+	local cache = {}
+	local function loadModule(id: string)
+		assert(shared[id], "Unknown shared module in " .. name)
+		if cache[id] == nil then
+			local path = root .. id .. ".luau"
+			local env = table.clone(roblox)
+			env.script = { Parent = shared }
+			env.require = loadModule
+			env.Random = { new = seededRandom }
+			env.DateTime = { fromUniversalTime = fromUniversalTime }
+			local chunk = luau.load(fs.readFile(path), { debugName = path, environment = env })
+			cache[id] = chunk()
+		end
+		return cache[id]
+	end
+
+	local spec = loadModule(name)
+	if type(spec) == "function" then
+		assert(spec() ~= false, "Spec returned false")
+	else
+		-- A few older suites run at require time and return true or a test count.
+		assert(spec == true or (type(spec) == "number" and spec > 0), "Invalid spec result")
+	end
+end
+
+local rows = { "| Shared spec | Result |", "| --- | --- |" }
+local counts = { PASS = 0, FAIL = 0, SKIP = 0 }
+for _, name in specs do
+	local reason = studioOnly[name]
+	local result = "SKIP"
+	if not reason then
+		local ok, err = pcall(runSpec, name)
+		result = if ok then "PASS" else "FAIL"
+		if not ok then
+			warn(name, err)
+		end
+	end
+	counts[result] += 1
+	table.insert(
+		rows,
+		("| %s | %s |"):format(name, result .. (if reason then " - " .. reason else ""))
+	)
+end
+local report = table.concat(rows, "\n")
+	.. ("\n\nPASS %d / FAIL %d / SKIP %d\n"):format(counts.PASS, counts.FAIL, counts.SKIP)
+print(report)
+if process.env.GITHUB_STEP_SUMMARY then
+	fs.writeFile(process.env.GITHUB_STEP_SUMMARY, report)
+end
+if counts.FAIL > 0 or counts.PASS == 0 then
+	process.exit(1)
+end

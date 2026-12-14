@@ -3499,6 +3499,13 @@ local Config = {
 		Window = 0.22, -- seconds of gold per sweep (about a quarter of the rail)
 		BonusCoins = 2,
 	}),
+	-- The button is 12 studs from the blob. Cover the spawn-facing side too.
+	PopReach = table.freeze({
+		PromptRange = 28,
+		ButtonRange = 10,
+		BlobRange = 16,
+		MinFacingDot = 0.5,
+	}),
 }
 
 for _, food in Config.Foods do
