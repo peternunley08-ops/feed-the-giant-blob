@@ -90,12 +90,20 @@ return function()
 		assert(cf.Position.X < 276, "spawn prop off the map")
 	end
 
-	-- Rim cliffs stay outside the ground (half width 280) on every side, and are seeded.
+	-- Rim cliff faces meet the ground edge on every side, and the cliffs are seeded.
 	local cliffs = MapStructuresLayout.rimCliffs()
 	assert(#cliffs == cfg.RimCliffsPerSide * 4, "cliffs on all four edges")
 	for i, cliff in cliffs do
 		local p = cliff.base.Position
-		assert(math.max(math.abs(p.X), math.abs(p.Z)) >= 282, "cliff " .. i .. " on the map")
+		local outward = p:Dot(cliff.base.LookVector)
+		assert(outward >= 279 and outward <= 280, "cliff " .. i .. " meets the ground edge")
+		local nextCliff = cliffs[i + 1]
+		if nextCliff and i % cfg.RimCliffsPerSide ~= 0 then
+			assert(
+				(nextCliff.base.Position - p).Magnitude < (cliff.width + nextCliff.width) / 2,
+				"cliff faces overlap"
+			)
+		end
 		assert(
 			cliff.base.LookVector:Dot(Vector3.new(p.X, 0, p.Z).Unit) > 0.5,
 			"cliff " .. i .. " faces out"
@@ -123,6 +131,24 @@ return function()
 	for _, region in Config.MapRegions.List do
 		if region.Ring > 0 then
 			local center = MapRegionsMath.center(region)
+			local snowRadius = Config.MapRegions.WinterPatchSize / 2
+			local edge = region.Radius + cfg.DistrictPaveMargin + cfg.DistrictCurbWidth
+			assert(
+				MapStructuresLayout.coversDistrict(
+					region,
+					center + Vector3.xAxis * (edge + snowRadius - 0.1),
+					snowRadius
+				),
+				"overlapping snow patch is excluded"
+			)
+			assert(
+				not MapStructuresLayout.coversDistrict(
+					region,
+					center + Vector3.xAxis * (edge + snowRadius + 0.1),
+					snowRadius
+				),
+				"separate snow patch stays"
+			)
 			assert(
 				region.Radius + cfg.DistrictPaveMargin
 					<= region.Radius + Config.MapRegions.DecorMargin,
