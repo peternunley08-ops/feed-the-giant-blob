@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local DropMath = require(ReplicatedStorage.Shared.DropMath)
 local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local MutationMath = require(ReplicatedStorage.Shared.MutationMath)
+local PopReachMath = require(ReplicatedStorage.Shared.PopReachMath)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local Friends = require(script.Parent.Friends)
 local Babies = require(script.Parent.Babies)
@@ -296,7 +297,12 @@ local function pop(owner: Player, blob: Blob, player: Player)
 		return
 	end
 	if
-		(root.Position - blob.plot.button.Position).Magnitude > blob.prompt.MaxActivationDistance
+		not PopReachMath.canPop(
+			root.Position,
+			root.CFrame.LookVector,
+			blob.plot.anchor.Position,
+			blob.plot.button.Position
+		)
 	then
 		return
 	end
@@ -436,8 +442,7 @@ local function spawnBlob(player: Player, template: Model, previousPlot: Plot?)
 	prompt.ActionText = "POP!"
 	prompt.HoldDuration = Config.PopPromptHoldSeconds
 	prompt.Style = Enum.ProximityPromptStyle.Custom
-	-- The prompt sits on the PopButton beside the blob; the range still reaches the spawn pad.
-	prompt.MaxActivationDistance = Config.PopPromptRange
+	prompt.MaxActivationDistance = Config.PopReach.PromptRange
 	prompt.RequiresLineOfSight = false
 	prompt.Enabled = false
 	prompt.Parent = plot.button
@@ -682,7 +687,7 @@ function Blobs.Init()
 		end
 	end
 
-	-- Same checks as the prompt (ready, owner, within PopPromptRange of the pad) in pop().
+	-- The HUD and prompt share ownership, readiness, reach and facing checks.
 	RemoteGuard.On(RemoteNames.PopNow, 2, function(...: any): boolean
 		return select("#", ...) == 0
 	end, function(player: Player)
