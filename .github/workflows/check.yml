@@ -1,0 +1,60 @@
+name: Game checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get pinned Linux tools
+        shell: python
+        run: |
+          import hashlib, io, os, pathlib, subprocess, tomllib, zipfile
+
+          tools = tomllib.loads(pathlib.Path("rokit.toml").read_text())["tools"]
+          tools["lune"] = "lune-org/lune@0.11.2"
+          folder = pathlib.Path(os.environ["RUNNER_TEMP"]) / "game-tools"
+          folder.mkdir(exist_ok=True)
+
+          def install(key, asset, digest):
+              repo, version = tools[key].split("@")
+              tag = version if key == "selene" else "v" + version
+              url = f"https://github.com/{repo}/releases/download/{tag}/{asset.format(version)}"
+              data = subprocess.check_output(["curl", "-fsSL", "--retry", "2", "--max-time", "20", url])
+              if hashlib.sha256(data).hexdigest() != digest:
+                  raise ValueError(f"Check the release checksum for {key} {version}")
+              exe = folder / key.lower()
+              with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                  exe.write_bytes(archive.read(exe.name))
+              exe.chmod(0o755)
+              subprocess.run([exe, "--version"], check=True)
+
+          install("StyLua", "stylua-linux-x86_64.zip", "a485f72bbfa22e4642e77a84b5edc2611a5cab7477b34e2e709dd8f78e919895")
+          install("selene", "selene-{}-linux.zip", "d3773393578580074386e69337d35b7acddfbaa9fc38964c07fa3e28436ade9b")
+          install("rojo", "rojo-{}-linux-x86_64.zip", "00feb4fa0829a1dd72b49df2639da519a352bfe13cadcd83969e2ba2bb5693c4")
+          install("lune", "lune-{}-linux-x86_64.zip", "319d7ffaca3a0c18ce3bea918f05a9c4d92baec66b9dde4b497d528bdead6b7e")
+          with open(os.environ["GITHUB_PATH"], "a") as path:
+              print(folder, file=path)
+
+      - name: Formatting
+        run: stylua --check src scripts/run-pure-specs
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: selene src
+      - name: Build place
+        if: ${{ !cancelled() }}
+        run: rojo build -o /tmp/place.rbxl
+      - name: Shared specs
+        if: ${{ !cancelled() }}
+        run: lune run - < scripts/run-pure-specs
