@@ -3491,6 +3491,14 @@ local Config = {
 		}),
 		FadeSeconds = 0.15,
 	}),
+	-- Berry Bay timing meter (issue #430). After a throw toward your own blob, a cursor sweeps
+	-- a rail for 2 * Period seconds. A manual throw the server receives inside the gold window
+	-- pays BonusCoins extra. The server decides the hit from its own clock (FeedTimingMath).
+	BerryBay = table.freeze({
+		Period = 0.9, -- seconds for one sweep end to end
+		Window = 0.22, -- seconds of gold per sweep (about a quarter of the rail)
+		BonusCoins = 2,
+	}),
 	-- The button is 12 studs from the blob. Cover the spawn-facing side too.
 	PopReach = table.freeze({
 		PromptRange = 28,

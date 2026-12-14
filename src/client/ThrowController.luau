@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local FeedMath = require(ReplicatedStorage.Shared.FeedMath)
+local FeedTimingMath = require(ReplicatedStorage.Shared.FeedTimingMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
 local FoodFx = require(script.Parent.FoodFx)
@@ -24,6 +25,7 @@ local GLOOP = Config.GreatGloop
 local FEEDBACK = Config.ThrowFeedback
 local player = Players.LocalPlayer
 local lastThrow = -math.huge
+local timingUntil = -math.huge
 
 -- Pure throttle check for out-of-range throw feedback (issue #288).
 function ThrowController.ShouldNotifyTooFar(
@@ -68,6 +70,85 @@ local function getArmCooldown(): number?
 	)
 end
 
+-- The meter guides the next few shots. It never sends a time or a hit decision.
+local function addTimingMeter(screen: ScreenGui): (number, boolean) -> ()
+	local timing = Config.BerryBay
+	local rail = Instance.new("Frame")
+	rail.Name = "FeedTiming"
+	rail.AnchorPoint = Vector2.new(0.5, 0)
+	rail.Position = UDim2.new(0.5, 0, 0.5, 51)
+	rail.Size = UDim2.fromOffset(138, 10)
+	rail.BackgroundColor3 = Color3.fromRGB(23, 49, 78)
+	rail.Visible = false
+	rail.Parent = screen
+	UiStyle.Round(rail)
+
+	local gold = Instance.new("Frame")
+	gold.AnchorPoint = Vector2.new(0.5, 0.5)
+	gold.Position = UDim2.fromScale(0.5, 0.5)
+	gold.Size = UDim2.fromScale(timing.Window / timing.Period, 1)
+	gold.BackgroundColor3 = Color3.fromRGB(255, 207, 53)
+	gold.BorderSizePixel = 0
+	gold.Parent = rail
+	UiStyle.Round(gold, 3)
+
+	local dot = Instance.new("Frame")
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Size = UDim2.fromOffset(7, 18)
+	dot.BackgroundColor3 = Color3.new(1, 1, 1)
+	dot.Parent = rail
+	UiStyle.Round(dot)
+	local outline = Instance.new("UIStroke")
+	outline.Color = rail.BackgroundColor3
+	outline.Thickness = 2
+	outline.Parent = dot
+
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Position = UDim2.fromOffset(0, 14)
+	label.Size = UDim2.new(1, 0, 0, 18)
+	label.Font = Enum.Font.GothamBold
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0
+	label.TextSize = 13
+	label.Parent = rail
+
+	local hint = "Gold = +"
+		.. timing.BonusCoins
+		.. (if timing.BonusCoins == 1 then " coin" else " coins")
+	local checkedUntil = -math.huge
+	return function(now: number, ready: boolean)
+		if now > timingUntil or GuiService.MenuIsOpen or timing.BonusCoins <= 0 then
+			if rail.Visible then
+				rail.Visible = false
+			end
+			return
+		end
+		local mass, goal = player:GetAttribute("Mass"), player:GetAttribute("PopMass")
+		if typeof(mass) == "number" and typeof(goal) == "number" and mass >= goal then
+			timingUntil = -math.huge
+			rail.Visible = false
+			return
+		end
+		if not rail.Visible or checkedUntil ~= timingUntil then
+			checkedUntil = timingUntil
+			local ok, quality = pcall(function()
+				local settings = UserSettings():GetService("UserGameSettings") :: UserGameSettings
+				return settings.SavedQualityLevel.Value
+			end)
+			dot.Visible = ok and (quality == 0 or quality >= 3) and not PopImpact.ReducedMotion()
+			rail.Visible = true
+		end
+		local time = workspace:GetServerTimeNow()
+		local perfect = ready and FeedTimingMath.InGold(time)
+		if dot.Visible then
+			dot.Position = UDim2.fromScale(FeedTimingMath.Cursor(time), 0.5)
+		end
+		label.Text = if perfect then "THROW NOW!" else hint
+		label.TextColor3 = if perfect then gold.BackgroundColor3 else Color3.new(1, 1, 1)
+	end
+end
+
 local function addCooldownBar(playerGui: PlayerGui)
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "ThrowCooldown"
@@ -91,9 +172,12 @@ local function addCooldownBar(playerGui: PlayerGui)
 	UiStyle.Round(fill)
 
 	screen.Parent = playerGui
+	local updateTiming = addTimingMeter(screen)
 	RunService.RenderStepped:Connect(function()
 		local cooldown = getArmCooldown() or Config.ArmCooldowns[1]
-		local progress = math.clamp((os.clock() - lastThrow) / cooldown, 0, 1)
+		local now = os.clock()
+		local progress = math.clamp((now - lastThrow) / cooldown, 0, 1)
+		updateTiming(now, progress >= 1)
 		if progress >= 1 then
 			if track.Visible then
 				track.Visible = false
@@ -442,6 +526,11 @@ function ThrowController.Init()
 		local inRange = if ownerId == GLOOP.TargetId or nibbletBody
 			then aim.Magnitude <= range
 			else nearBlob
+		timingUntil = if inRange
+				and ownerId == player.UserId
+				and not nibbletBody
+			then now + 2 * Config.BerryBay.Period
+			else -math.huge
 		if inRange then
 			SoundFx.Play("Throw")
 			guideUntil = 0

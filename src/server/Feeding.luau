@@ -12,6 +12,7 @@ local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Bonuses = require(ReplicatedStorage.Shared.Bonuses)
 local Config = require(ReplicatedStorage.Shared.Config)
 local FeedMath = require(ReplicatedStorage.Shared.FeedMath)
+local FeedTimingMath = require(ReplicatedStorage.Shared.FeedTimingMath)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Blobs = require(script.Parent.Blobs)
@@ -243,6 +244,7 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	end
 
 	-- An uncached lookup can yield, so validate again before committing the throw.
+	local receivedAt = workspace:GetServerTimeNow()
 	local doublePass = PurchaseConfig.Passes.DoubleCoins
 	local doubleCoins = doublePass ~= 0 and Purchases.OwnsPass(player, doublePass)
 	data = PlayerData.Get(player)
@@ -320,13 +322,23 @@ local function throw(player: Player, owner: Player, aim: Vector3?, auto: boolean
 	-- Manual and automatic throws share this per-player throttle, including for visuals.
 	lastThrow[player] =
 		math.max(now, (lastThrow[player] or -math.huge) + Weather.EffectiveCooldown(cooldown))
+	local previousMass = data.Mass
 	Blobs.AddMass(owner, mass)
+	local bonus = FeedTimingMath.Bonus(
+		receivedAt,
+		if isOwner and not auto then player:GetNetworkPing() else 0,
+		isOwner,
+		auto,
+		data.Mass > previousMass
+	)
+	coins += bonus
 	markBlobFed(owner)
 	local credited = PlayerData.AddCash(player, coins)
 	-- Argument four belongs to Baby Helper throws. These are results of this exact bite.
 	foodThrown:FireAllClients(player, owner, food.Id, nil, {
 		hits = if auto then 0 else combo[player],
 		coins = if credited then coins else 0,
+		perfect = credited and bonus > 0,
 		crit = crit,
 	})
 	if not auto then
