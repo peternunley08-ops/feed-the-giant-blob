@@ -366,7 +366,7 @@ end)
 local function watchDeliveries(player: Player)
 	player:GetAttributeChangedSignal("LeashDeliveryId"):Connect(function()
 		for _, baby in visuals[player] or {} do
-			LeashPets.play(baby)
+			LeashPets.play(baby, player == Players.LocalPlayer)
 		end
 	end)
 end

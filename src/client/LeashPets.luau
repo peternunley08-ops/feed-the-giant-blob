@@ -11,6 +11,7 @@ local BabyAnims = require(ReplicatedStorage.Shared.BabyAnims)
 local Config = require(ReplicatedStorage.Shared.Config)
 local LeashMath = require(ReplicatedStorage.Shared.LeashMath)
 local PopImpact = require(script.Parent.Dopamine.PopImpact)
+local RigAnimator = require(script.Parent.RigAnimator)
 
 type Look = {
 	SizeScale: number,
@@ -109,10 +110,17 @@ function LeashPets.dress(baby: Part, rarity: string?, move: string?)
 end
 
 -- Starts the pet's signature move. Reduced Motion players never see it.
-function LeashPets.play(baby: Part)
+function LeashPets.play(baby: Part, delivered: boolean?)
 	local state = states[baby]
 	if state and not PopImpact.ReducedMotion() then
 		state.playAt = os.clock()
+		if delivered and RigAnimator.enabled() then
+			for _, effect in state.fx do
+				if effect:IsA("ParticleEmitter") and effect.Enabled then
+					effect:Emit(math.ceil(effect.Rate * Config.Animations.FadeSeconds))
+				end
+			end
+		end
 	end
 end
 
@@ -205,6 +213,7 @@ end
 -- Call once per frame for every player's pets.
 function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [Player]: BasePart })
 	local now = os.clock()
+	local bounce = visuals[Players.LocalPlayer] ~= nil and RigAnimator.enabled()
 	local camera = workspace.CurrentCamera
 	local cameraPos = if camera then camera.CFrame.Position else nil
 	for player, babies in visuals do
@@ -303,15 +312,37 @@ function LeashPets.step(dt: number, visuals: { [Player]: { Part } }, bodies: { [
 			end
 			local pose: BabyAnims.Pose? = nil
 			local playAt = state.playAt
+			local size = state.baseSize
 			if playAt then
 				local t = (now - playAt) / Config.BabyAnimSeconds
 				if t >= 1 or far then
 					state.playAt = nil
-					baby.Size = state.baseSize
 				else
 					pose = BabyAnims.pose(state.move, t)
-					baby.Size = state.baseSize * Vector3.new(pose.Wide, pose.Tall, pose.Wide)
+					size *= Vector3.new(pose.Wide, pose.Tall, pose.Wide)
 				end
+			end
+			-- Squash at contact and keep the feet planted. The original part carries
+			-- the species markings, outfit, trail, and tap target through every hop.
+			if bounce and player == Players.LocalPlayer and not far then
+				local hop = if pose and state.move == "Hop"
+					then pose.Lift
+					elseif
+						not pose
+						and following
+						and (idle or ownerSpeed > Config.LeashHopMinSpeed)
+					then lift
+					else nil
+				if hop then
+					local contact = 1 - math.clamp(hop / Config.LeashHopHeight, 0, 1)
+					local height = 1 - 0.14 * contact ^ 3
+					local width = 1 / math.sqrt(height)
+					lift -= size.Y * (1 - height) / 2
+					size *= Vector3.new(width, height, width)
+				end
+			end
+			if baby.Size ~= size then
+				baby.Size = size
 			end
 			movePet(baby, state, target, elapsed, following, lift, face, pose)
 		end

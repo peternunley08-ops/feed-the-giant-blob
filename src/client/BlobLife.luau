@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local BlobRigView = require(script.Parent.BlobRigView)
 local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local Pressure = require(script.Parent.Dopamine.Pressure)
 local Juice = Config.Dopamine
@@ -36,6 +37,7 @@ type Rig = {
 	model: Model,
 	owner: Player,
 	visual: Model,
+	skin: BlobRigView.View?,
 	body: BasePart,
 	mouth: Part,
 	mouthOffset: Vector3,
@@ -266,6 +268,9 @@ local function build(model: Model, template: Model, owner: Player, now: number):
 		model = model,
 		owner = owner,
 		visual = visual,
+		skin = if owner == Players.LocalPlayer
+			then BlobRigView.new(model, visual, glow, templateBody.Size.Y)
+			else nil,
 		body = body,
 		mouth = mouth.visual,
 		mouthOffset = mouth.offset,
@@ -324,6 +329,9 @@ local function setVisible(rig: Rig, visible: boolean)
 		return
 	end
 	rig.visible = visible
+	if not visible and rig.skin then
+		rig.skin.pause()
+	end
 	rig.visual.Parent = if visible then workspace else nil
 	for _, piece in rig.pieces do
 		piece.source.LocalTransparencyModifier = if visible then 1 else piece.transparency
@@ -341,6 +349,9 @@ end
 
 local function destroy(model: Model, rig: Rig)
 	setVisible(rig, false)
+	if rig.skin then
+		rig.skin.destroy()
+	end
 	rig.visual:Destroy()
 	rigs[model] = nil
 end
@@ -619,7 +630,7 @@ if RunService:IsStudio() then
 	end
 end
 
-local function render(rig: Rig, now: number, fullness: number)
+local function render(rig: Rig, now: number, fullness: number, flash: Color3?)
 	local elapsed = now - rig.gulpAt
 	-- The bite squash stays under Reduced Motion, as before; only the gulp blend and ripple are gated.
 	local bite = math.clamp(elapsed / Settings.BiteDuration, 0, 1)
@@ -647,6 +658,9 @@ local function render(rig: Rig, now: number, fullness: number)
 	local gaze, open = gazeAt(rig, pose, squeeze, now)
 	local eyes, mouth = expression(rig, now, fullness, open, spring, tier < 1)
 	placePieces(rig, now, pose, squeeze, eyes, gaze, mouth)
+	if rig.skin and rig.visible then
+		rig.skin.render(pose, rig.scale, flash)
+	end
 	updateGlow(rig, fullness, bounce)
 	updateRing(rig, tier)
 end
@@ -696,11 +710,11 @@ local function windUp(rig: Rig, now: number)
 	if rig.tierAt >= rig.windUpStart - POP_WINDOW then
 		rig.tierAt = rig.windUpEnd
 	end
-	render(rig, now, 1 + (PopSettings.WindUpTremor - 1) * alpha)
+	local flash = rig.windUpColor:Lerp(PopSettings.FlashColor, PopSettings.WindUpFlash * eased)
+	render(rig, now, 1 + (PopSettings.WindUpTremor - 1) * alpha, flash)
 	if rig.colorAt >= rig.windUpStart - POP_WINDOW then
 		rig.colorAt = rig.windUpEnd
 	end
-	local flash = rig.windUpColor:Lerp(PopSettings.FlashColor, PopSettings.WindUpFlash * eased)
 	for _, piece in rig.pieces do
 		if piece.kind == "Body" or piece.kind == "Belly" then
 			piece.visual.Color = flash
@@ -775,6 +789,9 @@ local function step(model: Model, rig: Rig, now: number, dt: number, camera: Cam
 	render(rig, now, fullness)
 	setVisible(rig, true)
 	if tierUp then
+		if rig.skin then
+			rig.skin.play("TierUp")
+		end
 		rig.sparkles.Color = ColorSequence.new(Settings.SweepColor, rig.body.Color)
 		emit(
 			rig.sparkles,
@@ -822,6 +839,9 @@ function BlobLife.WindUp(model: Model, seconds: number)
 	rig.windUpEnd = now + seconds
 	rig.windUpScale = if justDropped then math.max(rig.dropScale, rig.scale) else rig.scale
 	rig.windUpColor = if recolored then rig.fromColor else rig.shownColor
+	if rig.skin then
+		rig.skin.play("MegaPop", seconds)
+	end
 end
 
 function BlobLife.Flight(model: Model, food: BasePart, progress: number)
@@ -850,6 +870,9 @@ function BlobLife.Land(model: Model, food: BasePart, arrived: boolean)
 	rig.gulpCarry = rig.gulpRipple
 	rig.gulpSquashCarry = rig.gulpSquash
 	if rig.visible then
+		if rig.skin and not rig.windingUp then
+			rig.skin.play("Gulp")
+		end
 		rig.crumbs.Color = ColorSequence.new(food.Color)
 		emit(
 			rig.crumbs,
