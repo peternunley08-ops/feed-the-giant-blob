@@ -15,6 +15,7 @@ local SoundFx = require(script.Parent.SoundFx)
 local FloatLabel = require(script.Parent.Dopamine.FloatLabel)
 local SuperBite = require(script.Parent.Dopamine.SuperBite)
 
+local RigAnimator = require(script.Parent.RigAnimator)
 local FoodFx = {}
 -- Candy-bright procedural snacks, about 1 stud across at scale 1. Each is built once,
 -- then cloned per throw. Every part is a visual only: no collision, touch, query or shadow.
@@ -49,6 +50,29 @@ local function wedgeSlice(
 end
 
 local builders: { [string]: { trail: Color3, build: Build } } = {
+	-- A perfect starter throw gets the preview berry. The equipped food stays Apple.
+	Berry = {
+		trail = Color3.fromRGB(255, 207, 53),
+		build = function(add)
+			local red = Color3.fromRGB(245, 42, 86)
+			add(Enum.PartType.Ball, Vector3.new(1.14, 1.15, 1.14), CFrame.new(), red)
+			for i = 1, 5 do
+				local turn = CFrame.Angles(0, i * math.pi * 2 / 5, 0)
+				add(
+					Enum.PartType.Ball,
+					Vector3.new(0.28, 0.13, 0.65),
+					turn * CFrame.new(0, 0.50, 0.18) * CFrame.Angles(0.34, 0, 0),
+					Color3.fromRGB(60, 205, 76)
+				)
+				add(
+					Enum.PartType.Ball,
+					Vector3.new(0.09, 0.15, 0.09),
+					turn * CFrame.new(0, -0.09, 0.56),
+					Color3.fromRGB(255, 232, 116)
+				)
+			end
+		end,
+	},
 	Apple = {
 		trail = Color3.fromRGB(255, 90, 90),
 		build = function(add)
@@ -349,7 +373,7 @@ function FoodFx.FlyTo(hand: BasePart, foodId: string, target: BasePart, scale: n
 	return target:IsDescendantOf(workspace)
 end
 
-type Bite = { hits: number, coins: number, crit: boolean? }
+type Bite = { hits: number, coins: number, crit: boolean?, perfect: boolean? }
 
 function FoodFx.Init()
 	local remote = Startup.Wait(
@@ -408,7 +432,12 @@ function FoodFx.Init()
 				return
 			end
 		end
-		local template = foodTemplate(foodId)
+		local berry = foodId == "Apple"
+			and thrower == Players.LocalPlayer
+			and bite
+			and bite.perfect
+			and RigAnimator.enabled()
+		local template = foodTemplate(if berry then "Berry" else foodId)
 		if not blob or not mouth or not hand or not hand:IsA("BasePart") or not template then
 			return
 		end
@@ -472,7 +501,7 @@ function FoodFx.Init()
 			if Config.Dopamine.Enabled and ownBite then
 				local position = BlobLife.MouthPosition(blob, mouth)
 				if ownBite.coins > 0 then
-					FloatLabel.Coins(position, ownBite.coins, ownBite.hits)
+					FloatLabel.Coins(position, ownBite.coins, ownBite.hits, ownBite.perfect)
 					SoundFx.Play("CoinDing")
 				end
 				if ownBite.crit then

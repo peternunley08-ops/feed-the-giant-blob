@@ -14,5 +14,18 @@ return function()
 		model and model.PrimaryPart and model.PrimaryPart.Color == BabySpecies.Greatling.Color,
 		"portrait should match the species"
 	)
+	local overlay = card:FindFirstChild("HatchFace")
+	assert(
+		overlay and overlay:IsA("Frame") and overlay.ZIndex > viewport.ZIndex,
+		"face layered over portrait"
+	)
+	for _, child in overlay:GetDescendants() do
+		if child:IsA("GuiObject") then
+			assert(
+				child.ZIndex > viewport.ZIndex,
+				"eyes and smile above the viewport in global Z order"
+			)
+		end
+	end
 	card:Destroy()
 end

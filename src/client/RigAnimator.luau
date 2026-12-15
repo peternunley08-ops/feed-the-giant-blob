@@ -24,7 +24,12 @@ export type RigAnimator = typeof(setmetatable(
 
 -- Skinned clips are extra motion. Reduced Motion players keep the procedural look.
 function RigAnimator.enabled(): boolean
-	return not PopImpact.ReducedMotion()
+	if PopImpact.ReducedMotion() then
+		return false
+	end
+	local settings = UserSettings():GetService("UserGameSettings") :: UserGameSettings
+	local quality = settings.SavedQualityLevel.Value
+	return quality == 0 or quality >= Config.Performance.NewYearMinQualityLevel
 end
 
 local function findAnimator(rig: Model): Animator?

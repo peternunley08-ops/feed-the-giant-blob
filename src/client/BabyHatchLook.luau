@@ -8,37 +8,45 @@ local BabyAnims = require(ReplicatedStorage.Shared.BabyAnims)
 local BabySpecies = require(ReplicatedStorage.Shared.BabySpecies)
 local Config = require(ReplicatedStorage.Shared.Config)
 local BabyLooks = require(script.Parent.BabyLooks)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local RigAnimator = require(script.Parent.RigAnimator)
 
 local BabyHatchLook = {}
 
-local function meshColor(name: string, tint: Color3): Color3
-	if name == "Body" then
-		return tint
-	elseif name == "EggTop" or name == "EggBottom" then
-		return tint:Lerp(Color3.new(1, 1, 1), 0.42)
-	elseif name:match("^FaceCheek") then
-		return Color3.fromRGB(255, 118, 158)
-	elseif name:match("^FaceEye") or name:match("^FaceSmile") then
-		return Color3.fromRGB(30, 39, 56)
-	end
-	return Color3.new(1, 1, 1)
-end
-
--- The card lasts 3.25s after Show. Reserve the final second for the original
--- species portrait with its unique markings and signature move.
-local function hatch(card: GuiObject, portrait: ViewportFrame, tint: Color3)
+local function template(): Model?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local rigs = assets and assets:FindFirstChild("Rigs")
 	local source = rigs and rigs:FindFirstChild("BabyRig")
-	if not (source and source:IsA("Model") and source.PrimaryPart) then
+	if source and source:IsA("Model") and source.PrimaryPart then
+		return source
+	end
+	return nil
+end
+
+-- Start warming the first reveal without blocking the menus or waiting for a hatch.
+task.defer(function()
+	local source = template()
+	local id = Config.Animations.Baby.Hatch
+	if source and id > 0 and RigAnimator.enabled() then
+		local clip = Instance.new("Animation")
+		clip.AnimationId = "rbxassetid://" .. id
+		pcall(function()
+			ContentProvider:PreloadAsync({ source, clip })
+		end)
+		clip:Destroy()
+	end
+end)
+
+local function hatch(card: GuiObject, portrait: ViewportFrame, canvas: Frame, tint: Color3)
+	local source = template()
+	if not source then
 		return
 	end
 
 	local view = Instance.new("ViewportFrame")
 	view.BackgroundTransparency = 1
 	view.Size = portrait.Size
-	view.ZIndex = portrait.ZIndex
+	view.ZIndex = portrait.ZIndex + 2
 	view.Ambient = Color3.fromRGB(210, 205, 236)
 	view.Visible = false
 	local camera = Instance.new("Camera")
@@ -50,13 +58,13 @@ local function hatch(card: GuiObject, portrait: ViewportFrame, tint: Color3)
 	local world = Instance.new("WorldModel")
 	world.Parent = view
 	local rig = source:Clone()
-	local shell, baby = {}, {}
 	for _, part in rig:GetChildren() do
 		if part:IsA("MeshPart") then
-			part.Color = meshColor(part.Name, tint)
 			local egg = part.Name:match("^Egg") ~= nil
 			part.Transparency = if egg then 0 else 1
-			table.insert(if egg then shell else baby, part)
+			part.Color = if part.Name == "EggTop" or part.Name == "EggBottom"
+				then tint:Lerp(Color3.new(1, 1, 1), 0.42)
+				else Color3.new(1, 1, 1)
 		end
 	end
 	(rig.PrimaryPart :: BasePart).Anchored = true
@@ -80,8 +88,6 @@ local function hatch(card: GuiObject, portrait: ViewportFrame, tint: Color3)
 			loaded = ok and not failed
 		end)
 		local started = os.clock()
-		local cracked = false
-		local cleared = false
 		while card.Parent and view.Parent and RigAnimator.enabled() do
 			local elapsed = os.clock() - started
 			if elapsed >= Config.BabyHatchMoveSeconds * 2 then
@@ -95,28 +101,20 @@ local function hatch(card: GuiObject, portrait: ViewportFrame, tint: Color3)
 					track.TimePosition = 0
 					track:AdjustSpeed(track.Length / (Config.BabyHatchMoveSeconds * 1.5))
 					portrait.Visible = false
+					canvas.Visible = false
 					view.Visible = true
 				end
 			elseif not track.IsPlaying then
 				break
 			else
 				local progress = track.TimePosition / track.Length
-				-- Match the imported clip's split at frame 31 and landing at 44.
-				if progress >= 0.5 and not cracked then
-					cracked = true
-					for _, part in baby do
-						part.Transparency = 0
-					end
+				-- Reveal the actual species behind the splitting shell, avoiding the
+				-- generic rig face that clips through its body on this animation.
+				if progress >= 0.68 then
+					break
 				end
-				if progress >= 0.68 and not cleared then
-					cleared = true
-					for _, part in shell do
-						part.Transparency = 1
-					end
-				end
-				local jump = math.sin(math.pi * math.clamp((progress - 0.45) / 0.32, 0, 1))
-				camera.CFrame = CFrame.new(0, 1.12 + 0.8 * jump, 5)
-				camera.FieldOfView = 30 + 15 * jump
+				portrait.Visible = progress >= 0.5
+				canvas.Visible = portrait.Visible
 			end
 			RunService.PreRender:Wait()
 		end
@@ -125,6 +123,7 @@ local function hatch(card: GuiObject, portrait: ViewportFrame, tint: Color3)
 	view:Destroy()
 	if portrait.Parent then
 		portrait.Visible = true
+		canvas.Visible = true
 	end
 end
 
@@ -148,6 +147,7 @@ function BabyHatchLook.Show(
 	viewport.ZIndex = card.ZIndex + 1
 
 	local camera = Instance.new("Camera")
+	camera.FieldOfView = 37
 	camera.CFrame = CFrame.lookAt(Vector3.new(0, 0.45, -5), Vector3.new(0, 0.4, 0))
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
@@ -176,7 +176,19 @@ function BabyHatchLook.Show(
 		child.Parent = canvas
 	end
 	face:Destroy()
-	canvas.Parent = viewport
+	-- Keep the face above the viewport even for ScreenGuis using global Z ordering.
+	local overlay = Instance.new("Frame")
+	overlay.Name = "HatchFace"
+	overlay.BackgroundTransparency = 1
+	overlay.Size = viewport.Size
+	overlay.ZIndex = canvas.ZIndex
+	overlay.Parent = card
+	canvas.Parent = overlay
+	for _, child in canvas:GetDescendants() do
+		if child:IsA("GuiObject") then
+			child.ZIndex = canvas.ZIndex
+		end
+	end
 	pet.Parent = viewport
 	viewport.Parent = card
 	if reduced then
@@ -185,7 +197,10 @@ function BabyHatchLook.Show(
 
 	task.spawn(function()
 		if RigAnimator.enabled() and Config.Animations.Baby.Hatch > 0 then
-			hatch(card, viewport, species.Color)
+			hatch(card, viewport, canvas, species.Color)
+		end
+		if PopImpact.ReducedMotion() then
+			return
 		end
 		local started = os.clock()
 		while viewport.Parent and card.Parent do

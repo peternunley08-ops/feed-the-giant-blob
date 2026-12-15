@@ -39,7 +39,8 @@ return function()
 		"Touch in-range pop wording"
 	)
 	assert(
-		Tutorial.PopText(false, Enum.PreferredInput.Touch) == "FULL! Walk to the yellow POP pad!",
+		Tutorial.PopText(false, Enum.PreferredInput.Touch)
+			== "FULL! Get close and face the yellow POP pad!",
 		"Touch out-of-range pop wording"
 	)
 
