@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapRegionsMath = require(ReplicatedStorage.Shared.MapRegionsMath)
+local MapStructuresLayout = require(ReplicatedStorage.Shared.MapStructuresLayout)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local Startup = require(script.Parent.Startup)
 
@@ -170,7 +171,12 @@ local function winterDressing(b: Builder, model: Model, region: MapRegionsMath.R
 	end
 	local patch = CFrame.new(MapRegionsMath.tintCenter(region))
 	for _, spot in ring(cfg.WinterPatches, cfg.TintRadius * 0.55, 0.25) do
-		b.disc(patch * spot, TINT_TOP, 0.06, cfg.WinterPatchSize, SNOW, Enum.Material.Snow)
+		local frame = patch * spot
+		if
+			not MapStructuresLayout.coversDistrict(region, frame.Position, cfg.WinterPatchSize / 2)
+		then
+			b.disc(frame, TINT_TOP, 0.06, cfg.WinterPatchSize, SNOW, Enum.Material.Snow)
+		end
 	end
 end
 
