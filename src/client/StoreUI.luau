@@ -363,7 +363,7 @@ function StoreUI.Init()
 		end
 	end
 	if #packs > 0 then
-		buildCoinPacks(panel, packs, 6)
+		buildCoinPacks(panel, packs, 7)
 	end
 
 	-- Prompt result card. Cosmetic only: Purchases.luau grants on the server.
@@ -439,6 +439,14 @@ function StoreUI.Init()
 	toggle.LayoutOrder = 5
 	toggle.ZIndex = 3
 	toggle.Visible = false
+	local hint = packLabel(panel, 34, 14, 6)
+	hint.Text =
+		"Feeds your Blob for you while you stand on your plot. Hold the mouse to feed by hand."
+	hint.TextWrapped = true
+	hint.Visible = false
+	toggle:GetPropertyChangedSignal("Visible"):Connect(function()
+		hint.Visible = toggle.Visible
+	end)
 	local function refresh()
 		toggle.Text = if player:GetAttribute("AutoThrow") == true
 			then "Auto-Thrower: On"
