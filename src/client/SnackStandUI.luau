@@ -659,6 +659,24 @@ function SnackStandUI.Init()
 	for _, attribute in { "SnackBagJson", "SnackBoughtMaskJson", "FoodLevel" } do
 		table.insert(connections, player:GetAttributeChangedSignal(attribute):Connect(refresh))
 	end
+	-- Buy sound: plays only once the server has added the slot to the bought mask.
+	local function readMask(): (number?, number?)
+		local raw = decode(player:GetAttribute("SnackBoughtMaskJson"))
+		local window, mask = raw.Window, raw.Mask
+		return if typeof(window) == "number" then window else nil,
+			if typeof(mask) == "number" then mask else nil
+	end
+	local lastWindow, lastMask = readMask()
+	table.insert(
+		connections,
+		player:GetAttributeChangedSignal("SnackBoughtMaskJson"):Connect(function()
+			local window, mask = readMask()
+			if SnackStandOffers.JustBought(lastWindow, lastMask, window, mask) then
+				SoundFx.Play("SnackBuy")
+			end
+			lastWindow, lastMask = window, mask
+		end)
+	)
 	table.insert(
 		connections,
 		ReplicatedStorage:GetAttributeChangedSignal("SnackStockSnapshotJson"):Connect(refresh)
