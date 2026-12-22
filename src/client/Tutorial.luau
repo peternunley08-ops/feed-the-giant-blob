@@ -6,7 +6,7 @@ local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local SoundFx = require(script.Parent.SoundFx)
 local UiStyle = require(script.Parent.UiStyle)
 
-local CollectionService = game:GetService("CollectionService")
+local findAvailablePopPrompt = require(script.Parent.PopPrompt)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -51,34 +51,7 @@ function Tutorial.PopText(inRange: boolean, input: Enum.PreferredInput): string
 			elseif input == Enum.PreferredInput.Gamepad then "FULL! Hold X to POP!"
 			else "FULL! Hold E or click POP!"
 	end
-	return if input == Enum.PreferredInput.Touch
-		then "FULL! Walk to the yellow POP pad!"
-		else "FULL! Go to the yellow POP pad!"
-end
-
-local function findPlotPopPad(blob: Instance): BasePart?
-	local plot = blob.Parent
-	if not plot then
-		return nil
-	end
-	for _, button in CollectionService:GetTagged("PopButton") do
-		if button:IsA("BasePart") and button:IsDescendantOf(plot) then
-			return button
-		end
-	end
-	return nil
-end
-
-local function popPromptInRange(blob: Instance, root: BasePart): boolean
-	if blob:GetAttribute("ReadyToPop") ~= true then
-		return false
-	end
-	local pad = findPlotPopPad(blob)
-	local prompt = pad and pad:FindFirstChild("BlobPopPrompt")
-	if not prompt or not prompt:IsA("ProximityPrompt") or not prompt.Enabled or not pad then
-		return false
-	end
-	return (root.Position - pad.Position).Magnitude <= prompt.MaxActivationDistance
+	return "FULL! Get close and face the yellow POP pad!"
 end
 
 local function makeText(
@@ -419,7 +392,7 @@ function Tutorial.Init()
 					showGoalComplete("Next: POP your blob!", stepIndex)
 				end
 				lastStep = math.max(lastStep, stepIndex)
-				local popPad = if step == "Pop" then findPlotPopPad(blob) else nil
+				local prompt, popPad = findAvailablePopPrompt(blob, root)
 				local input = UserInputService.PreferredInput
 				local inFeedRange = if body and body:IsA("BasePart")
 					then FeedMath.NearBody(root.Position, body, Config.FeedRange)
@@ -430,7 +403,7 @@ function Tutorial.Init()
 						BlobMath.PopLabel(mass, tier, player:GetAttribute("BigBangs") :: number?)
 					setHint(Tutorial.FeedText(inFeedRange, input), prog, true)
 				else
-					setHint(Tutorial.PopText(popPromptInRange(blob, root), input), nil, true)
+					setHint(Tutorial.PopText(prompt ~= nil, input), nil, true)
 				end
 
 				local touchThrow = if step == "Feed"
@@ -452,7 +425,7 @@ function Tutorial.Init()
 				target.WorldPosition = if step == "Pop" and popPad
 					then popPad.Position
 					else mouth.Position
-				beam.Enabled = step ~= "Pop" or (popPad ~= nil and not popPromptInRange(blob, root))
+				beam.Enabled = step ~= "Pop" or (popPad ~= nil and not prompt)
 				hintCard.Parent = banners
 			else
 				hintCard.Parent = nil

@@ -33,6 +33,12 @@ function BlobRigView.new(blob: Model, visual: Model, glow: Highlight, height: nu
 	end
 
 	local model = source:Clone()
+	-- All four imported clips already translate the belly from the body origin.
+	-- Adding the bind translation again puts it in front of the mouth.
+	local belly = model:FindFirstChild("BellyMotor6D", true)
+	if belly and belly:IsA("Motor6D") then
+		belly.C0 = belly.C0.Rotation
+	end
 	local baseScale = model:GetScale() * height / body.Size.Y
 	local skins: { [BasePart]: MeshPart } = {}
 	for _, part in model:GetDescendants() do

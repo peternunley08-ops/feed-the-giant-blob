@@ -81,14 +81,20 @@ function FloatLabel.Show(origin: Vector3, message: string, color: Color3)
 	end)
 end
 
-function FloatLabel.Coins(origin: Vector3, coins: number, hits: number)
+function FloatLabel.Coins(origin: Vector3, coins: number, hits: number, perfect: boolean?)
 	local color = Settings.LabelColor
 	for _, tier in Settings.ComboTiers do
 		if hits >= tier.Hits then
 			color = tier.Color
 		end
 	end
-	FloatLabel.Show(origin, "+" .. MegaPopMath.Commas(coins), color)
+	local amount = "+" .. MegaPopMath.Commas(coins)
+	if perfect then
+		-- Server total already includes the timing bonus.
+		FloatLabel.Show(origin, "Perfect! " .. amount, Color3.fromRGB(255, 222, 70))
+	else
+		FloatLabel.Show(origin, amount, color)
+	end
 end
 
 return table.freeze(FloatLabel)
