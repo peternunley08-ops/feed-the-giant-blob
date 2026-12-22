@@ -133,6 +133,8 @@ function UiStyle.PanelScale(panel: GuiObject): number
 	return math.max(1, math.min(scale, fit))
 end
 
+local Motion = Config.UiMotion
+
 UiStyle.Ink = INK
 UiStyle.Cream = Color3.fromHex("FFF8EA")
 UiStyle.Font = Enum.Font.FredokaOne
@@ -201,34 +203,65 @@ function UiStyle.Gradient(parent: GuiObject, kind: string, lip: boolean?): UIGra
 	return gradient
 end
 
--- Squash on press, spring back on release.
+-- Squash on press, spring back on release. Hover (mouse) and gamepad focus lift the button a
+-- little (overhaul 1.4), so a control answers before it is clicked.
 function UiStyle.Bounce(button: GuiButton)
 	local scale = Instance.new("UIScale")
 	scale.Name = "PressScale"
 	scale.Parent = button
-	local function tweenTo(target: number)
+	local hovered = false
+	local pressed = false
+	local function settle()
+		local target = if pressed
+			then Settings.PressScale
+			elseif hovered then Motion.HoverScale
+			else 1
 		if PopImpact.ReducedMotion() then
 			scale.Scale = 1
 			return
 		end
+		local seconds = if pressed then Settings.PressSeconds else Motion.HoverSeconds
 		TweenService:Create(
 			scale,
-			TweenInfo.new(Settings.PressSeconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			TweenInfo.new(seconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 			{ Scale = target }
 		):Play()
 	end
+	local function setHover(on: boolean)
+		if hovered ~= on then
+			hovered = on
+			settle()
+		end
+	end
 	button.MouseButton1Down:Connect(function()
-		tweenTo(Settings.PressScale)
+		pressed = true
+		settle()
 	end)
 	button.MouseButton1Up:Connect(function()
-		tweenTo(1)
+		pressed = false
+		settle()
+	end)
+	-- Touch has no hover; only a real mouse pointer lifts the button.
+	button.MouseEnter:Connect(function()
+		setHover(not UserInputService.TouchEnabled or UserInputService.MouseEnabled)
 	end)
 	button.MouseLeave:Connect(function()
-		tweenTo(1)
+		pressed = false
+		hovered = false
+		settle()
+	end)
+	button.SelectionGained:Connect(function()
+		setHover(true)
+	end)
+	button.SelectionLost:Connect(function()
+		setHover(false)
 	end)
 	-- A touch that slides off and lifts never fires MouseButton1Up.
 	button.InputEnded:Connect(function()
-		tweenTo(1)
+		if pressed then
+			pressed = false
+			settle()
+		end
 	end)
 end
 
@@ -945,16 +978,62 @@ function UiStyle.RegisterPanel(hud: ScreenGui, panel: GuiObject)
 		grow.Scale = 1
 		grow.Parent = panel
 		-- Deferred so AbsoluteSize has settled before PanelScale reads it.
+		local fit = 1 -- last size PanelScale settled on
+		local pop: Tween? = nil
 		local function refit()
 			task.defer(function()
-				grow.Scale = UiStyle.PanelScale(panel)
+				if pop then
+					return -- the open pop is already heading to the fresh fit
+				end
+				fit = UiStyle.PanelScale(panel)
+				grow.Scale = fit
+			end)
+		end
+		-- Open pop (overhaul 1.3): grow from PanelPopFrom to the fitted size. A panel that
+		-- shrinks this UIScale itself before showing (StoreUI) keeps its own pop.
+		local function open()
+			if grow.Scale < fit * 0.99 or PopImpact.ReducedMotion() then
+				refit()
+				return
+			end
+			grow.Scale = fit * Motion.PanelPopFrom -- no full-size frame before the pop starts
+			task.defer(function()
+				if not panel.Visible then
+					return
+				end
+				fit = UiStyle.PanelScale(panel)
+				if pop then
+					pop:Cancel()
+				end
+				grow.Scale = fit * Motion.PanelPopFrom
+				local tween = TweenService:Create(
+					grow,
+					TweenInfo.new(
+						Motion.PanelPopSeconds,
+						Enum.EasingStyle.Back,
+						Enum.EasingDirection.Out
+					),
+					{ Scale = fit }
+				)
+				pop = tween
+				tween.Completed:Connect(function()
+					if pop == tween then
+						pop = nil
+						refit() -- catches a window resize that happened mid-pop
+					end
+				end)
+				tween:Play()
 			end)
 		end
 		refit()
 		hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit)
 		panel:GetPropertyChangedSignal("Visible"):Connect(function()
 			if panel.Visible then
-				refit()
+				open()
+			elseif pop then
+				pop:Cancel()
+				pop = nil
+				grow.Scale = fit
 			end
 		end)
 	end

@@ -59,8 +59,8 @@ end
 
 local function updatePrompt(pile: Pile)
 	local area = pile.area
-	local powerText = if area.Power > 0 then (" ? %d Power"):format(area.Power) else ""
-	pile.prompt.ObjectText = ("%s ? %d HP%s"):format(area.Name, math.ceil(pile.hp), powerText)
+	local powerText = if area.Power > 0 then (" · %d Power"):format(area.Power) else ""
+	pile.prompt.ObjectText = ("%s · %d HP%s"):format(area.Name, math.ceil(pile.hp), powerText)
 end
 
 local function distance(player: Player, pile: Pile): number

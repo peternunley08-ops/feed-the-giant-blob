@@ -339,7 +339,7 @@ function BabiesUI.Init()
 			local slot = table.find(equipped, baby.InstanceId)
 			local button = row(
 				equipment,
-				("%s ? Lv %d ? %d Power\n%s"):format(
+				("%s · Lv %d · %d Power\n%s"):format(
 					(if baby.Golden then "Golden " else "") .. baby.BabyId,
 					BabyMath.Level(baby.Feedings),
 					BabyMath.Power(baby),
@@ -368,7 +368,7 @@ function BabiesUI.Init()
 				local confirm = mergeConfirm == baby.InstanceId
 				local text = if confirm
 					then ("Use %d copies to make %s Golden?"):format(needed, baby.BabyId)
-					else "Make Golden ? 2? Power"
+					else "Make Golden · 2x Power"
 				local merge = row(equipment, text, 44, true) :: TextButton
 				UiStyle.Candy(merge, "gold")
 				merge.LayoutOrder = index * 100 + 99

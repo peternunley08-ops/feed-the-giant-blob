@@ -21,6 +21,7 @@ local MegaPopPieces = require(script.Parent.MegaPopPieces)
 local PopCam = require(script.Parent.PopCam)
 local SoundFx = require(script.Parent.SoundFx)
 local PopImpact = require(script.Parent.Dopamine.PopImpact)
+local CameraFx = require(script.Parent.Dopamine.CameraFx)
 local CoinCounter = require(script.Parent.Dopamine.CoinCounter)
 
 local Settings = Config.MegaPop
@@ -267,6 +268,7 @@ function MegaPop.Play(owner: Player, snapshot: Snapshot, isMine: boolean, pops: 
 				and humanoid.Health > 0
 			then
 				PopImpact.Play()
+				CameraFx.Add(Config.CameraFx.Pop)
 			end
 			CoinCounter.Hold(Config.Dopamine.CoinBounceSeconds)
 		end
