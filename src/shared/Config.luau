@@ -373,7 +373,11 @@ local Config = {
 	-- Candy HUD look (client/UiStyle.luau).
 	Ui = table.freeze({
 		StrokePx = 3,
-		LipShare = 0.1, -- bottom share of a candy button painted as the dark bevel
+		LipShare = 0.12, -- bottom share of a candy button painted as the slab's darker edge
+		LipPressedShare = 0.03, -- what is left of that edge while the button is held down
+		LipShade = 0.5, -- how far the edge is mixed toward ink
+		HeaderBands = 5, -- diagonal bands on a menu title; NumberSequence allows 20 stops, so 5 max
+		HeaderBandFade = 0.86,
 		PressScale = 0.92,
 		PressSeconds = 0.12,
 		HeaderPx = 52, -- menu title strip; tall enough to hold the round close button

@@ -172,7 +172,7 @@ local function buildSpeechBubble(labelText: string, down: boolean, baseZ: number
 	local body = Instance.new("Frame")
 	body.Size = UDim2.fromScale(1, 1)
 	body.ZIndex = baseZ + 1
-	UiStyle.Card(body)
+	UiStyle.Paper(body)
 	body.Parent = bubble
 	local text = makeText(body, labelText, guide.HintMinTextPx, 20, true)
 	text.Position = UDim2.fromOffset(8, 2)

@@ -223,7 +223,7 @@ local function build(): ScreenGui
 
 	local under: Frame = make("Frame", holder, { Size = UDim2.fromScale(1, 1), Rotation = -3 })
 	UiStyle.Card(under)
-	under.BackgroundColor3 = Color3.new(1, 1, 1)
+	under.BackgroundColor3 = UiStyle.Raised
 	local card: Frame = make("Frame", holder, { Name = "Card", Size = UDim2.fromScale(1, 1) })
 	UiStyle.Card(card)
 

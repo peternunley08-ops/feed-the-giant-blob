@@ -367,7 +367,7 @@ local function makeBlobGuide(playerGui: PlayerGui)
 	label.Text = FEEDBACK.MarkerText
 	label.TextScaled = true
 	label.TextColor3 = Color3.fromRGB(255, 226, 106)
-	label.TextStrokeColor3 = Color3.fromRGB(43, 29, 74)
+	label.TextStrokeColor3 = UiStyle.Ink
 	label.TextStrokeTransparency = 0
 	label.Parent = marker
 

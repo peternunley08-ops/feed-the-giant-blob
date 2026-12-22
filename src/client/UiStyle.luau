@@ -12,7 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local PopImpact = require(script.Parent.Dopamine.PopImpact)
 
 local Settings = Config.Ui
-local INK = Color3.fromRGB(43, 29, 74)
+local INK = Color3.fromHex("160F2B")
 local MORE_CLOSE_ACTION = "BlobHUD_Close_MorePanel"
 
 export type DockMetrics = {
@@ -135,8 +135,15 @@ end
 
 local Motion = Config.UiMotion
 
+-- Ink and Candy (Dec 2026): dusk-violet menus, raised slabs inside them, light text on both.
+-- Ink stays the outline and the text on light or gold surfaces.
 UiStyle.Ink = INK
 UiStyle.Cream = Color3.fromHex("FFF8EA")
+UiStyle.Canvas = Color3.fromHex("2D2852")
+UiStyle.Raised = Color3.fromHex("3B3566")
+UiStyle.RaisedGold = Color3.fromHex("5C4468") -- a slab that marks a prize or premium row
+UiStyle.Text = UiStyle.Cream
+UiStyle.SubText = Color3.fromHex("CFC6F0")
 UiStyle.Font = Enum.Font.FredokaOne
 
 local function pair(top: string, bottom: string): { Color3 }
@@ -180,15 +187,16 @@ function UiStyle.Outline(parent: GuiObject): UIStroke
 	return stroke
 end
 
--- Glossy top-to-bottom fill. lip = hard dark strip at the bottom (the bevel).
-function UiStyle.SetGradient(gradient: UIGradient, kind: string, lip: boolean?)
+-- Glossy top-to-bottom fill. lip = hard darker strip at the bottom (the slab's edge).
+function UiStyle.SetGradient(gradient: UIGradient, kind: string, lip: boolean?, lipShare: number?)
 	local colors = PALETTE[kind]
 	local keys = { ColorSequenceKeypoint.new(0, colors[1]) }
 	if lip then
-		local edge = 1 - Settings.LipShare
+		local edge = 1 - (lipShare or Settings.LipShare)
+		local shade = colors[2]:Lerp(INK, Settings.LipShade)
 		table.insert(keys, ColorSequenceKeypoint.new(edge, colors[2]))
-		table.insert(keys, ColorSequenceKeypoint.new(math.min(edge + 0.001, 1), INK))
-		table.insert(keys, ColorSequenceKeypoint.new(1, INK))
+		table.insert(keys, ColorSequenceKeypoint.new(math.min(edge + 0.001, 1), shade))
+		table.insert(keys, ColorSequenceKeypoint.new(1, shade))
 	else
 		table.insert(keys, ColorSequenceKeypoint.new(1, colors[2]))
 	end
@@ -205,13 +213,19 @@ end
 
 -- Squash on press, spring back on release. Hover (mouse) and gamepad focus lift the button a
 -- little (overhaul 1.4), so a control answers before it is clicked.
-function UiStyle.Bounce(button: GuiButton)
+-- onPress runs when the button goes down (true) and comes back up (false).
+function UiStyle.Bounce(button: GuiButton, onPress: ((boolean) -> ())?)
 	local scale = Instance.new("UIScale")
 	scale.Name = "PressScale"
 	scale.Parent = button
 	local hovered = false
 	local pressed = false
+	local wasPressed = false
 	local function settle()
+		if onPress and pressed ~= wasPressed then
+			wasPressed = pressed
+			onPress(pressed)
+		end
 		local target = if pressed
 			then Settings.PressScale
 			elseif hovered then Motion.HoverScale
@@ -276,6 +290,7 @@ function UiStyle.SetKind(button: GuiButton, kind: string)
 	local gradient = button:FindFirstChildOfClass("UIGradient")
 	local face = button:FindFirstChild("Face")
 	if gradient and face and face:IsA("TextLabel") then
+		button:SetAttribute("CandyKind", kind)
 		UiStyle.SetGradient(gradient, kind, true)
 		paintFace(face, kind)
 	end
@@ -297,10 +312,23 @@ function UiStyle.Candy(button: TextButton, kind: string)
 	button.AutoButtonColor = false
 	UiStyle.Round(button, UiStyle.InnerRadius())
 	UiStyle.Outline(button)
-	UiStyle.Gradient(button, kind, true)
-	UiStyle.Bounce(button)
+	button:SetAttribute("CandyKind", kind)
+	local gradient = UiStyle.Gradient(button, kind, true)
 
 	local face = Instance.new("TextLabel")
+	-- The slab sinks onto its own edge while held: the lip thins and the caption drops with it.
+	local rest: UDim2? = nil
+	UiStyle.Bounce(button, function(down)
+		local current = button:GetAttribute("CandyKind") :: string
+		UiStyle.SetGradient(gradient, current, true, if down then Settings.LipPressedShare else nil)
+		if down then
+			rest = face.Position
+			face.Position += UDim2.fromScale(0, Settings.LipShare - Settings.LipPressedShare)
+		elseif rest then
+			face.Position = rest
+			rest = nil
+		end
+	end)
 	face.Name = "Face"
 	face.BackgroundTransparency = 1
 	face.Size = UDim2.fromScale(1, 1 - Settings.LipShare)
@@ -714,12 +742,26 @@ function UiStyle.DropOddsPanelLayout(
 	return { left = w - edge - width, top = belowTop, width = width, height = panelH }
 end
 
--- Cream menu card with the dark outline.
-function UiStyle.Card(frame: GuiObject)
-	frame.BackgroundColor3 = UiStyle.Cream
+local function surface(frame: GuiObject, color: Color3)
+	frame.BackgroundColor3 = color
 	frame.BackgroundTransparency = 0
 	UiStyle.Round(frame, Settings.CardRadius)
 	UiStyle.Outline(frame)
+end
+
+-- Dusk menu card with the ink outline. Text straight on it uses UiStyle.Text or SubText.
+function UiStyle.Card(frame: GuiObject)
+	surface(frame, UiStyle.Canvas)
+end
+
+-- A lighter dusk card that sits inside a Card. Same text colors.
+function UiStyle.Slab(frame: GuiObject)
+	surface(frame, UiStyle.Raised)
+end
+
+-- Cream card for speech bubbles and highlights. Text on it uses UiStyle.Ink.
+function UiStyle.Paper(frame: GuiObject)
+	surface(frame, UiStyle.Cream)
 end
 
 -- Dock tile: candy button with big icon above a compact caption.
@@ -830,6 +872,7 @@ local function getState(hud: ScreenGui): DockState
 	moreScroll.CanvasSize = UDim2.new()
 	moreScroll.ScrollingDirection = Enum.ScrollingDirection.Y
 	moreScroll.ScrollBarThickness = 4
+	moreScroll.ScrollBarImageColor3 = UiStyle.SubText
 	moreScroll.ZIndex = 9
 	moreScroll.Parent = morePanel
 
@@ -1123,6 +1166,19 @@ function UiStyle.FitTouchPanel(panel: GuiObject)
 	apply()
 end
 
+-- Hard-edged stripes: each band is a clear stop pair and a faint stop pair.
+local BAND_FADE = (function(): NumberSequence
+	local count = Settings.HeaderBands
+	local keys = {}
+	for i = 0, count * 2 - 1 do
+		local faint = if i % 2 == 0 then 1 else Settings.HeaderBandFade
+		local from, to = i / (count * 2), (i + 1) / (count * 2)
+		table.insert(keys, NumberSequenceKeypoint.new(if i == 0 then 0 else from + 0.001, faint))
+		table.insert(keys, NumberSequenceKeypoint.new(to, faint))
+	end
+	return NumberSequence.new(keys)
+end)()
+
 -- Glossy coloured title strip with a big round red X. Caller places it and keeps a reference
 -- to the returned label if the title changes.
 function UiStyle.Header(
@@ -1139,6 +1195,20 @@ function UiStyle.Header(
 	UiStyle.Round(strip, UiStyle.InnerRadius())
 	UiStyle.Outline(strip)
 	UiStyle.Gradient(strip, kind)
+
+	-- Faint diagonal candy bands. The text is drawn above them.
+	local bands = Instance.new("Frame")
+	bands.Name = "Bands"
+	bands.Size = UDim2.fromScale(1, 1)
+	bands.BackgroundColor3 = Color3.new(1, 1, 1)
+	bands.BorderSizePixel = 0
+	bands.ZIndex = 4
+	UiStyle.Round(bands, UiStyle.InnerRadius())
+	local bandFade = Instance.new("UIGradient")
+	bandFade.Rotation = 20
+	bandFade.Transparency = BAND_FADE
+	bandFade.Parent = bands
+	bands.Parent = strip
 
 	local text = Instance.new("TextLabel")
 	text.Name = "Title"

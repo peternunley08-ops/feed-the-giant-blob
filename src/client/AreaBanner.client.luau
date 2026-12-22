@@ -26,7 +26,7 @@ local function label(parent: GuiObject, text: string, y: number, size: number)
 	line.Text = text
 	line.TextScaled = true
 	line.Font = Enum.Font.FredokaOne
-	line.TextColor3 = Color3.fromRGB(61, 36, 51)
+	line.TextColor3 = UiStyle.Text
 	line.Parent = parent
 end
 

@@ -48,7 +48,7 @@ local function addSlider(
 	label.BackgroundTransparency = 1
 	label.Font = UiStyle.Font
 	label.TextSize = 18
-	label.TextColor3 = UiStyle.Ink
+	label.TextColor3 = UiStyle.Text
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.LayoutOrder = order
 	label.ZIndex = 4
@@ -162,7 +162,7 @@ function SettingsUI.Init()
 	nowPlaying.BackgroundTransparency = 1
 	nowPlaying.Font = UiStyle.Font
 	nowPlaying.TextSize = 14
-	nowPlaying.TextColor3 = UiStyle.Ink
+	nowPlaying.TextColor3 = UiStyle.Text
 	nowPlaying.TextXAlignment = Enum.TextXAlignment.Left
 	nowPlaying.LayoutOrder = 3
 	nowPlaying.ZIndex = 4

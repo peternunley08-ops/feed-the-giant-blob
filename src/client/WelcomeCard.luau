@@ -95,7 +95,7 @@ local function noteLine(parent: Instance, value: string, order: number): TextLab
 	label.AutomaticSize = Enum.AutomaticSize.Y
 	label.Font = UiStyle.Font
 	label.Text = value
-	label.TextColor3 = UiStyle.Ink
+	label.TextColor3 = UiStyle.Text
 	label.TextSize = settings.NotesTextPx
 	label.TextWrapped = true
 	label.TextXAlignment = Enum.TextXAlignment.Left
@@ -180,7 +180,7 @@ local function build(): ScreenGui
 	local under = Instance.new("Frame")
 	under.Size = UDim2.fromScale(1, 1)
 	UiStyle.Card(under)
-	under.BackgroundColor3 = Color3.new(1, 1, 1)
+	under.BackgroundColor3 = UiStyle.Raised
 	under.Parent = holder
 	local card = Instance.new("Frame")
 	card.Name = "Card"
@@ -212,6 +212,7 @@ local function build(): ScreenGui
 	viewport.LightDirection = Vector3.new(-1, -1, -1)
 	viewport.Parent = welcome
 	local hello = text(welcome, "Welcome to Feed the Giant Blob!", 26)
+	hello.TextColor3 = UiStyle.Text -- on the dusk card; the title sits on gold
 
 	local notes = Instance.new("ScrollingFrame")
 	notes.BackgroundTransparency = 1
@@ -220,7 +221,7 @@ local function build(): ScreenGui
 	notes.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	notes.ScrollingDirection = Enum.ScrollingDirection.Y
 	notes.ScrollBarThickness = 6
-	notes.ScrollBarImageColor3 = UiStyle.Ink
+	notes.ScrollBarImageColor3 = UiStyle.SubText
 	notes.Visible = false
 	notes.Parent = card
 	local list = Instance.new("UIListLayout")

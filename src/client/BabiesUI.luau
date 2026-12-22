@@ -26,7 +26,7 @@ type Visual = EggButton & { Part: Part, Base: CFrame }
 
 local BabiesUI = {}
 local ink = Color3.fromRGB(32, 28, 54)
-local tile = Color3.fromRGB(58, 48, 87)
+local tile = UiStyle.Raised
 local white = Color3.new(1, 1, 1)
 local mint = Color3.fromRGB(144, 255, 199)
 local colors = {
@@ -185,6 +185,7 @@ function BabiesUI.Init()
 	body.CanvasSize = UDim2.new()
 	body.ScrollingDirection = Enum.ScrollingDirection.Y
 	body.ScrollBarThickness = 6
+	body.ScrollBarImageColor3 = UiStyle.SubText
 	body.VerticalScrollBarInset = Enum.ScrollBarInset.Always
 	body.Selectable = false
 	body.Parent = panel

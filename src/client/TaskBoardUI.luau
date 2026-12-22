@@ -118,7 +118,7 @@ local function makeTaskRow(parent: Instance, order: number, onClaim: (string) ->
 	card.Size = UDim2.new(1, 0, 0, 82)
 	card.LayoutOrder = order
 	card.ZIndex = 4
-	UiStyle.Card(card)
+	UiStyle.Slab(card)
 	card.Parent = parent
 
 	local scale = Instance.new("UIScale")
@@ -130,7 +130,7 @@ local function makeTaskRow(parent: Instance, order: number, onClaim: (string) ->
 	title.BackgroundTransparency = 1
 	title.Font = UiStyle.Font
 	title.TextSize = 17
-	title.TextColor3 = UiStyle.Ink
+	title.TextColor3 = UiStyle.Text
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextTruncate = Enum.TextTruncate.AtEnd
 	title.ZIndex = 5
@@ -142,7 +142,7 @@ local function makeTaskRow(parent: Instance, order: number, onClaim: (string) ->
 	goal.BackgroundTransparency = 1
 	goal.Font = Enum.Font.GothamBold
 	goal.TextSize = 14
-	goal.TextColor3 = SUB_INK
+	goal.TextColor3 = UiStyle.SubText
 	goal.TextXAlignment = Enum.TextXAlignment.Left
 	goal.TextTruncate = Enum.TextTruncate.AtEnd
 	goal.ZIndex = 5
@@ -224,7 +224,7 @@ function TaskBoardUI.Init()
 	timerLabel.BackgroundTransparency = 1
 	timerLabel.Font = UiStyle.Font
 	timerLabel.TextSize = 15
-	timerLabel.TextColor3 = SUB_INK
+	timerLabel.TextColor3 = UiStyle.SubText
 	timerLabel.Text = "Resets soon"
 	timerLabel.LayoutOrder = 0
 	timerLabel.ZIndex = 4
@@ -250,7 +250,7 @@ function TaskBoardUI.Init()
 	bonusCard.Size = UDim2.new(1, 0, 0, 74)
 	bonusCard.LayoutOrder = Config.TaskBoard.Count + 1
 	bonusCard.ZIndex = 4
-	UiStyle.Card(bonusCard)
+	UiStyle.Paper(bonusCard)
 	bonusCard.BackgroundColor3 = BONUS_TINT
 	bonusCard.Parent = panel
 	local bonusScale = Instance.new("UIScale")
