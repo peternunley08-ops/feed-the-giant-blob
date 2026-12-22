@@ -425,7 +425,7 @@ local function onFed(thrower: any, foodId: any, hits: number?, crit: boolean?)
 	if not hand or not hand:IsA("BasePart") then
 		return
 	end
-	if FoodFx.FlyTo(hand, foodId, r.mouth, FOOD_SCALE) then
+	if FoodFx.FlyTo(hand.Position, foodId, r.mouth, FOOD_SCALE) then
 		chomp = math.max(chomp, fx.ChompSquash)
 		local isMine = thrower == player
 		SoundFx.Chomp(r.mouth.Position, isMine, if isMine then hits else nil)
