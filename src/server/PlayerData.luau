@@ -13,7 +13,13 @@ local ProfileStore = require(script.Parent.Packages.ProfileStore)
 
 export type EggEntry =
 	{ Id: string, DropAt: number, HatchAt: number, Rarity: string, BabyId: string }
-export type BabyEntry = { InstanceId: string, BabyId: string, Rarity: string }
+export type BabyEntry = {
+	InstanceId: string,
+	BabyId: string,
+	Rarity: string,
+	Feedings: number?,
+	Golden: boolean?,
+}
 
 export type Data = {
 	Cash: number,

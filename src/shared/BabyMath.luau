@@ -161,4 +161,66 @@ function BabyMath.ShouldAutoEquip(equippedCount: number, slots: number): boolean
 	return equippedCount == 0 and slots > 0
 end
 
+local power = Config.BabyPower
+
+function BabyMath.FeedCount(value: any): number
+	if typeof(value) ~= "number" or value % 1 ~= 0 then
+		return 0
+	end
+	return math.clamp(value, 0, (power.MaxLevel - 1) * power.DeliveriesPerLevel)
+end
+
+function BabyMath.Level(feedings: number?): number
+	return 1 + math.floor(BabyMath.FeedCount(feedings) / power.DeliveriesPerLevel)
+end
+
+export type PoweredBaby =
+	{ InstanceId: string, Rarity: string, Feedings: number?, Golden: boolean? }
+export type MergeBaby = PoweredBaby & { BabyId: string }
+
+-- Only unequipped, regular copies can be used up. The selected baby stays in its slot.
+function BabyMath.GoldenDonors(
+	owned: { MergeBaby },
+	equipped: { string },
+	keeper: MergeBaby
+): { MergeBaby }
+	local donors = {}
+	if keeper.Golden then
+		return donors
+	end
+	for _, baby in owned do
+		if
+			baby.BabyId == keeper.BabyId
+			and baby.InstanceId ~= keeper.InstanceId
+			and not baby.Golden
+			and not table.find(equipped, baby.InstanceId)
+		then
+			table.insert(donors, baby)
+			if #donors == power.GoldenCopies - 1 then
+				break
+			end
+		end
+	end
+	return donors
+end
+
+function BabyMath.Power(baby: PoweredBaby): number
+	local base = (power.Rarity :: { [string]: number })[baby.Rarity]
+	if not base then
+		return 0
+	end
+	local leveled = base + (BabyMath.Level(baby.Feedings) - 1) * power.PowerPerLevel
+	return leveled * (if baby.Golden then power.GoldenMultiplier else 1)
+end
+
+function BabyMath.TeamPower(owned: { PoweredBaby }, equipped: { string }): number
+	local total = 0
+	for _, baby in owned do
+		if table.find(equipped, baby.InstanceId) then
+			total += BabyMath.Power(baby)
+		end
+	end
+	return total
+end
+
 return table.freeze(BabyMath)

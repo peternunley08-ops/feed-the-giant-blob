@@ -758,6 +758,21 @@ local Config = {
 	EggEveryPops = 5,
 	EggHatchSeconds = 600,
 	MaxPendingEggs = 6,
+	BabyPower = table.freeze({
+		Rarity = table.freeze({
+			Common = 4,
+			Uncommon = 7,
+			Rare = 12,
+			Epic = 20,
+			Legendary = 32,
+			Mythic = 44,
+		}),
+		DeliveriesPerLevel = 3,
+		MaxLevel = 10,
+		PowerPerLevel = 2,
+		GoldenCopies = 5,
+		GoldenMultiplier = 2,
+	}),
 	BabySlots = 3,
 	BabyMaxFollowers = 4, -- slots never go past this, to keep phones smooth
 	BabyDexRowsForSlot = 3, -- filled Blob-dex rows that unlock one extra slot (#361)

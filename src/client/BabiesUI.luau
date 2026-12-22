@@ -315,18 +315,36 @@ function BabiesUI.Init()
 	if not dressRemote or not dressRemote:IsA("RemoteEvent") then
 		return
 	end
+	local mergeRemote = Startup.Wait(dressRemote.Parent, RemoteNames.MergeBaby, "BabiesUI")
+	if not mergeRemote or not mergeRemote:IsA("RemoteEvent") then
+		return
+	end
 	local equipment = section(body, 2)
 	list(equipment)
 	local dressing: string? = nil -- the baby whose Dress rows are open
+	local mergeConfirm: string? = nil
 	local function refreshEquipment()
 		clear(equipment)
-		row(equipment, "Tap a baby to make it follow you", 30)
+		local hint = row(equipment, "Walk with your babies and deliver food to level them up.", 44)
+		hint.LayoutOrder = -1
 		local equipped = decode(player, "EquippedBabiesJson")
-		for index, baby in decode(player, "BabiesJson") do
+		local owned = decode(player, "BabiesJson")
+		local spareCopies: { [string]: number } = {}
+		for _, copy in owned do
+			if not copy.Golden and not table.find(equipped, copy.InstanceId) then
+				spareCopies[copy.BabyId] = (spareCopies[copy.BabyId] or 0) + 1
+			end
+		end
+		for index, baby in owned do
 			local slot = table.find(equipped, baby.InstanceId)
 			local button = row(
 				equipment,
-				baby.BabyId .. (if slot then " - Send home" else " - Follow me"),
+				("%s ? Lv %d ? %d Power\n%s"):format(
+					(if baby.Golden then "Golden " else "") .. baby.BabyId,
+					BabyMath.Level(baby.Feedings),
+					BabyMath.Power(baby),
+					if slot then "Send home" else "Follow me"
+				),
 				48,
 				true
 			) :: TextButton
@@ -343,6 +361,24 @@ function BabiesUI.Init()
 			end)
 			if open then
 				BabyDressUI.Rows(equipment, baby, index * 100 + 1, dressRemote)
+			end
+			local spares = (spareCopies[baby.BabyId] or 0) - (if slot then 0 else 1)
+			local needed = Config.BabyPower.GoldenCopies - 1
+			if not baby.Golden and spares >= needed then
+				local confirm = mergeConfirm == baby.InstanceId
+				local text = if confirm
+					then ("Use %d copies to make %s Golden?"):format(needed, baby.BabyId)
+					else "Make Golden ? 2? Power"
+				local merge = row(equipment, text, 44, true) :: TextButton
+				UiStyle.Candy(merge, "gold")
+				merge.LayoutOrder = index * 100 + 99
+				merge.Activated:Connect(function()
+					mergeConfirm = if confirm then nil else baby.InstanceId
+					if confirm then
+						mergeRemote:FireServer(baby.InstanceId)
+					end
+					refreshEquipment()
+				end)
 			end
 			button.Activated:Connect(function()
 				local current = decode(player, "EquippedBabiesJson")
@@ -682,8 +718,18 @@ function BabiesUI.Init()
 		player:GetAttributeChangedSignal("Mythic" .. goal.Stat):Connect(refreshCollection)
 	end
 	player:GetAttributeChangedSignal("BabiesJson"):Connect(refreshCollection)
-	player:GetAttributeChangedSignal("BabiesJson"):Connect(refreshEquipment)
+	player:GetAttributeChangedSignal("BabiesJson"):Connect(function()
+		mergeConfirm = nil
+		refreshEquipment()
+	end)
 	player:GetAttributeChangedSignal("EquippedBabiesJson"):Connect(refreshEquipment)
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not panel.Visible then
+			mergeConfirm = nil
+		else
+			refreshEquipment()
+		end
+	end)
 	player:GetAttributeChangedSignal("BabyOutfitsJson"):Connect(refreshEquipment)
 	player:GetAttributeChangedSignal("Cosmetics"):Connect(refreshEquipment)
 	refreshEquipment()
