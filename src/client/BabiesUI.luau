@@ -145,7 +145,7 @@ function BabiesUI.Init()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 20
 	gui.Parent = playerGui
-	local toggle = row(gui, "Babies", 34, true) :: TextButton
+	local toggle = row(gui, "My Blobs", 34, true) :: TextButton
 	local hud = Startup.Wait(playerGui, "BlobHUD", "BabiesUI")
 	if hud and hud:IsA("ScreenGui") then
 		UiStyle.DockMenu(hud, toggle, "Babies", "pink")
@@ -170,7 +170,7 @@ function BabiesUI.Init()
 	limit.MaxSize = Vector2.new(420, 420)
 	limit.Parent = panel
 	-- The header stays put; only the body below it scrolls (#388).
-	local header = UiStyle.Header(panel, "Babies", "pink", function()
+	local header = UiStyle.Header(panel, "My Blobs", "pink", function()
 		panel.Visible = false
 	end)
 	header.Position = UDim2.fromOffset(8, 8)
@@ -200,7 +200,7 @@ function BabiesUI.Init()
 
 	row(
 		body,
-		("Babies Dex\nFree every %gth POP!\n%s"):format(
+		("Blob Collection\nFree every %gth POP!\n%s"):format(
 			Config.EggEveryPops,
 			BabyMath.OddsLines(BabyMath.FreeOdds())
 		),
@@ -325,7 +325,7 @@ function BabiesUI.Init()
 	local mergeConfirm: string? = nil
 	local function refreshEquipment()
 		clear(equipment)
-		local hint = row(equipment, "Walk with your babies and deliver food to level them up.", 44)
+		local hint = row(equipment, "Walk with your Blobs and deliver food to level them up.", 44)
 		hint.LayoutOrder = -1
 		local equipped = decode(player, "EquippedBabiesJson")
 		local owned = decode(player, "BabiesJson")
@@ -424,7 +424,7 @@ function BabiesUI.Init()
 		for _, rarity in Config.BabyRarities do
 			total += #rarity.Babies
 		end
-		row(collection, ("Babies book · %d / %d found"):format(found, total), 26).LayoutOrder = 0
+		row(collection, ("Blob book · %d / %d found"):format(found, total), 26).LayoutOrder = 0
 		for order, rarity in Config.BabyRarities do
 			local group = section(collection, order)
 			list(group)
@@ -653,7 +653,7 @@ function BabiesUI.Init()
 				task.delay(0.25, function()
 					if reveal == card then
 						SoundFx.Play("BabySqueak")
-						card.Text = ("★ New Baby! %s (%s) ★\n%s"):format(
+						card.Text = ("★ New Blob! %s (%s) ★\n%s"):format(
 							baby,
 							rarity.Id,
 							stats(rarity)

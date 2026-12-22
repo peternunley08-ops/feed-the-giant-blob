@@ -79,7 +79,7 @@ function BabyMath.OddsLines(odds: { { id: string, odds: number } }): string
 			local percent = entry.odds / total * 100
 			table.insert(
 				lines,
-				("%s %.3g%% · each baby %.3g%%"):format(
+				("%s %.3g%% · each Blob %.3g%%"):format(
 					entry.id,
 					percent,
 					BabyMath.SpeciesChance(entry.id, percent)

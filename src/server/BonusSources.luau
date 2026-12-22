@@ -181,7 +181,7 @@ local function addPopProgression(list: { Bonuses.Entry }, player: Player, mutati
 			"multiply"
 		)
 	end
-	Bonuses.Add(list, "pop", "Baby Helpers", 1 + Babies.PopBonus(player), "multiply")
+	Bonuses.Add(list, "pop", "Blob Helpers", 1 + Babies.PopBonus(player), "multiply")
 end
 
 -- The coin bonuses for a free Coin Bag: progression and passes, like a POP.

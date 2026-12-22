@@ -87,7 +87,7 @@ function DailyMath.GoalPromptText(
 	goalDays: number?
 ): string
 	if claimed then
-		return "Unlocked! " .. itemName .. " is in your Babies!"
+		return "Unlocked! " .. itemName .. " is in My Blobs!"
 	end
 	local _, _, remaining = DailyMath.GoalProgress(loginCount, goalDays)
 	if remaining <= 0 then
