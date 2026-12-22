@@ -10,7 +10,9 @@ local PopupQueue = require(script.Parent.PopupQueue)
 
 return function()
 	-- The Welcome card opens before the tutorial; other cards wait for it; panels block both.
-	assert(PopupQueue.MayOpen("Welcome", true, false), "Welcome should skip the tutorial wait")
+	assert(PopupQueue.MayOpen("Welcome", true, false), "Returning Welcome card retains priority")
+	assert(not PopupQueue.MayOpen("PickBlob", true, false), "Color picker waits for the first POP")
+	assert(PopupQueue.MayOpen("PickBlob", false, false), "Color picker opens after the first POP")
 	assert(
 		not PopupQueue.MayOpen("DailyGift", true, false),
 		"DailyGift should wait for the tutorial"

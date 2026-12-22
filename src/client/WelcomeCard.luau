@@ -1,8 +1,8 @@
 --!strict
 -- Welcome card (issue #295): one centred card after the loading screen with the title, a live
 -- blob, a big green Play! and a small What's new button that flips to the update notes
--- (Config.LiveOps.WhatsNew). It is the first PopupQueue card on every join; the daily gift,
--- Welcome Back and the tutorial hints wait until Play! closes it. Client display only.
+-- (Config.LiveOps.WhatsNew). Returning players see it before other queued cards.
+-- New players go straight to their plot and learn the loop by feeding their blob.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -382,8 +382,15 @@ local function suspend(isSuspended: boolean)
 end
 
 function WelcomeCard.Init()
-	-- isShowing stays nil: the card frees the queue itself when Play! is pressed.
-	PopupQueue.Request(ID, open, nil, suspend)
+	task.spawn(function()
+		local deadline = os.clock() + 20 -- wait for the profile before choosing the join flow
+		while player:GetAttribute("TutorialDone") == nil and os.clock() < deadline do
+			task.wait(0.1)
+		end
+		if player:GetAttribute("TutorialDone") == true then
+			PopupQueue.Request(ID, open, nil, suspend)
+		end
+	end)
 end
 
 return table.freeze(WelcomeCard)
