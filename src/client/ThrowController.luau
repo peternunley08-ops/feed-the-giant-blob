@@ -13,6 +13,7 @@ local FeedMath = require(ReplicatedStorage.Shared.FeedMath)
 local FeedTimingMath = require(ReplicatedStorage.Shared.FeedTimingMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
+local ArmMoves = require(script.Parent.ArmMoves)
 local FoodFx = require(script.Parent.FoodFx)
 local DropsFx = require(script.Parent.DropsFx)
 local SoundFx = require(script.Parent.SoundFx)
@@ -533,6 +534,7 @@ function ThrowController.Init()
 			else -math.huge
 		if inRange then
 			SoundFx.Play("Throw")
+			ArmMoves.Throw(player)
 			guideUntil = 0
 		elseif ownerId == player.UserId and not nibbletBody then
 			notifyTooFar(root, now) -- "walk to your blob" only fits throws aimed at your own blob

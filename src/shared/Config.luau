@@ -2351,6 +2351,12 @@ local Config = {
 		Respawn = 18,
 		DecorClear = 12,
 		AttackRadius = 3,
+		-- Each hit makes the pile jump, and it shrinks as it is eaten (SnackPiles.client.luau).
+		LayerHeight = 1.3, -- each of the pile's three layers
+		PunchSeconds = 0.18,
+		PunchScale = 0.1,
+		EmptyScale = 0.55, -- size just before it breaks
+		CrumbCount = 26,
 		AttackOffsetY = 0.5,
 		AttackHopSpeed = 7, -- radians per second
 		AttackHopHeight = 0.5,
@@ -3625,6 +3631,7 @@ local Config = {
 		Crit = 0.32, -- Super Bite
 		Combo = table.freeze({ [10] = 0.22, [25] = 0.34, [50] = 0.5 }), -- combo milestones
 		Pop = 0.6,
+		PileBreak = 0.3, -- a Snack Pile breaking open
 	}),
 	-- Menu and button motion (client/UiStyle.luau).
 	UiMotion = table.freeze({
@@ -3638,6 +3645,32 @@ local Config = {
 	Saves = table.freeze({
 		Schema = 1,
 		MaxReceipts = 200,
+	}),
+	-- Avatar throw and cheer (client/ArmMoves.luau). Keys are { time share, arm degrees }.
+	ArmMoves = table.freeze({
+		BlendIn = 0.15, -- share of the move spent taking over from the walk or idle pose
+		BlendOut = 0.3,
+		Throw = table.freeze({
+			Seconds = 0.4, -- slowest swing; faster arm levels shorten it to their cooldown
+			MinSeconds = 0.12,
+			Keys = table.freeze({ { 0, 60 }, { 0.3, 170 }, { 0.6, 70 }, { 1, 20 } }),
+		}),
+		Cheer = table.freeze({
+			Seconds = 1.4,
+			Keys = table.freeze({
+				{ 0, 40 },
+				{ 0.2, 172 },
+				{ 0.4, 145 },
+				{ 0.6, 172 },
+				{ 0.8, 145 },
+				{ 1, 60 },
+			}),
+		}),
+	}),
+	-- Other players' blobs past NearStuds animate at FarHz instead of every frame (BlobLife).
+	BlobLod = table.freeze({
+		NearStuds = 110,
+		FarHz = 20,
 	}),
 }
 

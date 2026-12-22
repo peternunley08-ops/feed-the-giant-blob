@@ -24,12 +24,12 @@ local function makePile(parent: Folder, id: string, area: Area, position: Vector
 	for i = 1, 3 do
 		local part = Instance.new("Part")
 		local width = 6 - i
-		local y = position.Y + (i - 0.5) * 1.3
+		local y = position.Y + (i - 0.5) * cfg.LayerHeight
 		part.Shape = area.Shape
-		part.Size = Vector3.new(width, 1.3, width)
+		part.Size = Vector3.new(width, cfg.LayerHeight, width)
 		part.CFrame = CFrame.new(position.X, y, position.Z)
 		if area.Shape == Enum.PartType.Cylinder then
-			part.Size = Vector3.new(1.3, width, width)
+			part.Size = Vector3.new(cfg.LayerHeight, width, width)
 			part.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
 		end
 		part.Color = area.Color:Lerp(Color3.new(1, 1, 1), (i - 1) * 0.18)
@@ -60,6 +60,7 @@ end
 local function updatePrompt(pile: Pile)
 	local area = pile.area
 	local powerText = if area.Power > 0 then (" · %d Power"):format(area.Power) else ""
+	pile.part:SetAttribute("Health", pile.hp / area.HP) -- the client shrinks and shakes the pile
 	pile.prompt.ObjectText = ("%s · %d HP%s"):format(area.Name, math.ceil(pile.hp), powerText)
 end
 

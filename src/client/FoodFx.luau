@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local ThrowArc = require(ReplicatedStorage.Shared.ThrowArc)
 
+local ArmMoves = require(script.Parent.ArmMoves)
 local BlobLife = require(script.Parent.BlobLife)
 local SoundFx = require(script.Parent.SoundFx)
 local FloatLabel = require(script.Parent.Dopamine.FloatLabel)
@@ -516,6 +517,9 @@ function FoodFx.Init()
 			SoundFx.PlayIfQuiet("Throw", math.min(Config.BlobLife.FlightDuration, cooldown * 0.8))
 		end
 
+		if babyId == nil then
+			ArmMoves.Throw(thrower, thrower == Players.LocalPlayer)
+		end
 		local food = acquire(drawnId, template)
 		local root = food.PrimaryPart :: Part
 		local scale = if babyId ~= nil then 0.45 else 1

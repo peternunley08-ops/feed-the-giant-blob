@@ -71,6 +71,7 @@ type Rig = {
 	colorAt: number,
 	visible: boolean,
 	flights: { [BasePart]: number },
+	idleFor: number, -- seconds since a far blob was last drawn
 	-- Mega POP wind-up
 	windUpStart: number,
 	windUpEnd: number,
@@ -305,6 +306,7 @@ local function build(model: Model, template: Model, owner: Player, now: number):
 		colorAt = -math.huge,
 		visible = false,
 		flights = {},
+		idleFor = 0,
 		windUpStart = -math.huge,
 		windUpEnd = -math.huge,
 		windUpScale = scale,
@@ -825,6 +827,21 @@ local function scan(now: number)
 	end
 end
 
+-- Another player's blob across the map is a few pixels tall, so it can skip frames. Its springs
+-- are closed-form, so one long step lands in the same place. Bites, flights and POPs never skip.
+local function canSkip(rig: Rig, now: number, camera: Camera?): boolean
+	return camera ~= nil
+		and rig.owner ~= Players.LocalPlayer
+		and not rig.windingUp
+		and now >= rig.windUpEnd
+		and now - rig.biteAt >= Settings.GulpDuration
+		and now - rig.tierAt >= Settings.TierDuration
+		and next(rig.flights) == nil
+		and rig.idleFor < 1 / Config.BlobLod.FarHz
+		and (camera.CFrame.Position - rig.body.Position).Magnitude
+			> Config.BlobLod.NearStuds + rig.body.Size.X / 2
+end
+
 -- Starts the Mega POP wind-up on this blob. Safe to call for any blob, seen or not.
 function BlobLife.WindUp(model: Model, seconds: number)
 	local rig = rigs[model]
@@ -901,7 +918,11 @@ function BlobLife.Init()
 		end
 		local camera = workspace.CurrentCamera
 		for model, rig in rigs do
-			step(model, rig, now, dt, camera)
+			rig.idleFor += dt
+			if not canSkip(rig, now, camera) then
+				step(model, rig, now, rig.idleFor, camera)
+				rig.idleFor = 0
+			end
 		end
 	end)
 end
