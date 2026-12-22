@@ -91,7 +91,7 @@ function StarterBlob.Init()
 		local color = StarterBlob.TryPick(data, id)
 		if color then
 			player:SetAttribute("StarterBlob", data.StarterBlob)
-			Blobs.SetStarterLook(player, color)
+			Blobs.SetStarterLook(player, color, true)
 		end
 	end)
 	PlayerData.ProfileLoaded:Connect(publish)

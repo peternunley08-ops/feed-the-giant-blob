@@ -16,19 +16,23 @@ return function(blob: Instance?, root: Instance?): (ProximityPrompt?, BasePart?)
 		if pad:IsA("BasePart") and pad:IsDescendantOf(plot) then
 			local prompt = pad:FindFirstChild("BlobPopPrompt")
 			local anchor = plot:FindFirstChild("BlobAnchor")
+			local body = blob:FindFirstChild("Body")
 			if
 				prompt
 				and prompt:IsA("ProximityPrompt")
 				and prompt.Enabled
 				and anchor
 				and anchor:IsA("BasePart")
+				and body
+				and body:IsA("BasePart")
 				and root
 				and root:IsA("BasePart")
 				and PopReachMath.canPop(
 					root.Position,
 					root.CFrame.LookVector,
 					anchor.Position,
-					pad.Position
+					pad.Position,
+					body.Size
 				)
 			then
 				return prompt, pad

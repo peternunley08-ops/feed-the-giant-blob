@@ -216,6 +216,7 @@ local function render(owner: Player, blob: Blob, data: PlayerData.Data)
 	blob.model:SetAttribute("Scale", scale)
 	blob.model:SetAttribute("ReadyToPop", ready)
 	blob.model:SetAttribute("Mutation", data.Mutation)
+	blob.prompt.MaxActivationDistance = PopReachMath.promptRange(blob.body.Size)
 	blob.prompt.Enabled = ready
 	owner:SetAttribute("Mass", data.Mass)
 	owner:SetAttribute("PopMass", popMass)
@@ -301,7 +302,8 @@ local function pop(owner: Player, blob: Blob, player: Player)
 			root.Position,
 			root.CFrame.LookVector,
 			blob.plot.anchor.Position,
-			blob.plot.button.Position
+			blob.plot.button.Position,
+			blob.body.Size
 		)
 	then
 		return
@@ -442,7 +444,6 @@ local function spawnBlob(player: Player, template: Model, previousPlot: Plot?)
 	prompt.ActionText = "POP!"
 	prompt.HoldDuration = Config.PopPromptHoldSeconds
 	prompt.Style = Enum.ProximityPromptStyle.Custom
-	prompt.MaxActivationDistance = Config.PopReach.PromptRange
 	prompt.RequiresLineOfSight = false
 	prompt.Enabled = false
 	prompt.Parent = plot.button
@@ -540,7 +541,9 @@ function Blobs.SetShape(player: Player, shape: string)
 	end
 end
 
-function Blobs.SetStarterLook(player: Player, color: Color3)
+-- justPicked shows the new color at once, even past tier 1 (the picker opens after the first
+-- POP). The next POP brings that tier's own color as usual.
+function Blobs.SetStarterLook(player: Player, color: Color3, justPicked: boolean?)
 	local blob = blobs[player]
 	local data = PlayerData.Get(player)
 	if not blob or not data then
@@ -548,6 +551,9 @@ function Blobs.SetStarterLook(player: Player, color: Color3)
 	end
 	blob.baseColor = color
 	applyTierAppearance(blob, Config.BlobTiers[data.Tier])
+	if justPicked then
+		blob.body.Color = color
+	end
 end
 
 local function removeBlob(player: Player, blob: Blob)

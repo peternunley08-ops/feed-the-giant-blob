@@ -3593,9 +3593,11 @@ local Config = {
 	}),
 	-- The button is 12 studs from the blob. Cover the spawn-facing side too.
 	PopReach = table.freeze({
-		PromptRange = 28,
+		ButtonOffset = 12,
 		ButtonRange = 10,
-		BlobRange = 16,
+		BlobRange = 16, -- smallest reach; grows with the body so big blobs pop from outside
+		BlobRangeMax = 43, -- PlotSpawn starts 44 studs out; its edge must never POP
+		SurfaceMargin = 5, -- studs past the blob's skin
 		MinFacingDot = 0.5,
 	}),
 	-- Game feel overhaul (Dec 2026). Every effect here is skipped or softened under Reduced Motion.
