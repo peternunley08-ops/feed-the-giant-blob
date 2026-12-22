@@ -1226,7 +1226,7 @@ local Config = {
 				Id = "s_dex",
 				Kind = "dex",
 				Title = "Blob Collector!",
-				Goal = "Tap More, then open Blob-dex",
+				Goal = "Tap More, then open Blobdex",
 				Target = 1,
 				Coins = 50,
 				Egg = false,
@@ -1244,8 +1244,8 @@ local Config = {
 			table.freeze({
 				Id = "s_hatch",
 				Kind = "hatch",
-				Title = "Baby Blob!",
-				Goal = "Hatch your egg in Babies",
+				Title = "New Blob!",
+				Goal = "Hatch your egg in My Blobs",
 				Target = 1,
 				Coins = 200,
 				Egg = false,
@@ -1834,7 +1834,7 @@ local Config = {
 			{ Id = "TaskRosette", Name = "Task Rosette", How = "Claim the daily Task Board bonus" },
 			{ Id = "StreakStar", Name = "Streak Star", How = "7-day daily streak" },
 			{ Id = "BuddyCap", Name = "Buddy Cap", How = "Join through a friend's invite" },
-			{ Id = "GlitterBow", Name = "Glitter Bow", How = "Fill Sparkly row in Blob-dex" },
+			{ Id = "GlitterBow", Name = "Glitter Bow", How = "Fill Sparkly row in Blobdex" },
 			{ Id = "Crown", Name = "Crown", How = "POP 10 blobs in its Weekly Limited week" },
 			{ Id = "ChefHat", Name = "Chef Hat", How = "POP 10 blobs in its Weekly Limited week" },
 			{
@@ -1849,15 +1849,15 @@ local Config = {
 				How = "POP 10 blobs in its Weekly Limited week",
 			},
 			-- Blob-dex 2.0 row rewards (Config.DexRowRewards); GlitterBow is above.
-			{ Id = "ClassicCap", Name = "Classic Cap", How = "Fill None row in Blob-dex" },
-			{ Id = "JellyCrown", Name = "Jelly Crown", How = "Fill Jelly row in Blob-dex" },
+			{ Id = "ClassicCap", Name = "Classic Cap", How = "Fill None row in Blobdex" },
+			{ Id = "JellyCrown", Name = "Jelly Crown", How = "Fill Jelly row in Blobdex" },
 			{
 				Id = "SnowflakeBeanie",
 				Name = "Snowflake Beanie",
-				How = "Fill Frosty row in Blob-dex",
+				How = "Fill Frosty row in Blobdex",
 			},
-			{ Id = "BubbleHalo", Name = "Bubble Halo", How = "Fill Bubbly row in Blob-dex" },
-			{ Id = "StarryTiara", Name = "Starry Tiara", How = "Fill Starry row in Blob-dex" },
+			{ Id = "BubbleHalo", Name = "Bubble Halo", How = "Fill Bubbly row in Blobdex" },
+			{ Id = "StarryTiara", Name = "Starry Tiara", How = "Fill Starry row in Blobdex" },
 			-- The Great Gloop prize (Config.GreatGloop.Prizes); never sold.
 			{ Id = "GloopEarmuffs", Name = "Gloop Earmuffs", How = "Feed the Great Gloop" },
 			-- Blob Pass Season 1 top prizes (Config.BlobPass.Tiers).
@@ -1891,37 +1891,37 @@ local Config = {
 			{
 				Id = "CloverPatch",
 				Name = "Clover Patch",
-				How = "Fill Green column in Blob-dex",
+				How = "Fill Green column in Blobdex",
 				Color = Color3.fromRGB(120, 200, 110),
 			},
 			{
 				Id = "SplashFountain",
 				Name = "Splash Fountain",
-				How = "Fill Blue column in Blob-dex",
+				How = "Fill Blue column in Blobdex",
 				Color = Color3.fromRGB(120, 190, 240),
 			},
 			{
 				Id = "CandyArch",
 				Name = "Candy Arch",
-				How = "Fill Pink column in Blob-dex",
+				How = "Fill Pink column in Blobdex",
 				Color = Color3.fromRGB(255, 190, 220),
 			},
 			{
 				Id = "GoldTrophy",
 				Name = "Gold Trophy",
-				How = "Fill Gold column in Blob-dex",
+				How = "Fill Gold column in Blobdex",
 				Color = Color3.fromRGB(240, 210, 120),
 			},
 			{
 				Id = "StarLantern",
 				Name = "Star Lantern",
-				How = "Fill Galaxy column in Blob-dex",
+				How = "Fill Galaxy column in Blobdex",
 				Color = Color3.fromRGB(90, 70, 160),
 			},
 			{
 				Id = "RainbowGate",
 				Name = "Rainbow Gate",
-				How = "Fill Rainbow column in Blob-dex",
+				How = "Fill Rainbow column in Blobdex",
 				Color = Color3.fromRGB(250, 245, 255),
 			},
 			-- The Great Gloop prize (Config.GreatGloop.Prizes); never sold.

@@ -473,7 +473,7 @@ local function createToastController(
 		-- Once the goal is claimed, only the unlock toast mentions it.
 		goalLabel.Visible = unlockedGoal or player:GetAttribute("DailyGoalClaimed") ~= true
 		goalLabel.Text = if unlockedGoal
-			then "⭐ Exclusive " .. Config.DailyGoal.BabyId .. " unlocked! Check Babies!"
+			then "⭐ Exclusive " .. Config.DailyGoal.BabyId .. " unlocked! Check My Blobs!"
 			else string.format(
 				"⭐ %s goal: %d / %d",
 				Config.DailyGoal.BabyId,

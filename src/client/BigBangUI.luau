@@ -123,7 +123,7 @@ local function createHud()
 	confirmFrame.Parent = panel
 	label(confirmFrame, "BIG BANG", 8, 32, 23)
 	label(confirmFrame, "What You Keep", 46, 22, 16).TextColor3 = gold
-	label(confirmFrame, "Pops, Blob-dex, Babies, Eggs, Cosmetics,\nMuscle and Streak", 68, 43, 14)
+	label(confirmFrame, "Pops, Blobdex, Blobs, Eggs, Cosmetics,\nMuscle and Streak", 68, 43, 14)
 	label(confirmFrame, "What Resets", 116, 22, 16).TextColor3 = gold
 	label(
 		confirmFrame,

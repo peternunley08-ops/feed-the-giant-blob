@@ -455,7 +455,7 @@ function TaskBoardUI.Init()
 		local total = #data.tasks
 		bonusCanClaim = data.bonusReady == true
 		if data.bonusClaimed then
-			bonusStatus.Text = "Free egg added to your Babies nest!"
+			bonusStatus.Text = "Free egg added to your Blob nest!"
 			bonusButton.Text = "Claimed ✓"
 			UiStyle.SetKind(bonusButton, "grey")
 		elseif bonusCanClaim then
@@ -553,7 +553,7 @@ function TaskBoardUI.Init()
 	claimRemote.OnClientEvent:Connect(function(status: unknown, targetId: unknown, coins: unknown)
 		if status == "nest-full" then
 			SoundFx.Play("NoCoins")
-			showFeedback("Egg nest full! Hatch an egg in Babies first.")
+			showFeedback("Egg nest full! Hatch an egg in My Blobs first.")
 			return
 		end
 		if status ~= "ok" then
@@ -581,7 +581,7 @@ function TaskBoardUI.Init()
 			SoundFx.Play("TierFanfare")
 			SoundFx.Play("Daily")
 			popBounce(bonusScale)
-			showFeedback("Free Egg added to your Babies nest! 🥚")
+			showFeedback("Free Egg added to your Blob nest! 🥚")
 		else
 			SoundFx.Play("Daily")
 			for _, view in rows do
