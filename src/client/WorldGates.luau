@@ -100,10 +100,12 @@ local function buildGate(
 	UiStyle.Card(card)
 	card.Parent = billboard
 
-	label(card, UDim2.fromOffset(8, 6), UDim2.new(1, -16, 0, 28), UiStyle.Ink, 22).Text = entry.Name
+	label(card, UDim2.fromOffset(8, 6), UDim2.new(1, -16, 0, 28), UiStyle.Text, 22).Text =
+		entry.Name
 	local mult = Bonuses.FormatMult(entry.CoinMultiplier)
 	local priceText = `🪙 {MegaPopMath.Commas(entry.Price)}  ·  ×{mult} Coins`
-	label(card, UDim2.fromOffset(8, 36), UDim2.new(1, -16, 0, 24), UiStyle.Ink, 16).Text = priceText
+	label(card, UDim2.fromOffset(8, 36), UDim2.new(1, -16, 0, 24), UiStyle.Text, 16).Text =
+		priceText
 
 	local button = Instance.new("TextButton")
 	button.Position, button.Size, button.Text =

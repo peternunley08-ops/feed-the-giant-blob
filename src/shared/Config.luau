@@ -248,6 +248,18 @@ local Config = {
 			MaxConcurrent = 1,
 			Group = "UI",
 		},
+		-- Snack Stand buy (src/client/SnackStandUI.luau): the Upgrade register, a little higher
+		-- so it reads as a small snack, not a big upgrade. SFXMint swap: office-cash-register-05
+		-- (docs/research/2026-12-09-sfxmint-picks.md).
+		SnackBuy = {
+			Id = 9113728049, -- Cash Register 2
+			Volume = 0.5,
+			PlaybackSpeed = 1.2,
+			Jitter = 0.05,
+			MaxConcurrent = 1,
+			MinInterval = 0.2,
+			Group = "UI",
+		},
 		-- Alternatives: 1837715911 Bouncy Block (sting), 9119447936 Sparkle Bell Wind Chimes 1.
 		Daily = {
 			Id = 9040172794, -- Small Discoveries (sting a)
@@ -361,7 +373,11 @@ local Config = {
 	-- Candy HUD look (client/UiStyle.luau).
 	Ui = table.freeze({
 		StrokePx = 3,
-		LipShare = 0.1, -- bottom share of a candy button painted as the dark bevel
+		LipShare = 0.12, -- bottom share of a candy button painted as the slab's darker edge
+		LipPressedShare = 0.03, -- what is left of that edge while the button is held down
+		LipShade = 0.5, -- how far the edge is mixed toward ink
+		HeaderBands = 5, -- diagonal bands on a menu title; NumberSequence allows 20 stops, so 5 max
+		HeaderBandFade = 0.86,
 		PressScale = 0.92,
 		PressSeconds = 0.12,
 		HeaderPx = 52, -- menu title strip; tall enough to hold the round close button
@@ -758,6 +774,21 @@ local Config = {
 	EggEveryPops = 5,
 	EggHatchSeconds = 600,
 	MaxPendingEggs = 6,
+	BabyPower = table.freeze({
+		Rarity = table.freeze({
+			Common = 4,
+			Uncommon = 7,
+			Rare = 12,
+			Epic = 20,
+			Legendary = 32,
+			Mythic = 44,
+		}),
+		DeliveriesPerLevel = 3,
+		MaxLevel = 10,
+		PowerPerLevel = 2,
+		GoldenCopies = 5,
+		GoldenMultiplier = 2,
+	}),
 	BabySlots = 3,
 	BabyMaxFollowers = 4, -- slots never go past this, to keep phones smooth
 	BabyDexRowsForSlot = 3, -- filled Blob-dex rows that unlock one extra slot (#361)
@@ -1226,7 +1257,7 @@ local Config = {
 				Id = "s_dex",
 				Kind = "dex",
 				Title = "Blob Collector!",
-				Goal = "Tap More, then open Blob-dex",
+				Goal = "Tap More, then open Blobdex",
 				Target = 1,
 				Coins = 50,
 				Egg = false,
@@ -1244,8 +1275,8 @@ local Config = {
 			table.freeze({
 				Id = "s_hatch",
 				Kind = "hatch",
-				Title = "Baby Blob!",
-				Goal = "Hatch your egg in Babies",
+				Title = "New Blob!",
+				Goal = "Hatch your egg in My Blobs",
 				Target = 1,
 				Coins = 200,
 				Egg = false,
@@ -1308,7 +1339,7 @@ local Config = {
 	Tutorial = table.freeze({
 		RefreshSeconds = 0.1,
 		BeamWidth = 0.8,
-		HintHeightPx = 56, -- >= 44 px tall so 16 px+ hint text fits cleanly on small phones
+		HintHeightPx = 64, -- room for the feed action and the POP payoff on small phones
 		HintMinTextPx = 16,
 		HintMaxTextPx = 22,
 		ChipWidthPx = 64,
@@ -1319,10 +1350,11 @@ local Config = {
 		BubbleMaxWidthPx = 156,
 		BubbleBobPx = 5,
 		BubbleBobSeconds = 0.55,
-		SignForwardStuds = 10, -- from PlotSpawn toward the blob
-		SignSideStuds = 10, -- opposite side from PlotSign
-		SignHeight = 5.5,
-		SignSize = Vector3.new(8, 5, 0.35),
+		FeedTargetSize = Vector2.new(104, 32),
+		FeedTargetOffsetPx = Vector2.new(26, 12), -- beside the mouth, clear of the top HUD
+		FeedTargetMaxDistance = 85, -- counts the camera's distance as well as the player's
+		SpawnAdvance = 18, -- toward the blob, ahead of the lantern behind PlotSpawn
+		SpawnFocusHeight = 4, -- keep the blob below the banner stack in the opening view
 	}),
 
 	-- Inviter thank-you (issue #150): coins when a referred friend gets their first POP.
@@ -1374,7 +1406,7 @@ local Config = {
 		StartupGatherSeconds = 1,
 		Priority = {
 			Welcome = 0, -- the Welcome card (with the update notes) always goes first
-			PickBlob = 1, -- first join only, right after Welcome
+			PickBlob = 1, -- first join only, after the first POP tutorial
 			WelcomeBack = 2,
 			DailyGift = 3,
 			Invite = 4,
@@ -1382,7 +1414,6 @@ local Config = {
 		-- These cards open even while the first-POP tutorial holds the others back.
 		SkipsTutorialWait = {
 			Welcome = true,
-			PickBlob = true,
 		},
 		-- A card still waiting after this long is dropped (the moment has passed).
 		StaleSeconds = {
@@ -1834,7 +1865,7 @@ local Config = {
 			{ Id = "TaskRosette", Name = "Task Rosette", How = "Claim the daily Task Board bonus" },
 			{ Id = "StreakStar", Name = "Streak Star", How = "7-day daily streak" },
 			{ Id = "BuddyCap", Name = "Buddy Cap", How = "Join through a friend's invite" },
-			{ Id = "GlitterBow", Name = "Glitter Bow", How = "Fill Sparkly row in Blob-dex" },
+			{ Id = "GlitterBow", Name = "Glitter Bow", How = "Fill Sparkly row in Blobdex" },
 			{ Id = "Crown", Name = "Crown", How = "POP 10 blobs in its Weekly Limited week" },
 			{ Id = "ChefHat", Name = "Chef Hat", How = "POP 10 blobs in its Weekly Limited week" },
 			{
@@ -1849,15 +1880,15 @@ local Config = {
 				How = "POP 10 blobs in its Weekly Limited week",
 			},
 			-- Blob-dex 2.0 row rewards (Config.DexRowRewards); GlitterBow is above.
-			{ Id = "ClassicCap", Name = "Classic Cap", How = "Fill None row in Blob-dex" },
-			{ Id = "JellyCrown", Name = "Jelly Crown", How = "Fill Jelly row in Blob-dex" },
+			{ Id = "ClassicCap", Name = "Classic Cap", How = "Fill None row in Blobdex" },
+			{ Id = "JellyCrown", Name = "Jelly Crown", How = "Fill Jelly row in Blobdex" },
 			{
 				Id = "SnowflakeBeanie",
 				Name = "Snowflake Beanie",
-				How = "Fill Frosty row in Blob-dex",
+				How = "Fill Frosty row in Blobdex",
 			},
-			{ Id = "BubbleHalo", Name = "Bubble Halo", How = "Fill Bubbly row in Blob-dex" },
-			{ Id = "StarryTiara", Name = "Starry Tiara", How = "Fill Starry row in Blob-dex" },
+			{ Id = "BubbleHalo", Name = "Bubble Halo", How = "Fill Bubbly row in Blobdex" },
+			{ Id = "StarryTiara", Name = "Starry Tiara", How = "Fill Starry row in Blobdex" },
 			-- The Great Gloop prize (Config.GreatGloop.Prizes); never sold.
 			{ Id = "GloopEarmuffs", Name = "Gloop Earmuffs", How = "Feed the Great Gloop" },
 			-- Blob Pass Season 1 top prizes (Config.BlobPass.Tiers).
@@ -1891,37 +1922,37 @@ local Config = {
 			{
 				Id = "CloverPatch",
 				Name = "Clover Patch",
-				How = "Fill Green column in Blob-dex",
+				How = "Fill Green column in Blobdex",
 				Color = Color3.fromRGB(120, 200, 110),
 			},
 			{
 				Id = "SplashFountain",
 				Name = "Splash Fountain",
-				How = "Fill Blue column in Blob-dex",
+				How = "Fill Blue column in Blobdex",
 				Color = Color3.fromRGB(120, 190, 240),
 			},
 			{
 				Id = "CandyArch",
 				Name = "Candy Arch",
-				How = "Fill Pink column in Blob-dex",
+				How = "Fill Pink column in Blobdex",
 				Color = Color3.fromRGB(255, 190, 220),
 			},
 			{
 				Id = "GoldTrophy",
 				Name = "Gold Trophy",
-				How = "Fill Gold column in Blob-dex",
+				How = "Fill Gold column in Blobdex",
 				Color = Color3.fromRGB(240, 210, 120),
 			},
 			{
 				Id = "StarLantern",
 				Name = "Star Lantern",
-				How = "Fill Galaxy column in Blob-dex",
+				How = "Fill Galaxy column in Blobdex",
 				Color = Color3.fromRGB(90, 70, 160),
 			},
 			{
 				Id = "RainbowGate",
 				Name = "Rainbow Gate",
-				How = "Fill Rainbow column in Blob-dex",
+				How = "Fill Rainbow column in Blobdex",
 				Color = Color3.fromRGB(250, 245, 255),
 			},
 			-- The Great Gloop prize (Config.GreatGloop.Prizes); never sold.
@@ -2314,6 +2345,75 @@ local Config = {
 		}),
 	}),
 
+	SnackPiles = table.freeze({
+		Reach = 19,
+		Tick = 0.25,
+		Respawn = 18,
+		DecorClear = 12,
+		AttackRadius = 3,
+		-- Each hit makes the pile jump, and it shrinks as it is eaten (SnackPiles.client.luau).
+		LayerHeight = 1.3, -- each of the pile's three layers
+		PunchSeconds = 0.18,
+		PunchScale = 0.1,
+		EmptyScale = 0.55, -- size just before it breaks
+		CrumbCount = 26,
+		AttackOffsetY = 0.5,
+		AttackHopSpeed = 7, -- radians per second
+		AttackHopHeight = 0.5,
+		Areas = table.freeze({
+			BlobPlaza = {
+				Name = "Candy Crate",
+				Color = Color3.fromRGB(249, 109, 128),
+				Shape = Enum.PartType.Block,
+				Power = 0,
+				HP = 28,
+				Coins = 16,
+				Food = 0.035,
+				Spots = { Vector3.new(-24, 0, 51), Vector3.new(24, 0, -51) },
+			},
+			SunnyHills = {
+				Name = "Cookie Stack",
+				Color = Color3.fromRGB(222, 153, 88),
+				Shape = Enum.PartType.Cylinder,
+				Power = 0,
+				HP = 55,
+				Coins = 28,
+				Food = 0.045,
+				Spots = { Vector3.new(70, 0, 140), Vector3.new(70, 0, 90) },
+			},
+			FlowerValley = {
+				Name = "Berry Jelly",
+				Color = Color3.fromRGB(232, 112, 212),
+				Shape = Enum.PartType.Ball,
+				Power = 16,
+				HP = 100,
+				Coins = 45,
+				Food = 0.055,
+				Spots = { Vector3.new(-160, 0, 40), Vector3.new(-150, 0, 80) },
+			},
+			BubbleLake = {
+				Name = "Bubble Jelly",
+				Color = Color3.fromRGB(63, 184, 236),
+				Shape = Enum.PartType.Ball,
+				Power = 30,
+				HP = 180,
+				Coins = 72,
+				Food = 0.075,
+				Spots = { Vector3.new(-140, 0, -90), Vector3.new(-160, 0, -30) },
+			},
+			WhisperWoods = {
+				Name = "Forest Cookie Stack",
+				Color = Color3.fromRGB(156, 100, 221),
+				Shape = Enum.PartType.Cylinder,
+				Power = 52,
+				HP = 300,
+				Coins = 115,
+				Food = 0.095,
+				Spots = { Vector3.new(90, 0, -50), Vector3.new(160, 0, -50) },
+			},
+		}),
+	}),
+
 	-- Map structures (issue #394, MapStructures.client.luau): client-only stone and brass detail
 	-- around the live map parts. Nothing here moves a tagged part; MapStructuresLayout.spec keeps it clear.
 	MapStructures = table.freeze({
@@ -2323,7 +2423,8 @@ local Config = {
 		ArchRing = 100, -- spoke gate distance from the center; at r 80 the posts would hit Squish Park
 		ArchHalfWidth = 10.5, -- post offset from the centerline; the winter candy-cane lamps sit at 8.5
 		ArchHeight = 12,
-		PlazaStepRadii = table.freeze({ 46, 43 }), -- low stone steps outside the plaza ring (r 40)
+		ArchDecorClear = 8, -- winter prop footprint plus gate-post radius
+		PlotDecorClear = 38, -- includes the outer pergola posts and prop footprint
 		RuneRingRadius = 32, -- gold inlay band on the plaza floor (r 36), just inside the leaderboards
 		-- Plot compounds: kept out of the drop apron (DropMath: up to ApronOuter from BlobAnchor,
 		-- +-ApronHalfAngle around the outward direction), where off-pad drops sit on the ground.
@@ -2332,9 +2433,9 @@ local Config = {
 		PopPipeSide = 4, -- brass pressure pipes either side of the POP button
 		SpawnPropsBehind = 8, -- spawn crates and lantern sit this far behind PlotSpawn (outward)
 		SpawnCrateSide = 4.5,
-		-- Cliff rim: terraced cliffs just outside the 560-stud ground (and its invisible edge wall),
+		-- Cliff rim: terraced cliffs meet the edge of the 560-stud ground,
 		-- inside the r 420 winter mountains, so the horizon has depth all year.
-		RimInner = 300, -- cliff inner face, studs from the center along each map axis
+		RimInner = 279.9, -- just inside the 280-stud ground edge
 		RimSpan = 330, -- cliffs run this far either side along each edge (covers the corners)
 		RimCliffsPerSide = 8,
 		RimHeightMin = 30, -- cliff top above the ground (y 0); winter drifts reach 22
@@ -2345,6 +2446,7 @@ local Config = {
 		RimSeed = 3940,
 		-- District squares: a cobble square and lantern posts around each MapRegions landmark, kept
 		-- inside its DecorMargin so the winter decor fill already leaves the spot clear.
+		DistrictCurbWidth = 0.8,
 		DistrictPaveMargin = 3.5, -- cobble square radius past the landmark Radius (Goo Fountain is 40 from Flower Valley)
 		DistrictPostMargin = 4, -- lantern posts sit this far past the landmark Radius
 		DistrictPosts = 4,
@@ -3501,10 +3603,74 @@ local Config = {
 	}),
 	-- The button is 12 studs from the blob. Cover the spawn-facing side too.
 	PopReach = table.freeze({
-		PromptRange = 28,
+		ButtonOffset = 12,
 		ButtonRange = 10,
-		BlobRange = 16,
+		BlobRange = 16, -- smallest reach; grows with the body so big blobs pop from outside
+		BlobRangeMax = 43, -- PlotSpawn starts 44 studs out; its edge must never POP
+		SurfaceMargin = 5, -- studs past the blob's skin
 		MinFacingDot = 0.5,
+	}),
+	-- Game feel overhaul (Dec 2026). Every effect here is skipped or softened under Reduced Motion.
+	-- Throw flight shape (client/FoodFx.luau via shared/ThrowArc.luau).
+	ThrowJuice = table.freeze({
+		Ease = 1.35, -- progress power: slower out of the hand, fast into the mouth (1 = linear)
+		LaunchShare = 0.18, -- share of the flight spent popping out of the hand
+		LaunchFrom = 0.55,
+		LaunchOvershoot = 1.15,
+		SwallowShare = 0.14, -- share of the flight spent shrinking into the mouth
+		SwallowTo = 0.6,
+		PoolPerFood = 6, -- spare models kept per food id instead of Clone + Destroy
+	}),
+	-- Trauma camera shake (client/Dopamine/CameraFx.luau, shared/TraumaMath.luau).
+	-- Shake = trauma^2, so small hits stay subtle and stacked hits grow fast.
+	CameraFx = table.freeze({
+		MaxAngleDeg = 2.2, -- roll/pitch/yaw at trauma 1
+		MaxOffsetStuds = 0.35,
+		Frequency = 18, -- noise speed
+		DecayPerSecond = 1.6, -- trauma lost per second
+		Crit = 0.32, -- Super Bite
+		Combo = table.freeze({ [10] = 0.22, [25] = 0.34, [50] = 0.5 }), -- combo milestones
+		Pop = 0.6,
+		PileBreak = 0.3, -- a Snack Pile breaking open
+	}),
+	-- Menu and button motion (client/UiStyle.luau).
+	UiMotion = table.freeze({
+		HoverScale = 1.05,
+		HoverSeconds = 0.1,
+		PanelPopFrom = 0.9, -- scale a registered panel opens from
+		PanelPopSeconds = 0.2,
+	}),
+	-- Player saves (server/PlayerData.luau). Raise Schema only when an older server could no
+	-- longer read the save safely.
+	Saves = table.freeze({
+		Schema = 1,
+		MaxReceipts = 200,
+	}),
+	-- Avatar throw and cheer (client/ArmMoves.luau). Keys are { time share, arm degrees }.
+	ArmMoves = table.freeze({
+		BlendIn = 0.15, -- share of the move spent taking over from the walk or idle pose
+		BlendOut = 0.3,
+		Throw = table.freeze({
+			Seconds = 0.4, -- slowest swing; faster arm levels shorten it to their cooldown
+			MinSeconds = 0.12,
+			Keys = table.freeze({ { 0, 60 }, { 0.3, 170 }, { 0.6, 70 }, { 1, 20 } }),
+		}),
+		Cheer = table.freeze({
+			Seconds = 1.4,
+			Keys = table.freeze({
+				{ 0, 40 },
+				{ 0.2, 172 },
+				{ 0.4, 145 },
+				{ 0.6, 172 },
+				{ 0.8, 145 },
+				{ 1, 60 },
+			}),
+		}),
+	}),
+	-- Other players' blobs past NearStuds animate at FarHz instead of every frame (BlobLife).
+	BlobLod = table.freeze({
+		NearStuds = 110,
+		FarHz = 20,
 	}),
 }
 

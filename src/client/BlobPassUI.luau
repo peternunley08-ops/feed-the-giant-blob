@@ -18,8 +18,8 @@ local UiStyle = require(script.Parent.UiStyle)
 
 local PASS = Config.BlobPass
 local PREMIUM_ID = PurchaseConfig.Passes.BlobPassPremium
-local CARD_BG = Color3.fromHex("FFFDF7")
-local PREM_BG = Color3.fromHex("FFF5D6")
+local CARD_BG = UiStyle.Raised
+local PREM_BG = UiStyle.RaisedGold
 local KIND_ICON: { [string]: string } = { Coins = "🪙", Snack = "🍬", Cosmetic = "🎩" }
 
 local player = Players.LocalPlayer
@@ -35,7 +35,7 @@ local function makeText(
 ): TextLabel
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency, l.Position, l.Size, l.ZIndex = 1, pos, size, 5
-	l.Font, l.TextColor3, l.Text = UiStyle.Font, UiStyle.Ink, text
+	l.Font, l.TextColor3, l.Text = UiStyle.Font, UiStyle.Text, text
 	l.TextScaled, l.TextWrapped = true, true
 	l.TextXAlignment = align or Enum.TextXAlignment.Left
 	local c = Instance.new("UITextSizeConstraint")
@@ -118,10 +118,10 @@ function BlobPassUI.Init()
 	notice.Name, notice.LayoutOrder, notice.ZIndex, notice.Visible = "Notice", 3, 5, false
 	notice.Size = UDim2.new(1, 0, 0, 40)
 	notice.Font, notice.TextColor3, notice.TextScaled, notice.TextWrapped =
-		UiStyle.Font, UiStyle.Ink, true, true
+		UiStyle.Font, UiStyle.Text, true, true
 	local nc = Instance.new("UITextSizeConstraint")
 	nc.MinTextSize, nc.MaxTextSize, nc.Parent = 14, 17, notice
-	UiStyle.Card(notice)
+	UiStyle.Slab(notice)
 	notice.Parent = panel
 
 	local noticeSeq = 0
@@ -292,7 +292,7 @@ function BlobPassUI.Init()
 
 		for i, row in rows do
 			local reached = tier >= i
-			row.badge.TextColor3 = if reached then Color3.fromHex("1A8F4A") else UiStyle.Ink
+			row.badge.TextColor3 = if reached then Color3.fromHex("6EF79A") else UiStyle.Text
 			if BlobPassMath.IsClaimed(freeMask, i) then
 				row.freeBtn.Text = "Claimed ✓"
 				UiStyle.SetKind(row.freeBtn, "gold")

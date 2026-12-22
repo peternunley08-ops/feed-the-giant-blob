@@ -54,6 +54,7 @@ function StoreUI.CreatePanel(
 	panel.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	panel.ScrollingDirection = Enum.ScrollingDirection.Y
 	panel.ScrollBarThickness = 4
+	panel.ScrollBarImageColor3 = UiStyle.SubText
 	panel.Visible = false
 	panel.ZIndex = 3
 	panel.Parent = gui
@@ -235,7 +236,7 @@ end
 local function buildCoinPacks(panel: ScrollingFrame, packs: { Pack }, order: number)
 	local heading = packLabel(panel, 22, 18, order)
 	heading.Text = "Coin Packs"
-	heading.TextColor3 = UiStyle.Ink
+	heading.TextColor3 = UiStyle.Text
 	heading.TextStrokeTransparency = 1
 	heading.ZIndex = 3
 
@@ -363,7 +364,7 @@ function StoreUI.Init()
 		end
 	end
 	if #packs > 0 then
-		buildCoinPacks(panel, packs, 6)
+		buildCoinPacks(panel, packs, 7)
 	end
 
 	-- Prompt result card. Cosmetic only: Purchases.luau grants on the server.
@@ -373,12 +374,12 @@ function StoreUI.Init()
 	result.Font = UiStyle.Font
 	result.TextSize = 18
 	result.TextWrapped = true
-	result.TextColor3 = UiStyle.Ink
+	result.TextColor3 = UiStyle.Text
 	result.LayoutOrder = 0 -- right under the header, so it is seen without scrolling
 	result.ZIndex = 3
 	result.Visible = false
 	result.Parent = panel
-	UiStyle.Card(result)
+	UiStyle.Slab(result)
 	local resultScale = Instance.new("UIScale")
 	resultScale.Parent = result
 	local resultId = 0
@@ -439,6 +440,14 @@ function StoreUI.Init()
 	toggle.LayoutOrder = 5
 	toggle.ZIndex = 3
 	toggle.Visible = false
+	local hint = packLabel(panel, 34, 14, 6)
+	hint.Text =
+		"Feeds your Blob for you while you stand on your plot. Hold the mouse to feed by hand."
+	hint.TextWrapped = true
+	hint.Visible = false
+	toggle:GetPropertyChangedSignal("Visible"):Connect(function()
+		hint.Visible = toggle.Visible
+	end)
 	local function refresh()
 		toggle.Text = if player:GetAttribute("AutoThrow") == true
 			then "Auto-Thrower: On"

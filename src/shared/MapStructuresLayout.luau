@@ -63,8 +63,8 @@ function MapStructuresLayout.rimCliffs(): { Cliff }
 		for i = 1, cfg.RimCliffsPerSide do
 			local x = -cfg.RimSpan + (i - 0.5) * step + rng:NextNumber(-4, 4)
 			table.insert(cliffs, {
-				base = edge * CFrame.new(x, cfg.RimBaseY, -cfg.RimInner - rng:NextNumber(0, 8)),
-				width = step + rng:NextNumber(4, 14), -- a little overlap so no gaps show
+				base = edge * CFrame.new(x, cfg.RimBaseY, -cfg.RimInner),
+				width = step + rng:NextNumber(9, 14), -- overlap even with opposite 4-stud jitters
 				height = rng:NextNumber(cfg.RimHeightMin, cfg.RimHeightMax),
 				depth = cfg.RimDepth,
 				fall = #cliffs % cfg.RimFallEvery == 0,
@@ -72,6 +72,17 @@ function MapStructuresLayout.rimCliffs(): { Cliff }
 		end
 	end
 	return cliffs
+end
+
+-- The full cobblestone footprint, including its outer curb.
+function MapStructuresLayout.coversDistrict(
+	region: MapRegionsMath.Region,
+	p: Vector3,
+	radius: number
+): boolean
+	local d = p - MapRegionsMath.center(region)
+	local limit = region.Radius + cfg.DistrictPaveMargin + cfg.DistrictCurbWidth + radius
+	return d.X * d.X + d.Z * d.Z <= limit * limit
 end
 
 -- District square lantern posts around a MapRegions landmark, on the ground, set between the

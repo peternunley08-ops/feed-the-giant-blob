@@ -67,6 +67,7 @@ Feeding.Init()
 Nibblet.Init()
 Shop.Init()
 Babies.Init(Blobs.AddMass)
+require(script.Parent.SnackPiles).Init()
 -- Walk-Fed Leash Blobs (issue #245): server-measured walking charges a burst for your own blob.
 require(script.Parent.LeashFeed).Init()
 Rewards.Init()

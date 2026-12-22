@@ -17,19 +17,19 @@ return function()
 
 	-- Input-aware Feed wording drops "grab food" and warns when out of range.
 	assert(
-		Tutorial.FeedText(false, Enum.PreferredInput.Touch) == "Walk closer to your blob!",
+		Tutorial.FeedText(false, Enum.PreferredInput.Touch) == "Walk closer to feed",
 		"Out-of-range feed tells player to walk closer"
 	)
 	assert(
-		Tutorial.FeedText(true, Enum.PreferredInput.Touch) == "Tap THROW at your blob!",
+		Tutorial.FeedText(true, Enum.PreferredInput.Touch) == "Tap THROW to feed",
 		"Touch feed wording names THROW"
 	)
 	assert(
-		Tutorial.FeedText(true, Enum.PreferredInput.KeyboardAndMouse) == "Click your blob!",
+		Tutorial.FeedText(true, Enum.PreferredInput.KeyboardAndMouse) == "Click your blob to feed",
 		"Mouse feed wording is short and clear"
 	)
 	assert(
-		Tutorial.FeedText(true, Enum.PreferredInput.Gamepad) == "Press RT!",
+		Tutorial.FeedText(true, Enum.PreferredInput.Gamepad) == "Press RT to feed",
 		"Gamepad feed wording names RT"
 	)
 
@@ -39,7 +39,8 @@ return function()
 		"Touch in-range pop wording"
 	)
 	assert(
-		Tutorial.PopText(false, Enum.PreferredInput.Touch) == "FULL! Walk to the yellow POP pad!",
+		Tutorial.PopText(false, Enum.PreferredInput.Touch)
+			== "FULL! Get close and face the yellow POP pad!",
 		"Touch out-of-range pop wording"
 	)
 

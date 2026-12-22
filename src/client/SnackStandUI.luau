@@ -293,6 +293,7 @@ function SnackStandUI.Init()
 		15
 	)
 	countdown.TextXAlignment = Enum.TextXAlignment.Left
+	countdown.TextColor3 = UiStyle.SubText
 
 	local rows = Instance.new("ScrollingFrame")
 	rows.Size = UDim2.new(1, -16, 1, -(ROWS_TOP + 6))
@@ -300,6 +301,7 @@ function SnackStandUI.Init()
 	rows.BackgroundTransparency = 1
 	rows.BorderSizePixel = 0
 	rows.ScrollBarThickness = 5
+	rows.ScrollBarImageColor3 = UiStyle.SubText
 	rows.ScrollingDirection = Enum.ScrollingDirection.Y
 	rows.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	rows.CanvasSize = UDim2.new()
@@ -339,6 +341,12 @@ function SnackStandUI.Init()
 		14
 	)
 
+	for _, line in odds:GetChildren() do
+		if line:IsA("TextLabel") then
+			line.TextColor3 = UiStyle.Text
+		end
+	end
+
 	local connections: { RBXScriptConnection } = {}
 	local snapshotWindow: number? = nil
 	local snapshotEndsAt = 0
@@ -348,13 +356,14 @@ function SnackStandUI.Init()
 		local row = Instance.new("Frame")
 		row.Size = UDim2.new(1, -12, 0, 58)
 		row.Position = UDim2.fromOffset(3, 3 + (index - 1) * 62)
-		style(row, CREAM)
+		style(row, UiStyle.Raised)
 		row.Parent = rows
 		local name = label(row, "", UDim2.new(1, -92, 0, 18), UDim2.fromOffset(8, 2), 15)
 		local detail = label(row, "", name.Size, UDim2.fromOffset(8, 20), 14)
 		local price = label(row, "", name.Size, UDim2.fromOffset(8, 38), 14)
 		for _, item in { name, detail, price } do
 			item.TextXAlignment = Enum.TextXAlignment.Left
+			item.TextColor3 = UiStyle.Text
 		end
 		local purchaseHome = UDim2.new(1, -78, 0, 6)
 		local purchase = candyButton(row, "Buy", UDim2.fromOffset(72, 42), purchaseHome, "green")
@@ -659,6 +668,24 @@ function SnackStandUI.Init()
 	for _, attribute in { "SnackBagJson", "SnackBoughtMaskJson", "FoodLevel" } do
 		table.insert(connections, player:GetAttributeChangedSignal(attribute):Connect(refresh))
 	end
+	-- Buy sound: plays only once the server has added the slot to the bought mask.
+	local function readMask(): (number?, number?)
+		local raw = decode(player:GetAttribute("SnackBoughtMaskJson"))
+		local window, mask = raw.Window, raw.Mask
+		return if typeof(window) == "number" then window else nil,
+			if typeof(mask) == "number" then mask else nil
+	end
+	local lastWindow, lastMask = readMask()
+	table.insert(
+		connections,
+		player:GetAttributeChangedSignal("SnackBoughtMaskJson"):Connect(function()
+			local window, mask = readMask()
+			if SnackStandOffers.JustBought(lastWindow, lastMask, window, mask) then
+				SoundFx.Play("SnackBuy")
+			end
+			lastWindow, lastMask = window, mask
+		end)
+	)
 	table.insert(
 		connections,
 		ReplicatedStorage:GetAttributeChangedSignal("SnackStockSnapshotJson"):Connect(refresh)

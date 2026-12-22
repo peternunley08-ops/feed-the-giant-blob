@@ -168,7 +168,7 @@ function DailyRewardsUI.Init()
 	saverLine.BackgroundTransparency = 1
 	saverLine.Font = Enum.Font.GothamBold
 	saverLine.TextSize = 14
-	saverLine.TextColor3 = SUB_INK
+	saverLine.TextColor3 = UiStyle.SubText
 	saverLine.Text = ""
 	saverLine.LayoutOrder = 3
 	saverLine.ZIndex = 4
@@ -181,7 +181,7 @@ function DailyRewardsUI.Init()
 	goalCard.Size = UDim2.new(1, 0, 0, 114)
 	goalCard.LayoutOrder = 4
 	goalCard.ZIndex = 4
-	UiStyle.Card(goalCard)
+	UiStyle.Paper(goalCard)
 	goalCard.BackgroundColor3 = GOAL_TINT
 	goalCard.Parent = panel
 	local goalScale = Instance.new("UIScale")
@@ -210,7 +210,7 @@ function DailyRewardsUI.Init()
 	goalSub.TextSize = 14
 	goalSub.TextColor3 = SUB_INK
 	goalSub.TextXAlignment = Enum.TextXAlignment.Left
-	goalSub.Text = "Exclusive " .. Config.DailyGoal.Rarity .. " Blob Baby"
+	goalSub.Text = "Exclusive " .. Config.DailyGoal.Rarity .. " Blob"
 	goalSub.ZIndex = 5
 	goalSub.Parent = goalCard
 

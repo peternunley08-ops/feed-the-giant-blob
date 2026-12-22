@@ -6,13 +6,12 @@ local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local SoundFx = require(script.Parent.SoundFx)
 local UiStyle = require(script.Parent.UiStyle)
 
-local CollectionService = game:GetService("CollectionService")
+local findAvailablePopPrompt = require(script.Parent.PopPrompt)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
 local Config = require(ReplicatedStorage.Shared.Config)
 local FeedMath = require(ReplicatedStorage.Shared.FeedMath)
 
@@ -20,13 +19,14 @@ local player = Players.LocalPlayer
 local Tutorial = {}
 local started = false
 local firstPopStepsOver = false
+local beganFirstPopGuide = false
 local guide = Config.Tutorial
 local STEP_ORDER = table.freeze({ Feed = 1, Pop = 2 })
 
--- PopupQueue asks this: no join card may open while the first-POP hints are running
--- (except Config.PopupQueue.SkipsTutorialWait cards like Welcome).
+-- Leave the first POP celebration on screen before letting queued cards open.
 function Tutorial.BlocksPopups(): boolean
-	return not firstPopStepsOver and player:GetAttribute("TutorialDone") ~= true
+	return not firstPopStepsOver
+		and (beganFirstPopGuide or player:GetAttribute("TutorialDone") ~= true)
 end
 
 -- Food is already equipped at spawn, so the tutorial starts straight at Feed -> Pop.
@@ -36,12 +36,12 @@ end
 
 function Tutorial.FeedText(inRange: boolean, input: Enum.PreferredInput): string
 	if not inRange then
-		return "Walk closer to your blob!"
+		return "Walk closer to feed"
 	end
 	return if input == Enum.PreferredInput.Touch
-		then "Tap THROW at your blob!"
-		elseif input == Enum.PreferredInput.Gamepad then "Press RT!"
-		else "Click your blob!"
+		then "Tap THROW to feed"
+		elseif input == Enum.PreferredInput.Gamepad then "Press RT to feed"
+		else "Click your blob to feed"
 end
 
 function Tutorial.PopText(inRange: boolean, input: Enum.PreferredInput): string
@@ -51,34 +51,7 @@ function Tutorial.PopText(inRange: boolean, input: Enum.PreferredInput): string
 			elseif input == Enum.PreferredInput.Gamepad then "FULL! Hold X to POP!"
 			else "FULL! Hold E or click POP!"
 	end
-	return if input == Enum.PreferredInput.Touch
-		then "FULL! Walk to the yellow POP pad!"
-		else "FULL! Go to the yellow POP pad!"
-end
-
-local function findPlotPopPad(blob: Instance): BasePart?
-	local plot = blob.Parent
-	if not plot then
-		return nil
-	end
-	for _, button in CollectionService:GetTagged("PopButton") do
-		if button:IsA("BasePart") and button:IsDescendantOf(plot) then
-			return button
-		end
-	end
-	return nil
-end
-
-local function popPromptInRange(blob: Instance, root: BasePart): boolean
-	if blob:GetAttribute("ReadyToPop") ~= true then
-		return false
-	end
-	local pad = findPlotPopPad(blob)
-	local prompt = pad and pad:FindFirstChild("BlobPopPrompt")
-	if not prompt or not prompt:IsA("ProximityPrompt") or not prompt.Enabled or not pad then
-		return false
-	end
-	return (root.Position - pad.Position).Magnitude <= prompt.MaxActivationDistance
+	return "FULL! Get close and face the yellow POP pad!"
 end
 
 local function makeText(
@@ -117,8 +90,13 @@ local function buildHintBar(onSkip: () -> ())
 	UiStyle.Gradient(card, "purple")
 
 	local action = makeText(card, "", guide.HintMinTextPx, guide.HintMaxTextPx)
-	action.Position = UDim2.fromOffset(10, 4)
+	action.Name = "Action"
 	action.TextXAlignment = Enum.TextXAlignment.Left
+
+	local purpose = makeText(card, "POP for coins", guide.HintMinTextPx, 18)
+	purpose.Name = "Purpose"
+	purpose.Position = UDim2.fromOffset(10, 4)
+	purpose.TextXAlignment = Enum.TextXAlignment.Left
 
 	local chip = Instance.new("Frame")
 	chip.AnchorPoint = Vector2.new(1, 0.5)
@@ -143,7 +121,13 @@ local function buildHintBar(onSkip: () -> ())
 	skip.Activated:Connect(onSkip)
 	skip.Parent = card
 
-	local function setHint(text: string, progress: string?, showSkip: boolean)
+	local function setHint(
+		text: string,
+		progress: string?,
+		showSkip: boolean,
+		showPurpose: boolean?
+	)
+		purpose.Visible = showPurpose == true
 		action.Text = text
 		skip.Visible = showSkip
 		chip.Visible = progress ~= nil
@@ -155,7 +139,10 @@ local function buildHintBar(onSkip: () -> ())
 			chip.Position = UDim2.new(1, -rightPad, 0.5, 0)
 			rightPad += guide.ChipWidthPx + 8
 		end
-		action.Size = UDim2.new(1, -(10 + rightPad), 1, -8)
+		local actionTop = if showPurpose then 22 else 4
+		action.Position = UDim2.fromOffset(10, actionTop)
+		action.Size = UDim2.new(1, -(10 + rightPad), 1, -(actionTop + 4))
+		purpose.Size = UDim2.new(1, -(10 + rightPad), 0, 18)
 	end
 	return card, setHint
 end
@@ -185,7 +172,7 @@ local function buildSpeechBubble(labelText: string, down: boolean, baseZ: number
 	local body = Instance.new("Frame")
 	body.Size = UDim2.fromScale(1, 1)
 	body.ZIndex = baseZ + 1
-	UiStyle.Card(body)
+	UiStyle.Paper(body)
 	body.Parent = bubble
 	local text = makeText(body, labelText, guide.HintMinTextPx, 20, true)
 	text.Position = UDim2.fromOffset(8, 2)
@@ -257,89 +244,6 @@ local function buildGoalBanner(banners: Frame)
 	return card, show
 end
 
--- Wooden in-world picture sign beside the player's plot: hand + food -> smiling blob.
-local function buildPictureSign(plot: Model, spawn: BasePart, mouth: BasePart): BasePart?
-	local flat =
-		Vector3.new(mouth.Position.X - spawn.Position.X, 0, mouth.Position.Z - spawn.Position.Z)
-	if flat.Magnitude < 0.01 then
-		return nil
-	end
-	local forward = flat.Unit
-	local ground = spawn.Position
-		+ forward * guide.SignForwardStuds
-		+ forward:Cross(Vector3.yAxis) * guide.SignSideStuds
-	local boardPos = Vector3.new(ground.X, spawn.Position.Y + guide.SignHeight, ground.Z)
-	local function wood(name: string, size: Vector3, color: Color3, cframe: CFrame): Part
-		local part = Instance.new("Part")
-		part.Name = name
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanQuery = false
-		part.CanTouch = false
-		part.CastShadow = false
-		part.Material = Enum.Material.Wood
-		part.Size = size
-		part.Color = color
-		part.CFrame = cframe
-		return part
-	end
-	local faceSpawn =
-		CFrame.lookAt(boardPos, Vector3.new(spawn.Position.X, boardPos.Y, spawn.Position.Z))
-	local board =
-		wood("TutorialPictureSign", guide.SignSize, Color3.fromRGB(145, 96, 56), faceSpawn)
-	local postH = math.max(1, guide.SignHeight - guide.SignSize.Y * 0.5 + 0.5)
-	local postCf = CFrame.new(boardPos.X, spawn.Position.Y + postH * 0.5, boardPos.Z)
-	wood("Post", Vector3.new(0.55, postH, 0.55), Color3.fromRGB(108, 70, 42), postCf).Parent = board
-
-	local surface = Instance.new("SurfaceGui")
-	surface.Face = Enum.NormalId.Front
-	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	surface.PixelsPerStud = 40
-	surface.LightInfluence = 0
-	surface.Parent = board
-	local panel = Instance.new("Frame")
-	panel.Position = UDim2.fromScale(0.05, 0.08)
-	panel.Size = UDim2.fromScale(0.9, 0.84)
-	UiStyle.Card(panel)
-	panel.Parent = surface
-
-	local icons =
-		makeText(panel, utf8.char(0x1F590) .. " " .. utf8.char(0x1F34E) .. "  ➜", 28, 72, true)
-	icons.Position = UDim2.fromScale(0.04, 0.08)
-	icons.Size = UDim2.fromScale(0.62, 0.52)
-	local blobIcon = Instance.new("Frame")
-	blobIcon.Position = UDim2.fromScale(0.7, 0.1)
-	blobIcon.Size = UDim2.fromScale(0.24, 0.48)
-	blobIcon.BackgroundColor3 = Color3.new(1, 1, 1)
-	UiStyle.Round(blobIcon)
-	UiStyle.Outline(blobIcon)
-	UiStyle.Gradient(blobIcon, "green")
-	Instance.new("UIAspectRatioConstraint").Parent = blobIcon
-	blobIcon.Parent = panel
-	for _, x in { 0.26, 0.6 } do
-		local eye = Instance.new("Frame")
-		eye.Position = UDim2.fromScale(x, 0.32)
-		eye.Size = UDim2.fromScale(0.14, 0.2)
-		eye.BackgroundColor3 = UiStyle.Ink
-		UiStyle.Round(eye)
-		eye.Parent = blobIcon
-	end
-	local smile = makeText(blobIcon, "◡", 16, 40, true)
-	smile.Position = UDim2.fromScale(0.25, 0.54)
-	smile.Size = UDim2.fromScale(0.5, 0.34)
-	local caption = makeText(panel, "Feed your blob!", 22, 46)
-	caption.Position = UDim2.fromScale(0.05, 0.64)
-	caption.Size = UDim2.fromScale(0.9, 0.32)
-
-	board.Parent = workspace
-	plot.Destroying:Connect(function()
-		if board.Parent then
-			board:Destroy()
-		end
-	end)
-	return board
-end
-
 function Tutorial.Init()
 	if started then
 		return
@@ -357,17 +261,15 @@ function Tutorial.Init()
 			not playerGui
 			or not playerGui:IsA("PlayerGui")
 			or not gui
+			or not gui:IsA("ScreenGui")
 			or player:GetAttribute("TutorialDone") ~= false
 		then
 			firstPopStepsOver = true
 			return
 		end
 
+		beganFirstPopGuide = true
 		local PopupQueue = require(script.Parent.PopupQueue)
-		-- The Welcome card and the blob picker go first (Config.PopupQueue.SkipsTutorialWait); hints start after both close.
-		while PopupQueue.IsQueued("Welcome") or PopupQueue.IsQueued("PickBlob") do
-			task.wait(0.1)
-		end
 		local banners = PopupQueue.TopBanners()
 		local skipped = false
 		local hintCard, setHint = buildHintBar(function()
@@ -375,6 +277,13 @@ function Tutorial.Init()
 		end)
 		local goalScreen, showGoalComplete = buildGoalBanner(banners)
 		local throwBubble = buildSpeechBubble("Tap THROW!", true, 10)
+		local feedTarget = makeText(gui, "Feed me!", 16, 22)
+		feedTarget.Name = "FirstFeedTarget"
+		feedTarget.Size = UDim2.fromOffset(guide.FeedTargetSize.X, guide.FeedTargetSize.Y)
+		feedTarget.BackgroundColor3 = UiStyle.Ink
+		feedTarget.BackgroundTransparency = 0.15
+		feedTarget.Visible = false
+		UiStyle.Round(feedTarget, 10)
 
 		local from = Instance.new("Attachment")
 		from.Parent = workspace.Terrain
@@ -391,17 +300,15 @@ function Tutorial.Init()
 		beam.Enabled = false
 		beam.Parent = target
 
-		local pictureSign: BasePart? = nil
 		local lastStep = 0
 		while player:GetAttribute("TutorialDone") ~= true and not skipped do
-			local blob, spawn = PlotSigns.FindOwnPlot(player.UserId)
+			local blob = PlotSigns.FindOwnPlot(player.UserId)
 			local mouth = blob and blob:FindFirstChild("Mouth")
 			local body = blob and blob:FindFirstChild("Body")
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			local goal = player:GetAttribute("PopMass") :: number?
 			if
 				blob
-				and spawn
 				and mouth
 				and mouth:IsA("BasePart")
 				and root
@@ -409,28 +316,35 @@ function Tutorial.Init()
 				and goal
 				and player:GetAttribute("TutorialDone") ~= true
 			then
-				if not pictureSign and blob.Parent and blob.Parent:IsA("Model") then
-					pictureSign = buildPictureSign(blob.Parent, spawn, mouth)
-				end
 				local mass = player:GetAttribute("Mass") :: number? or 0
 				local step = Tutorial.Step(mass, goal)
+				local camera = workspace.CurrentCamera
+				feedTarget.Visible = false
+				if mass == 0 and step == "Feed" and camera and not PopupQueue.IsTopPanelOpen() then
+					local point, onScreen = camera:WorldToScreenPoint(mouth.Position)
+					local gap = guide.FeedTargetOffsetPx
+					local fitsRight = point.X + gap.X + guide.FeedTargetSize.X <= gui.AbsoluteSize.X
+					feedTarget.AnchorPoint = Vector2.new(if fitsRight then 0 else 1, 0.5)
+					feedTarget.Position = UDim2.fromOffset(
+						point.X + (if fitsRight then gap.X else -gap.X),
+						point.Y + gap.Y
+					)
+					feedTarget.Visible = onScreen and point.Z <= guide.FeedTargetMaxDistance
+				end
 				local stepIndex = STEP_ORDER[step]
 				if lastStep > 0 and stepIndex > lastStep then
 					showGoalComplete("Next: POP your blob!", stepIndex)
 				end
 				lastStep = math.max(lastStep, stepIndex)
-				local popPad = if step == "Pop" then findPlotPopPad(blob) else nil
+				local prompt, popPad = findAvailablePopPrompt(blob, root)
 				local input = UserInputService.PreferredInput
 				local inFeedRange = if body and body:IsA("BasePart")
 					then FeedMath.NearBody(root.Position, body, Config.FeedRange)
 					else (root.Position - mouth.Position).Magnitude <= Config.FeedRange
 				if step == "Feed" then
-					local tier = player:GetAttribute("Tier") :: number? or 1
-					local prog =
-						BlobMath.PopLabel(mass, tier, player:GetAttribute("BigBangs") :: number?)
-					setHint(Tutorial.FeedText(inFeedRange, input), prog, true)
+					setHint(Tutorial.FeedText(inFeedRange, input), nil, true, true)
 				else
-					setHint(Tutorial.PopText(popPromptInRange(blob, root), input), nil, true)
+					setHint(Tutorial.PopText(prompt ~= nil, input), nil, true)
 				end
 
 				local touchThrow = if step == "Feed"
@@ -452,24 +366,23 @@ function Tutorial.Init()
 				target.WorldPosition = if step == "Pop" and popPad
 					then popPad.Position
 					else mouth.Position
-				beam.Enabled = step ~= "Pop" or (popPad ~= nil and not popPromptInRange(blob, root))
+				beam.Enabled = step ~= "Pop" or (popPad ~= nil and not prompt)
 				hintCard.Parent = banners
 			else
 				hintCard.Parent = nil
+				feedTarget.Visible = false
 				throwBubble.Visible = false
 				beam.Enabled = false
 			end
 			task.wait(guide.RefreshSeconds)
 		end
 
-		firstPopStepsOver = true
 		from:Destroy()
 		target:Destroy()
 		throwBubble:Destroy()
-		if pictureSign and pictureSign.Parent then
-			pictureSign:Destroy()
-		end
+		feedTarget:Destroy()
 		if skipped then
+			firstPopStepsOver = true
 			-- shortcut: local-only, so the next visit shows the tutorial again until the first POP; add a rate-limited server remote if players ask.
 			player:SetAttribute("TutorialDone", true)
 			hintCard:Destroy()
@@ -483,6 +396,9 @@ function Tutorial.Init()
 			if nextFood then "Next: Buy " .. nextFood.Id .. "!" else "You popped your blob!",
 			3
 		)
+		task.delay(guide.GoalBannerSeconds, function()
+			firstPopStepsOver = true
+		end)
 		local cash =
 			Startup.Wait(Startup.Wait(player, "leaderstats", "Tutorial"), "Cash", "Tutorial")
 		if

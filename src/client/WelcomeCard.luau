@@ -1,8 +1,8 @@
 --!strict
 -- Welcome card (issue #295): one centred card after the loading screen with the title, a live
 -- blob, a big green Play! and a small What's new button that flips to the update notes
--- (Config.LiveOps.WhatsNew). It is the first PopupQueue card on every join; the daily gift,
--- Welcome Back and the tutorial hints wait until Play! closes it. Client display only.
+-- (Config.LiveOps.WhatsNew). Returning players see it before other queued cards.
+-- New players go straight to their plot and learn the loop by feeding their blob.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -95,7 +95,7 @@ local function noteLine(parent: Instance, value: string, order: number): TextLab
 	label.AutomaticSize = Enum.AutomaticSize.Y
 	label.Font = UiStyle.Font
 	label.Text = value
-	label.TextColor3 = UiStyle.Ink
+	label.TextColor3 = UiStyle.Text
 	label.TextSize = settings.NotesTextPx
 	label.TextWrapped = true
 	label.TextXAlignment = Enum.TextXAlignment.Left
@@ -180,7 +180,7 @@ local function build(): ScreenGui
 	local under = Instance.new("Frame")
 	under.Size = UDim2.fromScale(1, 1)
 	UiStyle.Card(under)
-	under.BackgroundColor3 = Color3.new(1, 1, 1)
+	under.BackgroundColor3 = UiStyle.Raised
 	under.Parent = holder
 	local card = Instance.new("Frame")
 	card.Name = "Card"
@@ -212,6 +212,7 @@ local function build(): ScreenGui
 	viewport.LightDirection = Vector3.new(-1, -1, -1)
 	viewport.Parent = welcome
 	local hello = text(welcome, "Welcome to Feed the Giant Blob!", 26)
+	hello.TextColor3 = UiStyle.Text -- on the dusk card; the title sits on gold
 
 	local notes = Instance.new("ScrollingFrame")
 	notes.BackgroundTransparency = 1
@@ -220,7 +221,7 @@ local function build(): ScreenGui
 	notes.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	notes.ScrollingDirection = Enum.ScrollingDirection.Y
 	notes.ScrollBarThickness = 6
-	notes.ScrollBarImageColor3 = UiStyle.Ink
+	notes.ScrollBarImageColor3 = UiStyle.SubText
 	notes.Visible = false
 	notes.Parent = card
 	local list = Instance.new("UIListLayout")
@@ -382,8 +383,15 @@ local function suspend(isSuspended: boolean)
 end
 
 function WelcomeCard.Init()
-	-- isShowing stays nil: the card frees the queue itself when Play! is pressed.
-	PopupQueue.Request(ID, open, nil, suspend)
+	task.spawn(function()
+		local deadline = os.clock() + 20 -- wait for the profile before choosing the join flow
+		while player:GetAttribute("TutorialDone") == nil and os.clock() < deadline do
+			task.wait(0.1)
+		end
+		if player:GetAttribute("TutorialDone") == true then
+			PopupQueue.Request(ID, open, nil, suspend)
+		end
+	end)
 end
 
 return table.freeze(WelcomeCard)

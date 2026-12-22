@@ -26,7 +26,7 @@ type Visual = EggButton & { Part: Part, Base: CFrame }
 
 local BabiesUI = {}
 local ink = Color3.fromRGB(32, 28, 54)
-local tile = Color3.fromRGB(58, 48, 87)
+local tile = UiStyle.Raised
 local white = Color3.new(1, 1, 1)
 local mint = Color3.fromRGB(144, 255, 199)
 local colors = {
@@ -145,7 +145,7 @@ function BabiesUI.Init()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 20
 	gui.Parent = playerGui
-	local toggle = row(gui, "Babies", 34, true) :: TextButton
+	local toggle = row(gui, "My Blobs", 34, true) :: TextButton
 	local hud = Startup.Wait(playerGui, "BlobHUD", "BabiesUI")
 	if hud and hud:IsA("ScreenGui") then
 		UiStyle.DockMenu(hud, toggle, "Babies", "pink")
@@ -170,7 +170,7 @@ function BabiesUI.Init()
 	limit.MaxSize = Vector2.new(420, 420)
 	limit.Parent = panel
 	-- The header stays put; only the body below it scrolls (#388).
-	local header = UiStyle.Header(panel, "Babies", "pink", function()
+	local header = UiStyle.Header(panel, "My Blobs", "pink", function()
 		panel.Visible = false
 	end)
 	header.Position = UDim2.fromOffset(8, 8)
@@ -185,6 +185,7 @@ function BabiesUI.Init()
 	body.CanvasSize = UDim2.new()
 	body.ScrollingDirection = Enum.ScrollingDirection.Y
 	body.ScrollBarThickness = 6
+	body.ScrollBarImageColor3 = UiStyle.SubText
 	body.VerticalScrollBarInset = Enum.ScrollBarInset.Always
 	body.Selectable = false
 	body.Parent = panel
@@ -200,7 +201,7 @@ function BabiesUI.Init()
 
 	row(
 		body,
-		("Babies Dex\nFree every %gth POP!\n%s"):format(
+		("Blob Collection\nFree every %gth POP!\n%s"):format(
 			Config.EggEveryPops,
 			BabyMath.OddsLines(BabyMath.FreeOdds())
 		),
@@ -315,18 +316,36 @@ function BabiesUI.Init()
 	if not dressRemote or not dressRemote:IsA("RemoteEvent") then
 		return
 	end
+	local mergeRemote = Startup.Wait(dressRemote.Parent, RemoteNames.MergeBaby, "BabiesUI")
+	if not mergeRemote or not mergeRemote:IsA("RemoteEvent") then
+		return
+	end
 	local equipment = section(body, 2)
 	list(equipment)
 	local dressing: string? = nil -- the baby whose Dress rows are open
+	local mergeConfirm: string? = nil
 	local function refreshEquipment()
 		clear(equipment)
-		row(equipment, "Tap a baby to make it follow you", 30)
+		local hint = row(equipment, "Walk with your Blobs and deliver food to level them up.", 44)
+		hint.LayoutOrder = -1
 		local equipped = decode(player, "EquippedBabiesJson")
-		for index, baby in decode(player, "BabiesJson") do
+		local owned = decode(player, "BabiesJson")
+		local spareCopies: { [string]: number } = {}
+		for _, copy in owned do
+			if not copy.Golden and not table.find(equipped, copy.InstanceId) then
+				spareCopies[copy.BabyId] = (spareCopies[copy.BabyId] or 0) + 1
+			end
+		end
+		for index, baby in owned do
 			local slot = table.find(equipped, baby.InstanceId)
 			local button = row(
 				equipment,
-				baby.BabyId .. (if slot then " - Send home" else " - Follow me"),
+				("%s · Lv %d · %d Power\n%s"):format(
+					(if baby.Golden then "Golden " else "") .. baby.BabyId,
+					BabyMath.Level(baby.Feedings),
+					BabyMath.Power(baby),
+					if slot then "Send home" else "Follow me"
+				),
 				48,
 				true
 			) :: TextButton
@@ -343,6 +362,24 @@ function BabiesUI.Init()
 			end)
 			if open then
 				BabyDressUI.Rows(equipment, baby, index * 100 + 1, dressRemote)
+			end
+			local spares = (spareCopies[baby.BabyId] or 0) - (if slot then 0 else 1)
+			local needed = Config.BabyPower.GoldenCopies - 1
+			if not baby.Golden and spares >= needed then
+				local confirm = mergeConfirm == baby.InstanceId
+				local text = if confirm
+					then ("Use %d copies to make %s Golden?"):format(needed, baby.BabyId)
+					else "Make Golden · 2x Power"
+				local merge = row(equipment, text, 44, true) :: TextButton
+				UiStyle.Candy(merge, "gold")
+				merge.LayoutOrder = index * 100 + 99
+				merge.Activated:Connect(function()
+					mergeConfirm = if confirm then nil else baby.InstanceId
+					if confirm then
+						mergeRemote:FireServer(baby.InstanceId)
+					end
+					refreshEquipment()
+				end)
 			end
 			button.Activated:Connect(function()
 				local current = decode(player, "EquippedBabiesJson")
@@ -388,7 +425,7 @@ function BabiesUI.Init()
 		for _, rarity in Config.BabyRarities do
 			total += #rarity.Babies
 		end
-		row(collection, ("Babies book · %d / %d found"):format(found, total), 26).LayoutOrder = 0
+		row(collection, ("Blob book · %d / %d found"):format(found, total), 26).LayoutOrder = 0
 		for order, rarity in Config.BabyRarities do
 			local group = section(collection, order)
 			list(group)
@@ -617,7 +654,7 @@ function BabiesUI.Init()
 				task.delay(0.25, function()
 					if reveal == card then
 						SoundFx.Play("BabySqueak")
-						card.Text = ("★ New Baby! %s (%s) ★\n%s"):format(
+						card.Text = ("★ New Blob! %s (%s) ★\n%s"):format(
 							baby,
 							rarity.Id,
 							stats(rarity)
@@ -682,8 +719,18 @@ function BabiesUI.Init()
 		player:GetAttributeChangedSignal("Mythic" .. goal.Stat):Connect(refreshCollection)
 	end
 	player:GetAttributeChangedSignal("BabiesJson"):Connect(refreshCollection)
-	player:GetAttributeChangedSignal("BabiesJson"):Connect(refreshEquipment)
+	player:GetAttributeChangedSignal("BabiesJson"):Connect(function()
+		mergeConfirm = nil
+		refreshEquipment()
+	end)
 	player:GetAttributeChangedSignal("EquippedBabiesJson"):Connect(refreshEquipment)
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not panel.Visible then
+			mergeConfirm = nil
+		else
+			refreshEquipment()
+		end
+	end)
 	player:GetAttributeChangedSignal("BabyOutfitsJson"):Connect(refreshEquipment)
 	player:GetAttributeChangedSignal("Cosmetics"):Connect(refreshEquipment)
 	refreshEquipment()

@@ -48,7 +48,7 @@ local function label(parent: Instance, value: string, height: number, order: num
 	l.Size = UDim2.new(1, 0, 0, height)
 	l.LayoutOrder = order
 	l.Text = value
-	text(l, INK, 20)
+	text(l, UiStyle.Text, 20)
 	l.Parent = parent
 	return l
 end
@@ -184,6 +184,7 @@ local function build()
 	body.CanvasSize = UDim2.new()
 	body.ScrollingDirection = Enum.ScrollingDirection.Y
 	body.ScrollBarThickness = 4
+	body.ScrollBarImageColor3 = UiStyle.SubText
 	body.VerticalScrollBarInset = Enum.ScrollBarInset.Always
 	body.Selectable = false
 	body.Position = UDim2.fromOffset(12, 118)

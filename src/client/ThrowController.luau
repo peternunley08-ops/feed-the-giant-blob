@@ -13,6 +13,7 @@ local FeedMath = require(ReplicatedStorage.Shared.FeedMath)
 local FeedTimingMath = require(ReplicatedStorage.Shared.FeedTimingMath)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local WeatherMath = require(ReplicatedStorage.Shared.WeatherMath)
+local ArmMoves = require(script.Parent.ArmMoves)
 local FoodFx = require(script.Parent.FoodFx)
 local DropsFx = require(script.Parent.DropsFx)
 local SoundFx = require(script.Parent.SoundFx)
@@ -367,7 +368,7 @@ local function makeBlobGuide(playerGui: PlayerGui)
 	label.Text = FEEDBACK.MarkerText
 	label.TextScaled = true
 	label.TextColor3 = Color3.fromRGB(255, 226, 106)
-	label.TextStrokeColor3 = Color3.fromRGB(43, 29, 74)
+	label.TextStrokeColor3 = UiStyle.Ink
 	label.TextStrokeTransparency = 0
 	label.Parent = marker
 
@@ -533,6 +534,7 @@ function ThrowController.Init()
 			else -math.huge
 		if inRange then
 			SoundFx.Play("Throw")
+			ArmMoves.Throw(player)
 			guideUntil = 0
 		elseif ownerId == player.UserId and not nibbletBody then
 			notifyTooFar(root, now) -- "walk to your blob" only fits throws aimed at your own blob

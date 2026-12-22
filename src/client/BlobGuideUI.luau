@@ -19,7 +19,7 @@ local UiStyle = require(script.Parent.UiStyle)
 
 local GUIDE = Config.BlobGuide
 local CHRISTMAS = Config.Season.Christmas == true
-local CARD_BG = Color3.fromHex("FFFDF7")
+local CARD_BG = UiStyle.Raised
 local STATUS_STYLE: { [BlobGuideMath.WorldStatus]: { kind: string, label: string, color: Color3 } } =
 	{
 		unlocked = { kind = "green", label = "Open", color = Color3.fromHex("20B45D") },
@@ -41,7 +41,7 @@ local function makeText(
 ): TextLabel
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency, l.Position, l.Size, l.ZIndex = 1, pos, size, 5
-	l.Font, l.TextColor3, l.Text = UiStyle.Font, UiStyle.Ink, text
+	l.Font, l.TextColor3, l.Text = UiStyle.Font, UiStyle.Text, text
 	l.TextScaled, l.TextWrapped = true, true
 	l.TextXAlignment = align or Enum.TextXAlignment.Left
 	local c = Instance.new("UITextSizeConstraint")

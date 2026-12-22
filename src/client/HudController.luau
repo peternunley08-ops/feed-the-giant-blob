@@ -1,5 +1,6 @@
 --!strict
 
+local findAvailablePopPrompt = require(script.Parent.PopPrompt)
 local Startup = require(script.Parent.Startup)
 local CoinCounter = require(script.Parent.Dopamine.CoinCounter)
 local PopImpact = require(script.Parent.Dopamine.PopImpact)
@@ -29,42 +30,6 @@ function HudController.FindBlob(owner: Player): BasePart?
 				return body
 			end
 		end
-	end
-	return nil
-end
-
-local function findPlotPopPad(blob: Instance?): BasePart?
-	local plot = blob and blob.Parent
-	if not plot then
-		return nil
-	end
-	for _, button in CollectionService:GetTagged("PopButton") do
-		if button:IsA("BasePart") and button:IsDescendantOf(plot) then
-			return button
-		end
-	end
-	return nil
-end
-
-local function findAvailablePopPrompt(blob: Instance?, root: Instance?): ProximityPrompt?
-	if not blob or blob:GetAttribute("ReadyToPop") ~= true then
-		return nil
-	end
-	local plot = blob.Parent
-	if not plot or not root or not root:IsA("BasePart") then
-		return nil
-	end
-
-	local pad = findPlotPopPad(blob)
-	local prompt = pad and pad:FindFirstChild("BlobPopPrompt")
-	if
-		prompt
-		and prompt:IsA("ProximityPrompt")
-		and prompt.Enabled
-		and pad
-		and (root.Position - pad.Position).Magnitude <= prompt.MaxActivationDistance
-	then
-		return prompt
 	end
 	return nil
 end
@@ -114,6 +79,24 @@ function HudController.Init()
 	snackStorm.TextScaled = false
 	snackStorm.TextSize = 12
 	snackStorm.Visible = false
+
+	local teamPower = HudController.Label(banners, "")
+	teamPower.Name = "BabyTeamPower"
+	teamPower.LayoutOrder = 24
+	teamPower.Size = UDim2.fromOffset(110, 24)
+	teamPower.TextScaled = false
+	teamPower.TextSize = 14
+	teamPower.BackgroundColor3 = HUD_INK
+	teamPower.BackgroundTransparency = 0.1
+	teamPower.BorderSizePixel = 0
+	UiStyle.Round(teamPower)
+	local function refreshTeamPower()
+		local power = player:GetAttribute("BabyTeamPower")
+		teamPower.Visible = typeof(power) == "number" and power > 0
+		teamPower.Text = ("Team Power  %d"):format(power or 0)
+	end
+	player:GetAttributeChangedSignal("BabyTeamPower"):Connect(refreshTeamPower)
+	refreshTeamPower()
 
 	local coinPill = Instance.new("Frame")
 	coinPill.Name = "CoinPill"
@@ -336,10 +319,10 @@ function HudController.Init()
 			local camera = workspace.CurrentCamera
 			local blob = body and body.Parent
 			local ready = blob ~= nil and blob:GetAttribute("ReadyToPop") == true
-			local prompt = findAvailablePopPrompt(blob, root)
+			local prompt, popPad = findAvailablePopPrompt(blob, root)
 			popButton.Visible = prompt ~= nil
-			worldPop.Visible = ready
-			billboard.Active = ready
+			worldPop.Visible = prompt ~= nil
+			billboard.Active = prompt ~= nil
 			local pad = prompt and prompt.Parent
 			if prompt and pad and pad:IsA("BasePart") then
 				padBillboard.Adornee = pad
@@ -357,8 +340,7 @@ function HudController.Init()
 				and not ready
 				and (body.Position - rootPart.Position).Magnitude > Config.FeedRange
 
-			local popPad = if ready and not popButton.Visible then findPlotPopPad(blob) else nil
-			popMarker.Visible = popPad ~= nil and rootPart ~= nil and camera ~= nil
+			popMarker.Visible = not prompt and popPad ~= nil and rootPart ~= nil and camera ~= nil
 			if popPad and rootPart and camera then
 				local offset = popPad.Position - rootPart.Position
 				local right = camera.CFrame.RightVector
@@ -378,7 +360,7 @@ function HudController.Init()
 			else
 				-- Short words fit at full size; the "!" and the tick mark the burst zone without colour.
 				caption.Text = if ready
-					then "FULL! Pop pad"
+					then "Face POP pad"
 					elseif nearBurst then "Almost! " .. barLabel
 					else "POP " .. barLabel
 			end

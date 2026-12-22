@@ -29,7 +29,7 @@ local function addLabel(parent: Instance, size: UDim2, align: Enum.TextXAlignmen
 	label.BackgroundTransparency = 1
 	label.Font = UiStyle.Font
 	label.TextSize = 16
-	label.TextColor3 = UiStyle.Ink
+	label.TextColor3 = UiStyle.Text
 	label.TextWrapped = true
 	label.TextXAlignment = align
 	label.ZIndex = 4
