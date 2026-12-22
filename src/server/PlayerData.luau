@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local BlobMath = require(ReplicatedStorage.Shared.BlobMath)
+local SaveMath = require(ReplicatedStorage.Shared.SaveMath)
 local LeaderboardService = require(script.Parent.LeaderboardService)
 local ProfileStore = require(script.Parent.Packages.ProfileStore)
 
@@ -22,6 +23,7 @@ export type BabyEntry = {
 }
 
 export type Data = {
+	Schema: number,
 	Cash: number,
 	PurchaseIds: { string },
 	RedeemedCodes: { [string]: boolean },
@@ -135,6 +137,7 @@ local MAX_SAFE_CASH = 2 ^ 53 - 1
 local LOAD_TIMEOUT_SECONDS = 15
 local LOAD_FAILURE = "Your data couldn't load safely. Please rejoin in a moment."
 local TEMPLATE: Data = {
+	Schema = Config.Saves.Schema,
 	Cash = Config.StartingCash,
 	PurchaseIds = {},
 	RedeemedCodes = {},
@@ -221,7 +224,9 @@ local TEMPLATE: Data = {
 	StarterProgress = 0,
 	BlobPass = { SeasonId = "", Xp = 0, FreeMask = 0, PremiumMask = 0 },
 }
-local Store = ProfileStore.New("PlayerData", TEMPLATE)
+-- Studio playtests use their own store, so they can never change a live save.
+local STORE_NAME = if RunService:IsStudio() then "PlayerData_Studio" else "PlayerData"
+local Store = ProfileStore.New(STORE_NAME, TEMPLATE)
 local profiles: { [Player]: Profile } = {}
 -- Weak keys: ended Studio fallback profiles are not kept alive by this registry.
 local studioMemoryProfiles: { [Profile]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -291,7 +296,7 @@ function PlayerData.ConfirmReceipt(
 			return false
 		end
 		-- Keep the grant and ID in the same write. Roblox can replay old receipts.
-		table.insert(profile.Data.PurchaseIds, purchaseId)
+		SaveMath.rememberReceipt(profile.Data.PurchaseIds, purchaseId, Config.Saves.MaxReceipts)
 	end
 
 	profile:Save()
@@ -452,7 +457,7 @@ local function newStudioProfile(): Profile
 end
 
 local function submitLeaderboard(player: Player, profile: Profile)
-	if not studioMemoryProfiles[profile] then
+	if not RunService:IsStudio() then
 		local data = profile.Data
 		LeaderboardService.Submit(player.UserId, data.Pops, data.BestBlobSize)
 	end
@@ -487,8 +492,17 @@ local function loadPlayer(player: Player)
 		studioMemoryProfiles[profile] = true
 	end
 
+	-- Checked before Reconcile, which would stamp this server's schema on the save.
+	if not SaveMath.canLoad((profile.Data :: any).Schema, Config.Saves.Schema) then
+		profile:EndSession()
+		if player.Parent == Players then
+			player:Kick("The game just updated. Please rejoin to get the new version!")
+		end
+		return
+	end
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
+	profile.Data.Schema = Config.Saves.Schema
 	local data = profile.Data
 	-- Recover the tallest completed tier from legacy progression, including before a reset.
 	local completedTier = if data.RainbowPops > 0 or data.BigBangs > 0

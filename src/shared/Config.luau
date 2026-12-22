@@ -3629,6 +3629,12 @@ local Config = {
 		PanelPopFrom = 0.9, -- scale a registered panel opens from
 		PanelPopSeconds = 0.2,
 	}),
+	-- Player saves (server/PlayerData.luau). Raise Schema only when an older server could no
+	-- longer read the save safely.
+	Saves = table.freeze({
+		Schema = 1,
+		MaxReceipts = 200,
+	}),
 }
 
 for _, food in Config.Foods do
