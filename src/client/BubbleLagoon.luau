@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GroundSnap = require(ReplicatedStorage.Shared.GroundSnap)
 local LodgeMath = require(ReplicatedStorage.Shared.LodgeMath)
+local ViewMath = require(ReplicatedStorage.Shared.ViewMath)
 local WorldMath = require(ReplicatedStorage.Shared.WorldMath)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local PopImpact = require(script.Parent.Dopamine.PopImpact)
@@ -285,10 +286,15 @@ function BubbleLagoon.build(parentFolder: Folder, ground: Instance?)
 	end
 
 	local centerPos = base.Position
+	local reach = 24 -- studs from the center to the farthest ring or bubble
 	local settled = true
 	local connection = RunService.Heartbeat:Connect(function()
 		local camera = workspace.CurrentCamera
-		if not camera or (camera.CFrame.Position - centerPos).Magnitude > CFG.CullDistance then
+		if
+			not camera
+			or (camera.CFrame.Position - centerPos).Magnitude > CFG.CullDistance
+			or not ViewMath.sees(ViewMath.of(camera), centerPos, reach)
+		then
 			return
 		end
 		if PopImpact.ReducedMotion() then

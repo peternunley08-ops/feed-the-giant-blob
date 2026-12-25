@@ -10,6 +10,7 @@ local ChristmasVillage = require(script.Parent.ChristmasVillage)
 local Config = require(ReplicatedStorage.Shared.Config)
 local ChristmasVillageLayout = require(ReplicatedStorage.Shared.ChristmasVillageLayout)
 local VillageLifeMath = require(ReplicatedStorage.Shared.VillageLifeMath)
+local ViewMath = require(ReplicatedStorage.Shared.ViewMath)
 
 type VillageLifeParts = ChristmasVillage.VillageLifeParts
 
@@ -46,6 +47,7 @@ local WARM_FIRE = Color3.fromRGB(255, 235, 210)
 local EYE_OFFSETS = { -0.22, 0.22 }
 local STAND_SIZE = Vector3.new(1.15, 1.05, 1.15)
 local SIT_SIZE = Vector3.new(1.2, 0.85, 1.2)
+local TWINKLE_TURNS = 3 -- each frame recolors every third bulb; the twinkle is slow enough
 
 local VillageLife = {}
 
@@ -202,6 +204,9 @@ local function buildVillagers(
 end
 
 local function clearWarmTint(warmTint: ColorCorrectionEffect)
+	if not warmTint.Enabled then
+		return
+	end
 	warmTint.Enabled = false
 	warmTint.TintColor = Color3.new(1, 1, 1)
 	warmTint.Brightness = 0
@@ -216,8 +221,10 @@ function VillageLife.start(parts: VillageLifeParts)
 
 	local cfg = Config.Season.Village
 	local bulbBaseColors: { Color3 } = {}
+	local reach = 0 -- studs from the center to the farthest bulb
 	for _, b in parts.bulbs do
 		table.insert(bulbBaseColors, b.Color)
+		reach = math.max(reach, (b.Position - parts.center).Magnitude)
 	end
 
 	local props = PhysicalProperties.new(
@@ -265,6 +272,7 @@ function VillageLife.start(parts: VillageLifeParts)
 	local pondFlat = flatGround(parts.pondCenter)
 	local plazaFlat = flatGround(parts.center)
 	local clock = 0
+	local turn = 0
 	local villageNear = true
 
 	local heartbeat = RunService.Heartbeat:Connect(function(dt)
@@ -293,9 +301,15 @@ function VillageLife.start(parts: VillageLifeParts)
 			end
 		end
 		villageNear = true
+		-- The first frame always runs: it is what puts the villagers in the village.
+		if turn > 0 and not ViewMath.sees(ViewMath.of(cam), parts.center, reach) then
+			clearWarmTint(warmTint) -- a respawn can jump straight from the fire to here
+			return
+		end
 
 		local bulbCount = #parts.bulbs
-		for i, bulb in parts.bulbs do
+		turn = turn % TWINKLE_TURNS + 1
+		for i = turn, bulbCount, TWINKLE_TURNS do
 			local wave = VillageLifeMath.twinkleWave(
 				i,
 				bulbCount,
@@ -303,8 +317,7 @@ function VillageLife.start(parts: VillageLifeParts)
 				cfg.TwinkleSpeed,
 				cfg.TwinkleSpacing
 			)
-			local base = bulbBaseColors[i]
-			bulb.Color = base:Lerp(Color3.new(1, 1, 1), 1 - wave)
+			parts.bulbs[i].Color = bulbBaseColors[i]:Lerp(Color3.new(1, 1, 1), 1 - wave)
 		end
 
 		for i, smoke in parts.chimneySmokes do

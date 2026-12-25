@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local VillageHomesLayout = require(ReplicatedStorage.Shared.VillageHomesLayout)
 local VillageShopkeepersMath = require(ReplicatedStorage.Shared.VillageShopkeepersMath)
 local VillageShopsMath = require(ReplicatedStorage.Shared.VillageShopsMath)
+local ViewMath = require(ReplicatedStorage.Shared.ViewMath)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 
 local K = Config.Season.Shopkeepers
@@ -166,7 +167,7 @@ local function step(keepers: { Keeper })
 	if not cam then
 		return
 	end
-	local camPos, now = cam.CFrame.Position, os.clock()
+	local camPos, now, view = cam.CFrame.Position, os.clock(), ViewMath.of(cam)
 	local character = Players.LocalPlayer.Character
 	local hrp = character and character:FindFirstChild("HumanoidRootPart")
 	local pos: Vector3? = if hrp and hrp:IsA("BasePart") then hrp.Position else nil
@@ -201,7 +202,9 @@ local function step(keepers: { Keeper })
 		if k.gui.Enabled and now >= k.bubbleUntil then
 			k.gui.Enabled = false
 		end
-		pose(k, now)
+		if ViewMath.sees(view, k.focus, 5) then
+			pose(k, now)
+		end
 	end
 end
 

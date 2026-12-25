@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ViewMath = require(ReplicatedStorage.Shared.ViewMath)
 local WonderMath = require(ReplicatedStorage.Shared.WonderMath)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local SoundFx = require(script.Parent.SoundFx)
@@ -415,7 +416,7 @@ function WonderFx.start(decorFolder: Folder)
 		if not cam then
 			return
 		end
-		local camPos = cam.CFrame.Position
+		local camPos, view = cam.CFrame.Position, ViewMath.of(cam)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		local rootPos: Vector3? = if root and root:IsA("BasePart") then root.Position else nil
 		-- Ornaments chime on real contact with the avatar's box, so neighbors don't both ring.
@@ -435,10 +436,14 @@ function WonderFx.start(decorFolder: Folder)
 				orb.active, orb.snow.Enabled, orb.light.Enabled = true, true, true
 			end
 			local pos = WonderMath.orbPosition(orb.path, W.OrbHeight, clock)
-			local cf = CFrame.new(pos)
-			orb.glass.CFrame, orb.shell.CFrame = cf, cf
-			local spinCf = cf * CFrame.Angles(0, clock * W.OrbStarSpinSpeed + orb.path.phase, 0)
-			orb.starA.CFrame, orb.starB.CFrame = spinCf, spinCf * starCross
+			-- Everywhere the orb and its light can reach.
+			local reach = orb.path.radius.Magnitude + W.OrbHeight.Max + W.OrbLightRange
+			if ViewMath.sees(view, orb.path.center, reach) then
+				local cf = CFrame.new(pos)
+				orb.glass.CFrame, orb.shell.CFrame = cf, cf
+				local spinCf = cf * CFrame.Angles(0, clock * W.OrbStarSpinSpeed + orb.path.phase, 0)
+				orb.starA.CFrame, orb.starB.CFrame = spinCf, spinCf * starCross
+			end
 			if
 				rootPos
 				and clock >= orb.cooldownUntil
@@ -476,7 +481,10 @@ function WonderFx.start(decorFolder: Folder)
 			end
 		end
 
-		if (treeCenter - camPos).Magnitude <= W.OrnamentCullDistance then
+		if
+			(treeCenter - camPos).Magnitude <= W.OrnamentCullDistance
+			and ViewMath.sees(view, treeCenter, W.OrnamentRadius + W.OrnamentHeight.Max)
+		then
 			for i, orn in ornaments do
 				local off, spin = WonderMath.ornamentOffset(orn.index, W, clock)
 				local pos, tilt = treeCenter + off, 0

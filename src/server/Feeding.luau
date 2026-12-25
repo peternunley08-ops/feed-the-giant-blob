@@ -1,6 +1,5 @@
 --!strict
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -40,6 +39,8 @@ local autoThrowRetryAt: { [Player]: number } = {}
 local pendingEnable: { [Player]: {} } = {}
 local autoPass = PurchaseConfig.Passes.AutoThrower
 local aimThreshold = math.cos(math.rad(Config.AimConeDegrees))
+-- An auto-thrower with no target (off the plot, mid-jump) looks again this often, not every frame.
+local AUTO_RETRY_SECONDS = 0.1
 local biteRandom = Random.new()
 
 local function rollSuperBite(): boolean
@@ -71,22 +72,6 @@ local function comboWindow(data: PlayerData.Data): number
 	return cooldown * Config.YumComboWindowMultiplier
 end
 
-local function findBlob(owner: Player): (BasePart?, Model?)
-	local map = workspace:FindFirstChild("Map")
-	for _, plot in CollectionService:GetTagged("Plot") do
-		if map and plot:IsA("Model") and plot:IsDescendantOf(map) then
-			local blob = plot:FindFirstChild("Blob")
-			if blob and blob:IsA("Model") and blob:GetAttribute("OwnerUserId") == owner.UserId then
-				local mouth = blob:FindFirstChild("Mouth")
-				if mouth and mouth:IsA("BasePart") then
-					return mouth, plot
-				end
-			end
-		end
-	end
-	return nil, nil
-end
-
 local frenzyFeeders: { [Player]: { [Player]: number } } = {}
 
 local function updateFrenzy(owner: Player, now: number, thrower: Player?): (number, number)
@@ -114,7 +99,7 @@ local function updateFrenzy(owner: Player, now: number, thrower: Player?): (numb
 	local multipliers = Config.FrenzyMultipliers
 	local multiplier = multipliers[math.clamp(count, 1, #multipliers)]
 	local bonus = math.min(friendCount * Config.BuddyCoinBonus, Config.BuddyCoinBonusMax)
-	local mouth = findBlob(owner)
+	local mouth = Blobs.MouthOf(owner)
 	local blob = mouth and mouth.Parent
 	if blob then
 		table.sort(feederIds)
@@ -164,7 +149,7 @@ local function validTarget(
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local mouth, plot = findBlob(owner)
+	local mouth, plot = Blobs.MouthOf(owner)
 	if
 		not character
 		or not root
@@ -207,7 +192,7 @@ local function validTarget(
 end
 
 local function markBlobFed(owner: Player)
-	local mouth = findBlob(owner)
+	local mouth = Blobs.MouthOf(owner)
 	local blob = mouth and mouth.Parent
 	if blob and blob:IsA("Model") then
 		blob:SetAttribute("LastFedAt", workspace:GetServerTimeNow())
@@ -544,8 +529,11 @@ function Feeding.Init()
 				and not checkingAutoThrow[player]
 				and now >= (autoThrowRetryAt[player] or 0)
 				and cooldownReady(player, data, now, true)
-				and validTarget(player, player, nil, true)
 			then
+				if not validTarget(player, player, nil, true) then
+					autoThrowRetryAt[player] = now + AUTO_RETRY_SECONDS
+					continue
+				end
 				checkingAutoThrow[player] = true
 				task.spawn(function()
 					local ok, result = pcall(function()

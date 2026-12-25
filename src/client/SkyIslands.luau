@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local SkyIslandsMath = require(ReplicatedStorage.Shared.SkyIslandsMath)
+local ViewMath = require(ReplicatedStorage.Shared.ViewMath)
 local WorldMath = require(ReplicatedStorage.Shared.WorldMath)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 local PopImpact = require(script.Parent.Dopamine.PopImpact)
@@ -539,10 +540,14 @@ function SkyIslands.build(decorFolder: Folder)
 		local camPos, now = camera.CFrame.Position, workspace:GetServerTimeNow()
 		local reduced = PopImpact.ReducedMotion()
 		local spin = now * CFG.RingSpinSpeed
+		local view = ViewMath.of(camera)
 
 		if (camPos - deckCenter).Magnitude <= CFG.CullDistance then
 			local w = 2 * math.pi * STONES.RimBobHz
 			for _, stone in stones do
+				if not ViewMath.sees(view, stone.rest.Position, STONES.StoneWidth) then
+					continue
+				end
 				-- The rim is a sideways cylinder, so its local X axis points up.
 				local dy = if reduced
 					then 0
@@ -561,7 +566,8 @@ function SkyIslands.build(decorFolder: Folder)
 					end
 				end
 			end
-			if near and not reduced then
+			local reach = island.ringRadius + CFG.RingDrop
+			if near and not reduced and ViewMath.sees(view, island.center, reach) then
 				local count = #island.ringParts
 				for i, seg in island.ringParts do
 					local a = spin + (i - 1) / count * 2 * math.pi

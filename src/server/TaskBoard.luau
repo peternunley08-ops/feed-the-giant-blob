@@ -16,6 +16,7 @@ local HomeAreasLayout = require(ReplicatedStorage.Shared.HomeAreasLayout)
 local TaskBoardMath = require(ReplicatedStorage.Shared.TaskBoardMath)
 local Babies = require(script.Parent.Babies)
 local PlayerData = require(script.Parent.PlayerData)
+local PrivateState = require(script.Parent.PrivateState)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 local SafeTick = require(script.Parent.SafeTick)
 
@@ -78,7 +79,7 @@ local function sync(player: Player, data: PlayerData.Data, now: number)
 	}
 	local ok, encoded = pcall(HttpService.JSONEncode, HttpService, payload)
 	if ok then
-		player:SetAttribute("TaskBoardJson", encoded)
+		PrivateState.Set(player, "TaskBoardJson", encoded)
 	end
 end
 

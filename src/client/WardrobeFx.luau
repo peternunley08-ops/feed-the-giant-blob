@@ -593,7 +593,14 @@ local DECOR: { [string]: (add: Add) -> () } = {
 	end,
 }
 
-type Worn = { hat: Model?, hatId: string, size: number, body: BasePart?, propeller: BasePart? }
+type Worn = {
+	hat: Model?,
+	hatId: string,
+	size: number,
+	body: BasePart?,
+	propeller: BasePart?,
+	top: CFrame?, -- where the hat was last put
+}
 local worn: { [Player]: Worn } = {}
 local padColors: { [BasePart]: Color3 } = {}
 local themedPads: { [Player]: BasePart } = {}
@@ -740,6 +747,7 @@ local function update(owner: Player, clock: number)
 		state.hat = buildHat(hatId)
 		state.size = 1
 		state.propeller = nil
+		state.top = nil
 		if state.hat then
 			state.hat.Parent = workspace
 		end
@@ -754,8 +762,11 @@ local function update(owner: Player, clock: number)
 		hat:ScaleTo(size)
 		state.size = size
 	end
-	local top = body.CFrame * CFrame.new(0, body.Size.Y * 0.47, 0)
-	hat:PivotTo(top)
+	local top = body.CFrame * CFrame.new(0, size * 0.47, 0)
+	if top ~= state.top then -- a blob only moves when it is fed
+		state.top = top
+		hat:PivotTo(top)
+	end
 	if not state.propeller or not state.propeller.Parent then
 		local found = hat:FindFirstChild("Propeller")
 		state.propeller = if found and found:IsA("BasePart") then found else nil

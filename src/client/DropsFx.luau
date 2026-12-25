@@ -44,6 +44,7 @@ local SPARKLE_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
 local BOUNCE_SECONDS = 0.6
 local CANOPY_FADE_SECONDS = 0.4
 local GRAB_GRACE_SECONDS = 0.25
+local TAG_DISTANCE = 140 -- studs from the camera; farther drops hide their tag and lie still
 local GOLD = Color3.fromRGB(255, 204, 62)
 local INK = Color3.fromRGB(56, 44, 87)
 local KIND_COLORS: { [string]: Color3 } = {
@@ -256,7 +257,7 @@ local function buildTag(visual: Visual)
 	gui.Size = UDim2.fromOffset(120, 72)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)
 	gui.AlwaysOnTop = true
-	gui.MaxDistance = 140
+	gui.MaxDistance = TAG_DISTANCE
 	gui.Active = true
 	gui.ResetOnSpawn = false
 	local title = visual.label
@@ -331,6 +332,7 @@ local function addVisual(hitbox: Instance)
 		landed = workspace:GetServerTimeNow() >= landsAt,
 	}
 	model.PrimaryPart = body[1]
+	model:PivotTo(CFrame.new(visual.position)) -- built at the origin, and far drops lie still
 	model.Parent = workspace
 	buildTag(visual)
 	checkFriend(visual)
@@ -343,7 +345,7 @@ local function setTransparency(parts: { BasePart }, value: number)
 	end
 end
 
-local function animate(visual: Visual, now: number)
+local function animate(visual: Visual, now: number, camPos: Vector3)
 	if now < visual.landsAt then
 		local alpha = (visual.landsAt - now) / settings.FallSeconds
 		local sway = math.sin(now * 3) * 0.8 * alpha
@@ -359,6 +361,13 @@ local function animate(visual: Visual, now: number)
 		visual.billboard.Enabled = true
 		SoundFx.Play(settings.LandSound, visual.position, 0.6)
 	end
+	setTransparency(visual.canopy, math.clamp(since / CANOPY_FADE_SECONDS, 0, 1))
+	if since >= CANOPY_FADE_SECONDS then
+		table.clear(visual.canopy) -- gone for good: stop updating it
+		if (visual.position - camPos).Magnitude > TAG_DISTANCE then
+			return
+		end
+	end
 	local bounce = 0
 	local bob = (math.sin(since * 2.2) + 1) * 0.3
 	if since < BOUNCE_SECONDS then
@@ -371,7 +380,6 @@ local function animate(visual: Visual, now: number)
 		CFrame.new(visual.position + Vector3.yAxis * (bounce + bob))
 			* CFrame.Angles(0, since * 0.9, 0)
 	)
-	setTransparency(visual.canopy, math.clamp(since / CANOPY_FADE_SECONDS, 0, 1))
 	-- The fade warning: the drop blinks and says "Hurry!" before it goes.
 	if since >= settings.FadeSeconds then
 		setTransparency(visual.body, if math.floor(now * 6) % 2 == 0 then 0.65 else 0)
@@ -663,9 +671,10 @@ function DropsFx.Init()
 	end
 	local oddsAccum = 0
 	RunService.RenderStepped:Connect(function(dt)
-		local now = workspace:GetServerTimeNow()
+		local camera, now = workspace.CurrentCamera, workspace:GetServerTimeNow()
+		local camPos = if camera then camera.CFrame.Position else Vector3.zero
 		for _, visual in visuals do
-			animate(visual, now)
+			animate(visual, now, camPos)
 		end
 		oddsAccum += dt
 		if oddsAccum >= 0.2 then

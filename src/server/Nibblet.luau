@@ -116,19 +116,27 @@ local function spawnVisit(
 	local ink = Color3.fromRGB(57, 36, 73)
 	local body = puff(model, "Body", Vector3.new(4.6, 3.4, 4), Vector3.zero, lavender)
 	model.PrimaryPart = body
+	-- Only Body is anchored and moved each frame; the welds carry the rest, so a step sends
+	-- players one part's position instead of ten.
+	local function attach(name: string, size: Vector3, position: Vector3, color: Color3)
+		local part = puff(model, name, size, position, color)
+		local weld = Instance.new("Weld")
+		weld.Part0, weld.Part1, weld.C0 = body, part, CFrame.new(position)
+		weld.Parent = part
+		part.Anchored = false
+	end
 	for _, sign in { -1, 1 } do
-		puff(model, "Ear", Vector3.new(1, 1.45, 0.9), Vector3.new(sign * 1.3, 1.55, -0.25), peach)
-		puff(model, "Foot", Vector3.new(1.25, 0.6, 1.5), Vector3.new(sign * 1.2, -1.2, -1), peach)
-		puff(model, "Eye", Vector3.new(0.36, 0.48, 0.3), Vector3.new(sign * 0.85, 0.35, -1.78), ink)
-		puff(
-			model,
+		attach("Ear", Vector3.new(1, 1.45, 0.9), Vector3.new(sign * 1.3, 1.55, -0.25), peach)
+		attach("Foot", Vector3.new(1.25, 0.6, 1.5), Vector3.new(sign * 1.2, -1.2, -1), peach)
+		attach("Eye", Vector3.new(0.36, 0.48, 0.3), Vector3.new(sign * 0.85, 0.35, -1.78), ink)
+		attach(
 			"Fluff",
 			Vector3.new(1.45, 1.35, 1.75),
 			Vector3.new(sign * 1.73, 0.15, 0.65),
 			lavender
 		)
 	end
-	puff(model, "Nose", Vector3.new(1.15, 0.72, 0.85), Vector3.new(0, -0.13, -1.94), peach)
+	attach("Nose", Vector3.new(1.15, 0.72, 0.85), Vector3.new(0, -0.13, -1.94), peach)
 
 	model:PivotTo(CFrame.lookAt(start, target))
 	model:SetAttribute("OwnerUserId", owner.UserId)
@@ -236,6 +244,11 @@ function Nibblet.OnHit(thrower: Player, model: Model): boolean
 	return true
 end
 
+-- How far along the walk a visit is at a moment, 0 to 1.
+local function walked(visit: Visit, at: number): number
+	return math.clamp((at - visit.walkStarted) / Config.NibbletWalkSeconds, 0, 1)
+end
+
 local function finishVisit(owner: Player, visit: Visit, now: number)
 	visits[owner] = nil
 	visit.model:Destroy()
@@ -293,35 +306,27 @@ function Nibblet.Init()
 				local progress =
 					math.clamp((now - visit.shooedAt) / Config.NibbletEscapeSeconds, 0, 1)
 				local escape = (visit.start - visit.target).Unit
-				local position = visit.model:GetPivot().Position
 				-- Start the roll at the current point on the path.
-				local walked = visit.model:GetAttribute("Progress")
-				if typeof(walked) == "number" then
-					position = visit.start:Lerp(visit.target, walked)
-				end
-				position += escape * (progress * Config.NibbletEscapeStuds)
-				visit.model:PivotTo(
-					CFrame.lookAlong(position, escape)
-						* CFrame.Angles(-progress * 2 * math.pi, 0, 0)
-				)
+				local position = visit.start:Lerp(visit.target, walked(visit, visit.shooedAt))
+					+ escape * (progress * Config.NibbletEscapeStuds)
+				visit.body.CFrame = CFrame.lookAlong(position, escape)
+					* CFrame.Angles(-progress * 2 * math.pi, 0, 0)
 				if progress >= 1 then
 					finishVisit(owner, visit, now)
 				end
 			elseif visit.nibblingSince then
-				visit.model:PivotTo(CFrame.lookAlong(visit.target, visit.target - visit.start))
+				visit.body.CFrame = CFrame.lookAlong(visit.target, visit.target - visit.start)
 				if now - visit.nibblingSince >= Config.NibbletMaxStaySeconds then
 					finishVisit(owner, visit, now)
 				end
 			else
-				local progress =
-					math.clamp((now - visit.walkStarted) / Config.NibbletWalkSeconds, 0, 1)
+				local progress = walked(visit, now)
 				local position = visit.start:Lerp(visit.target, progress)
 				local waddle = math.sin(progress * 48 * math.pi) * 0.1
-				visit.model:PivotTo(
-					CFrame.lookAlong(position, visit.target - visit.start)
-						* CFrame.Angles(0, 0, waddle)
-				)
-				visit.model:SetAttribute("Progress", progress)
+				visit.body.CFrame = CFrame.lookAlong(position, visit.target - visit.start)
+					* CFrame.Angles(0, 0, waddle)
+				-- Only the status bar reads this; whole percents keep it to 5 updates a second.
+				visit.model:SetAttribute("Progress", math.floor(progress * 100) / 100)
 				if progress >= 1 then
 					visit.nibblingSince = now
 					visit.model:SetAttribute("State", "Nibbling")
