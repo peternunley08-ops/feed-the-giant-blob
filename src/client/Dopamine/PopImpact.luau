@@ -10,17 +10,24 @@ local Settings = Config.Dopamine
 local PopImpact = {}
 local cancelEffect: (() -> ())? = nil
 local lastFlash = -math.huge
+local systemReduced, systemReadAt = false, -math.huge
 
 function PopImpact.ReducedMotion(): boolean
 	-- The saved Settings panel toggle (issue #275), else the Roblox system setting.
 	if Players.LocalPlayer:GetAttribute("ReducedMotion") == true then
 		return true
 	end
-	local ok, value = pcall(function(): any
-		local gameSettings: any = UserSettings():GetService("UserGameSettings")
-		return gameSettings.ReducedMotion
-	end)
-	return ok and value == true
+	-- Effects ask many times a frame, so the system setting is read once a second.
+	local now = os.clock()
+	if now - systemReadAt >= 1 then
+		systemReadAt = now
+		local ok, value = pcall(function(): any
+			local gameSettings: any = UserSettings():GetService("UserGameSettings")
+			return gameSettings.ReducedMotion
+		end)
+		systemReduced = ok and value == true
+	end
+	return systemReduced
 end
 
 function PopImpact.Play()

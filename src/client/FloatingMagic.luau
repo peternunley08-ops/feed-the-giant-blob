@@ -4,7 +4,8 @@
 -- company, slow giant ice snowflakes over the plaza and lake, and candles floating under the
 -- ceilings of the Coffee and Books shops. Cosmetic and client only. Every motion is a function
 -- of server time, so all players see the same thing. One Heartbeat loop moves pooled models;
--- anything farther than Magic.CullDistance from the camera is hidden and not animated.
+-- anything farther than Magic.CullDistance from the camera is hidden and not animated, and
+-- lanterns and candles (with their light) hold still while out of view.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local FloatingMagicMath = require(ReplicatedStorage.Shared.FloatingMagicMath)
 local SkyMoods = require(ReplicatedStorage.Shared.SkyMoods)
+local ViewMath = require(ReplicatedStorage.Shared.ViewMath)
 local VillageHomesLayout = require(ReplicatedStorage.Shared.VillageHomesLayout)
 local BlobmasParts = require(script.Parent.BlobmasParts)
 
@@ -242,7 +244,7 @@ end
 
 -- A lantern is lit by the count at its trip's server-time start, so every player (late joiners
 -- too) agrees, and a falling count never pops one mid-trip.
-local function updateLanterns(lanterns: { Lantern }, now: number, camPos: Vector3)
+local function updateLanterns(lanterns: { Lantern }, now: number, view: ViewMath.View)
 	for _, l in lanterns do
 		local offset = (l.index - 1) / LANTERN.Max
 		local cycle, frac = FloatingMagicMath.cycle(now, LANTERN.RiseSeconds, offset)
@@ -257,9 +259,16 @@ local function updateLanterns(lanterns: { Lantern }, now: number, camPos: Vector
 				+ bob(now, l.phase + QUARTER, LANTERN.BobStuds, LANTERN.BobHz),
 			l.spawn.Z + bob(now, l.phase + QUARTER, LANTERN.SwayStuds, LANTERN.SwayHzZ)
 		)
-		local visible = l.enabled and (pos - camPos).Magnitude <= MAGIC.CullDistance
-		show(l, visible)
-		if visible then
+		local near = l.enabled and (pos - view.cframe.Position).Magnitude <= MAGIC.CullDistance
+		show(l, near)
+		-- Checks where it was last drawn too, or that spot would keep a lantern that has moved on.
+		if
+			near
+			and (
+				ViewMath.sees(view, pos, LANTERN.LightRange)
+				or ViewMath.sees(view, l.glow.Position, LANTERN.LightRange)
+			)
+		then
 			l.root:PivotTo(CFrame.new(pos))
 			local fade = FloatingMagicMath.fade(frac, LANTERN.FadeShare)
 			if fade ~= l.fade then
@@ -292,11 +301,12 @@ local function updateFlakes(flakes: { Flake }, now: number, camPos: Vector3)
 	end
 end
 
-local function updateCandles(candles: { Candle }, now: number, camPos: Vector3)
+local function updateCandles(candles: { Candle }, now: number, view: ViewMath.View)
 	for _, c in candles do
-		local near = (c.pivot.Position - camPos).Magnitude <= MAGIC.CullDistance
+		local home = c.pivot.Position
+		local near = (home - view.cframe.Position).Magnitude <= MAGIC.CullDistance
 		show(c, near)
-		if near then
+		if near and ViewMath.sees(view, home, CANDLE.LightRange) then
 			c.root:PivotTo(
 				c.pivot + Vector3.new(0, bob(now, c.phase, CANDLE.BobStuds, CANDLE.BobHz), 0)
 			)
@@ -415,8 +425,9 @@ function FloatingMagic.start(decorFolder: Folder, lampTops: { Vector3 })
 			return
 		end
 		local camPos, now = camera.CFrame.Position, workspace:GetServerTimeNow()
-		updateCandles(candles, now, camPos)
-		updateLanterns(lanterns, now, camPos)
+		local view = ViewMath.of(camera)
+		updateCandles(candles, now, view)
+		updateLanterns(lanterns, now, view)
 		updateFlakes(flakes, now, camPos)
 		refreshIn -= dt
 		if refreshIn <= 0 then
