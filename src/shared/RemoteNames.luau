@@ -57,4 +57,6 @@ return table.freeze({
 	RingBell = "RingBell",
 	-- POP button: asks the server directly; a held prompt loses to any nearer E prompt.
 	PopNow = "PopNow",
+	-- Server to one client: values only that player's own UI reads (server PrivateState.luau).
+	PrivateState = "PrivateState",
 })

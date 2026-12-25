@@ -4,7 +4,7 @@ BonusSources: the list of every growth, coin and POP bonus in the game (issue #7
 
 Each source becomes a named Bonuses entry here. Feeding.throw and Blobs.pop pass the entries
 to Bonuses, which applies the stacking rules and caps. This module also publishes a read-only
-summary of each player's standing boosts in the "BoostsJson" attribute for the HUD chip.
+summary of each player's standing boosts as "BoostsJson" (PrivateState) for their HUD chip.
 
 Adding a new bonus: add it here with the right stack ("add" for temporary buffs, "multiply" for
 progression, Bonuses.AddPass for paid passes) and nowhere else.
@@ -25,6 +25,7 @@ local Babies = require(script.Parent.Babies)
 local Friends = require(script.Parent.Friends)
 local LiveOps = require(script.Parent.LiveOps)
 local PlayerData = require(script.Parent.PlayerData)
+local PrivateState = require(script.Parent.PrivateState)
 local Purchases = require(script.Parent.Purchases)
 local SnackStand = require(script.Parent.SnackStand)
 local StandingFeeding = require(ReplicatedStorage.Shared.StandingFeeding)
@@ -266,7 +267,6 @@ function BonusSources.Standing(
 	return list
 end
 
-local published: { [Player]: string } = {}
 local checking: { [Player]: boolean } = {}
 local blobWatched: { [Player]: Model? } = {}
 local blobWatchDisconnect: { [Player]: () -> () } = {}
@@ -334,16 +334,11 @@ publish = function(player: Player)
 			effect = string.format("+%d%% helper / auto coins", math.round(partyBonus * 100)),
 		})
 	end
-	local json = HttpService:JSONEncode(summary)
-	if published[player] ~= json then
-		published[player] = json
-		player:SetAttribute("BoostsJson", json)
-	end
+	PrivateState.Set(player, "BoostsJson", HttpService:JSONEncode(summary))
 end
 
 function BonusSources.Init()
 	Players.PlayerRemoving:Connect(function(player)
-		published[player] = nil
 		checking[player] = nil
 		yumEndsAt[player] = nil
 		disconnectBlobWatch(player)

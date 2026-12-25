@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local PurchaseConfig = require(ReplicatedStorage.Shared.PurchaseConfig)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local PlayerData = require(script.Parent.PlayerData)
+local PrivateState = require(script.Parent.PrivateState)
 local Purchases = require(script.Parent.Purchases)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 local SnackStand = require(script.Parent.SnackStand)
@@ -33,7 +34,7 @@ local function publish(player: Player, ownsPremium: boolean?)
 		return
 	end
 	local state = ensureState(data)
-	player:SetAttribute("BlobPassXp", state.Xp)
+	PrivateState.Set(player, "BlobPassXp", state.Xp) -- changes on every throw
 	player:SetAttribute("BlobPassFreeMask", state.FreeMask)
 	player:SetAttribute("BlobPassPremiumMask", state.PremiumMask)
 	if ownsPremium ~= nil then

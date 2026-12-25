@@ -34,13 +34,19 @@ type Plot = {
 	button: BasePart,
 	spawn: BasePart,
 }
+-- One blob part at scale 1, placed from the blob's pivot.
+type Piece = { part: BasePart, size: Vector3, offset: Vector3, rotation: CFrame }
 type Blob = {
 	plot: Plot,
 	model: Model,
 	body: BasePart,
+	mouth: BasePart,
 	tierHighlight: Highlight?,
 	prompt: ProximityPrompt,
-	baseScale: number,
+	pivot: CFrame,
+	pieces: { Piece },
+	scale: number,
+	faceScale: number, -- the scale every other part was last given
 	baseColor: Color3,
 	characterAdded: RBXScriptConnection?,
 	rebirthing: boolean?,
@@ -206,13 +212,33 @@ local function syncDex(owner: Player, data: PlayerData.Data)
 	end
 end
 
+-- Each part resized here is sent to every player. Nearby, clients hide these parts and draw
+-- their own copy from Body's size (BlobLife), so a bite resizes only Body and Mouth, which
+-- gameplay reads. The rest is seen from far away and follows once it is this far behind.
+local FACE_LAG = 0.03
+
+local function resize(blob: Blob, scale: number)
+	local everyPart = math.abs(scale / blob.faceScale - 1) > FACE_LAG
+	blob.scale = scale
+	if everyPart then
+		blob.faceScale = scale
+	end
+	for _, piece in blob.pieces do
+		local part = piece.part
+		if everyPart or part == blob.body or part == blob.mouth then
+			part.Size = piece.size * scale
+			part.CFrame = blob.pivot * CFrame.new(piece.offset * scale) * piece.rotation
+		end
+	end
+end
+
 local function render(owner: Player, blob: Blob, data: PlayerData.Data)
 	local popMass = BlobMath.PopMass(data.Tier, data.BigBangs)
 	local scale = BlobMath.Scale(data.Mass, data.Tier, data.BigBangs)
 	local ready = data.Mass >= popMass
 
 	data.BestBlobSize = math.max(data.BestBlobSize, math.round(Config.BlobBaseSize * scale * 100))
-	blob.model:ScaleTo(blob.baseScale * scale)
+	resize(blob, scale)
 	blob.model:SetAttribute("Scale", scale)
 	blob.model:SetAttribute("ReadyToPop", ready)
 	blob.model:SetAttribute("Mutation", data.Mutation)
@@ -417,9 +443,9 @@ local function spawnBlob(player: Player, template: Model, previousPlot: Plot?)
 	end
 
 	local model = template:Clone()
-	local body = model:FindFirstChild("Body")
+	local body, mouth = model:FindFirstChild("Body"), model:FindFirstChild("Mouth")
 	assert(body and body:IsA("BasePart"), "BlobTemplate needs a Body part")
-	local baseScale = model:GetScale() * Config.BlobBaseSize / body.Size.Y
+	assert(mouth and mouth:IsA("BasePart"), "BlobTemplate needs a Mouth part")
 	model.Name = "Blob"
 	model:SetAttribute("OwnerUserId", player.UserId)
 	model:SetAttribute("FrenzyFeeders", 0)
@@ -430,10 +456,19 @@ local function spawnBlob(player: Player, template: Model, previousPlot: Plot?)
 	local facing = Vector3.new(direction.X, 0, direction.Z).Unit
 	-- The template's face points along its local positive Z axis.
 	model:PivotTo(CFrame.lookAlong(plot.anchor.Position, -facing))
-	-- The full-size blob overlaps the pop button.
+	local pivot, unit = model:GetPivot(), Config.BlobBaseSize / body.Size.Y
+	local pieces: { Piece } = {}
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
+			-- The full-size blob overlaps the pop button.
 			part.CanCollide = false
+			local offset = pivot:ToObjectSpace(part.CFrame)
+			table.insert(pieces, {
+				part = part,
+				size = part.Size * unit,
+				offset = offset.Position * unit,
+				rotation = offset.Rotation,
+			})
 		end
 	end
 
@@ -451,8 +486,12 @@ local function spawnBlob(player: Player, template: Model, previousPlot: Plot?)
 		plot = plot,
 		model = model,
 		body = body,
+		mouth = mouth,
 		prompt = prompt,
-		baseScale = baseScale,
+		pivot = pivot,
+		pieces = pieces,
+		scale = 1,
+		faceScale = 0, -- so the first render sizes every part
 		baseColor = starterColors[data.StarterBlob] or body.Color,
 	}
 	blobs[player] = blob
@@ -508,6 +547,15 @@ export type PlotInfo = {
 	blobCenter: Vector3,
 	blobRadius: number,
 }
+
+-- The mouth of the owner's blob and the plot it stands on, or nil while they have no blob.
+function Blobs.MouthOf(owner: Player): (BasePart?, Model?)
+	local blob = blobs[owner]
+	if not blob or not blob.model.Parent then
+		return nil, nil
+	end
+	return blob.mouth, blob.plot.model
+end
 
 -- The owner's plot parts and blob size, or nil while they have no blob (or are rebirthing).
 function Blobs.PlotOf(owner: Player): PlotInfo?
@@ -578,8 +626,8 @@ function Blobs.RespawnAfterBigBang(player: Player)
 		return
 	end
 
-	local initialScale = blob.model:GetScale()
-	local dotScale = math.min(initialScale, blob.baseScale * Config.BigBangDotScale)
+	local initialScale = blob.scale
+	local dotScale = math.min(initialScale, Config.BigBangDotScale)
 	local elapsed = 0
 	while elapsed < Config.BigBangShrinkSeconds do
 		elapsed += RunService.Heartbeat:Wait()
@@ -587,7 +635,7 @@ function Blobs.RespawnAfterBigBang(player: Player)
 			return
 		end
 		local progress = math.min(elapsed / Config.BigBangShrinkSeconds, 1)
-		blob.model:ScaleTo(initialScale + (dotScale - initialScale) * progress)
+		resize(blob, initialScale + (dotScale - initialScale) * progress)
 	end
 
 	player:SetAttribute("LastBigBangShape", player:GetAttribute("Shape"))
