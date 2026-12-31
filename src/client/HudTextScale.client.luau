@@ -55,8 +55,10 @@ local function apply(c: UITextSizeConstraint)
 	end
 	local max = math.min(MAX_TEXT, UiStyle.Scaled(baseMax, scale))
 	local min = math.min(max, UiStyle.Scaled(baseMin, scale))
-	tracked[c] = { max = max, min = min }
+	-- Immediate change signals can fire between the two writes. Ignore both until done.
+	tracked[c] = nil
 	setCaps(c, max, min)
+	tracked[c] = { max = max, min = min }
 end
 
 local function track(inst: Instance)
@@ -70,11 +72,17 @@ local function track(inst: Instance)
 	-- Code that sets a new cap later (e.g. a chip that resizes) becomes the new base.
 	local function rebase()
 		local last = tracked[c]
-		if last and (c.MaxTextSize ~= last.max or c.MinTextSize ~= last.min) then
-			c:SetAttribute(BASE_MAX, c.MaxTextSize)
-			c:SetAttribute(BASE_MIN, c.MinTextSize)
-			apply(c)
+		if not last or (c.MaxTextSize == last.max and c.MinTextSize == last.min) then
+			return
 		end
+		-- Only rebase the edited cap. The other value is already scaled.
+		if c.MaxTextSize ~= last.max then
+			c:SetAttribute(BASE_MAX, c.MaxTextSize)
+		end
+		if c.MinTextSize ~= last.min then
+			c:SetAttribute(BASE_MIN, c.MinTextSize)
+		end
+		apply(c)
 	end
 	c:GetPropertyChangedSignal("MaxTextSize"):Connect(rebase)
 	c:GetPropertyChangedSignal("MinTextSize"):Connect(rebase)
