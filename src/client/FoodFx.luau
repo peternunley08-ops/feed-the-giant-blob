@@ -330,6 +330,10 @@ local function foodTemplate(foodId: string): Model?
 	return model
 end
 
+function FoodFx.PreviewBerry(): Model
+	return (foodTemplate("Berry") :: Model):Clone()
+end
+
 function FoodFx.FindBlob(ownerId: number): (Model?, BasePart?)
 	local map = workspace:FindFirstChild("Map")
 	for _, plot in CollectionService:GetTagged("Plot") do

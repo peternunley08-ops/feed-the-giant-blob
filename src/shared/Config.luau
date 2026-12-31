@@ -1418,12 +1418,10 @@ local Config = {
 		SheetTilt = -3,
 		CompactSheetTilt = -1, -- keeps the decorative backing inside short safe areas
 		CameraFov = 40,
-		CameraDistanceMultiplier = 1.62, -- close hero framing (~89% tall) without clipping the bob
+		CameraDistanceMultiplier = 1.62, -- close hero framing (~89% tall) at the resting pose
 		NotesTextPx = 20,
 		LoadingWaitSeconds = 15, -- waits for the loading screen to fade, at most this long
-		SwayRadians = 0.35, -- the live blob turns gently left and right
-		SwaySeconds = 3,
-		BobStuds = 0.3,
+		ReelFps = 30, -- Berry Burst pose sheet
 	}),
 
 	-- First-join starter blob picker (issue #300): 4 free cosmetic looks, chosen once.

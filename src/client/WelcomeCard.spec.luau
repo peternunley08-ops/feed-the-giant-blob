@@ -25,10 +25,15 @@ return function()
 	local settings = Config.Welcome
 	local fill = sphereFill(settings.CameraDistanceMultiplier, settings.CameraFov)
 
-	-- Peak bob (+BobStuds/2 on a 6-stud blob) stays strictly inside the viewport vertically.
-	local bobShare = (3 + settings.BobStuds * 0.5)
-		/ (6 * settings.CameraDistanceMultiplier * math.tan(math.rad(settings.CameraFov * 0.5)))
-	assert(bobShare < 0.98, "Hero blob stays inside the ViewportFrame at peak bob")
+	local reel = require(script.Parent.WelcomeReel)
+	local _, _, open = reel.Pose(53)
+	local _, squash, shut, blink = reel.Pose(54)
+	local _, stretch = reel.Pose(106)
+	assert(open > 1 and shut < 1 and blink < 0.2, "Chomp on contact")
+	assert(squash < 1 and stretch > 1, "Compress then launch")
+	local _, start = reel.Pose(1)
+	local _, finish = reel.Pose(240)
+	assert(start == finish, "The loop must settle before restarting")
 
 	for _, case in
 		{
