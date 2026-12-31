@@ -22,7 +22,8 @@ local Config = {
 	RedeemCodeRateLimit = 1,
 	RedeemCodeMaxLength = 64,
 	RedeemCodeToastSeconds = 3,
-	StoreResultSeconds = 4, -- how long the Store's thank-you / "nothing was charged" card stays up
+	StoreResultSeconds = 4, -- time to read a purchase confirmation
+	SaveSchema = 1, -- only increase when a change requires a profile migration
 
 	-- Client-only blob animation (src/client/BlobLife.luau). Purely visual.
 	BlobLife = table.freeze({
@@ -1087,21 +1088,19 @@ local Config = {
 	SnackStormMassMultiplier = 3,
 	CoinPileIncomeSeconds = 300,
 	-- Robux coin packs (PurchaseConfig.CoinPacks): seconds of the buyer's current throw income
-	-- each grants, the fallback price shown if GetProductInfo fails, and an optional small tag.
+	-- each grants. Only Roblox supplies the price, including any regional pricing.
 	CoinPacks = table.freeze({
-		{ Key = "SnackBag", Name = "Snack Bag", Seconds = 1200, Robux = 79 },
+		{ Key = "SnackBag", Name = "Snack Bag", Seconds = 1200 },
 		{
 			Key = "CoinBucket",
 			Name = "Coin Bucket",
 			Seconds = 3600,
-			Robux = 199,
 			Tag = "Good value",
 		},
 		{
 			Key = "TreasureChest",
 			Name = "Treasure Chest",
 			Seconds = 10800,
-			Robux = 449,
 			Tag = "Best deal",
 		},
 	}),

@@ -205,7 +205,7 @@ function StoreUI.CreatePanel(
 	return panel, toggle
 end
 
-type Pack = { Id: number, Name: string, Seconds: number, Robux: number, Tag: string? }
+type Pack = { Id: number, Name: string, Seconds: number, Tag: string? }
 
 local function packLabel(
 	parent: Instance,
@@ -275,12 +275,17 @@ local function buildCoinPacks(panel: ScrollingFrame, packs: { Pack }, order: num
 		packLabel(tile, 22, 16, 2).Text = pack.Name
 		coinLabels[packLabel(tile, 26, 20, 3)] = pack.Seconds
 		local price = packLabel(tile, 20, 16, 4)
-		price.Text = "R$ " .. pack.Robux
+		price.Text = "See price"
 		task.spawn(function()
 			local ok, info = pcall(function()
-				return MarketplaceService:GetProductInfo(pack.Id, Enum.InfoType.Product)
+				return MarketplaceService:GetProductInfoAsync(pack.Id, Enum.InfoType.Product)
 			end)
-			if ok and typeof(info) == "table" and typeof(info.PriceInRobux) == "number" then
+			if
+				ok
+				and price.Parent
+				and typeof(info) == "table"
+				and typeof(info.PriceInRobux) == "number"
+			then
 				price.Text = "R$ " .. info.PriceInRobux
 			end
 		end)
@@ -321,7 +326,6 @@ function StoreUI.Init()
 				Id = id,
 				Name = pack.Name,
 				Seconds = pack.Seconds,
-				Robux = pack.Robux,
 				Tag = (pack :: any).Tag,
 			})
 		end
@@ -385,9 +389,7 @@ function StoreUI.Init()
 	local function showResult(purchased: boolean)
 		resultId += 1
 		local id = resultId
-		result.Text = if purchased
-			then "Thank you! Enjoy your goodies!"
-			else "No worries \u{2014} nothing was charged."
+		result.Text = if purchased then "Purchase confirmed!" else "Purchase window closed."
 		result.Visible = true
 		if purchased then
 			SoundFx.Play("TierFanfare")
@@ -417,9 +419,14 @@ function StoreUI.Init()
 			showResult(purchased)
 		end
 	end)
+	-- The purchase prompt can close before the server saves the product. Only
+	-- show success on the server's saved-grant signal, regardless of event order.
+	player:GetAttributeChangedSignal("ProductGrants"):Connect(function()
+		showResult(true)
+	end)
 	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, _, purchased)
-		if userId == player.UserId then
-			showResult(purchased)
+		if userId == player.UserId and not purchased then
+			showResult(false)
 		end
 	end)
 

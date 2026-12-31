@@ -19,6 +19,8 @@ local pending: { [number]: Scores } = {}
 local names: { [number]: string } = {}
 local closing = false
 
+local storeSuffix = if RunService:IsStudio() then "V1_Studio" else "V1"
+
 local function available(): boolean
 	return not RunService:IsStudio() or ProfileStore.DataStoreState == "Access"
 end
@@ -39,7 +41,7 @@ end
 local function storeFor(stat: string): OrderedDataStore?
 	if not stores[stat] then
 		stores[stat] = retry(function()
-			return DataStoreService:GetOrderedDataStore("Plaza" .. stat .. "V1")
+			return DataStoreService:GetOrderedDataStore("Plaza" .. stat .. storeSuffix)
 		end)
 	end
 	return stores[stat]

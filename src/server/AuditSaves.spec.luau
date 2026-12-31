@@ -10,6 +10,14 @@ local ProfileStore = require(script.Parent.Packages.ProfileStore)
 local SnackStand = require(script.Parent.SnackStand)
 
 return function(): number
+	local version = require(game.ReplicatedStorage.Shared.Config).SaveSchema
+	assert(
+		PlayerData.CanLoadSchema(nil) and PlayerData.CanLoadSchema(version),
+		"legacy or current save rejected"
+	)
+	for _, value in { version + 1, -1, 0.5, "1", false, 0 / 0 } do
+		assert(not PlayerData.CanLoadSchema(value), "invalid save schema accepted")
+	end
 	local now = os.time()
 	local goal = BlobMath.PopMass(1, 1)
 	local data = { Tier = 1, BigBangs = 1, Mass = goal - 1, LastOnline = 0 }
@@ -79,6 +87,6 @@ return function(): number
 		"expiry was not restored"
 	)
 
-	print("AuditSaves.spec: 4 passed")
-	return 4
+	print("AuditSaves.spec: 5 passed")
+	return 5
 end

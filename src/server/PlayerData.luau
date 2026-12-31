@@ -16,6 +16,7 @@ export type EggEntry =
 export type BabyEntry = { InstanceId: string, BabyId: string, Rarity: string }
 
 export type Data = {
+	Schema: number,
 	Cash: number,
 	PurchaseIds: { string },
 	RedeemedCodes: { [string]: boolean },
@@ -129,6 +130,7 @@ local MAX_SAFE_CASH = 2 ^ 53 - 1
 local LOAD_TIMEOUT_SECONDS = 15
 local LOAD_FAILURE = "Your data couldn't load safely. Please rejoin in a moment."
 local TEMPLATE: Data = {
+	Schema = Config.SaveSchema,
 	Cash = Config.StartingCash,
 	PurchaseIds = {},
 	RedeemedCodes = {},
@@ -215,12 +217,15 @@ local TEMPLATE: Data = {
 	StarterProgress = 0,
 	BlobPass = { SeasonId = "", Xp = 0, FreeMask = 0, PremiumMask = 0 },
 }
-local Store = ProfileStore.New("PlayerData", TEMPLATE)
+-- Even a Studio session with API access must never acquire a live player's lock.
+local storeName = if RunService:IsStudio() then "PlayerData_Studio" else "PlayerData"
+local Store = ProfileStore.New(storeName, TEMPLATE)
 local profiles: { [Player]: Profile } = {}
 -- Weak keys: ended Studio fallback profiles are not kept alive by this registry.
 local studioMemoryProfiles: { [Profile]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local loading: { [Player]: boolean } = {}
 local granting: { [Profile]: boolean } = {}
+local pendingReceipts: { [Profile]: { [string]: boolean } } = setmetatable({}, { __mode = "k" }) :: any
 local cashChanged = Instance.new("BindableEvent")
 
 local profileLoaded = Instance.new("BindableEvent")
@@ -231,6 +236,17 @@ local PlayerData = {
 	-- Fires (player, message) for ProfileStore messages sent while the player was offline or elsewhere.
 	MessageReceived = messageReceived.Event,
 }
+
+-- Existing profiles predate versioning. Reject future or damaged versions before Reconcile.
+function PlayerData.CanLoadSchema(schema: unknown): boolean
+	return schema == nil
+		or (
+			type(schema) == "number"
+			and schema >= 0
+			and schema % 1 == 0
+			and schema <= Config.SaveSchema
+		)
+end
 
 local function validCash(value: number): boolean
 	return typeof(value) == "number" and value >= 0 and value <= MAX_SAFE_CASH and value % 1 == 0
@@ -305,9 +321,37 @@ function PlayerData.ProcessReceipt(
 	grant: () -> boolean
 ): boolean
 	local profile = profiles[player]
-	return profile ~= nil
-		and ProfileStore.DataStoreState == "Access"
-		and PlayerData.ConfirmReceipt(profile, purchaseId, grant)
+	if not profile or ProfileStore.DataStoreState ~= "Access" then
+		return false
+	end
+	if typeof(purchaseId) ~= "string" or purchaseId == "" then
+		return false
+	end
+	if receiptSaved(profile, purchaseId) then
+		return true
+	end
+	-- A second delivery may arrive while Save is yielding. Leave it to retry
+	-- instead of issuing another write or celebrating one purchase twice.
+	local pending = pendingReceipts[profile]
+	if not pending then
+		pending = {}
+		pendingReceipts[profile] = pending
+	end
+	if pending[purchaseId] then
+		return false
+	end
+	pending[purchaseId] = true
+	local ok, confirmed = pcall(PlayerData.ConfirmReceipt, profile, purchaseId, grant)
+	pending[purchaseId] = nil
+	if not ok then
+		warn("[PlayerData] Receipt save failed. Waiting for a retry.")
+		return false
+	end
+	if confirmed and profiles[player] == profile then
+		-- Cosmetic signal only. Do not replicate receipt IDs or let a prompt grant anything.
+		player:SetAttribute("ProductGrants", (player:GetAttribute("ProductGrants") or 0) + 1)
+	end
+	return confirmed
 end
 
 function PlayerData.StampOnLastSave(profile: Profile)
@@ -481,9 +525,17 @@ local function loadPlayer(player: Player)
 		studioMemoryProfiles[profile] = true
 	end
 
+	if not PlayerData.CanLoadSchema(profile.Data.Schema) then
+		profile:EndSession()
+		if player.Parent == Players then
+			player:Kick(LOAD_FAILURE)
+		end
+		return
+	end
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
 	local data = profile.Data
+	data.Schema = Config.SaveSchema
 	-- Recover the tallest completed tier from legacy progression, including before a reset.
 	local completedTier = if data.RainbowPops > 0 or data.BigBangs > 0
 		then #Config.BlobTiers
