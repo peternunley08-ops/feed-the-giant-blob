@@ -847,13 +847,27 @@ end
 function BlobLife.Flight(model: Model, food: BasePart, progress: number)
 	local rig = rigs[model]
 	if rig then
+		local previous = rig.flights[food] or 0
+		local cue = 1 - Settings.GulpLead / Settings.FlightDuration
+		if
+			previous < cue
+			and progress >= cue
+			and rig.skin
+			and rig.visible
+			and not rig.windingUp
+		then
+			rig.skin.play("Gulp")
+		end
 		rig.flights[food] = progress
 	end
 end
 
 function BlobLife.MouthPosition(model: Model, fallback: BasePart): Vector3
 	local rig = rigs[model]
-	return if rig and rig.visible then rig.mouth.Position else fallback.Position
+	if not rig or not rig.visible then
+		return fallback.Position
+	end
+	return (rig.skin and rig.skin.mouth()) or rig.mouth.Position
 end
 
 function BlobLife.Land(model: Model, food: BasePart, arrived: boolean)
@@ -870,9 +884,6 @@ function BlobLife.Land(model: Model, food: BasePart, arrived: boolean)
 	rig.gulpCarry = rig.gulpRipple
 	rig.gulpSquashCarry = rig.gulpSquash
 	if rig.visible then
-		if rig.skin and not rig.windingUp then
-			rig.skin.play("Gulp")
-		end
 		rig.crumbs.Color = ColorSequence.new(food.Color)
 		emit(
 			rig.crumbs,

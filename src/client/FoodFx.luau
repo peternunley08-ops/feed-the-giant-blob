@@ -17,6 +17,8 @@ local SuperBite = require(script.Parent.Dopamine.SuperBite)
 
 local RigAnimator = require(script.Parent.RigAnimator)
 local ThrowPose = require(script.Parent.ThrowPose)
+local SnackFlight = require(ReplicatedStorage.Shared.SnackFlight)
+local PopImpact = require(script.Parent.Dopamine.PopImpact)
 local FoodFx = {}
 -- Candy-bright procedural snacks, about 1 stud across at scale 1. Each is built once,
 -- then cloned per throw. Every part is a visual only: no collision, touch, query or shadow.
@@ -346,8 +348,64 @@ end
 
 -- integration: the food-models chomp() was dropped; BlobLife.Land (juice pass) already chomps on landing.
 
--- Flies one food from `hand` to `target` in an arc and yields until it lands (the Great
--- Gloop uses this; plot blobs use the FoodThrown handler below). True if it arrived.
+-- A single arc for plot blobs, helpers and the Great Gloop. Follow the moving
+-- lips all the way to the last frame, including on a slow client.
+local function fly(
+	food: Model,
+	hand: BasePart,
+	target: BasePart,
+	blob: Model?,
+	perfect: boolean
+): boolean
+	local root = food.PrimaryPart :: BasePart
+	local reduced = PopImpact.ReducedMotion()
+	local swing = not reduced and (hand.Name == "RightHand" or hand.Name == "Right Arm")
+	if swing then
+		ThrowPose.Play(hand)
+	end
+	local trail = root:FindFirstChildOfClass("Trail")
+	if trail then
+		trail.Enabled = not reduced
+		if perfect and not reduced then
+			trail.Color = ColorSequence.new(Color3.fromRGB(255, 254, 197), root.Color)
+			trail.WidthScale = NumberSequence.new(2, 0)
+		end
+	end
+	local life = Config.BlobLife
+	local scale = food:GetScale()
+	local start = hand.Position
+	local arc =
+		math.clamp((target.Position - start).Magnitude * 0.25, life.SnackArc.Min, life.SnackArc.Max)
+	local elapsed = 0
+	food:PivotTo(CFrame.new(start))
+	food.Parent = workspace
+	while target:IsDescendantOf(workspace) do
+		local t = SnackFlight.Progress(elapsed, swing)
+		if t == 0 and hand.Parent then
+			start = hand.Position
+		end
+		local goal = if blob then BlobLife.MouthPosition(blob, target) else target.Position
+		local position = SnackFlight.Position(start, goal, arc, t)
+		local spin = if reduced
+			then CFrame.identity
+			else CFrame.Angles(math.sin(t * 6) * 0.35, t * 9, math.cos(t * 5) * 0.2)
+		if t > life.SnackShrinkAt then
+			food:ScaleTo(scale * SnackFlight.Scale(t))
+		end
+		food:PivotTo(CFrame.new(position) * spin)
+		if blob then
+			BlobLife.Flight(blob, root, math.min(1, elapsed / life.FlightDuration))
+		end
+		if t >= 1 then
+			-- Give the contact pose one rendered frame before removing the snack.
+			RunService.RenderStepped:Wait()
+			return target:IsDescendantOf(workspace)
+		end
+		elapsed += RunService.RenderStepped:Wait()
+	end
+	return false
+end
+
 function FoodFx.FlyTo(hand: BasePart, foodId: string, target: BasePart, scale: number): boolean
 	local template = foodTemplate(foodId)
 	if not template then
@@ -357,22 +415,9 @@ function FoodFx.FlyTo(hand: BasePart, foodId: string, target: BasePart, scale: n
 	if scale ~= 1 then
 		food:ScaleTo(scale)
 	end
-	ThrowPose.Play(hand)
-	local start = hand.Position
-	local duration = Config.BlobLife.FlightDuration
-	local arcHeight = math.clamp((target.Position - start).Magnitude * 0.25, 2, 12)
-	local elapsed = 0
-	food:PivotTo(CFrame.new(start))
-	food.Parent = workspace
-	while elapsed < duration and target:IsDescendantOf(workspace) do
-		local progress = elapsed / duration
-		local position = start:Lerp(target.Position, progress)
-			+ Vector3.yAxis * (4 * arcHeight * progress * (1 - progress))
-		food:PivotTo(CFrame.new(position) * CFrame.Angles(0, progress * 9, 0))
-		elapsed += RunService.RenderStepped:Wait()
-	end
+	local arrived = fly(food, hand, target, nil, false)
 	food:Destroy()
-	return target:IsDescendantOf(workspace)
+	return arrived
 end
 
 type Bite = { hits: number, coins: number, crit: boolean?, perfect: boolean? }
@@ -454,9 +499,6 @@ function FoodFx.Init()
 			SoundFx.PlayIfQuiet("Throw", math.min(Config.BlobLife.FlightDuration, cooldown * 0.8))
 		end
 
-		if babyId == nil then
-			ThrowPose.Play(hand)
-		end
 		local food = template:Clone()
 		local root = food.PrimaryPart :: Part
 		local scale = if babyId ~= nil then 0.45 else 1
@@ -473,32 +515,7 @@ function FoodFx.Init()
 		if scale ~= 1 then
 			food:ScaleTo(scale)
 		end
-		local start = hand.Position
-		local height: number? = nil
-		local elapsed = 0
-		food:PivotTo(CFrame.new(start))
-		food.Parent = workspace
-		local duration = Config.BlobLife.FlightDuration
-		while elapsed < duration and mouth:IsDescendantOf(workspace) do
-			local mouthPosition = BlobLife.MouthPosition(blob, mouth)
-			local arcHeight = height or math.clamp((mouthPosition - start).Magnitude * 0.25, 2, 12)
-			height = arcHeight
-			local progress = elapsed / duration
-			local position = start:Lerp(mouthPosition, progress)
-				+ Vector3.yAxis * (4 * arcHeight * progress * (1 - progress))
-			-- A gentle tumble: mostly a spin, with a small wobble.
-			food:PivotTo(
-				CFrame.new(position)
-					* CFrame.Angles(
-						math.sin(progress * 6) * 0.35,
-						progress * 9,
-						math.cos(progress * 5) * 0.2
-					)
-			)
-			BlobLife.Flight(blob, root, progress)
-			elapsed += RunService.RenderStepped:Wait()
-		end
-		local arrived = mouth:IsDescendantOf(workspace)
+		local arrived = fly(food, hand, mouth, blob, bite ~= nil and bite.perfect == true)
 		BlobLife.Land(blob, root, arrived)
 		if arrived then
 			local ownBite = if thrower == Players.LocalPlayer then bite else nil

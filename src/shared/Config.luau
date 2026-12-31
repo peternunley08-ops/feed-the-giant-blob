@@ -31,6 +31,10 @@ local Config = {
 		ThrowSeconds = 0.24,
 		ThrowPeak = 0.32, -- fraction of swing before follow-through
 		FlightDuration = 0.38, -- seconds a thrown food is in the air
+		GulpLead = 7 / 30, -- authored Gulp reaches its widest mouth on frame 7
+		SnackShrinkAt = 0.84, -- fraction of the airborne arc
+		SnackContactScale = 0.24,
+		SnackArc = NumberRange.new(2, 12),
 		-- Idle
 		BreathFrequency = 2.8, -- radians per second
 		BreathHeight = 0.047, -- fraction of height

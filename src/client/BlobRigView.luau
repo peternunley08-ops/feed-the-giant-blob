@@ -10,6 +10,7 @@ local BlobRigView = {}
 
 export type View = {
 	render: (CFrame, number, Color3?) -> (),
+	mouth: () -> Vector3?,
 	pause: () -> (),
 	play: (string, number?) -> (),
 	destroy: () -> (),
@@ -62,6 +63,7 @@ function BlobRigView.new(blob: Model, visual: Model, glow: Highlight, height: nu
 		end
 	end
 
+	local mouth = model:FindFirstChild("Mouth")
 	local animator = RigAnimator.new(model, "Blob")
 	local idle: AnimationTrack? = nil
 	local showing = false
@@ -154,6 +156,9 @@ function BlobRigView.new(blob: Model, visual: Model, glow: Highlight, height: nu
 	end
 
 	return {
+		mouth = function()
+			return if showing and mouth and mouth:IsA("MeshPart") then mouth.Position else nil
+		end,
 		pause = pause,
 		render = render,
 		play = play,
