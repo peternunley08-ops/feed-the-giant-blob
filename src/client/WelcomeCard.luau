@@ -7,7 +7,7 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
+local WelcomeReel = require(script.Parent.WelcomeReel)
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -109,7 +109,7 @@ local function releasedOn(): string
 	return ("%s %d, %d"):format(MONTHS[day.Month], day.Day, day.Year)
 end
 
--- A copy of the plot blob template, turning gently unless Reduced Motion is on.
+-- Show the actual plot mascot while the player decides when to start.
 local function liveBlob(viewport: ViewportFrame): RBXScriptConnection?
 	local map = workspace:WaitForChild("Map", settings.LoadingWaitSeconds)
 	local templates = map and map:WaitForChild("Templates", settings.LoadingWaitSeconds)
@@ -123,26 +123,17 @@ local function liveBlob(viewport: ViewportFrame): RBXScriptConnection?
 	blob.Parent = viewport
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = settings.CameraFov
-	local reducedMotion = PopImpact.ReducedMotion()
-	local bobHalf = if reducedMotion then 0 else settings.BobStuds * 0.5
-	local center = box.Position + Vector3.new(0, bobHalf, 0)
+	local center = box.Position
 	camera.CFrame = CFrame.lookAt(
 		center + Vector3.new(0, 0, size.Y * settings.CameraDistanceMultiplier),
 		center
 	)
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
-	if reducedMotion then
+	if PopImpact.ReducedMotion() then
 		return nil
 	end
-	local started = os.clock()
-	return RunService.Heartbeat:Connect(function()
-		local phase = (os.clock() - started) / settings.SwaySeconds * 2 * math.pi
-		blob:PivotTo(
-			CFrame.new(0, math.abs(math.sin(phase)) * settings.BobStuds, 0)
-				* CFrame.Angles(0, math.sin(phase) * settings.SwayRadians, 0)
-		)
-	end)
+	return WelcomeReel.Play(viewport, camera, blob)
 end
 
 local function candy(parent: Instance, label: string, kind: string): TextButton
@@ -294,6 +285,9 @@ local function build(): ScreenGui
 		flip.Text = if showNotes then "Back" else "What's new"
 	end)
 
+	-- If the template is cached, liveBlob returns synchronously. Parent first
+	-- so the late-load cleanup cannot disconnect a brand-new animation.
+	screen.Parent = player:WaitForChild("PlayerGui")
 	local sway = nil :: RBXScriptConnection?
 	task.spawn(function()
 		sway = liveBlob(viewport)
@@ -336,7 +330,6 @@ local function build(): ScreenGui
 		shrink:Play()
 	end)
 
-	screen.Parent = player:WaitForChild("PlayerGui")
 	applyLayout()
 	SoundFx.Play("Click")
 	if not PopImpact.ReducedMotion() then
