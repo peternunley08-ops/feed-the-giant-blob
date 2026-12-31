@@ -28,6 +28,8 @@ local Config = {
 	BlobLife = table.freeze({
 		ViewDistance = 230, -- studs; farther blobs stay still
 		ScanInterval = 0.5, -- seconds between looks for new blobs
+		ThrowSeconds = 0.24,
+		ThrowPeak = 0.32, -- fraction of swing before follow-through
 		FlightDuration = 0.38, -- seconds a thrown food is in the air
 		-- Idle
 		BreathFrequency = 2.8, -- radians per second

@@ -16,6 +16,7 @@ local FloatLabel = require(script.Parent.Dopamine.FloatLabel)
 local SuperBite = require(script.Parent.Dopamine.SuperBite)
 
 local RigAnimator = require(script.Parent.RigAnimator)
+local ThrowPose = require(script.Parent.ThrowPose)
 local FoodFx = {}
 -- Candy-bright procedural snacks, about 1 stud across at scale 1. Each is built once,
 -- then cloned per throw. Every part is a visual only: no collision, touch, query or shadow.
@@ -356,6 +357,7 @@ function FoodFx.FlyTo(hand: BasePart, foodId: string, target: BasePart, scale: n
 	if scale ~= 1 then
 		food:ScaleTo(scale)
 	end
+	ThrowPose.Play(hand)
 	local start = hand.Position
 	local duration = Config.BlobLife.FlightDuration
 	local arcHeight = math.clamp((target.Position - start).Magnitude * 0.25, 2, 12)
@@ -452,6 +454,9 @@ function FoodFx.Init()
 			SoundFx.PlayIfQuiet("Throw", math.min(Config.BlobLife.FlightDuration, cooldown * 0.8))
 		end
 
+		if babyId == nil then
+			ThrowPose.Play(hand)
+		end
 		local food = template:Clone()
 		local root = food.PrimaryPart :: Part
 		local scale = if babyId ~= nil then 0.45 else 1
