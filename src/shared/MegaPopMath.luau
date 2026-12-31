@@ -17,6 +17,24 @@ export type Budget = {
 
 local MegaPopMath = {}
 
+-- Reach the composed shot at the burst, hold for the reveal, then ease back to play.
+function MegaPopMath.CameraBlend(seconds: number): number
+	local burst = Settings.WindUpSeconds
+		+ (if Config.Dopamine.Enabled then Config.Dopamine.HitStop else 0)
+	local leave = burst + Settings.RevealDelay
+	local t = if seconds < burst
+		then seconds / burst
+		else (Config.PopCamera.Seconds - seconds) / (Config.PopCamera.Seconds - leave)
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+function MegaPopMath.FramingRadius(height: number, fov: number, aspect: number): number
+	local halfAngle = math.rad(fov * 0.5)
+	local span = 2 * math.tan(halfAngle) * math.clamp(aspect, 0.25, 1)
+	return math.max(Config.PopCamera.MinRadius, height / (span * Config.PopCamera.FrameHeight))
+end
+
 -- 1250 -> "1,250". Rounds to a whole number first.
 function MegaPopMath.Commas(value: number): string
 	local digits = string.format("%.0f", value)

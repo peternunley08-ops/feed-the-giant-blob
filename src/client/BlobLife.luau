@@ -410,6 +410,10 @@ local function bodyPose(
 	local vertical = inhale * Settings.BreathHeight
 		- spring * Settings.BiteSquash
 		+ bounce * Settings.TierStretch
+	if rig.windingUp and not PopImpact.ReducedMotion() then
+		local t = math.clamp((now - rig.windUpStart) / (rig.windUpEnd - rig.windUpStart), 0, 1)
+		vertical += Settings.BiteSquash * (t * t - math.sin(math.pi * t))
+	end
 	local squeeze = Vector3.new(1 - vertical / 2, 1 + vertical, 1 - vertical / 2) * rig.scale
 	local pose = rig.model:GetPivot()
 		* CFrame.new(0, bounce * Settings.TierLift * rig.scale, 0)
@@ -776,9 +780,18 @@ local function step(model: Model, rig: Rig, now: number, dt: number, camera: Cam
 		setVisible(rig, true)
 		return
 	elseif rig.windingUp then
-		-- Burst: snap to the new size and let the spring settle from there.
+		-- Remove only the local copy. setVisible(false) would reveal the server body.
+		local reduced = PopImpact.ReducedMotion()
+		if not reduced and now < rig.windUpEnd + hold + PopSettings.RevealDelay then
+			rig.visual.Parent = nil
+			return
+		end
+		rig.visual.Parent = workspace
 		rig.windingUp = false
-		rig.scale = rig.targetScale
+		rig.scale = rig.targetScale * (if reduced then 1 else PopSettings.LandingScale)
+		if rig.windUpTierUp then
+			rig.tierAt = now
+		end
 		rig.velocity = 0
 		tierUp = tierUp or rig.windUpTierUp
 		rig.windUpTierUp = false
@@ -839,7 +852,7 @@ function BlobLife.WindUp(model: Model, seconds: number)
 	rig.windUpEnd = now + seconds
 	rig.windUpScale = if justDropped then math.max(rig.dropScale, rig.scale) else rig.scale
 	rig.windUpColor = if recolored then rig.fromColor else rig.shownColor
-	if rig.skin then
+	if rig.skin and not PopImpact.ReducedMotion() then
 		rig.skin.play("MegaPop", seconds)
 	end
 end

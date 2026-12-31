@@ -576,17 +576,23 @@ local Config = {
 	-- Client-only and purely cosmetic: the server already paid the coins before any of this runs.
 	-- "Size scale" is the popped blob's height / SizeUnit, clamped to 1..MaxSizeScale.
 	PopCamera = table.freeze({
-		MinTier = 4,
-		Seconds = 1.5,
-		Degrees = 70,
+		MinTier = 4, -- first POP always gets the short camera move
+		Seconds = 1.65,
+		Degrees = 32,
+		FirstDegrees = 16,
+		FrameHeight = 0.46, -- share of the short viewport dimension occupied by the blob
+		Lift = 0.24,
 		MinRadius = 24,
 		Clearance = 2,
 	}),
 	MegaPop = table.freeze({
 		-- Wind-up: the blob swells, shakes and flashes white before it bursts.
 		WindUpSeconds = 0.35,
+		StretchAt = 68 / 30, -- authored MegaPop stretches at frame 68 after the squash at 63
+		RevealDelay = 0.18, -- let the burst clear before the next tier lands
+		LandingScale = 0.68,
 		WindUpInflate = 0.15, -- share the blob grows during the wind-up
-		WindUpTremor = 4, -- tremble strength (BlobLife fullness is 1 when full)
+		WindUpTremor = 1.8, -- tremble strength (BlobLife fullness is 1 when full)
 		WindUpFlash = 0.85, -- how white the body gets at the very end (0-1)
 		FlashColor = Color3.fromRGB(255, 255, 255),
 		-- Size and tier scaling
@@ -626,7 +632,7 @@ local Config = {
 		GooLife = NumberRange.new(1.5, 2.1),
 		GooSize = NumberRange.new(0.9, 1.8),
 		FadeShare = 0.3, -- last share of each piece's life spent fading out
-		FlashSeconds = 0.28,
+		FlashSeconds = 0.16,
 		RingSeconds = 0.65,
 		RingRadius = 2.2, -- final ring radius in blob heights
 		RingThickness = 0.5,
