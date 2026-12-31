@@ -6,6 +6,10 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Tutorial = require(script.Parent.Tutorial)
 
 return function()
+	local width = Config.Tutorial.BubbleMaxWidthPx
+	assert(Tutorial.BubbleInset(width + 10) == 0, "Wide button keeps a centered hint")
+	assert(Tutorial.BubbleInset(width - 80) == 40, "Narrow button and card share a left edge")
+
 	-- Step progression starts directly at Feed (food is already equipped) and switches to Pop when full.
 	assert(
 		Tutorial.Step(0, 20) == "Feed",

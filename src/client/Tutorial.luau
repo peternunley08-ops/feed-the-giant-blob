@@ -134,7 +134,12 @@ local function buildHintBar(onSkip: () -> ())
 end
 
 -- Speech-bubble pointer anchored above (Down) or beside (Left) a target HUD button.
-local function buildSpeechBubble(labelText: string, down: boolean, baseZ: number): Frame
+-- Keep the pointer over its button while the card clears the left edge of the dock.
+function Tutorial.BubbleInset(buttonWidth: number): number
+	return math.max(0, (guide.BubbleMaxWidthPx - buttonWidth) / 2)
+end
+
+local function buildSpeechBubble(labelText: string, down: boolean, baseZ: number): (Frame, Frame)
 	local bubble = Instance.new("Frame")
 	bubble.Name = "TutorialBubble"
 	bubble.Size = UDim2.fromOffset(guide.BubbleMaxWidthPx, guide.BubbleHeightPx)
@@ -178,7 +183,7 @@ local function buildSpeechBubble(labelText: string, down: boolean, baseZ: number
 		)
 		TweenService:Create(bubble, info, { Position = bobTo }):Play()
 	end
-	return bubble
+	return bubble, body
 end
 
 -- "GOAL COMPLETE!" celebration banner naming the next step (no client coin grants).
@@ -473,7 +478,7 @@ function Tutorial.Init()
 				and dock ~= nil
 				and dock:IsA("GuiObject")
 				and dock.AbsoluteSize.X > toggle.AbsoluteSize.X * 1.5
-			local upgradeBubble =
+			local upgradeBubble, upgradeBody =
 				buildSpeechBubble("Buy " .. nextFood.Id .. "!", multiColumn, baseZ)
 			if toggle and toggle:IsA("GuiObject") then
 				upgradeBubble.Parent = toggle
@@ -486,6 +491,10 @@ function Tutorial.Init()
 				local panel = gui:FindFirstChild("UpgradesPanel")
 				local panelOpen = panel ~= nil and panel:IsA("GuiObject") and panel.Visible
 				local canBuy = cash.Value >= nextFood.Cost
+				if multiColumn and toggle and toggle:IsA("GuiObject") then
+					upgradeBody.Position =
+						UDim2.fromOffset(Tutorial.BubbleInset(toggle.AbsoluteSize.X), 0)
+				end
 				upgradeBubble.Visible = not panelOpen and canBuy and upgradeBubble.Parent ~= nil
 				if canBuy then
 					setHint("Buy " .. nextFood.Id .. " in Upgrades!", nil, false)
