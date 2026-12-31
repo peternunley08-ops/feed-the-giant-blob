@@ -66,6 +66,8 @@ function BlobRigView.new(blob: Model, visual: Model, glow: Highlight, height: nu
 	local mouth = model:FindFirstChild("Mouth")
 	local animator = RigAnimator.new(model, "Blob")
 	local idle: AnimationTrack? = nil
+	local popTrack: AnimationTrack? = nil
+	local stretchTime = 0
 	local showing = false
 	local loaded = false
 	local loading = false
@@ -95,6 +97,10 @@ function BlobRigView.new(blob: Model, visual: Model, glow: Highlight, height: nu
 
 	local function pause()
 		show(false)
+		if popTrack then
+			popTrack:Stop(0)
+			popTrack = nil
+		end
 		if idle then
 			idle:AdjustSpeed(0)
 		end
@@ -124,6 +130,21 @@ function BlobRigView.new(blob: Model, visual: Model, glow: Highlight, height: nu
 			return
 		end
 
+		-- The clip may finish loading after Play. Sample the pose on our wind-up
+		-- clock so a cold load cannot shift the squash past the burst.
+		local pop = popTrack
+		if pop and pop.Length > 0 then
+			if flash then
+				pop.TimePosition = math.clamp(
+					Config.MegaPop.StretchAt + math.min(0, os.clock() - stretchTime),
+					0,
+					pop.Length
+				)
+			else
+				pop:Stop(0)
+				popTrack = nil
+			end
+		end
 		-- The FBX faces -Z, while BlobTemplate faces +Z. Both pivots are at the floor.
 		local target = baseScale * scale
 		if math.abs(model:GetScale() - target) > target * 0.001 then
@@ -149,9 +170,10 @@ function BlobRigView.new(blob: Model, visual: Model, glow: Highlight, height: nu
 			return
 		end
 		local track = animator:play(name, false)
-		if track and seconds and track.Length > 0 then
-			-- The authored 90-frame POP swells for 60 frames. Align it to the server burst.
-			track.TimePosition = math.max(0, track.Length * 2 / 3 - seconds)
+		if track and seconds then
+			popTrack = track
+			stretchTime = os.clock() + seconds
+			track:AdjustSpeed(0)
 		end
 	end
 

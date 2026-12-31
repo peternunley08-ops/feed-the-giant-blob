@@ -1,8 +1,5 @@
 --!strict
--- POP Cam (Masterplan 5.6). When you POP a Gold (tier 4) or higher blob, the camera makes a
--- smooth 1.5 s swing around the confetti burst and lands back exactly where it started,
--- then hands control back to the normal Custom camera. Dying or respawning ends it at once.
-
+-- Frame the first and high-tier POPs on the same clock as the jelly and payout.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local PopImpact = require(script.Parent.Dopamine.PopImpact)
 
+local MegaPopMath = require(ReplicatedStorage.Shared.MegaPopMath)
 local PopCam = {}
 
 local player = Players.LocalPlayer
@@ -27,8 +25,9 @@ local function stop()
 	end
 end
 
-local function swing(center: Vector3, size: Vector3, character: Model)
-	if PopImpact.ReducedMotion() then
+function PopCam.Play(center: Vector3, height: number, tier: number, pops: number)
+	local character = player.Character
+	if not character or (pops ~= 1 and tier < settings.MinTier) or PopImpact.ReducedMotion() then
 		return
 	end
 	local camera = workspace.CurrentCamera
@@ -53,11 +52,24 @@ local function swing(center: Vector3, size: Vector3, character: Model)
 	local cameraType = camera.CameraType
 	local offset = start.Position - center
 	local flatRadius = Vector3.new(offset.X, 0, offset.Z).Magnitude
-	local clearance = Vector2.new(size.X, size.Z).Magnitude / 2 + settings.Clearance
-	if flatRadius < clearance then
+	local clearance = height * 0.5 + settings.Clearance
+	if
+		flatRadius < clearance
+		or (start.Position - focus.Position).Magnitude < settings.Clearance
+	then
 		return
 	end
+	-- New-tier, tutorial and discovery banners all arrive together. Keep the
+	-- face and confirmed reward readable until the camera returns.
+	local banners = player.PlayerGui:FindFirstChild("TopBanners")
+	local paused = if banners and banners:IsA("ScreenGui") and banners.Enabled then banners else nil
+	if paused then
+		paused.Enabled = false
+	end
 	restoreCamera = function()
+		if paused and paused.Parent then
+			paused.Enabled = true
+		end
 		if camera.CameraType == Enum.CameraType.Scriptable then
 			camera.CFrame = start
 			camera.Focus = focus
@@ -71,11 +83,14 @@ local function swing(center: Vector3, size: Vector3, character: Model)
 	camera.CameraType = Enum.CameraType.Scriptable
 
 	local baseAngle = math.atan2(offset.Z, offset.X)
-	local radius = math.max(flatRadius, size.Y * 1.4, settings.MinRadius)
+	local aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1)
+	local radius = MegaPopMath.FramingRadius(height, camera.FieldOfView, aspect)
+	local degrees = if pops == 1 then settings.FirstDegrees else settings.Degrees
 	RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Camera.Value + 2, function()
-		local alpha = (os.clock() - startTime) / settings.Seconds
+		local elapsed = os.clock() - startTime
 		if
-			alpha >= 1
+			elapsed >= settings.Seconds
+			or PopImpact.ReducedMotion()
 			or not root.Parent
 			or workspace.CurrentCamera ~= camera
 			or camera.CameraType ~= Enum.CameraType.Scriptable
@@ -83,16 +98,13 @@ local function swing(center: Vector3, size: Vector3, character: Model)
 			stop()
 			return
 		end
-		local blend = math.sin(math.pi * alpha)
-		local angle = baseAngle + math.rad(settings.Degrees) * blend
+		local blend = MegaPopMath.CameraBlend(elapsed)
+		local angle = baseAngle + math.rad(degrees) * blend
 		local distance = flatRadius + (radius - flatRadius) * blend
+		local lift = offset.Y + (height * settings.Lift - offset.Y) * blend
 		local position = center
-			+ Vector3.new(
-				math.cos(angle) * distance,
-				offset.Y + size.Y * 0.2 * blend,
-				math.sin(angle) * distance
-			)
-		local lookAt = center:Lerp(root.Position, 0.35)
+			+ Vector3.new(math.cos(angle) * distance, lift, math.sin(angle) * distance)
+		local lookAt = center
 		local rotation = start.Rotation:Lerp(CFrame.lookAt(position, lookAt).Rotation, blend)
 		camera.CFrame = CFrame.new(position) * rotation
 		camera.Focus = focus:Lerp(CFrame.new(lookAt), blend)
@@ -112,34 +124,6 @@ function PopCam.IsRunning(): boolean
 end
 
 function PopCam.Init()
-	-- Tier goes up when a blob POPs (and the server sets it just before Pops), so the tier
-	-- being popped is the one from before that change. Rainbow stays Rainbow when popped.
-	local tier = player:GetAttribute("Tier")
-	local tierBefore = tier
-	local tierChangedAt = -math.huge
-	player:GetAttributeChangedSignal("Tier"):Connect(function()
-		tierBefore = tier
-		tier = player:GetAttribute("Tier")
-		tierChangedAt = os.clock()
-	end)
-	local lastPops = player:GetAttribute("Pops")
-	player:GetAttributeChangedSignal("Pops"):Connect(function()
-		local pops = player:GetAttribute("Pops")
-		local poppedTier = if os.clock() - tierChangedAt < 0.5 then tierBefore else tier
-		local rose = typeof(pops) == "number" and typeof(lastPops) == "number" and pops > lastPops
-		lastPops = pops
-		if not rose or typeof(poppedTier) ~= "number" or poppedTier < settings.MinTier then
-			return
-		end
-		local center = player:GetAttribute("LastPopCenter")
-		local size = player:GetAttribute("LastPopSize")
-		local character = player.Character
-		if typeof(center) == "Vector3" and typeof(size) == "Vector3" and character then
-			local hitStop = if Config.Dopamine.Enabled then Config.Dopamine.HitStop else 0
-			task.delay(Config.MegaPop.WindUpSeconds + hitStop, swing, center, size, character)
-		end
-	end)
-
 	player.CharacterRemoving:Connect(stop)
 	player.CharacterAdded:Connect(watchCharacter)
 	if player.Character then

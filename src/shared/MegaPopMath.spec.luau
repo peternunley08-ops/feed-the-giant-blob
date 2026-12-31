@@ -131,6 +131,16 @@ local CASES: { { name: string, run: () -> () } } = {
 }
 
 return function()
+	local burst = Settings.WindUpSeconds
+		+ (if Config.Dopamine.Enabled then Config.Dopamine.HitStop else 0)
+	eq(MegaPopMath.CameraBlend(0), 0, "no cut on entry")
+	eq(MegaPopMath.CameraBlend(burst), 1, "framed at burst")
+	eq(MegaPopMath.CameraBlend(burst + Settings.RevealDelay), 1, "hold through reveal")
+	eq(MegaPopMath.CameraBlend(Config.PopCamera.Seconds), 0, "return to play")
+	check(
+		MegaPopMath.FramingRadius(40, 70, 0.5) > MegaPopMath.FramingRadius(40, 70, 2),
+		"portrait pulls back"
+	)
 	for _, case in CASES do
 		local ok, message = pcall(case.run)
 		if not ok then

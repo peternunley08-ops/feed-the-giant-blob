@@ -110,19 +110,38 @@ local function showPayoff(owner: Player, snapshot: Snapshot, coins: number?, isM
 		return
 	end
 	local size = Settings.TextSize * (if isMine then 1 else Settings.OtherTextScale)
-	local anchor = Instance.new("Attachment")
-	anchor.Name = "MegaPopText"
-	anchor.WorldPosition = snapshot.center + Vector3.yAxis * snapshot.height * 0.55
-	anchor.Parent = workspace.Terrain
-	local board = Instance.new("BillboardGui")
-	board.Adornee = anchor
-	board.AlwaysOnTop = isMine
-	board.LightInfluence = 0
-	board.MaxDistance = if isMine then math.huge else Settings.FarDistance
-	board.Size = UDim2.fromOffset(size.X, size.Y)
-	board.Parent = gui
+	local board: Instance
+	local anchor: Attachment? = nil
+	if isMine then
+		-- World text can leave the viewport as the camera moves, especially on tall tiers.
+		local card = Instance.new("Frame")
+		card.Name = "PopReward"
+		card.BackgroundTransparency = 1
+		card.AnchorPoint = Vector2.new(0.5, 0.5)
+		card.Position = UDim2.fromScale(0.5, 0.42)
+		card.Size = UDim2.fromScale(0.56, 0.2)
+		local cap = Instance.new("UISizeConstraint")
+		cap.MaxSize = size
+		cap.Parent = card
+		card.Parent = gui
+		board = card
+	else
+		local point = Instance.new("Attachment")
+		point.Name = "MegaPopText"
+		point.WorldPosition = snapshot.center + Vector3.yAxis * snapshot.height * 0.55
+		point.Parent = workspace.Terrain
+		anchor = point
+		local billboard = Instance.new("BillboardGui")
+		billboard.Adornee = point
+		billboard.LightInfluence = 0
+		billboard.MaxDistance = Settings.FarDistance
+		billboard.Size = UDim2.fromOffset(size.X, size.Y)
+		billboard.Parent = gui
+		board = billboard
+	end
 	local scale = Instance.new("UIScale")
-	scale.Scale = 0.2
+	local reduced = PopImpact.ReducedMotion()
+	scale.Scale = if reduced then 1 else 0.2
 	scale.Parent = board
 
 	local subtitle, mutationColor = subtitleOf(owner, snapshot)
@@ -147,10 +166,13 @@ local function showPayoff(owner: Player, snapshot: Snapshot, coins: number?, isM
 	local bounce = TweenInfo.new(TEXT_POP_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	TweenService:Create(scale, bounce, { Scale = 1 }):Play()
 	local rise = TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	-- Terrain sits at the origin, so the attachment's Position is its world position.
-	TweenService:Create(anchor, rise, {
-		Position = anchor.Position + Vector3.yAxis * Settings.TextRise,
-	}):Play()
+	if anchor then
+		TweenService:Create(anchor, rise, {
+			Position = anchor.Position + Vector3.yAxis * Settings.TextRise,
+		}):Play()
+	elseif not reduced then
+		TweenService:Create(board, rise, { Position = UDim2.fromScale(0.5, 0.24) }):Play()
+	end
 	local fade = TweenInfo.new(
 		seconds * TEXT_FADE_SHARE,
 		Enum.EasingStyle.Quad,
@@ -167,7 +189,9 @@ local function showPayoff(owner: Player, snapshot: Snapshot, coins: number?, isM
 	end
 	task.delay(seconds, function()
 		board:Destroy()
-		anchor:Destroy()
+		if anchor then
+			anchor:Destroy()
+		end
 	end)
 end
 
@@ -243,6 +267,7 @@ function MegaPop.Play(owner: Player, snapshot: Snapshot, isMine: boolean, pops: 
 		BlobLife.WindUp(model, Settings.WindUpSeconds)
 	end
 	if isMine then
+		PopCam.Play(snapshot.center, snapshot.height, snapshot.tier, pops)
 		SoundFx.WindUp(Settings.WindUpSeconds)
 	end
 	local hitStop = if Config.Dopamine.Enabled then Config.Dopamine.HitStop else 0
